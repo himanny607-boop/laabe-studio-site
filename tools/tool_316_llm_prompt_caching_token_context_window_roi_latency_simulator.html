@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline LLM Prompt Caching, Token Context-Window ROI &amp; Latency Simulator — Laabe Studio</title>
+  <meta name="description" content="100% offline LLM Prompt Caching ROI and TTFT latency simulator comparing uncached vs cached prefix inference across Anthropic Claude, OpenAI GPT, Gemini, DeepSeek, and self-hosted vLLM prefix caching with cache-write amortization, break-even hit rate, and an interactive SVG Cost &amp; Break-Even Curve.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline LLM Prompt Caching, Token Context-Window ROI &amp; Latency Simulator — Laabe Studio">
+  <meta property="og:description" content="Simulate LLM prompt caching monthly savings, KV-cache break-even hit rate, context window utilization, and TTFT latency reduction 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline LLM Prompt Caching Token Context-Window ROI and Latency Simulator",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 316 Tools</a>
+        <a href="./tool_315_cloud_egress_multi_cdn_r2_s3_bandwidth_arbitrage_estimator.html">Tool 315: Cloud Egress Arbitrage</a>
+        <a href="./tool_309_opentelemetry_collector_span_pii_redaction_linter.html">Tool 309: OTel PII Linter</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=llm_cache_ls26_ls130#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-130 500-Seat Vault ($999) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 316 &middot; 79&times;4 Matrix (v79.0) &middot; LLM Prompt Caching &amp; Latency ROI</span>
+        <span class="pill pill-privacy">Prefix KV-Cache Economics + TTFT Speedup + Break-Even Curve &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline LLM Prompt Caching, Token Context-Window ROI &amp; Latency Simulator</h1>
+      <p>Model real-world <strong>LLM Prompt Caching</strong> economics across <strong>Claude, GPT, Gemini, DeepSeek, and vLLM Automatic Prefix Caching</strong>. Simulate shared system/RAG prefix tokens, cache-write surcharges vs 75–90% cache-read discounts, TTL expiration churn, <strong>Time-to-First-Token (TTFT)</strong> prefill speedup, context-window saturation, and <strong>break-even hit rate</strong> on an interactive <strong>SVG Hit-Rate ROI Curve</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud AI FinOps Privacy:</strong> Token volumes, prompt prefix architectures, and monthly LLM API budgets stay 100% inside local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">CACHE WRITE vs READ ROI &middot; TTFT PREFILL SPEEDUP &middot; BREAK-EVEN SVG</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">LLM Caching Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('coding_agent_long_ctx', this)">Multi-Turn Coding Agent (48K Shared Prefix &middot; 85% Hit)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('rag_support_bot', this)">Enterprise RAG Knowledge Bot (18K System+Docs &middot; 78% Hit)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('low_hit_cache_trap', this)">High-Churn TTL Cache Trap (22% Hit &middot; Write Surcharge Loss)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Token Profile, Cache Pricing &amp; Prefill Latency Specs</span>
+            <span id="llmPill" class="mono" style="font-size:11px;color:var(--gold-400);">KV-Cache ROI</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="cachedPrefixTok">Shared Cacheable Prefix (Tokens)</label>
+              <input id="cachedPrefixTok" type="number" min="1024" max="1000000" step="1024" value="48000" oninput="calcLlmCache()">
+            </div>
+            <div>
+              <label class="field-lbl" for="dynamicInputTok">Dynamic Per-Turn Input (Tokens)</label>
+              <input id="dynamicInputTok" type="number" min="50" max="200000" step="100" value="1800" oninput="calcLlmCache()">
+            </div>
+            <div>
+              <label class="field-lbl" for="outputTok">Average Output Completion (Tokens)</label>
+              <input id="outputTok" type="number" min="20" max="64000" step="50" value="900" oninput="calcLlmCache()">
+            </div>
+            <div>
+              <label class="field-lbl" for="contextMaxTok">Model Context Window Limit (Tokens)</label>
+              <input id="contextMaxTok" type="number" min="8192" max="2000000" step="8192" value="200000" oninput="calcLlmCache()">
+            </div>
+            <div>
+              <label class="field-lbl" for="reqPerDay">Daily Request Volume (Requests/Day)</label>
+              <input id="reqPerDay" type="number" min="10" max="50000000" step="500" value="25000" oninput="calcLlmCache()">
+            </div>
+            <div>
+              <label class="field-lbl" for="cacheHitPct">Prefix Cache Hit Rate (%)</label>
+              <input id="cacheHitPct" type="number" min="0" max="99" step="1" value="85" oninput="calcLlmCache()">
+            </div>
+            <div>
+              <label class="field-lbl" for="inPricePerM">Base Input Price ($ / 1M Tokens)</label>
+              <input id="inPricePerM" type="number" min="0.05" max="100" step="0.1" value="3.00" oninput="calcLlmCache()">
+            </div>
+            <div>
+              <label class="field-lbl" for="outPricePerM">Output Token Price ($ / 1M Tokens)</label>
+              <input id="outPricePerM" type="number" min="0.1" max="200" step="0.5" value="15.00" oninput="calcLlmCache()">
+            </div>
+            <div>
+              <label class="field-lbl" for="cacheWriteMult">Cache Write Multiplier (e.g. 1.25x = +25%)</label>
+              <input id="cacheWriteMult" type="number" min="1.0" max="2.5" step="0.05" value="1.25" oninput="calcLlmCache()">
+            </div>
+            <div>
+              <label class="field-lbl" for="cacheReadMult">Cache Read Multiplier (e.g. 0.10x = 90% off)</label>
+              <input id="cacheReadMult" type="number" min="0.05" max="0.9" step="0.05" value="0.10" oninput="calcLlmCache()">
+            </div>
+            <div>
+              <label class="field-lbl" for="prefillTokPerSec">Prefill Speed (Tokens / sec)</label>
+              <input id="prefillTokPerSec" type="number" min="1000" max="200000" step="1000" value="22000" oninput="calcLlmCache()">
+            </div>
+            <div>
+              <label class="field-lbl" for="decodeTokPerSec">Decode Speed (Tokens / sec)</label>
+              <input id="decodeTokPerSec" type="number" min="10" max="500" step="5" value="85" oninput="calcLlmCache()">
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadLlmMd()">Export ROI Memo (.md)</button>
+            <button type="button" class="btn" onclick="downloadLlmCsv()">Export Hit-Rate Curve (.csv)</button>
+            <button type="button" class="btn" onclick="downloadLlmJson()">Export Model (.json)</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Monthly Spend, TTFT Prefill Speedup &amp; Break-Even Analysis</span>
+            <span id="llmBadge" class="badge b-pass">HIGH KV-CACHE ROI</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Cached Monthly</div>
+              <div class="kpi-val" id="kpiCachedMo">$0</div>
+              <div class="kpi-sub" id="kpiUncachedSub">vs $0 uncached</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Net Savings / Yr</div>
+              <div class="kpi-val" id="kpiSaveYr" style="color:var(--emerald);">$0</div>
+              <div class="kpi-sub" id="kpiSavePct">0.0% net delta</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">TTFT Reduction</div>
+              <div class="kpi-val" id="kpiTtft" style="color:var(--sky);">0.0s &rarr; 0.0s</div>
+              <div class="kpi-sub" id="kpiTtftSub">0% faster first token</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Break-Even Hit %</div>
+              <div class="kpi-val" id="kpiBeHit" style="color:var(--gold-400);">0.0%</div>
+              <div class="kpi-sub" id="kpiCtxFill">Ctx fill: 0%</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="llmSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Hit Rate %</th>
+                  <th>Monthly Uncached ($)</th>
+                  <th>Monthly Cached ($)</th>
+                  <th>Monthly Net Save ($)</th>
+                  <th>Avg TTFT (ms)</th>
+                </tr>
+              </thead>
+              <tbody id="llmBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Monitor LLM Token Spend, Prompt Caching &amp; Eval Regressions Offline?</h2>
+        <p>Upgrade to <strong>LS-26 CostPulse Pro Token FinOps CLI ($99)</strong> or <strong>LS-13 PromptBench Pro LLM Eval CLI ($69)</strong> &mdash; or unlock <strong>LS-130 500-Seat Global Enterprise Sovereign Master Vault ($999 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool316_ls26_ls130#products" target="_blank" rel="noopener noreferrer">Unlock LS-130 500-Seat Vault ($999) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool316_ls26#products" target="_blank" rel="noopener noreferrer">Explore LS-26 CostPulse Pro</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 316: LLM Prompt Caching, Token Context-Window ROI &amp; Latency Simulator &middot; 100% Offline (79&times;4 Matrix v79.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 316 Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    let lastLlm = null;
+
+    const PRESETS = {
+      coding_agent_long_ctx: { cachedPrefixTok: 48000, dynamicInputTok: 1800, outputTok: 900, contextMaxTok: 200000, reqPerDay: 25000, cacheHitPct: 85, inPricePerM: 3.0, outPricePerM: 15.0, cacheWriteMult: 1.25, cacheReadMult: 0.10, prefillTokPerSec: 22000, decodeTokPerSec: 85 },
+      rag_support_bot: { cachedPrefixTok: 18000, dynamicInputTok: 650, outputTok: 420, contextMaxTok: 128000, reqPerDay: 80000, cacheHitPct: 78, inPricePerM: 1.25, outPricePerM: 5.0, cacheWriteMult: 1.25, cacheReadMult: 0.25, prefillTokPerSec: 32000, decodeTokPerSec: 110 },
+      low_hit_cache_trap: { cachedPrefixTok: 30000, dynamicInputTok: 2000, outputTok: 600, contextMaxTok: 200000, reqPerDay: 15000, cacheHitPct: 18, inPricePerM: 3.0, outPricePerM: 15.0, cacheWriteMult: 1.30, cacheReadMult: 0.20, prefillTokPerSec: 20000, decodeTokPerSec: 80 }
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      Object.entries(p).forEach(([k, v]) => {
+        const el = document.getElementById(k);
+        if (el) el.value = v;
+      });
+      calcLlmCache();
+    }
+
+    function renderLlmSvg(curve, curHitPct, breakEvenPct) {
+      const W = 680, H = 205, padL = 56, padR = 22, padT = 26, padB = 28;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const maxY = Math.max(100, ...curve.map(p => Math.max(p.uncachedMo, p.cachedMo))) * 1.1;
+      const xFor = h => padL + (h / 100) * plotW;
+      const yFor = v => padT + plotH - (v / maxY) * plotH;
+
+      const uncY = yFor(curve[0].uncachedMo).toFixed(1);
+      const pts = curve.map(p => xFor(p.hitPct).toFixed(1) + "," + yFor(p.cachedMo).toFixed(1)).join(" ");
+      const curX = xFor(curHitPct);
+      const beX = xFor(Math.min(100, Math.max(0, breakEvenPct)));
+
+      let out = [
+        `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="LLM Prompt Caching Monthly Cost vs Hit Rate">`,
+        `<rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="#0B1017"/>`,
+        `<text x="${padL}" y="16" fill="#A6B0C2" font-size="10.5" font-weight="700" font-family="ui-monospace, monospace">MONTHLY LLM SPEND vs CACHE HIT RATE (UNCACHED BASELINE vs PREFIX CACHED)</text>`,
+        `<line x1="${padL}" y1="${uncY}" x2="${W - padR}" y2="${uncY}" stroke="#F87171" stroke-width="1.6" stroke-dasharray="5,4"/>`,
+        `<text x="${W - padR - 4}" y="${(Number(uncY) - 5).toFixed(1)}" text-anchor="end" fill="#F87171" font-size="9.5" font-family="ui-monospace, monospace">Uncached $${Math.round(curve[0].uncachedMo).toLocaleString()}/mo</text>`,
+        `<polyline fill="none" stroke="#4ADE80" stroke-width="2.5" points="${pts}"/>`,
+        `<line x1="${beX.toFixed(1)}" y1="${padT}" x2="${beX.toFixed(1)}" y2="${padT + plotH}" stroke="#FBBF24" stroke-width="1.2" stroke-dasharray="3,3"/>`,
+        `<text x="${Math.min(W - 95, beX + 5).toFixed(1)}" y="${padT + 14}" fill="#FBBF24" font-size="9.2" font-family="ui-monospace, monospace">Break-even ${breakEvenPct.toFixed(1)}%</text>`,
+        `<line x1="${curX.toFixed(1)}" y1="${padT}" x2="${curX.toFixed(1)}" y2="${padT + plotH}" stroke="#60A5FA" stroke-width="1.5"/>`,
+        `<text x="${Math.max(padL + 6, Math.min(W - 80, curX - 24)).toFixed(1)}" y="${padT + plotH - 6}" fill="#60A5FA" font-size="9.5" font-weight="700" font-family="ui-monospace, monospace">Current ${curHitPct}%</text>`
+      ];
+      [0, 25, 50, 75, 100].forEach(h => {
+        out.push(`<text x="${xFor(h).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#768298" font-size="9.5" font-family="ui-monospace, monospace">${h}%</text>`);
+      });
+      out.push("</svg>");
+      return out.join("");
+    }
+
+    function calcLlmCache() {
+      const prefixTok = Math.max(512, Number(document.getElementById("cachedPrefixTok").value) || 10000);
+      const dynTok = Math.max(10, Number(document.getElementById("dynamicInputTok").value) || 500);
+      const outTok = Math.max(10, Number(document.getElementById("outputTok").value) || 300);
+      const ctxMax = Math.max(4096, Number(document.getElementById("contextMaxTok").value) || 128000);
+      const reqDay = Math.max(1, Number(document.getElementById("reqPerDay").value) || 1000);
+      const hitPct = Math.max(0, Math.min(99, Number(document.getElementById("cacheHitPct").value) || 80));
+      const inPrice = Math.max(0.01, Number(document.getElementById("inPricePerM").value) || 3);
+      const outPrice = Math.max(0.01, Number(document.getElementById("outPricePerM").value) || 15);
+      const writeMult = Math.max(1.0, Number(document.getElementById("cacheWriteMult").value) || 1.25);
+      const readMult = Math.max(0.01, Math.min(1.0, Number(document.getElementById("cacheReadMult").value) || 0.10));
+      const prefillTps = Math.max(500, Number(document.getElementById("prefillTokPerSec").value) || 20000);
+
+      const reqMo = reqDay * 30;
+      const costForHit = (hDec) => {
+        const prefixCostPerReq = (prefixTok / 1e6) * inPrice * (hDec * readMult + (1 - hDec) * writeMult);
+        const dynCostPerReq = (dynTok / 1e6) * inPrice;
+        const outCostPerReq = (outTok / 1e6) * outPrice;
+        return (prefixCostPerReq + dynCostPerReq + outCostPerReq) * reqMo;
+      };
+
+      const uncachedMo = (((prefixTok + dynTok) / 1e6) * inPrice + (outTok / 1e6) * outPrice) * reqMo;
+      const cachedMo = costForHit(hitPct / 100);
+      const netMonthlySave = uncachedMo - cachedMo;
+      const netAnnualSave = netMonthlySave * 12;
+      const savePct = uncachedMo > 0 ? (netMonthlySave / uncachedMo) * 100 : 0;
+
+      // Break-even hit rate: h * readMult + (1 - h) * writeMult = 1 => h = (writeMult - 1) / (writeMult - readMult)
+      const breakEvenPct = (writeMult > readMult) ? (((writeMult - 1) / (writeMult - readMult)) * 100) : 0;
+
+      const baseTtftMs = 140 + ((prefixTok + dynTok) / prefillTps) * 1000;
+      const cachedHitTtftMs = 140 + ((prefixTok * 0.08 + dynTok) / prefillTps) * 1000;
+      const avgCachedTtftMs = (hitPct / 100) * cachedHitTtftMs + (1 - hitPct / 100) * baseTtftMs;
+      const ttftSpeedupPct = baseTtftMs > 0 ? ((baseTtftMs - avgCachedTtftMs) / baseTtftMs) * 100 : 0;
+      const ctxFillPct = ((prefixTok + dynTok + outTok) / ctxMax) * 100;
+
+      document.getElementById("kpiCachedMo").textContent = "$" + Math.round(cachedMo).toLocaleString();
+      document.getElementById("kpiUncachedSub").textContent = "vs $" + Math.round(uncachedMo).toLocaleString() + " uncached";
+      const kpiSaveYr = document.getElementById("kpiSaveYr");
+      kpiSaveYr.textContent = (netAnnualSave >= 0 ? "$" : "-$") + Math.abs(Math.round(netAnnualSave)).toLocaleString();
+      kpiSaveYr.style.color = netAnnualSave >= 0 ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiSavePct").textContent = (savePct >= 0 ? "+" : "") + savePct.toFixed(1) + "% net ROI";
+      document.getElementById("kpiTtft").textContent = (baseTtftMs / 1000).toFixed(2) + "s -> " + (avgCachedTtftMs / 1000).toFixed(2) + "s";
+      document.getElementById("kpiTtftSub").textContent = ttftSpeedupPct.toFixed(0) + "% lower avg TTFT";
+      document.getElementById("kpiBeHit").textContent = breakEvenPct.toFixed(1) + "%";
+      document.getElementById("kpiCtxFill").textContent = "Ctx fill: " + ctxFillPct.toFixed(1) + "%";
+
+      const badge = document.getElementById("llmBadge");
+      if (netMonthlySave <= 0) {
+        badge.className = "badge b-crit";
+        badge.textContent = "BELOW BREAK-EVEN — CACHE LOSS";
+      } else if (savePct >= 45) {
+        badge.className = "badge b-pass";
+        badge.textContent = "HIGH KV-CACHE ROI (" + savePct.toFixed(0) + "% SAVED)";
+      } else {
+        badge.className = "badge b-med";
+        badge.textContent = "POSITIVE CACHE ROI";
+      }
+
+      const hitSteps = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95];
+      const curve = hitSteps.map(h => {
+        const cMo = costForHit(h / 100);
+        const ttft = (h / 100) * cachedHitTtftMs + (1 - h / 100) * baseTtftMs;
+        return { hitPct: h, uncachedMo, cachedMo: cMo, netSave: uncachedMo - cMo, ttftMs: Math.round(ttft) };
+      });
+
+      document.getElementById("llmBody").innerHTML = curve.map(r => (
+        "<tr><td class='mono'>" + r.hitPct + "%</td><td class='mono'>$" + Math.round(r.uncachedMo).toLocaleString() + "</td><td class='mono'>$" + Math.round(r.cachedMo).toLocaleString() + "</td><td class='mono' style='color:" + (r.netSave >= 0 ? "var(--emerald)" : "var(--rose)") + ";'>" + (r.netSave >= 0 ? "+$" : "-$") + Math.abs(Math.round(r.netSave)).toLocaleString() + "</td><td class='mono'>" + r.ttftMs + " ms</td></tr>"
+      )).join("");
+
+      document.getElementById("llmSvg").innerHTML = renderLlmSvg(curve, hitPct, breakEvenPct);
+      lastLlm = { prefixTok, dynTok, outTok, reqDay, hitPct, uncachedMo, cachedMo, netMonthlySave, netAnnualSave, savePct, breakEvenPct, baseTtftMs, avgCachedTtftMs, ctxFillPct, curve };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadLlmMd() {
+      if (!lastLlm) return;
+      const lines = [
+        "# LLM Prompt Caching ROI & Latency Simulation Memo",
+        "",
+        "- Shared Prefix: " + lastLlm.prefixTok.toLocaleString() + " tok | Dynamic Input: " + lastLlm.dynTok + " tok | Output: " + lastLlm.outTok + " tok",
+        "- Uncached Monthly Spend: $" + Math.round(lastLlm.uncachedMo).toLocaleString() + " -> Cached (" + lastLlm.hitPct + "% hit): $" + Math.round(lastLlm.cachedMo).toLocaleString(),
+        "- Net Annual Savings: $" + Math.round(lastLlm.netAnnualSave).toLocaleString() + " (" + lastLlm.savePct.toFixed(1) + "%) | Break-Even Hit Rate: " + lastLlm.breakEvenPct.toFixed(1) + "%",
+        "- Avg TTFT: " + Math.round(lastLlm.baseTtftMs) + "ms -> " + Math.round(lastLlm.avgCachedTtftMs) + "ms | Context Window Fill: " + lastLlm.ctxFillPct.toFixed(1) + "%"
+      ];
+      downloadBlob("llm_prompt_caching_roi_memo.md", lines.join(NL), "text/markdown");
+      showToast("Exported LLM ROI Memo (.md)");
+    }
+
+    function downloadLlmCsv() {
+      if (!lastLlm) return;
+      const rows = ["hit_rate_pct,uncached_monthly_usd,cached_monthly_usd,net_monthly_savings_usd,avg_ttft_ms"];
+      lastLlm.curve.forEach(r => rows.push([r.hitPct, Math.round(r.uncachedMo), Math.round(r.cachedMo), Math.round(r.netSave), r.ttftMs].join(",")));
+      downloadBlob("llm_prompt_caching_hitrate_curve.csv", rows.join(NL), "text/csv");
+      showToast("Exported Hit-Rate Curve (.csv)");
+    }
+
+    function downloadLlmJson() {
+      if (!lastLlm) return;
+      downloadBlob("llm_prompt_caching_model.json", JSON.stringify(lastLlm, null, 2), "application/json");
+      showToast("Exported Model (.json)");
+    }
+
+    loadPreset("coding_agent_long_ctx", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

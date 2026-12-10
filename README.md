@@ -1,21 +1,22 @@
-# Laabe Studio — Official Site & 308 Free Offline Tools (77×4 Matrix) + 138 Live Stripe Direct Checkouts
+# Laabe Studio — Official Site & 316 Free Offline Tools (79×4 Matrix) + 141 Live Stripe Direct Checkouts
 
-Official static website and full **308 Free Offline Tools (77×4 Matrix) + 138 Live Stripe Direct Checkouts (incl. LS-130 $999 500-Seat Sovereign Master Vault & LS-136/LS-137/LS-138)** release (`v77.0`) by **Laabe Studio** (QuanTong Master Inc).
+Official static website and full **316 Free Offline Tools (79×4 Matrix) + 141 Live Stripe Direct Checkouts (incl. LS-130 $999 500-Seat Sovereign Master Vault & LS-139/LS-140/LS-141)** release (`v79.0`) by **Laabe Studio** (QuanTong Master Inc).
 
 - **Live Website**: https://laabe-studio.pages.dev/
 - **GitHub Pages Mirror**: https://himanny607-boop.github.io/laabe-studio-site/
-- **Offline Bundle Download (`v77.0`)**: See [Releases](https://github.com/himanny607-boop/laabe-studio-site/releases/tag/v77.0) for the standalone `Laabe_Studio_Free_SEO_Web_Tools_Suite_v77.0.zip` package.
+- **Offline Bundle Download (`v79.0`)**: See [Releases](https://github.com/himanny607-boop/laabe-studio-site/releases/tag/v79.0) for the standalone `Laabe_Studio_Free_SEO_Web_Tools_Suite_v79.0.zip` package.
 - **Open-Source MIT DevSecOps CLI Mini Suite**: [himanny607-boop/laabe-studio-devsecops-mini](https://github.com/himanny607-boop/laabe-studio-devsecops-mini)
 
 ## What Is Included
 
-1. **308 Free Offline Browser Web Tools (`tools/`, 77×4 Matrix)**
+1. **316 Free Offline Browser Web Tools (`tools/`, 79×4 Matrix)**
    - 100% client-side HTML/CSS/JS — zero backend calls, zero telemetry, works completely offline in any modern browser.
-   - Covers DevSecOps & Cloud Security auditors (GraphQL Federation & Apollo Router, SPIFFE/SPIRE Workload Identity SVID, Helm/Kustomize/FluxCD GitOps, Terraform State Drift Blast Radius, Cloudflare Workers/D1/R2, GitHub Actions SLSA/OIDC, OpenAPI OWASP API Top 10, EU DORA/NIS2, AWS SAP-C02, CISSP), FinOps & Cloud Cost calculators, SaaS/CFO valuation models (Usage-Based Pricing Margin, DCF/WACC, Enterprise Sovereign ROI), PostgreSQL PgBouncer & SQLite WAL tuning, Core Web Vitals INP/CLS/LCP SEO conversion impact, and Local AI/LLM tooling.
+   - New in `v79.0` (`tool_309`–`tool_316`): OpenTelemetry Collector Span PII Redaction Linter, MCP Tool Schema Least-Privilege Permission Auditor, Envoy/Kong API Gateway Rate-Limit & Burst Calculator, SaaS Magic Number / CAC Payback / NRR Unit Economics Calculator, Kubernetes HPA & Cluster Autoscaler Monthly Cost Modeler, CycloneDX/SPDX SBOM Dependency Diff & License Risk Inspector, Cloud Egress Multi-CDN (R2/S3) Bandwidth Arbitrage Estimator, and LLM Prompt Caching Token & Context Window ROI Latency Simulator.
+   - Also covers GraphQL Federation & Apollo Router, SPIFFE/SPIRE Workload Identity SVID, Helm/Kustomize/FluxCD GitOps, Terraform State Drift Blast Radius, Cloudflare Workers/D1/R2, GitHub Actions SLSA/OIDC, OpenAPI OWASP API Top 10, EU DORA/NIS2, AWS SAP-C02, CISSP, PostgreSQL PgBouncer & SQLite WAL tuning, Core Web Vitals INP/CLS/LCP SEO conversion impact, and Local AI/LLM tooling.
    - Browse the complete directory in [`tools/index.html`](./tools/index.html) or directly on [laabe-studio.pages.dev](https://laabe-studio.pages.dev/).
 
-2. **138 Live Stripe Direct Checkouts & 1,040-SKU Catalog (`catalog.json` & `index.html`)**
-   - Full public product catalog featuring **1,040 SKUs across 9 Channels** and **138 Live Stripe Direct Checkouts**, including the flagship **`LS-130` ($999) 500-Seat Sovereign Master Vault** plus the newest **`LS-136` (GraphQL Federation & Apollo Router Guard Pro)**, **`LS-137` (Zero-Trust SPIFFE/SPIRE Workload Identity Guard Pro)**, and **`LS-138` (Helm, Kustomize & FluxCD GitOps Guard Pro)** alongside Laabe Studio's zero-dependency Python 3.11+ offline DevSecOps, FinOps, IaC, Kubernetes, eBPF, Vault, Lakehouse, and Post-Quantum Crypto CLI toolkits.
+2. **141 Live Stripe Direct Checkouts & 1,060-SKU Catalog (`catalog.json` & `index.html`)**
+   - Full public product catalog featuring **1,060 SKUs across 9 Channels** and **141 Live Stripe Direct Checkouts**, including the flagship **`LS-130` ($999) 500-Seat Sovereign Master Vault** plus the newest **`LS-139` ($99, OpenTelemetry & Observability PII Vault Guard Pro)**, **`LS-140` ($129, 140th Edition AI Agent Sandbox & MCP Gateway Enterprise Guard Pro)**, and **`LS-141` ($89, API Gateway Kong/Envoy & WAF Policy Guard Pro)** alongside Laabe Studio's zero-dependency Python 3.11+ offline DevSecOps, FinOps, IaC, Kubernetes, eBPF, Vault, Lakehouse, and Post-Quantum Crypto CLI toolkits.
    - Instant direct checkout and official storefront links on [laabe-studio.pages.dev](https://laabe-studio.pages.dev/).
 
 ## Quick Start (Offline Usage)
@@ -27,20 +28,20 @@ python3 -m http.server 8000
 # Open http://localhost:8000 in your browser
 ```
 
-Or download `Laabe_Studio_Free_SEO_Web_Tools_Suite_v77.0.zip` from the `v77.0` Release, unzip locally, and open `index.html` directly in your browser.
+Or download `Laabe_Studio_Free_SEO_Web_Tools_Suite_v79.0.zip` from the `v79.0` Release, unzip locally, and open `index.html` directly in your browser.
 
 ## Repository Structure
 
 ```text
 .
-├── index.html       # Laabe Studio official storefront & 138 Live Stripe Direct Checkouts catalog
-├── catalog.json     # Public structured catalog metadata (1,040 SKUs across 9 channels)
-├── tools/           # 308 standalone offline web tools (77×4 Matrix) + tools/index.html (309 files)
+├── index.html       # Laabe Studio official storefront & 141 Live Stripe Direct Checkouts catalog
+├── catalog.json     # Public structured catalog metadata (1,060 SKUs across 9 channels)
+├── tools/           # 316 standalone offline web tools (79×4 Matrix) + tools/index.html (317 files)
 ├── privacy.html     # Privacy policy
 ├── terms.html       # Terms of service
 ├── refund.html      # Refund policy
 ├── robots.txt       # Crawler rules
-└── sitemap.xml      # Full XML sitemap (313 URLs)
+└── sitemap.xml      # Full XML sitemap (321 URLs)
 ```
 
 ## License & Legal

@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Kubernetes HPA &amp; Cluster Autoscaler Monthly Cost Modeler — Laabe Studio</title>
+  <meta name="description" content="100% offline Kubernetes HorizontalPodAutoscaler (HPA v2) and Cluster Autoscaler / Karpenter monthly cloud cost modeler simulating 24-hour pod scaling, node bin-packing efficiency, On-Demand vs Spot savings, and HPA v2 YAML generation with an interactive SVG 24-Hour Scaling &amp; Cost Chart.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Kubernetes HPA &amp; Cluster Autoscaler Monthly Cost Modeler — Laabe Studio">
+  <meta property="og:description" content="Model Kubernetes HPA v2 24-hour pod/node scaling, Spot savings, bin-packing efficiency, and generate HPA YAML 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline Kubernetes HPA and Cluster Autoscaler Monthly Cost Modeler",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 316 Tools</a>
+        <a href="./tool_312_saas_magic_number_cac_payback_nrr_unit_economics_calculator.html">Tool 312: SaaS Magic Number</a>
+        <a href="./tool_314_cyclonedx_spdx_sbom_dependency_diff_license_risk_inspector.html">Tool 314: SBOM Diff Inspector</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=k8s_hpa_ls120_ls130#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-130 500-Seat Vault ($999) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 313 &middot; 79&times;4 Matrix (v79.0) &middot; Kubernetes HPA &amp; FinOps Modeler</span>
+        <span class="pill pill-privacy">24-Hour Pod/Node Bin-Packing Simulator + Spot Savings + HPA v2 YAML &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline Kubernetes HPA &amp; Cluster Autoscaler Monthly Cost Modeler</h1>
+      <p>Simulate 24-hour <strong>Kubernetes HorizontalPodAutoscaler (<code>autoscaling/v2</code>)</strong> replica curves and <strong>Cluster Autoscaler / Karpenter</strong> node provisioning costs. Quantify <strong>node bin-packing efficiency</strong>, <strong>scale-down stabilization lag</strong>, <strong>On-Demand vs Spot / Karpenter</strong> blended monthly bills, and export ready-to-apply <strong>HPA v2 YAML</strong> on an interactive <strong>SVG 24-Hour Pod &amp; Node Scaling Chart</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud FinOps Privacy:</strong> Cluster sizing, workload traffic curves, and cloud instance pricing models run 100% locally in browser memory.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">24H HPA SIM &middot; BIN-PACKING % &middot; SPOT ARBITRAGE &middot; HPA V2 YAML</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">Workload Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('saas_business_hours', this)">B2B SaaS Daytime Peak (3.5x Daytime Swing &middot; 60% Spot)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('ecommerce_evening', this)">Consumer E-Commerce Spike (5x Evening Peak &middot; Karpenter)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('overprovisioned_static', this)">Over-Provisioned Static Fleet (No Spot &middot; High Slack Waste)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Pod Requests, HPA Bounds &amp; Node Pool Economics</span>
+            <span id="k8sPill" class="mono" style="font-size:11px;color:var(--gold-400);">24h Modeler</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="minReplicas">HPA Min Replicas</label>
+              <input id="minReplicas" type="number" min="1" max="500" step="1" value="6" oninput="calcK8s()">
+            </div>
+            <div>
+              <label class="field-lbl" for="maxReplicas">HPA Max Replicas</label>
+              <input id="maxReplicas" type="number" min="2" max="2000" step="1" value="48" oninput="calcK8s()">
+            </div>
+            <div>
+              <label class="field-lbl" for="podCpu">Pod CPU Request (vCPU)</label>
+              <input id="podCpu" type="number" min="0.1" max="32" step="0.25" value="1.0" oninput="calcK8s()">
+            </div>
+            <div>
+              <label class="field-lbl" for="podRamGb">Pod Memory Request (GiB)</label>
+              <input id="podRamGb" type="number" min="0.25" max="128" step="0.5" value="2.0" oninput="calcK8s()">
+            </div>
+            <div>
+              <label class="field-lbl" for="targetUtilPct">HPA Target CPU Utilization (%)</label>
+              <input id="targetUtilPct" type="number" min="30" max="90" step="5" value="65" oninput="calcK8s()">
+            </div>
+            <div>
+              <label class="field-lbl" for="trafficCurve">24-Hour Traffic Pattern</label>
+              <select id="trafficCurve" onchange="calcK8s()">
+                <option value="business_day">B2B Business Hours (Peak 09:00-18:00)</option>
+                <option value="evening_burst">Consumer Evening Spike (Peak 19:00-23:00)</option>
+                <option value="global_flat">Global 24x7 Steady Load</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="nodeCpu">Allocatable Node vCPU (e.g. m7g.2xlarge=7.5)</label>
+              <input id="nodeCpu" type="number" min="1" max="128" step="0.5" value="7.5" oninput="calcK8s()">
+            </div>
+            <div>
+              <label class="field-lbl" for="nodeRamGb">Allocatable Node RAM (GiB)</label>
+              <input id="nodeRamGb" type="number" min="2" max="512" step="1" value="29" oninput="calcK8s()">
+            </div>
+            <div>
+              <label class="field-lbl" for="nodeHourlyUsd">On-Demand Node Price ($/hr)</label>
+              <input id="nodeHourlyUsd" type="number" min="0.02" max="25" step="0.01" value="0.33" oninput="calcK8s()">
+            </div>
+            <div>
+              <label class="field-lbl" for="spotSharePct">Spot / Preemptible Fleet Share (%)</label>
+              <input id="spotSharePct" type="number" min="0" max="95" step="5" value="60" oninput="calcK8s()">
+            </div>
+            <div>
+              <label class="field-lbl" for="spotDiscountPct">Spot Discount vs On-Demand (%)</label>
+              <input id="spotDiscountPct" type="number" min="10" max="85" step="5" value="62" oninput="calcK8s()">
+            </div>
+            <div>
+              <label class="field-lbl" for="peakMultiplier">Peak-to-Trough Demand Ratio (x)</label>
+              <input id="peakMultiplier" type="number" min="1" max="12" step="0.5" value="3.5" oninput="calcK8s()">
+            </div>
+          </div>
+          <label class="field-lbl">Generated Kubernetes <code>HorizontalPodAutoscaler</code> (<code>autoscaling/v2</code>) YAML</label>
+          <pre class="code-box" id="hpaYamlBox"></pre>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadK8sMd()">Export FinOps Report (.md)</button>
+            <button type="button" class="btn" onclick="downloadK8sCsv()">Export 24h Schedule (.csv)</button>
+            <button type="button" class="btn" onclick="copyHpaYaml()">Copy HPA YAML</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. 24-Hour Autoscale Cost &amp; Bin-Packing Telemetry</span>
+            <span id="k8sBadge" class="badge b-pass">OPTIMIZED AUTOSCALING</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Autoscale Monthly</div>
+              <div class="kpi-val" id="kpiAutoUsd">$0</div>
+              <div class="kpi-sub" id="kpiStaticSub">vs Static Peak $0</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Annual Savings</div>
+              <div class="kpi-val" id="kpiSaveYr" style="color:var(--emerald);">$0</div>
+              <div class="kpi-sub" id="kpiSavePct">0% vs static</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Bin-Packing Eff.</div>
+              <div class="kpi-val" id="kpiPack" style="color:var(--sky);">0.0%</div>
+              <div class="kpi-sub" id="kpiAvgNodes">Avg 0 nodes</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Peak Pods / Nodes</div>
+              <div class="kpi-val" id="kpiPeak" style="color:var(--gold-400);">0 / 0</div>
+              <div class="kpi-sub" id="kpiPerNodeCap">0 pods/node max</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="k8sSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Hour (UTC)</th>
+                  <th>Demand Factor</th>
+                  <th>HPA Pods</th>
+                  <th>Nodes Needed</th>
+                  <th>Bin-Pack %</th>
+                  <th>Hourly Cost ($)</th>
+                </tr>
+              </thead>
+              <tbody id="k8sBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Eliminate Multi-Cloud Kubernetes Waste &amp; Oversized Node Pools?</h2>
+        <p>Upgrade to <strong>LS-120 Multi-Cloud FinOps &amp; Kubernetes CostGuard Pro ($129)</strong> (offline Python CLI auditing EKS/GKE/AKS HPA policies, Karpenter NodePools, idle PVCs, and NAT egress waste) &mdash; or unlock <strong>LS-130 500-Seat Sovereign Master Vault ($999 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool313_ls120_ls130#products" target="_blank" rel="noopener noreferrer">Unlock LS-130 500-Seat Vault ($999) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool313_ls120#products" target="_blank" rel="noopener noreferrer">Explore LS-120 K8s FinOps Guard</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 313: Kubernetes HPA &amp; Cluster Autoscaler Monthly Cost Modeler &middot; 100% Offline (79&times;4 Matrix v79.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 316 Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    let lastK8s = null;
+
+    const CURVES = {
+      business_day: [0.30,0.28,0.26,0.26,0.28,0.34,0.46,0.64,0.82,0.95,1.00,0.98,0.92,0.96,1.00,0.97,0.89,0.75,0.58,0.46,0.40,0.36,0.33,0.31],
+      evening_burst: [0.35,0.28,0.24,0.22,0.22,0.25,0.32,0.42,0.50,0.55,0.58,0.62,0.65,0.62,0.60,0.64,0.72,0.85,0.96,1.00,0.98,0.90,0.72,0.50],
+      global_flat: [0.76,0.74,0.72,0.74,0.78,0.82,0.86,0.90,0.94,0.96,0.98,1.00,0.98,0.96,0.94,0.92,0.90,0.88,0.86,0.84,0.82,0.80,0.78,0.76]
+    };
+
+    const PRESETS = {
+      saas_business_hours: { minReplicas: 6, maxReplicas: 48, podCpu: 1.0, podRamGb: 2.0, targetUtilPct: 65, trafficCurve: "business_day", nodeCpu: 7.5, nodeRamGb: 29, nodeHourlyUsd: 0.33, spotSharePct: 60, spotDiscountPct: 62, peakMultiplier: 3.5 },
+      ecommerce_evening: { minReplicas: 8, maxReplicas: 80, podCpu: 0.75, podRamGb: 1.5, targetUtilPct: 60, trafficCurve: "evening_burst", nodeCpu: 15.0, nodeRamGb: 58, nodeHourlyUsd: 0.65, spotSharePct: 70, spotDiscountPct: 65, peakMultiplier: 5.0 },
+      overprovisioned_static: { minReplicas: 24, maxReplicas: 40, podCpu: 2.0, podRamGb: 4.0, targetUtilPct: 50, trafficCurve: "business_day", nodeCpu: 7.5, nodeRamGb: 29, nodeHourlyUsd: 0.38, spotSharePct: 0, spotDiscountPct: 60, peakMultiplier: 2.0 }
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      Object.entries(p).forEach(([k, v]) => {
+        const el = document.getElementById(k);
+        if (el) el.value = v;
+      });
+      calcK8s();
+    }
+
+    function renderK8sSvg(hours, maxPods, maxNodes) {
+      const W = 680, H = 205, padL = 44, padR = 40, padT = 26, padB = 28;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const barW = plotW / 24 - 4;
+      const yPod = p => padT + plotH - (p / Math.max(1, maxPods)) * plotH;
+      const yNode = n => padT + plotH - (n / Math.max(1, maxNodes)) * plotH;
+
+      let out = [
+        `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="24-Hour Kubernetes HPA Pod and Node Scaling">`,
+        `<rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="#0B1017"/>`,
+        `<text x="${padL}" y="16" fill="#A6B0C2" font-size="10.5" font-weight="700" font-family="ui-monospace, monospace">24-HOUR HPA POD SCALING (BARS) &amp; CLUSTER AUTOSCALER NODES (GOLD LINE)</text>`
+      ];
+      const nodePts = [];
+      hours.forEach((h, i) => {
+        const x = padL + i * (plotW / 24) + 2;
+        const py = yPod(h.pods);
+        const bh = padT + plotH - py;
+        out.push(`<rect x="${x.toFixed(1)}" y="${py.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="2.5" fill="rgba(96,165,250,0.45)" stroke="#60A5FA" stroke-width="0.8"/>`);
+        nodePts.push((x + barW / 2).toFixed(1) + "," + yNode(h.nodes).toFixed(1));
+        if (i % 4 === 0) {
+          out.push(`<text x="${(x + barW/2).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#768298" font-size="9" font-family="ui-monospace, monospace">${String(i).padStart(2,"0")}h</text>`);
+        }
+      });
+      out.push(`<polyline fill="none" stroke="#F3CF8A" stroke-width="2.2" points="${nodePts.join(" ")}"/>`);
+      out.push(`<text x="${padL - 5}" y="${padT + 8}" text-anchor="end" fill="#60A5FA" font-size="9" font-family="ui-monospace, monospace">${maxPods}p</text>`);
+      out.push(`<text x="${W - padR + 5}" y="${padT + 8}" text-anchor="start" fill="#F3CF8A" font-size="9" font-family="ui-monospace, monospace">${maxNodes}n</text>`);
+      out.push("</svg>");
+      return out.join("");
+    }
+
+    function calcK8s() {
+      const minR = Math.max(1, Number(document.getElementById("minReplicas").value) || 2);
+      const maxR = Math.max(minR, Number(document.getElementById("maxReplicas").value) || 20);
+      const podCpu = Math.max(0.1, Number(document.getElementById("podCpu").value) || 0.5);
+      const podRam = Math.max(0.25, Number(document.getElementById("podRamGb").value) || 1);
+      const targetUtil = Math.max(20, Math.min(95, Number(document.getElementById("targetUtilPct").value) || 65)) / 100;
+      const curveKey = document.getElementById("trafficCurve").value;
+      const nodeCpu = Math.max(podCpu, Number(document.getElementById("nodeCpu").value) || 4);
+      const nodeRam = Math.max(podRam, Number(document.getElementById("nodeRamGb").value) || 16);
+      const nodeUsd = Math.max(0.01, Number(document.getElementById("nodeHourlyUsd").value) || 0.25);
+      const spotShare = Math.max(0, Math.min(95, Number(document.getElementById("spotSharePct").value) || 0)) / 100;
+      const spotDisc = Math.max(0, Math.min(85, Number(document.getElementById("spotDiscountPct").value) || 60)) / 100;
+      const peakMult = Math.max(1, Number(document.getElementById("peakMultiplier").value) || 3);
+
+      const podsPerNode = Math.max(1, Math.min(Math.floor(nodeCpu / podCpu), Math.floor(nodeRam / podRam)));
+      const effectiveNodeHourly = nodeUsd * ((1 - spotShare) + spotShare * (1 - spotDisc));
+      const baseCurve = CURVES[curveKey] || CURVES.business_day;
+      const minVal = Math.min(...baseCurve);
+
+      const hours = [];
+      let dailyCost = 0, totalNodes = 0, totalPack = 0, peakPods = 0, peakNodes = 0;
+
+      for (let h = 0; h < 24; h++) {
+        const norm = (baseCurve[h] - minVal) / Math.max(0.01, 1 - minVal);
+        const demandFactor = 1 + norm * (peakMult - 1);
+        const desired = Math.ceil((minR * demandFactor) / (targetUtil / 0.65));
+        const pods = Math.max(minR, Math.min(maxR, desired));
+        const nodes = Math.max(1, Math.ceil(pods / podsPerNode));
+        const packPct = Math.min(100, ((pods * podCpu) / (nodes * nodeCpu)) * 100);
+        const hourUsd = nodes * effectiveNodeHourly;
+        dailyCost += hourUsd;
+        totalNodes += nodes;
+        totalPack += packPct;
+        if (pods > peakPods) peakPods = pods;
+        if (nodes > peakNodes) peakNodes = nodes;
+        hours.push({ h, demandFactor, pods, nodes, packPct, hourUsd });
+      }
+
+      const monthlyAuto = dailyCost * 30.4;
+      const monthlyStaticOnDemand = peakNodes * nodeUsd * 730;
+      const annualSavings = Math.max(0, (monthlyStaticOnDemand - monthlyAuto) * 12);
+      const savePct = monthlyStaticOnDemand > 0 ? ((monthlyStaticOnDemand - monthlyAuto) / monthlyStaticOnDemand) * 100 : 0;
+      const avgPack = totalPack / 24;
+      const avgNodes = totalNodes / 24;
+
+      document.getElementById("kpiAutoUsd").textContent = "$" + Math.round(monthlyAuto).toLocaleString();
+      document.getElementById("kpiStaticSub").textContent = "vs Static OD $" + Math.round(monthlyStaticOnDemand).toLocaleString();
+      document.getElementById("kpiSaveYr").textContent = "$" + Math.round(annualSavings).toLocaleString();
+      document.getElementById("kpiSavePct").textContent = savePct.toFixed(1) + "% saved vs peak OD";
+      document.getElementById("kpiPack").textContent = avgPack.toFixed(1) + "%";
+      document.getElementById("kpiAvgNodes").textContent = "Avg " + avgNodes.toFixed(1) + " nodes/hr";
+      document.getElementById("kpiPeak").textContent = peakPods + " / " + peakNodes;
+      document.getElementById("kpiPerNodeCap").textContent = podsPerNode + " pods/node max";
+
+      const badge = document.getElementById("k8sBadge");
+      if (savePct >= 45 && avgPack >= 68) {
+        badge.className = "badge b-pass";
+        badge.textContent = "FINOPS GOLD AUTOSCALING";
+      } else if (savePct >= 20 && avgPack >= 52) {
+        badge.className = "badge b-med";
+        badge.textContent = "MODERATE ELASTICITY";
+      } else {
+        badge.className = "badge b-crit";
+        badge.textContent = "HIGH IDLE NODE SLACK";
+      }
+
+      const hpaYaml = [
+        "apiVersion: autoscaling/v2",
+        "kind: HorizontalPodAutoscaler",
+        "metadata:",
+        "  name: api-workload-hpa",
+        "spec:",
+        "  scaleTargetRef:",
+        "    apiVersion: apps/v1",
+        "    kind: Deployment",
+        "    name: api-workload",
+        "  minReplicas: " + minR,
+        "  maxReplicas: " + maxR,
+        "  metrics:",
+        "    - type: Resource",
+        "      resource:",
+        "        name: cpu",
+        "        target:",
+        "          type: Utilization",
+        "          averageUtilization: " + Math.round(targetUtil * 100),
+        "  behavior:",
+        "    scaleDown:",
+        "      stabilizationWindowSeconds: 300",
+        "      policies:",
+        "        - type: Percent",
+        "          value: 25",
+        "          periodSeconds: 60"
+      ].join(NL);
+      document.getElementById("hpaYamlBox").textContent = hpaYaml;
+
+      document.getElementById("k8sBody").innerHTML = hours.map(r => (
+        "<tr><td class='mono'>" + String(r.h).padStart(2, "0") + ":00</td><td class='mono'>" + r.demandFactor.toFixed(2) + "x</td><td class='mono'>" + r.pods + "</td><td class='mono' style='color:var(--gold-400);'>" + r.nodes + "</td><td class='mono'>" + r.packPct.toFixed(1) + "%</td><td class='mono'>$" + r.hourUsd.toFixed(2) + "</td></tr>"
+      )).join("");
+
+      document.getElementById("k8sSvg").innerHTML = renderK8sSvg(hours, Math.max(1, peakPods), Math.max(1, peakNodes));
+      lastK8s = { monthlyAuto, monthlyStaticOnDemand, annualSavings, savePct, avgPack, avgNodes, peakPods, peakNodes, podsPerNode, hpaYaml, hours };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadK8sMd() {
+      if (!lastK8s) return;
+      const lines = [
+        "# Kubernetes HPA & Cluster Autoscaler Monthly Cost Model",
+        "",
+        "- Monthly Autoscale Cost: $" + Math.round(lastK8s.monthlyAuto).toLocaleString() + " (vs Static Peak On-Demand $" + Math.round(lastK8s.monthlyStaticOnDemand).toLocaleString() + ")",
+        "- Annual Savings: $" + Math.round(lastK8s.annualSavings).toLocaleString() + " (" + lastK8s.savePct.toFixed(1) + "%)",
+        "- Peak Pods / Nodes: " + lastK8s.peakPods + " / " + lastK8s.peakNodes + " | Avg Bin-Packing: " + lastK8s.avgPack.toFixed(1) + "%",
+        "",
+        "## Generated HPA v2 YAML",
+        "```yaml", lastK8s.hpaYaml, "```"
+      ];
+      downloadBlob("k8s_hpa_cluster_autoscaler_cost_model.md", lines.join(NL), "text/markdown");
+      showToast("Exported K8s FinOps Report (.md)");
+    }
+
+    function downloadK8sCsv() {
+      if (!lastK8s) return;
+      const rows = ["hour_utc,demand_factor,hpa_pods,nodes_needed,bin_pack_pct,hourly_cost_usd"];
+      lastK8s.hours.forEach(r => rows.push([r.h, r.demandFactor.toFixed(2), r.pods, r.nodes, r.packPct.toFixed(1), r.hourUsd.toFixed(2)].join(",")));
+      downloadBlob("k8s_hpa_24h_scaling_schedule.csv", rows.join(NL), "text/csv");
+      showToast("Exported 24h Schedule (.csv)");
+    }
+
+    function copyHpaYaml() {
+      if (!lastK8s) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastK8s.hpaYaml).then(() => showToast("Copied HPA v2 YAML"));
+      }
+    }
+
+    loadPreset("saas_business_hours", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

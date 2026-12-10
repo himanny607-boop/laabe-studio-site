@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline OpenTelemetry Collector &amp; Span PII Redaction Policy Linter (14 Rules) — Laabe Studio</title>
+  <meta name="description" content="100% offline OpenTelemetry Collector YAML and Span PII redaction linter auditing redaction processor allowlists, blocked_values regex, transform OTTL scrubbing, memory_limiter, TLS/mTLS exporters, and debug payload leaks across 14 rules with live span masking preview and SVG pipeline diagram.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline OpenTelemetry Collector &amp; Span PII Redaction Policy Linter — Laabe Studio">
+  <meta property="og:description" content="Lint OTel Collector YAML pipelines and preview live span attribute PII scrubbing 100% offline in your browser.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline OpenTelemetry Collector and Span PII Redaction Policy Linter",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 316 Tools</a>
+        <a href="./tool_308_web_vitals_inp_cls_lcp_seo_conversion_impact_calculator.html">Tool 308: Web Vitals ROI</a>
+        <a href="./tool_310_mcp_tool_schema_least_privilege_permission_auditor.html">Tool 310: MCP Schema Auditor</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=otel_pii_ls111_ls130#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-130 500-Seat Vault ($999) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 309 &middot; 79&times;4 Matrix (v79.0) &middot; OpenTelemetry PII Redaction</span>
+        <span class="pill pill-privacy">14-Rule OTel Collector Linter + Live Span Scrubbing Preview &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline OpenTelemetry Collector &amp; Span PII Redaction Policy Linter</h1>
+      <p>Lint <strong>OpenTelemetry Collector</strong> YAML pipelines (<code>receivers</code> / <code>processors</code> / <code>exporters</code> / <code>service.pipelines</code>) and inspect raw trace <strong>Span JSON</strong> payloads across <strong>14 privacy &amp; resilience rules</strong>: <code>redaction</code> processor allowlists, <code>blocked_values</code> regex coverage, OTTL <code>transform</code> header/SQL sanitization, <code>memory_limiter</code> OOM shields, <code>batch</code> + <code>tail_sampling</code>, TLS/mTLS exporters, and debug payload leak blocking.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Telemetry Privacy:</strong> Production <code>otel-collector.yaml</code> pipelines and trace spans never leave local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">14 OTEL RULES &middot; LIVE SPAN SCRUBBER &middot; SVG PIPELINE MAP</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">Collector Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('raw_pii_leak', this)">Unredacted Debug Pipeline + Plaintext OTLP (Critical)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('partial_redaction', this)">Partial Redaction Only &mdash; Missing OTTL SQL Scrub &amp; TLS (Drift)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('zero_pii_gold', this)">Hardened Zero-PII Collector: Allowlist + OTTL + mTLS (Gold)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. OTel Collector YAML &amp; Sample Span Attributes</span>
+            <span id="otelPill" class="mono" style="font-size:11px;color:var(--gold-400);">0/14 passed</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="complianceMode">Compliance Baseline</label>
+              <select id="complianceMode" onchange="lintOtel()">
+                <option value="gdpr_soc2">GDPR + SOC 2 Type II (Strict Allowlist)</option>
+                <option value="hipaa_pci">HIPAA + PCI-DSS 4.0 (Zero-PHI / PAN)</option>
+                <option value="baseline">Baseline Engineering Hygiene</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="spanRate">Peak Span Throughput (spans/sec)</label>
+              <input id="spanRate" type="number" min="100" max="500000" step="500" value="18000" oninput="lintOtel()">
+            </div>
+          </div>
+          <label class="field-lbl" for="otelYaml">OpenTelemetry Collector Configuration (<code>otel-collector-config.yaml</code>)</label>
+          <textarea id="otelYaml" spellcheck="false" oninput="lintOtel()" style="min-height:190px;margin-bottom:10px;"></textarea>
+          <label class="field-lbl" for="spanJson">Sample Trace Span Attributes (JSON) for Live Redaction Simulation</label>
+          <textarea id="spanJson" spellcheck="false" oninput="lintOtel()" style="min-height:130px;"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadOtelMd()">Export Audit (.md)</button>
+            <button type="button" class="btn" onclick="downloadOtelCsv()">Export Matrix (.csv)</button>
+            <button type="button" class="btn" onclick="downloadOtelGold()">Export Gold YAML</button>
+            <button type="button" class="btn" onclick="copyOtelGold()">Copy Gold Config</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Pipeline Defense Graph, 14-Rule Verdict &amp; Scrubbed Span Preview</span>
+            <span id="otelBadge" class="badge b-crit">CRITICAL PII LEAKAGE</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Policy Score</div>
+              <div class="kpi-val" id="kpiScore">0/100</div>
+              <div class="kpi-sub" id="kpiPassSub">0 / 14 passed</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">PII Fields Exposed</div>
+              <div class="kpi-val" id="kpiPii" style="color:var(--rose);">0</div>
+              <div class="kpi-sub" id="kpiPiiSub">In sample span</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Est. Collector RAM</div>
+              <div class="kpi-val" id="kpiRam" style="color:var(--sky);">0 MiB</div>
+              <div class="kpi-sub" id="kpiRamSub">For peak span/s</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Pipeline Order</div>
+              <div class="kpi-val" id="kpiOrder" style="font-size:13px;color:var(--amber);">CHECK</div>
+              <div class="kpi-sub" id="kpiOrderSub">mem &rarr; redact &rarr; batch</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="otelSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule ID &amp; Control</th>
+                  <th>Status</th>
+                  <th>Audit Finding &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="otelBody"></tbody>
+            </table>
+          </div>
+          <label class="field-lbl">Live Post-Pipeline Scrubbed Span Preview</label>
+          <pre class="code-box" id="scrubbedPreview"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Enforce OpenTelemetry PII Redaction Gates Across Every Microservice PR?</h2>
+        <p>Upgrade to <strong>LS-111 OpenTelemetry PII &amp; Log Redaction Guard Pro</strong> (zero-dependency Python CLI linting Collector YAML, OTTL rules, and real OTLP span fixtures in CI/CD) &mdash; or unlock our flagship <strong>LS-130 500-Seat Global Enterprise Sovereign Master Vault ($999 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool309_ls111_ls130#products" target="_blank" rel="noopener noreferrer">Unlock LS-130 500-Seat Vault ($999) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool309_ls111#products" target="_blank" rel="noopener noreferrer">Explore LS-111 OTel PII Guard</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 309: OpenTelemetry Collector &amp; Span PII Redaction Linter &middot; 100% Offline (79&times;4 Matrix v79.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 316 Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    let lastOtel = null;
+
+    const PRESETS = {
+      raw_pii_leak: {
+        complianceMode: "gdpr_soc2",
+        spanRate: 24000,
+        otelYaml: [
+          "receivers:",
+          "  otlp:",
+          "    protocols:",
+          "      grpc:",
+          "        endpoint: 0.0.0.0:4317",
+          "      http:",
+          "        endpoint: 0.0.0.0:4318",
+          "processors:",
+          "  batch: {}",
+          "exporters:",
+          "  debug:",
+          "    verbosity: detailed",
+          "  otlp/vendor:",
+          "    endpoint: traces.vendor.example:4317",
+          "    tls:",
+          "      insecure: true",
+          "service:",
+          "  pipelines:",
+          "    traces:",
+          "      receivers: [otlp]",
+          "      processors: [batch]",
+          "      exporters: [debug, otlp/vendor]"
+        ].join(NL),
+        spanJson: JSON.stringify({
+          "service.name": "checkout-api",
+          "http.method": "POST",
+          "http.route": "/v1/orders",
+          "http.request.header.authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.payload.sig",
+          "user.email": "alice.chen@acme.example",
+          "user.phone": "+1-415-555-0199",
+          "card.pan": "4111-4242-4242-1111",
+          "client.ip": "203.0.113.42",
+          "db.statement": "SELECT * FROM users WHERE email = 'alice.chen@acme.example'"
+        }, null, 2)
+      },
+      partial_redaction: {
+        complianceMode: "gdpr_soc2",
+        spanRate: 18000,
+        otelYaml: [
+          "receivers:",
+          "  otlp:",
+          "    protocols:",
+          "      grpc:",
+          "        endpoint: 127.0.0.1:4317",
+          "processors:",
+          "  batch:",
+          "    send_batch_size: 4096",
+          "  redaction:",
+          "    allow_all_keys: true",
+          "    blocked_values:",
+          "      - '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}'",
+          "    summary: info",
+          "exporters:",
+          "  otlp/vendor:",
+          "    endpoint: traces.vendor.example:4317",
+          "    tls:",
+          "      insecure: false",
+          "service:",
+          "  pipelines:",
+          "    traces:",
+          "      receivers: [otlp]",
+          "      processors: [batch, redaction]",
+          "      exporters: [otlp/vendor]"
+        ].join(NL),
+        spanJson: JSON.stringify({
+          "service.name": "billing-worker",
+          "http.method": "POST",
+          "http.route": "/v1/invoices",
+          "http.request.header.authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.payload.sig",
+          "user.email": "bob.lee@acme.example",
+          "client.ip": "198.51.100.14",
+          "db.statement": "UPDATE accounts SET status = 'paid' WHERE id = 8842"
+        }, null, 2)
+      },
+      zero_pii_gold: {
+        complianceMode: "hipaa_pci",
+        spanRate: 30000,
+        otelYaml: [
+          "extensions:",
+          "  health_check:",
+          "    endpoint: 127.0.0.1:13133",
+          "receivers:",
+          "  otlp:",
+          "    protocols:",
+          "      grpc:",
+          "        endpoint: 127.0.0.1:4317",
+          "        tls:",
+          "          cert_file: /etc/otel/certs/server.crt",
+          "          key_file: /etc/otel/certs/server.key",
+          "processors:",
+          "  memory_limiter:",
+          "    check_interval: 1s",
+          "    limit_mib: 1024",
+          "    spike_limit_mib: 256",
+          "  transform/scrub:",
+          "    error_mode: ignore",
+          "    trace_statements:",
+          "      - context: span",
+          "        statements:",
+          "          - delete_key(attributes, \"http.request.header.authorization\")",
+          "          - delete_key(attributes, \"http.request.header.cookie\")",
+          "          - replace_pattern(attributes[\"db.statement\"], \"'[^']*'\", \"'?'\")",
+          "  redaction:",
+          "    allow_all_keys: false",
+          "    allowed_keys:",
+          "      - service.name",
+          "      - http.method",
+          "      - http.route",
+          "      - http.status_code",
+          "      - db.system",
+          "      - db.statement",
+          "    blocked_values:",
+          "      - '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}'",
+          "      - '\\b(?:4[0-9]{3}|5[1-5][0-9]{2})[- ]?[0-9]{4}[- ]?[0-9]{4}[- ]?[0-9]{4}\\b'",
+          "      - 'Bearer\\s+[A-Za-z0-9\\-_]+\\.[A-Za-z0-9\\-_]+'",
+          "    hash_function: sha256",
+          "    summary: info",
+          "  tail_sampling:",
+          "    decision_wait: 10s",
+          "    policies:",
+          "      - name: errors",
+          "        type: status_code",
+          "        status_code: { status_codes: [ERROR] }",
+          "  batch:",
+          "    send_batch_size: 2048",
+          "    timeout: 5s",
+          "exporters:",
+          "  otlp/vendor:",
+          "    endpoint: otlp.observability.example:4317",
+          "    compression: zstd",
+          "    tls:",
+          "      insecure: false",
+          "      ca_file: /etc/otel/certs/ca.crt",
+          "      cert_file: /etc/otel/certs/client.crt",
+          "      key_file: /etc/otel/certs/client.key",
+          "    sending_queue:",
+          "      enabled: true",
+          "      queue_size: 5000",
+          "    retry_on_failure:",
+          "      enabled: true",
+          "service:",
+          "  extensions: [health_check]",
+          "  telemetry:",
+          "    logs:",
+          "      level: warn",
+          "  pipelines:",
+          "    traces:",
+          "      receivers: [otlp]",
+          "      processors: [memory_limiter, transform/scrub, redaction, tail_sampling, batch]",
+          "      exporters: [otlp/vendor]"
+        ].join(NL),
+        spanJson: JSON.stringify({
+          "service.name": "payments-ledger",
+          "http.method": "POST",
+          "http.route": "/v2/transfers",
+          "http.status_code": 200,
+          "http.request.header.authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.payload.sig",
+          "user.email": "treasury@acme.example",
+          "card.pan": "4111-4242-4242-1111",
+          "db.system": "postgresql",
+          "db.statement": "SELECT id, amount FROM ledger WHERE email = 'treasury@acme.example'"
+        }, null, 2)
+      }
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("complianceMode").value = p.complianceMode;
+      document.getElementById("spanRate").value = p.spanRate;
+      document.getElementById("otelYaml").value = p.otelYaml;
+      document.getElementById("spanJson").value = p.spanJson;
+      lintOtel();
+    }
+
+    function simulateScrub(spanObj, yamlText) {
+      const hasRedaction = /redaction\s*:/.test(yamlText);
+      const strictAllow = /allow_all_keys\s*:\s*false/.test(yamlText);
+      const hasTransform = /transform/.test(yamlText);
+      const hasBlockedEmail = /@/.test(yamlText);
+      const hasBlockedBearer = /Bearer/i.test(yamlText);
+      const hasBlockedCard = /4\[0-9\]|pan|card/i.test(yamlText);
+      const hasSqlReplace = /replace_pattern|db\.statement/i.test(yamlText) && hasTransform;
+
+      const allowMatches = [...yamlText.matchAll(/^\s*-\s*([a-zA-Z0-9_.-]+)\s*$/gm)].map(m => m[1]);
+      const allowSet = new Set(allowMatches);
+
+      const scrubbed = {};
+      let leakedFields = 0;
+
+      for (const [k, v] of Object.entries(spanObj)) {
+        let val = String(v);
+        if (strictAllow && allowSet.size > 0 && !allowSet.has(k)) {
+          scrubbed[k] = "[DROPPED_BY_ALLOWLIST]";
+          continue;
+        }
+        if (hasTransform && /authorization|cookie|token/i.test(k)) {
+          scrubbed[k] = "[DELETED_BY_OTTL]";
+          continue;
+        }
+        if (hasSqlReplace && k === "db.statement") {
+          val = val.replace(/'[^']*'/g, "'?'");
+        }
+        if (hasRedaction && hasBlockedEmail) {
+          val = val.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[REDACTED_EMAIL]");
+        }
+        if (hasRedaction && hasBlockedBearer) {
+          val = val.replace(/Bearer\s+[A-Za-z0-9\-_.]+/gi, "[REDACTED_BEARER]");
+        }
+        if (hasRedaction && hasBlockedCard) {
+          val = val.replace(/\b(?:4[0-9]{3}|5[1-5][0-9]{2})[- ]?[0-9]{4}[- ]?[0-9]{4}[- ]?[0-9]{4}\b/g, "[REDACTED_PAN]");
+        }
+        scrubbed[k] = val;
+
+        const stillPii = (
+          /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(val) ||
+          /Bearer\s+[A-Za-z0-9\-_.]+/i.test(val) ||
+          /\b(?:4[0-9]{3}|5[1-5][0-9]{2})[- ]?[0-9]{4}[- ]?[0-9]{4}[- ]?[0-9]{4}\b/.test(val) ||
+          /\+1-\d{3}-\d{3}-\d{4}/.test(val) ||
+          /\b(?:\d{1,3}\.){3}\d{1,3}\b/.test(val)
+        );
+        if (stillPii) leakedFields++;
+      }
+      return { scrubbed, leakedFields };
+    }
+
+    function renderOtelSvg(stages, score, leaked) {
+      const W = 680, H = 148;
+      let parts = [`<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="OpenTelemetry PII Redaction Pipeline">`,
+        `<rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="#0B1017"/>`,
+        `<text x="16" y="22" fill="#A6B0C2" font-size="11" font-weight="700" font-family="ui-monospace, monospace">OTEL COLLECTOR TELEMETRY DEFENSE PIPELINE &middot; SCORE ${score}/100 &middot; LEAKS: ${leaked}</text>`];
+      const boxW = 114, gap = 18, startX = 16, y = 42, boxH = 74;
+      stages.forEach((st, i) => {
+        const x = startX + i * (boxW + gap);
+        const col = st.ok ? "#4ADE80" : (st.warn ? "#FBBF24" : "#F87171");
+        const bg = st.ok ? "rgba(74,222,128,0.12)" : (st.warn ? "rgba(251,191,36,0.12)" : "rgba(248,113,113,0.14)");
+        parts.push(`<rect x="${x}" y="${y}" width="${boxW}" height="${boxH}" rx="10" fill="${bg}" stroke="${col}" stroke-width="1.5"/>`);
+        parts.push(`<text x="${x + boxW/2}" y="${y + 24}" text-anchor="middle" fill="#F5F7FA" font-size="10.5" font-weight="700">${st.title}</text>`);
+        parts.push(`<text x="${x + boxW/2}" y="${y + 43}" text-anchor="middle" fill="${col}" font-size="10" font-weight="700" font-family="ui-monospace, monospace">${st.state}</text>`);
+        parts.push(`<text x="${x + boxW/2}" y="${y + 60}" text-anchor="middle" fill="#A6B0C2" font-size="9.2">${st.sub}</text>`);
+        if (i < stages.length - 1) {
+          const ax1 = x + boxW + 2, ax2 = x + boxW + gap - 3, ay = y + boxH / 2;
+          parts.push(`<line x1="${ax1}" y1="${ay}" x2="${ax2}" y2="${ay}" stroke="#D9A75A" stroke-width="1.8"/>`);
+          parts.push(`<polygon points="${ax2},${ay} ${ax2-5},${ay-4} ${ax2-5},${ay+4}" fill="#D9A75A"/>`);
+        }
+      });
+      parts.push(`<text x="16" y="136" fill="#768298" font-size="10" font-family="ui-monospace, monospace">Recommended Processor Order: memory_limiter &rarr; transform/scrub &rarr; redaction &rarr; tail_sampling &rarr; batch</text>`);
+      parts.push("</svg>");
+      return parts.join("");
+    }
+
+    function lintOtel() {
+      const y = document.getElementById("otelYaml").value || "";
+      const mode = document.getElementById("complianceMode").value;
+      const spanRate = Math.max(100, Number(document.getElementById("spanRate").value) || 1000);
+
+      let spanObj = {};
+      let spanParseOk = true;
+      try {
+        spanObj = JSON.parse(document.getElementById("spanJson").value || "{}");
+      } catch (e) {
+        spanParseOk = false;
+      }
+
+      const pipeMatch = y.match(/processors\s*:\s*\[([^\]]+)\]/);
+      const pipeOrder = pipeMatch ? pipeMatch[1].split(",").map(s => s.trim()) : [];
+      const memIdx = pipeOrder.findIndex(p => p.startsWith("memory_limiter"));
+      const redIdx = pipeOrder.findIndex(p => p.startsWith("redaction"));
+      const batIdx = pipeOrder.findIndex(p => p.startsWith("batch"));
+
+      const r1 = /redaction\s*:/.test(y) && redIdx !== -1;
+      const r2 = /allow_all_keys\s*:\s*false/.test(y) && /allowed_keys\s*:/.test(y);
+      const r3 = /blocked_values\s*:/.test(y) && /@/.test(y);
+      const r4 = /transform(\/[a-zA-Z0-9_-]+)?\s*:/.test(y) && /delete_key|replace_pattern/.test(y);
+      const r5 = /authorization|cookie/i.test(y) && /delete_key/.test(y);
+      const r6 = /db\.statement/.test(y) && /replace_pattern/.test(y);
+      const r7 = /memory_limiter\s*:/.test(y) && memIdx === 0;
+      const r8 = /batch\s*:/.test(y) && batIdx !== -1 && (redIdx === -1 || batIdx > redIdx);
+      const r9 = !/verbosity\s*:\s*detailed/.test(y) && !/exporters\s*:\s*\[[^\]]*debug/.test(y);
+      const r10 = !/insecure\s*:\s*true/.test(y) && /tls\s*:/.test(y);
+      const r11 = /ca_file\s*:/.test(y) && /cert_file\s*:/.test(y);
+      const r12 = !/0\.0\.0\.0:431[78]/.test(y);
+      const r13 = /tail_sampling\s*:/.test(y) || mode === "baseline";
+      const r14 = /sending_queue\s*:/.test(y) && /retry_on_failure\s*:/.test(y);
+
+      const rules = [
+        { id: "OTEL-01", sev: "CRIT", name: "Redaction Processor Active in Pipeline", pass: r1, detail: r1 ? "redaction processor defined and wired into traces pipeline." : "Add redaction processor to processors: and service.pipelines.traces.processors." },
+        { id: "OTEL-02", sev: "CRIT", name: "Strict Attribute Allowlist (allow_all_keys: false)", pass: r2, detail: r2 ? "Default-deny attribute allowlist enforced via allowed_keys." : "Set allow_all_keys: false and enumerate explicit safe semantic attributes." },
+        { id: "OTEL-03", sev: "CRIT", name: "Blocked Value Regex Coverage (Email / PAN / Bearer)", pass: r3, detail: r3 ? "blocked_values includes regex scrubbers for PII patterns." : "Configure blocked_values regexes for emails, bearer tokens, and card PANs." },
+        { id: "OTEL-04", sev: "HIGH", name: "OTTL Transform Processor Sanitization", pass: r4, detail: r4 ? "OTTL transform statements scrub high-risk attributes pre-export." : "Add transform processor with delete_key / replace_pattern before redaction." },
+        { id: "OTEL-05", sev: "CRIT", name: "Auth Header & Cookie Attribute Stripping", pass: r5, detail: r5 ? "HTTP Authorization/Cookie headers explicitly removed via OTTL." : "Explicitly delete http.request.header.authorization and cookie attributes." },
+        { id: "OTEL-06", sev: "HIGH", name: "SQL Literal Parameterization (db.statement)", pass: r6, detail: r6 ? "SQL string literals sanitized with replace_pattern." : "Mask quoted literals in db.statement so WHERE clauses cannot leak customer emails." },
+        { id: "OTEL-07", sev: "HIGH", name: "memory_limiter Placed First in Pipeline", pass: r7, detail: r7 ? "memory_limiter runs at index 0 to prevent Collector OOM kills." : "Place memory_limiter as the very first processor in service.pipelines." },
+        { id: "OTEL-08", sev: "MED", name: "Batch Processor Runs After PII Scrubbing", pass: r8, detail: r8 ? "Batching runs downstream of redaction to minimize unredacted buffers." : "Move batch processor after transform/redaction processors." },
+        { id: "OTEL-09", sev: "CRIT", name: "No Detailed Debug Exporter in Production Pipeline", pass: r9, detail: r9 ? "No detailed debug exporter leaking spans to container stdout." : "Remove debug exporter (verbosity: detailed) from production pipelines." },
+        { id: "OTEL-10", sev: "CRIT", name: "Encrypted OTLP Export (insecure: false)", pass: r10, detail: r10 ? "Exporter enforces TLS transport encryption." : "Remove tls.insecure: true and require TLS on all OTLP exporters." },
+        { id: "OTEL-11", sev: "HIGH", name: "Mutual TLS (mTLS) Certificates Configured", pass: r11, detail: r11 ? "ca_file and cert_file present for authenticated mTLS export." : "Pin ca_file, cert_file, and key_file for mutual TLS exporter auth." },
+        { id: "OTEL-12", sev: "MED", name: "Receiver Bound to Loopback / Private Interface", pass: r12, detail: r12 ? "OTLP receiver does not expose wildcard 0.0.0.0:4317/4318." : "Bind OTLP receiver to 127.0.0.1 or pod-private IP instead of 0.0.0.0." },
+        { id: "OTEL-13", sev: "MED", name: "Tail Sampling / Volume Governance", pass: r13, detail: r13 ? "tail_sampling enabled (or baseline mode selected) to cut vendor ingest cost." : "Add tail_sampling to retain 100% errors/slow traces while sampling healthy spans." },
+        { id: "OTEL-14", sev: "MED", name: "Exporter Sending Queue & Retry Resilience", pass: r14, detail: r14 ? "sending_queue and retry_on_failure guard against backend brownouts." : "Enable sending_queue and retry_on_failure on OTLP exporters." }
+      ];
+
+      const passed = rules.filter(r => r.pass).length;
+      const critFail = rules.filter(r => !r.pass && r.sev === "CRIT").length;
+      const score = Math.round((passed / rules.length) * 100);
+      const sim = spanParseOk ? simulateScrub(spanObj, y) : { scrubbed: { error: "Invalid Span JSON" }, leakedFields: 99 };
+      const estRamMib = Math.round(180 + (spanRate / 1000) * 38);
+
+      document.getElementById("otelPill").textContent = passed + "/14 passed";
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiPassSub").textContent = passed + " / 14 rules passed";
+      const kpiPii = document.getElementById("kpiPii");
+      kpiPii.textContent = spanParseOk ? String(sim.leakedFields) : "ERR";
+      kpiPii.style.color = sim.leakedFields === 0 ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiPiiSub").textContent = sim.leakedFields === 0 ? "0 PII leaked post-scrub" : "Unmasked PII detected";
+      document.getElementById("kpiRam").textContent = estRamMib + " MiB";
+      document.getElementById("kpiRamSub").textContent = "Recommended limit_mib: " + Math.round(estRamMib * 1.4);
+
+      const orderOk = r7 && r1 && r8;
+      const kpiOrder = document.getElementById("kpiOrder");
+      kpiOrder.textContent = orderOk ? "OPTIMAL" : "MISORDERED";
+      kpiOrder.style.color = orderOk ? "var(--emerald)" : "var(--amber)";
+
+      const badge = document.getElementById("otelBadge");
+      if (critFail >= 2 || sim.leakedFields >= 2 || score < 50) {
+        badge.className = "badge b-crit";
+        badge.textContent = "CRITICAL PII LEAKAGE RISK";
+      } else if (score < 90 || sim.leakedFields > 0) {
+        badge.className = "badge b-med";
+        badge.textContent = "COLLECTOR POLICY DRIFT";
+      } else {
+        badge.className = "badge b-pass";
+        badge.textContent = "ZERO-PII COLLECTOR GOLD";
+      }
+
+      document.getElementById("otelBody").innerHTML = rules.map(r => {
+        const cls = r.pass ? "b-pass" : r.sev === "CRIT" ? "b-crit" : r.sev === "HIGH" ? "b-high" : "b-med";
+        return "<tr><td><strong>" + r.id + "</strong> &middot; " + esc(r.name) + "</td><td><span class='badge " + cls + "'>" + (r.pass ? "PASS" : r.sev + " FAIL") + "</span></td><td>" + esc(r.detail) + "</td></tr>";
+      }).join("");
+
+      document.getElementById("scrubbedPreview").textContent = JSON.stringify(sim.scrubbed, null, 2);
+
+      const stages = [
+        { title: "OTLP Receiver", ok: r12, warn: !r12, state: r12 ? "SCOPED" : "0.0.0.0", sub: "gRPC / HTTP" },
+        { title: "Memory Limit", ok: r7, warn: false, state: r7 ? "FIRST" : "MISSING", sub: estRamMib + " MiB est" },
+        { title: "OTTL Scrub", ok: r4 && r5 && r6, warn: r4, state: (r4 && r5) ? "ACTIVE" : "BYPASSED", sub: "Headers + SQL" },
+        { title: "Redaction", ok: r1 && r2 && r3, warn: r1, state: (r1 && r2) ? "ALLOWLIST" : (r1 ? "PARTIAL" : "NONE"), sub: sim.leakedFields + " PII leaks" },
+        { title: "mTLS Export", ok: r10 && r11 && r9, warn: r10 && r9, state: (r10 && r11) ? "mTLS OK" : (r10 ? "TLS ONLY" : "INSECURE"), sub: r9 ? "No debug" : "Debug leak" }
+      ];
+      document.getElementById("otelSvg").innerHTML = renderOtelSvg(stages, score, sim.leakedFields);
+
+      lastOtel = { score, passed, critFail, leakedFields: sim.leakedFields, estRamMib, rules };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadOtelMd() {
+      if (!lastOtel) return;
+      const lines = [
+        "# OpenTelemetry Collector & Span PII Redaction Audit",
+        "",
+        "- Policy Score: " + lastOtel.score + "/100 (" + lastOtel.passed + "/14 passed)",
+        "- Post-Scrub PII Leaks: " + lastOtel.leakedFields + " | Estimated RAM: " + lastOtel.estRamMib + " MiB",
+        "",
+        "| Rule | Status | Severity | Detail |",
+        "|---|---|---|---|"
+      ];
+      lastOtel.rules.forEach(r => lines.push("| " + r.id + " " + r.name + " | " + (r.pass ? "PASS" : "FAIL") + " | " + r.sev + " | " + r.detail + " |"));
+      downloadBlob("otel_collector_pii_redaction_audit.md", lines.join(NL), "text/markdown");
+      showToast("Exported OTel Audit (.md)");
+    }
+
+    function downloadOtelCsv() {
+      if (!lastOtel) return;
+      const rows = ["rule_id,control,status,severity,detail"];
+      lastOtel.rules.forEach(r => rows.push([r.id, '"' + r.name + '"', r.pass ? "PASS" : "FAIL", r.sev, '"' + r.detail.replace(/"/g, '""') + '"'].join(",")));
+      downloadBlob("otel_collector_pii_matrix.csv", rows.join(NL), "text/csv");
+      showToast("Exported OTel Matrix (.csv)");
+    }
+
+    function downloadOtelGold() {
+      downloadBlob("otel_collector_zero_pii_gold.yaml", PRESETS.zero_pii_gold.otelYaml, "text/yaml");
+      showToast("Exported Gold otel-collector.yaml");
+    }
+
+    function copyOtelGold() {
+      const txt = PRESETS.zero_pii_gold.otelYaml;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("Copied Gold otel-collector.yaml"));
+      } else {
+        showToast("Gold YAML ready");
+      }
+    }
+
+    loadPreset("raw_pii_leak", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>
