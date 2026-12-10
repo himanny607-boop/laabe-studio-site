@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline ClickHouse users.xml / config.xml &amp; Vector Log Pipeline 14-Rule Security &amp; TTL Auditor — Laabe Studio</title>
+  <meta name="description" content="100% offline ClickHouse users.xml/config.xml and Vector observability pipeline 14-rule security, TLS, RBAC, PII redaction, and MergeTree TTL auditor with interactive SVG Pipeline Defense Map.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline ClickHouse &amp; Vector Log Pipeline 14-Rule Security &amp; TTL Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit ClickHouse config.xml, users.xml, TLS 8443/9440, MergeTree TTL, and Vector VRL PII redaction &amp; disk buffering 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline ClickHouse users.xml config.xml and Vector Log Pipeline 14-Rule Security and TTL Auditor",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why should ClickHouse system.query_log and trace_log always have a MergeTree TTL?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Without an explicit engine TTL on system.query_log, metric_log, and trace_log, high-throughput observability clusters can fill root NVMe disks and crash ingestion nodes within weeks."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How does Vector protect ClickHouse log pipelines from data loss and PII leaks?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Vector applies VRL remap transforms to scrub emails, tokens, and credit card numbers before sink delivery, while disk-backed buffers with ZSTD compression survive downstream ClickHouse maintenance windows."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this ClickHouse and Vector auditor send configs to any cloud server?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All 14 XML/TOML security rules, storage cost math, SVG diagrams, and exports run 100% locally in your browser."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 340px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 11.6px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 268 Tools</a>
+        <a href="./tool_251_clickhouse_partition_ttl_storage_cost_calculator.html">Tool 251: ClickHouse TTL Cost</a>
+        <a href="./tool_267_duckdb_parquet_partition_query_cost_estimator.html">Tool 267: DuckDB Parquet</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=ch_vector_ls115#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 261 &middot; 67&times;4 Matrix (v67.0) &middot; ClickHouse &amp; Vector</span>
+        <span class="pill pill-privacy">14-Rule XML/TOML Security &amp; TTL Audit &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline ClickHouse <code>users.xml</code> / <code>config.xml</code> &amp; Vector Log Pipeline 14-Rule Security &amp; TTL Auditor</h1>
+      <p>Audit <strong>ClickHouse server/user XML hardening</strong> (TLS 8443/9440, SHA-256 auth digests, subnet allowlists, SQL RBAC, interserver TLS, system log TTL, SSRF table-function blocks) alongside <strong>Vector observability TOML pipelines</strong> (VRL PII redaction, disk buffers, ZSTD batching, TLS verification) across <strong>14 production controls</strong> on an interactive <strong>SVG Pipeline Defense Diagram</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Sovereign Privacy:</strong> Your ClickHouse XML blocks, subnet CIDRs, and Vector TOML pipelines stay 100% inside local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">14 CLICKHOUSE + VECTOR RULES &middot; TTL STORAGE GUARD &middot; SVG DEFENSE PIPELINE</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">ClickHouse + Vector Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('open_ch_vector_crit', this)">Open 0.0.0.0 + No TLS + Unbuffered Vector (Critical)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('partial_ch_drift', this)">HTTPS TLS + Missing Interserver TLS &amp; No VRL PII Scrub (Drift)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('sovereign_ch_vector_gold', this)">mTLS 8443/9440 + RBAC + VRL Redact + Disk Buffer + TTL (Gold)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. ClickHouse XML &amp; Vector TOML Configuration Spec</span>
+            <span id="chPill" class="mono" style="font-size:11px;color:var(--gold-400);">0/14 passed</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="dailyGb">Daily Raw Log Ingest (GB/day)</label>
+              <input id="dailyGb" type="number" min="10" max="50000" step="10" value="600" oninput="auditCh()">
+            </div>
+            <div>
+              <label class="field-lbl" for="retainDays">Hot + Cold Retention (Days)</label>
+              <input id="retainDays" type="number" min="7" max="1095" step="1" value="90" oninput="auditCh()">
+            </div>
+            <div>
+              <label class="field-lbl" for="chNodes">ClickHouse Cluster Nodes</label>
+              <input id="chNodes" type="number" min="1" max="128" step="1" value="4" oninput="auditCh()">
+            </div>
+            <div>
+              <label class="field-lbl" for="zstdRatio">ZSTD Compression Ratio (x)</label>
+              <input id="zstdRatio" type="number" min="2" max="20" step="0.5" value="8.5" oninput="auditCh()">
+            </div>
+          </div>
+          <label class="field-lbl" for="chXmlInput">ClickHouse config.xml &amp; users.xml Excerpt</label>
+          <textarea id="chXmlInput" spellcheck="false" oninput="auditCh()" style="min-height:146px;margin-bottom:10px;"></textarea>
+          <label class="field-lbl" for="vectorTomlInput">Vector Pipeline (vector.toml) Excerpt</label>
+          <textarea id="vectorTomlInput" spellcheck="false" oninput="auditCh()" style="min-height:132px;"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadChMd()">Export Audit (.md)</button>
+            <button type="button" class="btn" onclick="downloadChCsv()">Export Matrix (.csv)</button>
+            <button type="button" class="btn" onclick="downloadVectorToml()">Export Gold Vector (.toml)</button>
+            <button type="button" class="btn" onclick="copyGoldCh()">Copy Gold XML + TOML</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Pipeline Defense Topology &amp; 14-Rule Audit Verdict</span>
+            <span id="chBadge" class="badge b-crit">CRITICAL PIPELINE EXPOSURE</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Security Score</div>
+              <div class="kpi-val" id="kpiScore">0/100</div>
+              <div class="kpi-sub" id="kpiPassSub">0 / 14 rules</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Compressed Store</div>
+              <div class="kpi-val" id="kpiCompTb" style="color:var(--sky);">0 TB</div>
+              <div class="kpi-sub" id="kpiRawSub">Raw volume</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">TTL + ZSTD Save/Mo</div>
+              <div class="kpi-val" id="kpiSaveMo" style="color:var(--emerald);">$0</div>
+              <div class="kpi-sub">vs un-tiered NVMe</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">PII &amp; Buffer Guard</div>
+              <div class="kpi-val" id="kpiPipeGuard" style="color:var(--rose);font-size:13.5px;">EXPOSED</div>
+              <div class="kpi-sub" id="kpiTlsSub">TLS: Off</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="chSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule ID &amp; ClickHouse / Vector Control</th>
+                  <th>Status</th>
+                  <th>Detected Signal &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="chBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate ClickHouse XML, RBAC, MergeTree TTL &amp; Vector Pipeline Audits in CI/CD?</h2>
+        <p>Pair this offline 14-rule auditor with <strong>LS-121 ClickHouse &amp; Vector Security Guard</strong> (zero-dependency Python CLI validating ClickHouse <code>config.xml</code>/<code>users.xml</code>, SQL RBAC grants, system log TTLs, and Vector VRL PII rules with SARIF output) &mdash; or unlock every toolkit for 300 seats in <strong>LS-115 300-Seat Enterprise Master Vault ($799 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=ch_vector_ls121#products" target="_blank" rel="noopener noreferrer">Explore LS-121 ClickHouse Guard &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=ch_vector_ls115#products" target="_blank" rel="noopener noreferrer">Unlock LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 261 of 268 &middot; Zero Backend &middot; 100% Offline (67&times;4 Matrix v67.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 268 Free Tools</a> &middot; <a href="./tool_262_hashicorp_vault_hcl_policy_pki_auditor.html">Tool 262: Vault HCL &amp; PKI Auditor</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    const PRESETS = {
+      open_ch_vector_crit: {
+        dailyGb: 850, retainDays: 90, chNodes: 4, zstdRatio: 6.5,
+        chXml: [
+          "<clickhouse>",
+          "  <listen_host>0.0.0.0</listen_host>",
+          "  <http_port>8123</http_port>",
+          "  <tcp_port>9000</tcp_port>",
+          "  <users>",
+          "    <default>",
+          "      <auth_mode>empty_unauthenticated</auth_mode>",
+          "      <networks><ip>::/0</ip></networks>",
+          "      <access_management>1</access_management>",
+          "    </default>",
+          "  </users>",
+          "  <query_log><database>system</database><table>query_log</table></query_log>",
+          "  <remote_url_allow_hosts><host_regexp>.*</host_regexp></remote_url_allow_hosts>",
+          "</clickhouse>"
+        ].join(NL),
+        vectorToml: [
+          "[sources.app_logs]",
+          'type = "file"',
+          'include = ["/var/log/apps/*.json"]',
+          "",
+          "[sinks.ch_raw]",
+          'type = "clickhouse"',
+          'inputs = ["app_logs"]',
+          'endpoint = "http://10.10.2.15:8123"',
+          'compression = "none"',
+          'buffer.type = "memory"',
+          "tls.verify_certificate = false"
+        ].join(NL)
+      },
+      partial_ch_drift: {
+        dailyGb: 600, retainDays: 90, chNodes: 4, zstdRatio: 8.0,
+        chXml: [
+          "<clickhouse>",
+          "  <listen_host>10.20.4.11</listen_host>",
+          "  <https_port>8443</https_port>",
+          "  <tcp_port_secure>9440</tcp_port_secure>",
+          "  <openSSL><server><verificationMode>strict</verificationMode></server></openSSL>",
+          "  <users>",
+          "    <default><networks><ip>127.0.0.1</ip></networks></default>",
+          "    <vector_ingest>",
+          "      <auth_sha256_hex>9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08</auth_sha256_hex>",
+          "      <networks><ip>10.20.0.0/16</ip></networks>",
+          "      <profile>ingest_profile</profile>",
+          "    </vector_ingest>",
+          "  </users>",
+          "  <profiles><ingest_profile><max_memory_usage>10000000000</max_memory_usage></ingest_profile></profiles>",
+          "  <query_log><ttl>event_date + INTERVAL 30 DAY DELETE</ttl></query_log>",
+          "</clickhouse>"
+        ].join(NL),
+        vectorToml: [
+          "[sources.k8s_logs]",
+          'type = "kubernetes_logs"',
+          "",
+          "[sinks.ch_secure]",
+          'type = "clickhouse"',
+          'inputs = ["k8s_logs"]',
+          'endpoint = "https://ch-prod.internal:8443"',
+          'compression = "gzip"',
+          'buffer.type = "memory"',
+          "tls.verify_certificate = true"
+        ].join(NL)
+      },
+      sovereign_ch_vector_gold: {
+        dailyGb: 720, retainDays: 180, chNodes: 6, zstdRatio: 10.0,
+        chXml: [
+          "<clickhouse>",
+          "  <listen_host>10.42.8.10</listen_host>",
+          "  <https_port>8443</https_port>",
+          "  <tcp_port_secure>9440</tcp_port_secure>",
+          "  <interserver_https_port>9010</interserver_https_port>",
+          "  <interserver_http_credentials><user>ch_sync</user><auth_digest>sha256_vault_ref</auth_digest></interserver_http_credentials>",
+          "  <openSSL><server><verificationMode>strict</verificationMode><disableProtocols>sslv2,sslv3,tlsv1,tlsv1_1</disableProtocols></server></openSSL>",
+          "  <users>",
+          "    <default remove=\"remove\"/>",
+          "    <vector_writer>",
+          "      <auth_sha256_hex>e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855</auth_sha256_hex>",
+          "      <networks><ip>10.42.0.0/16</ip></networks>",
+          "      <access_management>0</access_management>",
+          "      <profile>vector_strict</profile>",
+          "    </vector_writer>",
+          "    <bi_reader><readonly>1</readonly><networks><ip>10.42.12.0/24</ip></networks></bi_reader>",
+          "  </users>",
+          "  <profiles><vector_strict><max_memory_usage>8589934592</max_memory_usage><max_execution_time>60</max_execution_time></vector_strict></profiles>",
+          "  <query_log><ttl>event_date + INTERVAL 14 DAY DELETE</ttl></query_log>",
+          "  <trace_log><ttl>event_date + INTERVAL 7 DAY DELETE</ttl></trace_log>",
+          "  <merge_tree_policy>TTL event_date + INTERVAL 30 DAY TO DISK 's3_cold', event_date + INTERVAL 180 DAY DELETE</merge_tree_policy>",
+          "  <remote_url_allow_hosts><host>s3.us-east-1.amazonaws.com</host></remote_url_allow_hosts>",
+          "</clickhouse>"
+        ].join(NL),
+        vectorToml: [
+          "[sources.k8s_logs]",
+          'type = "kubernetes_logs"',
+          "",
+          "[transforms.pii_redact]",
+          'type = "remap"',
+          'inputs = ["k8s_logs"]',
+          'source = "redact(.message, filters: [email, credit_card, ssn])"',
+          "",
+          "[sinks.ch_sovereign]",
+          'type = "clickhouse"',
+          'inputs = ["pii_redact"]',
+          'endpoint = "https://ch-prod.internal:8443"',
+          'compression = "zstd"',
+          'batch.max_bytes = 10485760',
+          'buffer.type = "disk"',
+          'buffer.max_size = 21474836480',
+          'buffer.when_full = "block"',
+          "tls.verify_certificate = true",
+          "tls.verify_hostname = true"
+        ].join(NL)
+      }
+    };
+
+    let lastCh = null;
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function fmtUsd(n) {
+      return "$" + Math.round(n).toLocaleString("en-US");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("dailyGb").value = p.dailyGb;
+      document.getElementById("retainDays").value = p.retainDays;
+      document.getElementById("chNodes").value = p.chNodes;
+      document.getElementById("zstdRatio").value = p.zstdRatio;
+      document.getElementById("chXmlInput").value = p.chXml;
+      document.getElementById("vectorTomlInput").value = p.vectorToml;
+      auditCh();
+    }
+
+    function renderChSvg(st) {
+      const vrlCol = st.r10 ? "#4ADE80" : "#F87171";
+      const bufCol = st.r11 ? "#4ADE80" : "#FBBF24";
+      const tlsCol = (st.r2 && st.r9) ? "#4ADE80" : "#F87171";
+      const authCol = (st.r3 && st.r4 && st.r6) ? "#4ADE80" : "#F87171";
+      const ttlCol = (st.r8 && st.r13) ? "#4ADE80" : "#FBBF24";
+      return '<svg viewBox="0 0 640 242" width="100%" role="img" aria-label="ClickHouse and Vector Security Pipeline Diagram">' +
+        '<rect width="640" height="242" rx="8" fill="#0B1017"/>' +
+        '<text x="14" y="20" fill="#F3CF8A" font-size="11" font-weight="700" font-family="ui-monospace,monospace">VECTOR -&gt; CLICKHOUSE SOVEREIGN LOG PIPELINE DEFENSE (' + st.score + '/100)</text>' +
+        '<rect x="14" y="42" width="132" height="148" rx="8" fill="#141A24" stroke="' + vrlCol + '" stroke-width="1.5"/>' +
+        '<text x="80" y="64" text-anchor="middle" fill="#60A5FA" font-size="9.5" font-weight="700" font-family="ui-monospace,monospace">VECTOR AGENT</text>' +
+        '<text x="80" y="86" text-anchor="middle" fill="' + vrlCol + '" font-size="8.5" font-weight="700" font-family="ui-monospace,monospace">' + (st.r10 ? "VRL PII Redact ON" : "RAW PII LEAK") + '</text>' +
+        '<text x="80" y="106" text-anchor="middle" fill="' + bufCol + '" font-size="8.4" font-family="ui-monospace,monospace">' + (st.r11 ? "Disk Buffer Safe" : "Memory Buffer") + '</text>' +
+        '<text x="80" y="126" text-anchor="middle" fill="' + (st.r12 ? "#4ADE80" : "#FBBF24") + '" font-size="8.3" font-family="ui-monospace,monospace">' + (st.r12 ? "ZSTD/GZIP Batch" : "Uncompressed") + '</text>' +
+        '<text x="80" y="156" text-anchor="middle" fill="#A6B0C2" font-size="8.2" font-family="ui-monospace,monospace">' + st.dailyGb + ' GB/day raw</text>' +
+
+        '<rect x="174" y="42" width="128" height="148" rx="8" fill="#141A24" stroke="' + tlsCol + '" stroke-width="1.8" stroke-dasharray="' + (st.r2 && st.r9 ? "none" : "5,3") + '"/>' +
+        '<text x="238" y="64" text-anchor="middle" fill="' + tlsCol + '" font-size="9.5" font-weight="700" font-family="ui-monospace,monospace">TRANSPORT GATE</text>' +
+        '<text x="238" y="88" text-anchor="middle" fill="' + (st.r2 ? "#4ADE80" : "#F87171") + '" font-size="8.5" font-weight="700" font-family="ui-monospace,monospace">' + (st.r2 ? "TLS 8443 / 9440" : "PLAINTEXT 8123") + '</text>' +
+        '<text x="238" y="108" text-anchor="middle" fill="' + (st.r9 ? "#4ADE80" : "#F87171") + '" font-size="8.3" font-family="ui-monospace,monospace">' + (st.r9 ? "Verify Cert: ON" : "Cert Skip Risk") + '</text>' +
+        '<text x="238" y="128" text-anchor="middle" fill="' + (st.r1 ? "#4ADE80" : "#F87171") + '" font-size="8.3" font-family="ui-monospace,monospace">' + (st.r1 ? "Private Bind IP" : "0.0.0.0 Exposed") + '</text>' +
+        '<text x="238" y="156" text-anchor="middle" fill="' + (st.r7 ? "#4ADE80" : "#FBBF24") + '" font-size="8.2" font-family="ui-monospace,monospace">' + (st.r7 ? "Interserver TLS" : "Cluster Plaintext") + '</text>' +
+
+        '<rect x="330" y="42" width="144" height="148" rx="8" fill="#141A24" stroke="' + authCol + '" stroke-width="1.5"/>' +
+        '<text x="402" y="64" text-anchor="middle" fill="#F5F7FA" font-size="9.5" font-weight="700" font-family="ui-monospace,monospace">CLICKHOUSE RBAC</text>' +
+        '<text x="402" y="88" text-anchor="middle" fill="' + (st.r3 ? "#4ADE80" : "#F87171") + '" font-size="8.5" font-weight="700" font-family="ui-monospace,monospace">' + (st.r3 ? "SHA-256 Digest" : "Empty Default") + '</text>' +
+        '<text x="402" y="108" text-anchor="middle" fill="' + (st.r4 ? "#4ADE80" : "#F87171") + '" font-size="8.3" font-family="ui-monospace,monospace">' + (st.r4 ? "CIDR Allowlist" : "::/0 Open Net") + '</text>' +
+        '<text x="402" y="128" text-anchor="middle" fill="' + (st.r5 ? "#4ADE80" : "#FBBF24") + '" font-size="8.3" font-family="ui-monospace,monospace">' + (st.r5 ? "Mem/Time Cap ON" : "No Query Guard") + '</text>' +
+        '<text x="402" y="156" text-anchor="middle" fill="' + (st.r14 ? "#4ADE80" : "#F87171") + '" font-size="8.2" font-family="ui-monospace,monospace">' + (st.r14 ? "SSRF Host Scoped" : "url(.*) SSRF Risk") + '</text>' +
+
+        '<rect x="500" y="42" width="126" height="148" rx="8" fill="#141A24" stroke="' + ttlCol + '" stroke-width="1.5"/>' +
+        '<text x="563" y="64" text-anchor="middle" fill="' + ttlCol + '" font-size="9.5" font-weight="700" font-family="ui-monospace,monospace">MERGETREE TTL</text>' +
+        '<text x="563" y="88" text-anchor="middle" fill="' + (st.r13 ? "#4ADE80" : "#F87171") + '" font-size="8.5" font-weight="700" font-family="ui-monospace,monospace">' + (st.r13 ? "System Log TTL" : "Log Disk Exhaust") + '</text>' +
+        '<text x="563" y="108" text-anchor="middle" fill="' + (st.r8 ? "#4ADE80" : "#FBBF24") + '" font-size="8.3" font-family="ui-monospace,monospace">' + (st.r8 ? "S3 Cold Tier ON" : "NVMe Only") + '</text>' +
+        '<text x="563" y="132" text-anchor="middle" fill="#F3CF8A" font-size="8.8" font-weight="700" font-family="ui-monospace,monospace">' + st.compTb.toFixed(1) + ' TB Comp</text>' +
+        '<text x="563" y="156" text-anchor="middle" fill="#A6B0C2" font-size="8.2" font-family="ui-monospace,monospace">' + st.chNodes + ' nodes · ' + st.retainDays + 'd</text>' +
+
+        '<line x1="146" y1="116" x2="174" y2="116" stroke="' + tlsCol + '" stroke-width="2"/>' +
+        '<line x1="302" y1="116" x2="330" y2="116" stroke="' + authCol + '" stroke-width="2"/>' +
+        '<line x1="474" y1="116" x2="500" y2="116" stroke="' + ttlCol + '" stroke-width="2"/>' +
+        '<text x="14" y="224" fill="#A6B0C2" font-size="9.4" font-family="ui-monospace,monospace">Raw ' + st.retainDays + 'd Volume: ' + st.rawTb.toFixed(1) + ' TB -&gt; ZSTD (' + st.zstdRatio + 'x): ' + st.compTb.toFixed(1) + ' TB | Tiered Savings: ' + fmtUsd(st.saveMo) + '/mo</text>' +
+      '</svg>';
+    }
+
+    function auditCh() {
+      const dailyGb = Math.max(1, Number(document.getElementById("dailyGb").value) || 100);
+      const retainDays = Math.max(1, Number(document.getElementById("retainDays").value) || 30);
+      const chNodes = Math.max(1, Number(document.getElementById("chNodes").value) || 2);
+      const zstdRatio = Math.max(1.5, Number(document.getElementById("zstdRatio").value) || 6);
+      const xml = document.getElementById("chXmlInput").value || "";
+      const vml = document.getElementById("vectorTomlInput").value || "";
+
+      const r1 = !/<listen_host>[ \t]*(0\.0\.0\.0|::)[ \t]*<\/listen_host>/i.test(xml);
+      const r2 = /<https_port>/i.test(xml) && /<tcp_port_secure>/i.test(xml) && /strict/i.test(xml);
+      const r3 = (/sha256_hex|double_sha1_hex/i.test(xml)) && !/empty_unauthenticated/i.test(xml);
+      const r4 = !/<ip>[ \t]*(::\/0|0\.0\.0\.0\/0)[ \t]*<\/ip>/i.test(xml) && /<ip>[ \t]*10\.|172\.|192\.168\.|127\.0\.0\.1/i.test(xml);
+      const r5 = /<max_memory_usage>/i.test(xml) && /<max_execution_time>/i.test(xml);
+      const r6 = /<default[ \t]+remove=/i.test(xml) || (!/<default>[\s\S]*?<access_management>[ \t]*1/i.test(xml) && /<readonly>[ \t]*1/i.test(xml));
+      const r7 = /<interserver_https_port>/i.test(xml) && /<interserver_http_credentials>/i.test(xml);
+      const r8 = /TO DISK|TO VOLUME|s3_cold/i.test(xml);
+      const r9 = /endpoint[ \t]*=[ \t]*"https:/i.test(vml) && /verify_certificate[ \t]*=[ \t]*true/i.test(vml);
+      const r10 = /type[ \t]*=[ \t]*"remap"/i.test(vml) && /redact\(/i.test(vml);
+      const r11 = /buffer\.type[ \t]*=[ \t]*"disk"/i.test(vml) && /buffer\.max_size/i.test(vml);
+      const r12 = /compression[ \t]*=[ \t]*"(zstd|gzip)"/i.test(vml);
+      const r13 = /<query_log>[\s\S]*?<ttl>/i.test(xml);
+      const r14 = !/<host_regexp>[ \t]*\.\*[ \t]*<\/host_regexp>/i.test(xml);
+
+      const rules = [
+        { id: "CH-01", name: "Restrict ClickHouse listen_host (No 0.0.0.0)", sev: "CRIT", pass: r1, detail: r1 ? "Server binds strictly to private internal IP." : "listen_host 0.0.0.0 or :: exposes ClickHouse ports on all interfaces." },
+        { id: "CH-02", name: "Enforce HTTPS 8443 & Native TLS 9440 (Strict)", sev: "CRIT", pass: r2, detail: r2 ? "Strict TLS enabled for HTTPS 8443 and Native 9440." : "Plaintext ports or relaxed OpenSSL verification detected." },
+        { id: "CH-03", name: "SHA-256 Auth Digests (No Empty Default Auth)", sev: "CRIT", pass: r3, detail: r3 ? "Users authenticate via SHA-256 hex digests." : "Empty default authentication permits unauthenticated SQL execution." },
+        { id: "CH-04", name: "User Network CIDR Allowlist (No ::/0)", sev: "HIGH", pass: r4, detail: r4 ? "User network blocks scoped to private RFC1918 CIDRs." : "Wildcard ::/0 network allows login attempts from any source IP." },
+        { id: "CH-05", name: "Query Memory & Execution Timeout Guardrails", sev: "HIGH", pass: r5, detail: r5 ? "max_memory_usage and max_execution_time bounded in profiles." : "Missing max_memory_usage / max_execution_time risks OOM killer crashes." },
+        { id: "CH-06", name: "Remove/Lock Default User & Enforce Readonly BI", sev: "HIGH", pass: r6, detail: r6 ? "Default superuser removed and readonly BI profile separated." : "Default user retains access_management=1 or lacks readonly separation." },
+        { id: "CH-07", name: "Interserver Replication HTTPS & Credentials", sev: "HIGH", pass: r7, detail: r7 ? "interserver_https_port + interserver_http_credentials active." : "Shard replication runs without encrypted interserver HTTPS credentials." },
+        { id: "CH-08", name: "MergeTree Hot/Cold S3 Tiering TTL Policy", sev: "MED", pass: r8, detail: r8 ? "TTL tiers aged partitions to cold S3 disk automatically." : "No S3 cold tier TTL detected; all partitions remain on costly NVMe." },
+        { id: "CH-09", name: "Vector Sink HTTPS + TLS Certificate Verification", sev: "CRIT", pass: r9, detail: r9 ? "Vector sends over HTTPS with verify_certificate = true." : "Vector uses plaintext HTTP or disables TLS certificate validation." },
+        { id: "CH-10", name: "Vector VRL Remap PII Redaction Transform", sev: "HIGH", pass: r10, detail: r10 ? "Vector VRL redact() scrubs email/card/SSN before ClickHouse sink." : "Raw logs ingested without VRL PII redaction transform." },
+        { id: "CH-11", name: "Vector Persistent Disk Buffer (OOM/Loss Guard)", sev: "HIGH", pass: r11, detail: r11 ? "Vector disk buffer with explicit max_size prevents log drops." : "Memory-only buffer drops events on ClickHouse restart or backpressure." },
+        { id: "CH-12", name: "Vector ZSTD / GZIP Batch Wire Compression", sev: "MED", pass: r12, detail: r12 ? "Vector sink compresses batches over the wire." : "compression = none wastes cross-AZ bandwidth and slows HTTP inserts." },
+        { id: "CH-13", name: "System query_log / trace_log Retention TTL", sev: "HIGH", pass: r13, detail: r13 ? "Explicit TTL caps system.query_log disk growth." : "Unbounded system.query_log can exhaust root disk and halt cluster." },
+        { id: "CH-14", name: "Block Wildcard remote_url_allow_hosts SSRF", sev: "HIGH", pass: r14, detail: r14 ? "External URL table functions restricted to explicit allowlist." : "host_regexp .* allows url() SSRF probing of cloud metadata endpoints." }
+      ];
+
+      const passed = rules.filter(r => r.pass).length;
+      const critFail = rules.filter(r => !r.pass && r.sev === "CRIT").length;
+      const score = Math.round((passed / rules.length) * 100);
+      const rawTb = (dailyGb * retainDays) / 1024;
+      const compTb = rawTb / zstdRatio;
+      const nvmeOnlyCost = rawTb * 1024 * 0.10;
+      const tieredCost = compTb * 1024 * (r8 ? 0.032 : 0.085);
+      const saveMo = Math.max(0, nvmeOnlyCost - tieredCost);
+
+      document.getElementById("chPill").textContent = passed + "/14 passed";
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiPassSub").textContent = passed + " / 14 rules passed";
+      document.getElementById("kpiCompTb").textContent = compTb.toFixed(1) + " TB";
+      document.getElementById("kpiRawSub").textContent = "Raw: " + rawTb.toFixed(1) + " TB";
+      document.getElementById("kpiSaveMo").textContent = fmtUsd(saveMo);
+      document.getElementById("kpiPipeGuard").textContent = (r10 && r11) ? "HARDENED" : "EXPOSED";
+      document.getElementById("kpiPipeGuard").style.color = (r10 && r11) ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiTlsSub").textContent = (r2 && r9) ? "mTLS: Strict" : "TLS: Gap";
+
+      const badge = document.getElementById("chBadge");
+      if (critFail > 0 || score < 55) {
+        badge.className = "badge b-crit";
+        badge.textContent = "CRITICAL PIPELINE EXPOSURE";
+      } else if (score < 86) {
+        badge.className = "badge b-med";
+        badge.textContent = "HARDENING & TTL DRIFT";
+      } else {
+        badge.className = "badge b-pass";
+        badge.textContent = "SOVEREIGN PIPELINE GOLD";
+      }
+
+      document.getElementById("chBody").innerHTML = rules.map(r => {
+        const cls = r.pass ? "b-pass" : r.sev === "CRIT" ? "b-crit" : r.sev === "HIGH" ? "b-high" : "b-med";
+        return "<tr><td><strong>" + r.id + "</strong> &middot; " + esc(r.name) + "</td><td><span class='badge " + cls + "'>" + (r.pass ? "PASS" : r.sev + " FAIL") + "</span></td><td>" + esc(r.detail) + "</td></tr>";
+      }).join("");
+
+      document.getElementById("chSvg").innerHTML = renderChSvg({
+        r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14,
+        dailyGb, retainDays, chNodes, zstdRatio, rawTb, compTb, saveMo, score
+      });
+
+      lastCh = { score, passed, critFail, rawTb: Number(rawTb.toFixed(2)), compTb: Number(compTb.toFixed(2)), saveMo: Math.round(saveMo), rules };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadChMd() {
+      if (!lastCh) return;
+      const lines = [
+        "# ClickHouse & Vector Log Pipeline 14-Rule Security Audit",
+        "",
+        "- Score: " + lastCh.score + "/100 (" + lastCh.passed + "/14 passed)",
+        "- Raw Storage: " + lastCh.rawTb + " TB -> ZSTD Compressed: " + lastCh.compTb + " TB | Est. Savings: " + fmtUsd(lastCh.saveMo) + "/mo",
+        "",
+        "| Rule | Status | Severity | Detail |",
+        "|---|---|---|---|"
+      ];
+      lastCh.rules.forEach(r => lines.push("| " + r.id + " " + r.name + " | " + (r.pass ? "PASS" : "FAIL") + " | " + r.sev + " | " + r.detail + " |"));
+      downloadBlob("clickhouse_vector_security_audit.md", lines.join(NL), "text/markdown");
+      showToast("Exported ClickHouse & Vector Audit (.md)");
+    }
+
+    function downloadChCsv() {
+      if (!lastCh) return;
+      const rows = ["rule_id,control,status,severity,detail"];
+      lastCh.rules.forEach(r => rows.push([r.id, '"' + r.name + '"', r.pass ? "PASS" : "FAIL", r.sev, '"' + r.detail.replace(/"/g, '""') + '"'].join(",")));
+      downloadBlob("clickhouse_vector_matrix.csv", rows.join(NL), "text/csv");
+      showToast("Exported Audit Matrix (.csv)");
+    }
+
+    function downloadVectorToml() {
+      downloadBlob("vector_hardened_clickhouse.toml", PRESETS.sovereign_ch_vector_gold.vectorToml, "text/plain");
+      showToast("Exported Hardened Vector TOML (.toml)");
+    }
+
+    function copyGoldCh() {
+      const txt = ["<!-- GOLD CLICKHOUSE XML -->", PRESETS.sovereign_ch_vector_gold.chXml, "", "# GOLD VECTOR TOML", PRESETS.sovereign_ch_vector_gold.vectorToml].join(NL);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("Copied Gold ClickHouse XML + Vector TOML"));
+      } else {
+        showToast("Gold ClickHouse XML + Vector TOML ready");
+      }
+    }
+
+    loadPreset("open_ch_vector_crit", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

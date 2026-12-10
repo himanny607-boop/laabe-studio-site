@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline Prometheus Alertmanager Route, Inhibit &amp; PagerDuty Storm Simulator — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline Prometheus Alertmanager YAML route matcher, inhibit_rules &amp; mute_time_intervals simulator, and PagerDuty alert-storm fan-out calculator. Trace alert label routing, detect continue:true duplicate paging and group_by ['...'] storms across 12 SRE rules (AM001–AM012) — Tool 120 of the 124-Tool 31x4 Matrix v31.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Prometheus Alertmanager Route &amp; Alert Storm Simulator — Laabe Studio">
+  <meta property="og:description" content="Simulate Alertmanager YAML routing trees, inhibit_rules suppression, mute windows, and PagerDuty alert storm rates 100% offline in your browser.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Prometheus Alertmanager Route, Inhibit and Alert Storm Simulator",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why does group_by: ['...'] trigger PagerDuty alert storms in Alertmanager?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The special '...' value disables alert grouping completely so Alertmanager sends a separate notification for every individual firing alert instance instead of collapsing them by alertname, cluster, and service."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does continue: true affect Prometheus Alertmanager child routes?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "By default Alertmanager stops at the first matching sibling route. Setting continue: true forces evaluation to keep checking subsequent sibling routes, which can accidentally fire duplicate pages to multiple receivers."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this Alertmanager simulator upload our webhook URLs or PagerDuty routing keys?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All YAML parsing, route-tree traversal, inhibit_rules matching, storm-rate modeling, and hardened YAML output run 100% locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 980px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.18fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .form-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    @media (max-width: 640px) { .form-row-3 { grid-template-columns: 1fr; } }
+    select, input[type="text"], input[type="number"], textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.3px; padding: 8px 10px; outline: none;
+    }
+    textarea { min-height: 250px; resize: vertical; line-height: 1.44; }
+    select:focus, input:focus, textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 210px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.44; }
+    .chk-box {
+      display: flex; align-items: center; gap: 7px; padding: 7px 10px; border-radius: 8px;
+      background: var(--bg-elevated); border: 1px solid var(--border-subtle); font-size: 11.2px; color: var(--text-secondary); cursor: pointer; margin-bottom: 10px;
+    }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 13.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; word-break: break-all; }
+    .kpi-sub { font-size: 10.5px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 220px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.2px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); word-break: break-all; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 124 Tools</a>
+        <a href="./tool_75_prometheus_alert_rule_promql_linter.html">PromQL Linter</a>
+        <a href="./tool_114_cron_systemd_timer_conflict_visualizer.html">Cron Heatmap</a>
+        <a href="./tool_121_envoy_istio_virtualservice_routing_auditor.html">Istio Mesh Auditor</a>
+        <a href="https://buy.stripe.com/6oUbJ39j1a4j0Gf1rhfQI0G" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-43 Pro ($89) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 120 &middot; 31&times;4 Matrix (v31.0) &middot; Alertmanager Route &amp; Storm Simulator</span>
+        <span class="pill pill-privacy">Route Tree + Inhibit + Fan-Out &middot; Zero-Cloud</span>
+      </div>
+      <h1>Offline Prometheus Alertmanager Route, Inhibit &amp; PagerDuty Storm Simulator</h1>
+      <p>Simulate <strong>Alertmanager YAML</strong> routing trees, <code>inhibit_rules</code> suppression, <code>mute_time_intervals</code>, and <strong>PagerDuty alert-storm fan-out</strong> 100% locally in your browser across <strong>12 SRE controls (AM001&ndash;AM012)</strong>. Catch <code>group_by: ['...']</code> storms, <code>continue: true</code> duplicate pages, aggressive <code>repeat_interval</code> burnout, and dead receivers before deploying to prod.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud SRE Simulation:</strong> Test production Alertmanager configs, Slack/PagerDuty routes, and incident fan-out rates locally in RAM with zero external requests.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">ROUTE MATCHER + INHIBIT + STORM CALCULATOR</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Alertmanager Scenarios:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('storm_pagerduty', this)">CRITICAL Alert Storm (group_by '...' + 5m Repeat + PagerDuty Default)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('continue_duplicate', this)">HIGH Duplicate Paging Trap (continue: true Fan-Out)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('inhibit_suppressed', this)">SUPPRESSED Warning Inhibited by Active Critical Alert</button>
+        <button type="button" class="chip-btn" onclick="loadSample('sre_hardened', this)">A+ SRE Hardened Routing Tree + Inhibit + Mute Window</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Alertmanager YAML &amp; Firing Alert Simulator</span>
+            <span id="routeCountTag" style="font-family:var(--font-mono);font-size:11px;color:var(--sky);">YAML Router</span>
+          </div>
+
+          <div class="form-row-3">
+            <div class="field" style="margin-bottom:0;">
+              <label for="simSeverity">Alert severity</label>
+              <select id="simSeverity" onchange="runAmSim()">
+                <option value="critical">critical</option>
+                <option value="warning">warning</option>
+                <option value="info">info</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="simService">Alert service</label>
+              <input type="text" id="simService" value="payments-api" oninput="runAmSim()">
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="simBurst">Burst Firing Alerts</label>
+              <input type="number" id="simBurst" value="40" min="1" max="5000" oninput="runAmSim()">
+            </div>
+          </div>
+
+          <label class="chk-box">
+            <input type="checkbox" id="simCritActive" onchange="runAmSim()">
+            Simulate co-occurring <code>severity="critical"</code> alert on same service (tests <code>inhibit_rules</code>)
+          </label>
+
+          <div class="field">
+            <label for="amInput">Alertmanager Configuration YAML</label>
+            <textarea id="amInput" spellcheck="false" oninput="runAmSim()"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-primary" onclick="runAmSim()">Simulate Routing &amp; Storm</button>
+            <button type="button" class="btn" onclick="copyHardened()">Copy Hardened YAML</button>
+            <button type="button" class="btn" onclick="downloadMd()">Export .md Report</button>
+            <button type="button" class="btn" onclick="downloadJson()">Export .json</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Routing Trace, Storm Projection &amp; 12-Rule SRE Audit</span>
+            <span id="verdictBadge" class="badge b-crit">STORM RISK</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">Matched Receiver(s)</div>
+              <div class="kpi-val" id="kpiReceivers">-</div>
+              <div class="kpi-sub" id="kpiReceiversSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Projected Pages / Hour</div>
+              <div class="kpi-val" id="kpiStorm">-</div>
+              <div class="kpi-sub" id="kpiStormSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Inhibit / Suppression</div>
+              <div class="kpi-val" id="kpiInhibit">-</div>
+              <div class="kpi-sub" id="kpiInhibitSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">SRE Reliability Score</div>
+              <div class="kpi-val" id="kpiScore">-</div>
+              <div class="kpi-sub" id="kpiScoreSub">-</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="amSvgWrap"></div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">12-Rule Alertmanager SRE Audit (AM001&ndash;AM012)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:78px;">Rule</th>
+                  <th style="width:76px;">Status</th>
+                  <th>Alerting Reliability Finding &amp; Fix</th>
+                </tr>
+              </thead>
+              <tbody id="rulesBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Auto-Generated Anti-Storm Alertmanager YAML Baseline</div>
+          <pre class="code-box" id="hardenedBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Eliminate Pager Fatigue &amp; Automate DevSecOps Alert Gates Offline</h2>
+        <p>Pair this offline Alertmanager simulator with <strong>LS-43 JWTGuard &amp; Security Ops Pro ($89)</strong> or unlock all 60+ zero-dependency SRE, Kubernetes, and AppSec CLIs inside the <strong>LS-57 500-SKU Enterprise Master Vault ($399)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/6oUbJ39j1a4j0Gf1rhfQI0G" target="_blank" rel="noopener noreferrer">Direct Checkout LS-43 ($89) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/5kQ8wRan50tJex5c5VfQI0U" target="_blank" rel="noopener noreferrer">Unlock LS-57 Vault ($399) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 120: Offline Prometheus Alertmanager Route &amp; Storm Simulator (31&times;4 Matrix v31.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 124 Free Tools</a> &middot; <a href="./tool_119_lockfile_typosquat_supply_chain_auditor.html">Tool 119: Lockfile Auditor</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    function escHtml(s) {
+      return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+    }
+
+    const SAMPLES = {
+      storm_pagerduty: {
+        sev: "warning",
+        service: "payments-api",
+        burst: 45,
+        critActive: false,
+        yaml: [
+          "global:",
+          "  resolve_timeout: 5m",
+          "route:",
+          "  receiver: pagerduty-oncall",
+          "  group_by: ['...']",
+          "  group_wait: 0s",
+          "  group_interval: 1m",
+          "  repeat_interval: 5m",
+          "  routes:",
+          "    - match:",
+          "        severity: critical",
+          "      receiver: pagerduty-oncall",
+          "receivers:",
+          "  - name: pagerduty-oncall",
+          "    webhook_configs:",
+          "      - url: http://pager-bridge.internal.example/hook"
+        ].join("\n")
+      },
+      continue_duplicate: {
+        sev: "critical",
+        service: "payments-api",
+        burst: 12,
+        critActive: false,
+        yaml: [
+          "global:",
+          "  resolve_timeout: 5m",
+          "route:",
+          "  receiver: slack-general",
+          "  group_by: ['alertname', 'service']",
+          "  group_wait: 30s",
+          "  group_interval: 5m",
+          "  repeat_interval: 2h",
+          "  routes:",
+          "    - matchers:",
+          "        - severity=\"critical\"",
+          "      receiver: pagerduty-primary",
+          "      continue: true",
+          "    - matchers:",
+          "        - service=\"payments-api\"",
+          "      receiver: pagerduty-payments",
+          "receivers:",
+          "  - name: slack-general",
+          "    webhook_configs:",
+          "      - url: https://hooks.slack.example/services/T00/B00/XXX",
+          "        send_resolved: true",
+          "  - name: pagerduty-primary",
+          "    pagerduty_configs:",
+          "      - routing_key: PD_ROUTING_PRIMARY",
+          "        send_resolved: true",
+          "  - name: pagerduty-payments",
+          "    pagerduty_configs:",
+          "      - routing_key: PD_ROUTING_PAYMENTS",
+          "        send_resolved: true"
+        ].join("\n")
+      },
+      inhibit_suppressed: {
+        sev: "warning",
+        service: "payments-api",
+        burst: 25,
+        critActive: true,
+        yaml: [
+          "global:",
+          "  resolve_timeout: 5m",
+          "route:",
+          "  receiver: slack-triage",
+          "  group_by: ['alertname', 'cluster', 'service']",
+          "  group_wait: 30s",
+          "  group_interval: 5m",
+          "  repeat_interval: 4h",
+          "  routes:",
+          "    - matchers:",
+          "        - severity=\"critical\"",
+          "      receiver: pagerduty-prod",
+          "    - matchers:",
+          "        - severity=\"warning\"",
+          "      receiver: slack-triage",
+          "      mute_time_intervals: ['off_hours_nonprod']",
+          "inhibit_rules:",
+          "  - source_matchers: ['severity=\"critical\"']",
+          "    target_matchers: ['severity=\"warning\"']",
+          "    equal: ['service']",
+          "time_intervals:",
+          "  - name: off_hours_nonprod",
+          "    time_intervals:",
+          "      - weekdays: ['saturday', 'sunday']",
+          "receivers:",
+          "  - name: pagerduty-prod",
+          "    pagerduty_configs:",
+          "      - routing_key: PD_PROD_KEY",
+          "        send_resolved: true",
+          "  - name: slack-triage",
+          "    webhook_configs:",
+          "      - url: https://hooks.slack.example/services/triage",
+          "        send_resolved: true"
+        ].join("\n")
+      },
+      sre_hardened: {
+        sev: "critical",
+        service: "payments-api",
+        burst: 30,
+        critActive: false,
+        yaml: [
+          "global:",
+          "  resolve_timeout: 5m",
+          "route:",
+          "  receiver: slack-triage",
+          "  group_by: ['alertname', 'cluster', 'service']",
+          "  group_wait: 30s",
+          "  group_interval: 5m",
+          "  repeat_interval: 4h",
+          "  routes:",
+          "    - matchers:",
+          "        - severity=\"critical\"",
+          "      receiver: pagerduty-prod",
+          "    - matchers:",
+          "        - severity=\"warning\"",
+          "      receiver: slack-triage",
+          "      mute_time_intervals: ['weekends_nonprod']",
+          "inhibit_rules:",
+          "  - source_matchers: ['severity=\"critical\"']",
+          "    target_matchers: ['severity=\"warning\"']",
+          "    equal: ['alertname', 'service']",
+          "time_intervals:",
+          "  - name: weekends_nonprod",
+          "    time_intervals:",
+          "      - weekdays: ['saturday', 'sunday']",
+          "receivers:",
+          "  - name: pagerduty-prod",
+          "    pagerduty_configs:",
+          "      - routing_key: PD_PROD_KEY",
+          "        send_resolved: true",
+          "  - name: slack-triage",
+          "    webhook_configs:",
+          "      - url: https://hooks.slack.example/services/triage",
+          "        send_resolved: true"
+        ].join("\n")
+      }
+    };
+
+    let lastReport = null;
+
+    function loadSample(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const s = SAMPLES[key];
+      document.getElementById("simSeverity").value = s.sev;
+      document.getElementById("simService").value = s.service;
+      document.getElementById("simBurst").value = s.burst;
+      document.getElementById("simCritActive").checked = s.critActive;
+      document.getElementById("amInput").value = s.yaml;
+      runAmSim();
+    }
+
+    function parseDurationSec(str, fallback) {
+      if (!str) return fallback;
+      const m = String(str).trim().match(/^(\d+)(s|m|h|d)$/i);
+      if (!m) return fallback;
+      const v = parseInt(m[1], 10);
+      const u = m[2].toLowerCase();
+      return u === "s" ? v : u === "m" ? v * 60 : u === "h" ? v * 3600 : v * 86400;
+    }
+
+    function parseChildRoutes(yaml) {
+      const routesIdx = yaml.indexOf("routes:");
+      if (routesIdx === -1) return [];
+      const after = yaml.slice(routesIdx + 7);
+      const stopMatch = after.search(/\n(?:inhibit_rules|receivers|time_intervals|mute_time_intervals):/);
+      const block = stopMatch === -1 ? after : after.slice(0, stopMatch);
+      const chunks = block.split(/\n\s*-\s+/).slice(1);
+      return chunks.map((ch, idx) => {
+        const recM = ch.match(/receiver:[ \t]*['"]?([A-Za-z0-9_.-]+)['"]?/);
+        const cont = /continue:[ \t]*true/i.test(ch);
+        const matchers = [];
+        const rxEq = /([a-zA-Z0-9_]+)\s*(=~|!=|=)\s*["']?([^"'\n,\]]+)["']?/g;
+        let m;
+        while ((m = rxEq.exec(ch)) !== null) {
+          if (["receiver", "continue", "group_wait", "group_interval", "repeat_interval"].includes(m[1])) continue;
+          matchers.push({ key: m[1], op: m[2], val: m[3].trim() });
+        }
+        const legM = ch.match(/match:[ \t]*\n\s+([a-zA-Z0-9_]+):[ \t]*['"]?([^"'\n]+)['"]?/);
+        if (legM) matchers.push({ key: legM[1], op: "=", val: legM[2].trim() });
+        return { index: idx + 1, receiver: recM ? recM[1] : "(inherited)", cont, matchers };
+      });
+    }
+
+    function routeMatches(route, labels) {
+      if (!route.matchers.length) return true;
+      return route.matchers.every(mt => {
+        const actual = labels[mt.key] || "";
+        if (mt.op === "=") return actual === mt.val;
+        if (mt.op === "!=") return actual !== mt.val;
+        if (mt.op === "=~") {
+          try { return new RegExp("^(" + mt.val + ")$").test(actual); } catch (e) { return false; }
+        }
+        return false;
+      });
+    }
+
+    function runAmSim() {
+      const yaml = (document.getElementById("amInput").value || "");
+      const labels = {
+        severity: document.getElementById("simSeverity").value,
+        service: (document.getElementById("simService").value || "payments-api").trim()
+      };
+      const burst = Math.max(1, parseInt(document.getElementById("simBurst").value || "1", 10));
+      const critActive = document.getElementById("simCritActive").checked;
+
+      const rootRecM = yaml.match(/route:[\s\S]*?receiver:[ \t]*['"]?([A-Za-z0-9_.-]+)['"]?/);
+      const rootReceiver = rootRecM ? rootRecM[1] : "default";
+      const groupByM = yaml.match(/group_by:[ \t]*\[([^\]]*)\]/);
+      const groupByRaw = groupByM ? groupByM[1] : "";
+      const disablesGrouping = groupByRaw.includes("...");
+      const groupWaitM = yaml.match(/group_wait:[ \t]*([0-9]+[smhd])/i);
+      const repeatM = yaml.match(/repeat_interval:[ \t]*([0-9]+[smhd])/i);
+      const groupWaitSec = parseDurationSec(groupWaitM ? groupWaitM[1] : "30s", 30);
+      const repeatSec = parseDurationSec(repeatM ? repeatM[1] : "4h", 14400);
+
+      const definedReceivers = [];
+      const recBlockIdx = yaml.indexOf("receivers:");
+      if (recBlockIdx !== -1) {
+        const recPart = yaml.slice(recBlockIdx);
+        const rxName = /^\s*-\s*name:[ \t]*['"]?([A-Za-z0-9_.-]+)['"]?/gm;
+        let rm;
+        while ((rm = rxName.exec(recPart)) !== null) definedReceivers.push(rm[1]);
+      }
+
+      const childRoutes = parseChildRoutes(yaml);
+      document.getElementById("routeCountTag").textContent = childRoutes.length + " child route(s) · " + definedReceivers.length + " receiver(s)";
+
+      const matchedReceivers = [];
+      let continueFanout = false;
+      for (const r of childRoutes) {
+        if (routeMatches(r, labels)) {
+          matchedReceivers.push(r.receiver);
+          if (r.cont) continueFanout = true;
+          else break;
+        }
+      }
+      if (matchedReceivers.length === 0) matchedReceivers.push(rootReceiver);
+
+      const hasInhibit = /inhibit_rules:/i.test(yaml);
+      const inhibited = hasInhibit && critActive && labels.severity === "warning" && /severity.*critical/i.test(yaml) && /severity.*warning/i.test(yaml);
+
+      const repeatsPerHour = Math.max(1, Math.ceil(3600 / Math.max(60, repeatSec)));
+      const rawGroups = disablesGrouping ? burst : Math.max(1, Math.ceil(burst / 15));
+      const pagesPerHour = inhibited ? 0 : rawGroups * matchedReceivers.length * repeatsPerHour;
+
+      const hasSendResolved = /send_resolved:[ \t]*true/i.test(yaml);
+      const hasHttpWebhook = /url:[ \t]*['"]?http:[/][/]/i.test(yaml);
+      const hasLegacyMatch = /\n\s+match(_re)?:/i.test(yaml);
+      const hasResolveTimeout = /resolve_timeout:/i.test(yaml);
+      const hasMuteWindow = /mute_time_intervals:|time_intervals:/i.test(yaml);
+      const defaultIsPagerDuty = /pager|oncall|pd/i.test(rootReceiver);
+      const usedSet = new Set([rootReceiver, ...childRoutes.map(r => r.receiver)]);
+      const missingReceiverRefs = [...usedSet].filter(r => r !== "(inherited)" && !definedReceivers.includes(r));
+      const unusedReceivers = definedReceivers.filter(r => !usedSet.has(r));
+
+      const rules = [
+        { id: "AM001", sev: disablesGrouping ? "CRIT" : "PASS", msg: disablesGrouping ? "CRITICAL ALERT STORM: group_by: ['...'] disables grouping! Every firing instance pages separately." : "Alert grouping is enabled to collapse correlated incident bursts." },
+        { id: "AM002", sev: repeatSec < 1800 ? "CRIT" : (repeatSec < 3600 ? "WARN" : "PASS"), msg: repeatSec < 1800 ? ("Aggressive repeat_interval (" + (repeatM ? repeatM[1] : repeatSec + "s") + ") causes rapid on-call pager fatigue; use >= 2h–4h.") : ("Healthy repeat_interval (" + (repeatM ? repeatM[1] : "4h") + ") prevents repetitive paging.") },
+        { id: "AM003", sev: defaultIsPagerDuty ? "CRIT" : "PASS", msg: defaultIsPagerDuty ? ("Root fallback receiver '" + rootReceiver + "' pages on-call for unmatched info/warning noise! Route fallback to Slack/ticket.") : ("Root fallback receiver '" + rootReceiver + "' safely avoids paging on unmatched alerts.") },
+        { id: "AM004", sev: (continueFanout && matchedReceivers.length > 1) ? "CRIT" : "PASS", msg: (continueFanout && matchedReceivers.length > 1) ? ("continue: true triggered DUPLICATE FAN-OUT to " + matchedReceivers.join(" + ") + " for one alert!") : "No unintended continue: true duplicate paging fan-out detected." },
+        { id: "AM005", sev: groupWaitSec < 10 ? "WARN" : "PASS", msg: groupWaitSec < 10 ? ("group_wait (" + groupWaitSec + "s) is too short to batch cascading failures; set 30s.") : ("group_wait (" + groupWaitSec + "s) allows initial burst aggregation.") },
+        { id: "AM006", sev: hasInhibit ? "PASS" : "WARN", msg: hasInhibit ? "inhibit_rules configured to suppress noisy warning alerts when critical outages fire." : "No inhibit_rules configured — critical outages will trigger cascading warning storms." },
+        { id: "AM007", sev: hasHttpWebhook ? "CRIT" : "PASS", msg: hasHttpWebhook ? "Plaintext http:// webhook_configs URL detected — alert payload & secrets exposed in transit!" : "All configured webhook endpoints enforce HTTPS." },
+        { id: "AM008", sev: missingReceiverRefs.length ? "CRIT" : "PASS", msg: missingReceiverRefs.length ? ("Undefined receiver reference(s) will fail Alertmanager reload: " + missingReceiverRefs.join(", ")) : "All routed receivers exist in receivers[] definitions." },
+        { id: "AM009", sev: hasSendResolved ? "PASS" : "WARN", msg: hasSendResolved ? "send_resolved: true enabled so incidents auto-close when alerts recover." : "send_resolved: true not set — PagerDuty/Slack incidents may stay stale after recovery." },
+        { id: "AM010", sev: hasLegacyMatch ? "WARN" : "PASS", msg: hasLegacyMatch ? "Uses deprecated match/match_re syntax; migrate to modern Alertmanager matchers list." : "Uses modern Alertmanager matchers syntax." },
+        { id: "AM011", sev: hasMuteWindow ? "PASS" : "WARN", msg: hasMuteWindow ? "mute_time_intervals / time_intervals configured for non-prod quiet hours." : "No mute_time_intervals defined for staging/non-prod off-hours alerts." },
+        { id: "AM012", sev: (hasResolveTimeout && unusedReceivers.length === 0) ? "PASS" : "WARN", msg: !hasResolveTimeout ? "Missing global.resolve_timeout (recommended 5m)." : unusedReceivers.length ? ("Unused dead receiver(s): " + unusedReceivers.join(", ")) : "Global resolve_timeout set and zero dead receivers." }
+      ];
+
+      const crit = rules.filter(r => r.sev === "CRIT").length;
+      const warn = rules.filter(r => r.sev === "WARN").length;
+      const pass = rules.filter(r => r.sev === "PASS").length;
+      const score = Math.max(0, 100 - crit * 18 - warn * 5);
+      const grade = score >= 92 && crit === 0 ? "A+" : score >= 80 && crit === 0 ? "A" : score >= 65 ? "B" : score >= 45 ? "C" : "F";
+
+      document.getElementById("kpiReceivers").textContent = inhibited ? "SUPPRESSED" : matchedReceivers.join(", ");
+      document.getElementById("kpiReceiversSub").textContent = matchedReceivers.length > 1 ? "Duplicate continue fan-out!" : "Single deterministic target";
+      document.getElementById("kpiStorm").textContent = pagesPerHour + " pages / hr";
+      document.getElementById("kpiStormSub").textContent = burst + " firing · " + repeatsPerHour + "x/hr repeat";
+      document.getElementById("kpiInhibit").textContent = inhibited ? "INHIBITED" : (hasInhibit ? "READY" : "NONE");
+      document.getElementById("kpiInhibitSub").textContent = inhibited ? "Suppressed by active critical" : "Enable crit toggle to test";
+      document.getElementById("kpiScore").textContent = score + " / 100 (" + grade + ")";
+      document.getElementById("kpiScoreSub").textContent = pass + " of 12 SRE rules passing";
+
+      const badge = document.getElementById("verdictBadge");
+      badge.className = "badge " + (crit > 0 ? "b-crit" : warn > 0 ? "b-warn" : "b-pass");
+      badge.textContent = pagesPerHour >= 30 ? "ALERT STORM!" : crit > 0 ? ("CRITICAL (" + grade + ")") : ("SRE HARDENED (" + grade + ")");
+
+      document.getElementById("rulesBody").innerHTML = rules.map(r => {
+        const cls = r.sev === "CRIT" ? "b-crit" : r.sev === "WARN" ? "b-warn" : "b-pass";
+        return "<tr><td class='mono' style='color:var(--gold-400);font-weight:700;'>" + escHtml(r.id) + "</td><td><span class='badge " + cls + "'>" + escHtml(r.sev) + "</span></td><td>" + escHtml(r.msg) + "</td></tr>";
+      }).join("");
+
+      document.getElementById("hardenedBox").textContent = SAMPLES.sre_hardened.yaml;
+      renderAmSvg(labels, matchedReceivers, inhibited, pagesPerHour, score, grade);
+
+      lastReport = {
+        tool: "Laabe Studio Tool 120 - Offline Prometheus Alertmanager Route & Storm Simulator",
+        simulatedLabels: labels, burst, inhibited, matchedReceivers, pagesPerHour, score, grade, rules
+      };
+    }
+
+    function renderAmSvg(labels, matchedReceivers, inhibited, pagesPerHour, score, grade) {
+      const stages = [
+        { lbl: "Firing Alert", sub: labels.severity + " / " + labels.service.slice(0, 14), col: "#60A5FA" },
+        { lbl: "Inhibit Gate", sub: inhibited ? "SUPPRESSED" : "PASSED", col: inhibited ? "#4ADE80" : "#FBBF24" },
+        { lbl: "Route Target", sub: inhibited ? "0 Receivers" : matchedReceivers.join("+").slice(0, 18), col: matchedReceivers.length > 1 ? "#F87171" : "#4ADE80" },
+        { lbl: "Storm Rate", sub: pagesPerHour + " pages/hr", col: pagesPerHour >= 30 ? "#F87171" : pagesPerHour >= 10 ? "#FBBF24" : "#4ADE80" }
+      ];
+      const w = 640, h = 148;
+      let parts = [];
+      parts.push('<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="148" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Alertmanager Route Evaluation Pipeline">');
+      parts.push('<rect x="0" y="0" width="' + w + '" height="' + h + '" rx="10" fill="#0B1017"/>');
+      parts.push('<text x="16" y="22" fill="#F3CF8A" font-size="11.5" font-weight="700" font-family="ui-monospace,monospace">ALERTMANAGER ROUTE &amp; STORM PROJECTION PIPELINE</text>');
+      parts.push('<text x="' + (w - 16) + '" y="22" text-anchor="end" fill="' + (score >= 85 ? "#4ADE80" : "#F87171") + '" font-size="11.5" font-weight="800" font-family="ui-monospace,monospace">SCORE ' + score + '/100 (' + grade + ')</text>');
+      stages.forEach((st, i) => {
+        const x = 18 + i * 155;
+        if (i < stages.length - 1) {
+          parts.push('<line x1="' + (x + 136) + '" y1="84" x2="' + (x + 155) + '" y2="84" stroke="rgba(217,167,90,0.45)" stroke-width="2" stroke-dasharray="4 3"/>');
+        }
+        parts.push('<rect x="' + x + '" y="46" width="136" height="76" rx="10" fill="#131B28" stroke="' + st.col + '" stroke-width="1.6"/>');
+        parts.push('<text x="' + (x + 68) + '" y="74" text-anchor="middle" fill="#F5F7FA" font-size="11.5" font-weight="700" font-family="sans-serif">' + escHtml(st.lbl) + '</text>');
+        parts.push('<text x="' + (x + 68) + '" y="98" text-anchor="middle" fill="' + st.col + '" font-size="9.4" font-weight="700" font-family="ui-monospace,monospace">' + escHtml(st.sub) + '</text>');
+      });
+      parts.push('</svg>');
+      document.getElementById("amSvgWrap").innerHTML = parts.join("");
+    }
+
+    function copyHardened() {
+      const txt = document.getElementById("hardenedBox").textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => showToast("Hardened Alertmanager YAML copied"));
+      else showToast("Clipboard unavailable");
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+      showToast("Exported " + name);
+    }
+
+    function downloadMd() {
+      if (!lastReport) return;
+      const lines = [
+        "# Prometheus Alertmanager Route & Storm Audit",
+        "",
+        "- **Matched Receivers:** " + lastReport.matchedReceivers.join(", "),
+        "- **Projected Pages/Hr:** " + lastReport.pagesPerHour,
+        "- **Score:** " + lastReport.score + "/100 (" + lastReport.grade + ")",
+        "",
+        "## 12-Rule Findings",
+        ...lastReport.rules.map(r => "- **[" + r.sev + "] " + r.id + "**: " + r.msg)
+      ];
+      downloadFile("alertmanager-route-audit.md", lines.join("\n"), "text/markdown");
+    }
+
+    function downloadJson() {
+      if (!lastReport) return;
+      downloadFile("alertmanager-route-audit.json", JSON.stringify(lastReport, null, 2), "application/json");
+    }
+
+    loadSample("storm_pagerduty", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

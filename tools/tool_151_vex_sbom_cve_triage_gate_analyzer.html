@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline CycloneDX / SPDX + OpenVEX CVE Triage &amp; License Compliance Gate — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline CycloneDX / SPDX SBOM + OpenVEX vulnerability exploitability triage gate: separate Affected vs Not Affected CVEs, enforce OSS copyleft license policies, visualize noise reduction in SVG, and export CI/CD gate verdicts.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline CycloneDX / SPDX + OpenVEX CVE Triage &amp; License Compliance Gate — Laabe Studio">
+  <meta property="og:description" content="Correlate CycloneDX or SPDX SBOMs with OpenVEX exploitability statements 100% offline to suppress false-positive CVEs and enforce OSS license gates.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline CycloneDX SPDX and OpenVEX CVE Triage and License Compliance Gate Analyzer",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How does OpenVEX reduce SBOM CVE alert fatigue?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "OpenVEX attaches machine-readable exploitability statuses (affected, not_affected, fixed, under_investigation) and formal justifications (such as vulnerable_code_not_in_execute_path or inline_mitigations_already_exist) to PURLs in your CycloneDX or SPDX SBOM, letting release gates block only truly exploitable vulnerabilities."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Which OSS licenses trigger the copyleft compliance gate?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Permissive licenses (MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC) pass automatically; strong copyleft licenses (GPL, AGPL, SSPL) and missing/unknown license declarations trigger configurable compliance alerts."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are my SBOM component inventories or VEX statements transmitted online?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All CycloneDX/SPDX parsing, OpenVEX PURL matching, license auditing, and CI gate JSON/Markdown generation occur 100% locally inside your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.18), transparent 72%), radial-gradient(640px 420px at 85% 20%, rgba(74, 222, 128, 0.08), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.15); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1000px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    textarea { width: 100%; min-height: 185px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.2px; line-height: 1.44; padding: 11px; resize: vertical; outline: none; margin-bottom: 12px; }
+    textarea:focus { border-color: var(--border-gold); }
+    .policy-bar { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; font-size: 12px; color: var(--text-secondary); }
+    .policy-bar label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .policy-bar input { accent-color: #D9A75A; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 18px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 210px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    .b-sky { background: rgba(96, 165, 250, 0.18); color: #BFDBFE; border: 1px solid rgba(96, 165, 250, 0.42); }
+    .err-box { display: none; margin-bottom: 10px; padding: 9px 12px; border-radius: 8px; background: rgba(248, 113, 113, 0.14); border: 1px solid rgba(248, 113, 113, 0.45); color: #FECACA; font-size: 12px; font-family: var(--font-mono); }
+    .err-box.show { display: block; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 156 Tools</a>
+        <a href="./tool_150_laabe_150th_api_zerotrust_gateway_auditor.html">Tool 150 Flagship: API Zero-Trust</a>
+        <a href="./tool_145_github_dependabot_renovate_config_linter.html">Tool 145: Dependabot/Renovate</a>
+        <a href="https://buy.stripe.com/14A4gBbr9gsHagP7PFfQI19" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-72 600-SKU Vault ($499) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 151 &middot; 39&times;4 Matrix (v39.0) &middot; Supply-Chain VEX &amp; SBOM Gate</span>
+        <span class="pill pill-privacy">CycloneDX / SPDX + OpenVEX &middot; OSS License Compliance</span>
+      </div>
+      <h1>Offline CycloneDX / SPDX + OpenVEX CVE Triage &amp; License Compliance Gate</h1>
+      <p>Correlate <strong>CycloneDX 1.5 / SPDX 2.3 SBOMs</strong> against <strong>OpenVEX exploitability statements</strong> completely offline: separate actionable <code>affected</code> CVEs from justified <code>not_affected</code> / <code>fixed</code> noise, audit <strong>Copyleft (GPL/AGPL/SSPL)</strong> and unknown OSS licenses, visualize triage suppression in SVG, and export CI/CD release gate decisions.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Leakage Software Supply-Chain Gate:</strong> Proprietary dependency graphs and unpatched CVE exploitability determinations stay 100% local in RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">CYCLONEDX + SPDX &middot; OPENVEX 0.2 &middot; CI GATE JSON</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">SBOM + VEX Scenarios:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('mixed_block', this)">CycloneDX + OpenVEX (1 Affected CVE + AGPL License Block)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('vex_pass', this)">SPDX 2.3 + OpenVEX (All CVEs Justified Not Affected &rarr; PASS)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('under_inv', this)">Under Investigation CVEs + Unknown License Warning</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. CycloneDX or SPDX SBOM JSON</span>
+            <span id="sbomFmtLbl" class="mono" style="font-size:11px;color:var(--sky);">Format: CycloneDX</span>
+          </div>
+          <textarea id="sbomInput" spellcheck="false" oninput="evaluateGate()"></textarea>
+
+          <div class="card-title">
+            <span>2. OpenVEX Exploitability Document JSON</span>
+            <span id="vexStmtLbl" class="mono" style="font-size:11px;color:var(--gold-400);">0 statements</span>
+          </div>
+          <textarea id="vexInput" spellcheck="false" oninput="evaluateGate()"></textarea>
+          <div id="errBox" class="err-box"></div>
+
+          <div class="policy-bar">
+            <label><input type="checkbox" id="polBlockCopyleft" checked onchange="evaluateGate()"> Block Strong Copyleft (GPL/AGPL/SSPL)</label>
+            <label><input type="checkbox" id="polBlockUnknown" checked onchange="evaluateGate()"> Block Unknown License</label>
+            <label><input type="checkbox" id="polBlockUnderInv" onchange="evaluateGate()"> Block Under-Investigation CVEs</label>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" onclick="downloadGateJson()">Export CI Gate JSON</button>
+            <button type="button" class="btn" onclick="downloadMarkdown()">Export Triage Summary (.md)</button>
+            <button type="button" class="btn" onclick="copySummary()">Copy PR Comment</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Release Gate Verdict, Noise Reduction SVG &amp; Triage Matrix</span>
+            <span id="gateBadge" class="badge b-crit">CI GATE: BLOCK</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">SBOM Components</div>
+              <div class="kpi-val" id="kpiComps">0</div>
+              <div class="kpi-sub" id="kpiFmtSub">CycloneDX</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Actionable CVEs</div>
+              <div class="kpi-val" id="kpiAffected" style="color:var(--rose);">0</div>
+              <div class="kpi-sub" id="kpiInvSub">0 under investigation</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">VEX Suppressed</div>
+              <div class="kpi-val" id="kpiSuppressed" style="color:var(--emerald);">0</div>
+              <div class="kpi-sub" id="kpiNoiseSub">0% noise reduction</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">License Alerts</div>
+              <div class="kpi-val" id="kpiLic" style="color:var(--amber);">0</div>
+              <div class="kpi-sub">Copyleft / unknown</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="triageSvg"></div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--gold-400);margin-bottom:6px;">OpenVEX CVE Exploitability Triage Table</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:118px;">Vulnerability</th>
+                  <th style="width:104px;">VEX Status</th>
+                  <th style="width:128px;">Matched Component</th>
+                  <th>Justification / Impact Statement</th>
+                </tr>
+              </thead>
+              <tbody id="vexBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--sky);margin-bottom:6px;">OSS License Compliance Audit</div>
+          <div class="table-wrap" style="max-height:175px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Component</th>
+                  <th style="width:105px;">License</th>
+                  <th style="width:110px;">Policy Tier</th>
+                  <th style="width:76px;">Gate</th>
+                </tr>
+              </thead>
+              <tbody id="licBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate CycloneDX/SPDX + OpenVEX Release Gates in Your CI/CD Pipeline?</h2>
+        <p>Pair this offline VEX triage workbench with <strong>LS-81 VEX &amp; SBOM Supply-Chain Gate Pro CLI</strong> or unlock every zero-dependency Python security CLI and all 600+ commercial studio assets in the flagship <strong>LS-72 600-SKU 50-Seat Enterprise Master Vault ($499 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/14A4gBbr9gsHagP7PFfQI19" target="_blank" rel="noopener noreferrer">Unlock LS-72 600-SKU Vault ($499) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=vex_sbom_cve_triage_gate_analyzer#products" target="_blank" rel="noopener noreferrer">Explore LS-81 &amp; Full Pro Catalog &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 151 of 156 &middot; Zero Backend &middot; 100% Offline (39&times;4 Matrix v39.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 156 Free Tools</a> &middot; <a href="./tool_150_laabe_150th_api_zerotrust_gateway_auditor.html">Tool 150 Flagship: API Zero-Trust</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      mixed_block: {
+        sbom: JSON.stringify({
+          bomFormat: "CycloneDX",
+          specVersion: "1.5",
+          components: [
+            { name: "openssl", version: "3.0.11", purl: "pkg:deb/debian/openssl@3.0.11", licenses: [{ license: { id: "Apache-2.0" } }] },
+            { name: "lodash", version: "4.17.21", purl: "pkg:npm/lodash@4.17.21", licenses: [{ license: { id: "MIT" } }] },
+            { name: "libxml2", version: "2.9.14", purl: "pkg:deb/debian/libxml2@2.9.14", licenses: [{ license: { id: "MIT" } }] },
+            { name: "pdf-render-engine", version: "1.8.0", purl: "pkg:npm/pdf-render-engine@1.8.0", licenses: [{ license: { id: "AGPL-3.0-only" } }] },
+            { name: "protobuf", version: "4.25.3", purl: "pkg:pypi/protobuf@4.25.3", licenses: [{ license: { id: "BSD-3-Clause" } }] }
+          ]
+        }, null, 2),
+        vex: JSON.stringify({
+          "@context": "https://openvex.dev/ns/v0.2.0",
+          statements: [
+            { vulnerability: { name: "CVE-2024-3094" }, products: [{ "@id": "pkg:deb/debian/openssl@3.0.11" }], status: "not_affected", justification: "component_not_present", impact_statement: "xz-utils compromised library is not linked into container image." },
+            { vulnerability: { name: "CVE-2024-25062" }, products: [{ "@id": "pkg:deb/debian/libxml2@2.9.14" }], status: "affected", action_statement: "Upgrade libxml2 to >= 2.12.5 before production release." },
+            { vulnerability: { name: "CVE-2023-44487" }, products: [{ "@id": "pkg:pypi/protobuf@4.25.3" }], status: "not_affected", justification: "vulnerable_code_not_in_execute_path", impact_statement: "HTTP/2 rapid-reset handler disabled at edge Envoy gateway." },
+            { vulnerability: { name: "CVE-2021-23337" }, products: [{ "@id": "pkg:npm/lodash@4.17.21" }], status: "fixed", impact_statement: "Patched in lodash 4.17.21 release." }
+          ]
+        }, null, 2)
+      },
+      vex_pass: {
+        sbom: JSON.stringify({
+          spdxVersion: "SPDX-2.3",
+          name: "clean-microservice-sbom",
+          packages: [
+            { name: "fastapi", versionInfo: "0.115.0", licenseConcluded: "MIT", externalRefs: [{ referenceType: "purl", referenceLocator: "pkg:pypi/fastapi@0.115.0" }] },
+            { name: "uvicorn", versionInfo: "0.32.0", licenseConcluded: "BSD-3-Clause", externalRefs: [{ referenceType: "purl", referenceLocator: "pkg:pypi/uvicorn@0.32.0" }] },
+            { name: "cryptography", versionInfo: "43.0.1", licenseConcluded: "Apache-2.0", externalRefs: [{ referenceType: "purl", referenceLocator: "pkg:pypi/cryptography@43.0.1" }] }
+          ]
+        }, null, 2),
+        vex: JSON.stringify({
+          "@context": "https://openvex.dev/ns/v0.2.0",
+          statements: [
+            { vulnerability: { name: "CVE-2024-47874" }, products: [{ "@id": "pkg:pypi/fastapi@0.115.0" }], status: "not_affected", justification: "inline_mitigations_already_exist", impact_statement: "Multipart size cap enforced by gateway plugin." },
+            { vulnerability: { name: "CVE-2024-26130" }, products: [{ "@id": "pkg:pypi/cryptography@43.0.1" }], status: "fixed", impact_statement: "Upgraded to cryptography 43.0.1." }
+          ]
+        }, null, 2)
+      },
+      under_inv: {
+        sbom: JSON.stringify({
+          bomFormat: "CycloneDX",
+          specVersion: "1.5",
+          components: [
+            { name: "grpc-core", version: "1.62.0", purl: "pkg:pypi/grpc-core@1.62.0", licenses: [{ license: { id: "Apache-2.0" } }] },
+            { name: "custom-codec", version: "0.4.2", purl: "pkg:npm/custom-codec@0.4.2", licenses: [] }
+          ]
+        }, null, 2),
+        vex: JSON.stringify({
+          "@context": "https://openvex.dev/ns/v0.2.0",
+          statements: [
+            { vulnerability: { name: "CVE-2026-11042" }, products: [{ "@id": "pkg:pypi/grpc-core@1.62.0" }], status: "under_investigation", impact_statement: "Reachability call-graph analysis pending SRE review." }
+          ]
+        }, null, 2)
+      }
+    };
+
+    const PERMISSIVE_RE = /^(MIT|Apache-2\.0|BSD-2-Clause|BSD-3-Clause|ISC|0BSD|Unlicense|CC0-1\.0|Zlib|Python-2\.0)$/i;
+    const STRONG_COPYLEFT_RE = /(GPL|AGPL|SSPL|EUPL|OSL)/i;
+    const WEAK_COPYLEFT_RE = /(LGPL|MPL|EPL|CDDL)/i;
+
+    let lastGate = null;
+
+    function escHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function parseSbom(obj) {
+      if (obj.bomFormat === "CycloneDX" || Array.isArray(obj.components)) {
+        const comps = (obj.components || []).map(c => {
+          let lic = "NOASSERTION";
+          if (Array.isArray(c.licenses) && c.licenses.length > 0) {
+            const first = c.licenses[0];
+            lic = (first.license && (first.license.id || first.license.name)) || first.expression || "NOASSERTION";
+          }
+          return { name: c.name || "unnamed", version: c.version || "n/a", purl: c.purl || (c.name + "@" + (c.version || "")), license: lic };
+        });
+        return { format: "CycloneDX " + (obj.specVersion || "1.x"), components: comps };
+      }
+      if (obj.spdxVersion || Array.isArray(obj.packages)) {
+        const comps = (obj.packages || []).map(p => {
+          let purl = p.name + "@" + (p.versionInfo || "");
+          if (Array.isArray(p.externalRefs)) {
+            const ref = p.externalRefs.find(r => r.referenceType === "purl");
+            if (ref && ref.referenceLocator) purl = ref.referenceLocator;
+          }
+          return { name: p.name || "unnamed", version: p.versionInfo || "n/a", purl: purl, license: p.licenseConcluded || p.licenseDeclared || "NOASSERTION" };
+        });
+        return { format: obj.spdxVersion || "SPDX 2.3", components: comps };
+      }
+      throw new Error("Unrecognized SBOM JSON (expected CycloneDX components[] or SPDX packages[])");
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("sbomInput").value = PRESETS[key].sbom;
+      document.getElementById("vexInput").value = PRESETS[key].vex;
+      evaluateGate();
+    }
+
+    function evaluateGate() {
+      const errBox = document.getElementById("errBox");
+      errBox.classList.remove("show");
+      let sbomParsed, vexObj;
+      try {
+        sbomParsed = parseSbom(JSON.parse(document.getElementById("sbomInput").value));
+        vexObj = JSON.parse(document.getElementById("vexInput").value);
+      } catch (e) {
+        errBox.textContent = "JSON parse error: " + e.message;
+        errBox.classList.add("show");
+        return;
+      }
+
+      const blockCopyleft = document.getElementById("polBlockCopyleft").checked;
+      const blockUnknown = document.getElementById("polBlockUnknown").checked;
+      const blockUnderInv = document.getElementById("polBlockUnderInv").checked;
+
+      const comps = sbomParsed.components;
+      const stmts = Array.isArray(vexObj.statements) ? vexObj.statements : [];
+      document.getElementById("sbomFmtLbl").textContent = "Format: " + sbomParsed.format;
+      document.getElementById("vexStmtLbl").textContent = stmts.length + " OpenVEX statements";
+
+      const triageRows = stmts.map(st => {
+        const cve = (st.vulnerability && (st.vulnerability.name || st.vulnerability["@id"])) || "UNKNOWN-CVE";
+        const status = String(st.status || "under_investigation").toLowerCase();
+        const prodIds = (st.products || []).map(p => typeof p === "string" ? p : (p["@id"] || ""));
+        const matched = comps.find(c => prodIds.some(id => id === c.purl || id.includes(c.name)));
+        return {
+          cve, status,
+          component: matched ? (matched.name + "@" + matched.version) : (prodIds[0] || "unmatched"),
+          inSbom: Boolean(matched),
+          justification: st.justification || "",
+          detail: st.action_statement || st.impact_statement || "No statement provided."
+        };
+      });
+
+      const affected = triageRows.filter(r => r.status === "affected").length;
+      const notAffected = triageRows.filter(r => r.status === "not_affected").length;
+      const fixed = triageRows.filter(r => r.status === "fixed").length;
+      const underInv = triageRows.filter(r => r.status === "under_investigation").length;
+      const suppressed = notAffected + fixed;
+      const reductionPct = triageRows.length > 0 ? Math.round((suppressed / triageRows.length) * 100) : 0;
+
+      const licRows = comps.map(c => {
+        const lic = String(c.license || "NOASSERTION").trim();
+        let tier = "Unknown", gate = "WARN";
+        if (PERMISSIVE_RE.test(lic)) { tier = "Permissive"; gate = "PASS"; }
+        else if (STRONG_COPYLEFT_RE.test(lic)) { tier = "Strong Copyleft"; gate = blockCopyleft ? "BLOCK" : "WARN"; }
+        else if (WEAK_COPYLEFT_RE.test(lic)) { tier = "Weak Copyleft"; gate = "WARN"; }
+        else { tier = "Unknown / Missing"; gate = blockUnknown ? "BLOCK" : "WARN"; }
+        return { component: c.name + "@" + c.version, license: lic, tier, gate };
+      });
+
+      const licBlocks = licRows.filter(r => r.gate === "BLOCK").length;
+      const licWarns = licRows.filter(r => r.gate === "WARN").length;
+      const gateBlocked = affected > 0 || licBlocks > 0 || (blockUnderInv && underInv > 0);
+
+      document.getElementById("kpiComps").textContent = String(comps.length);
+      document.getElementById("kpiFmtSub").textContent = sbomParsed.format;
+      document.getElementById("kpiAffected").textContent = String(affected);
+      document.getElementById("kpiAffected").style.color = affected > 0 ? "var(--rose)" : "var(--emerald)";
+      document.getElementById("kpiInvSub").textContent = underInv + " under investigation";
+      document.getElementById("kpiSuppressed").textContent = String(suppressed);
+      document.getElementById("kpiNoiseSub").textContent = reductionPct + "% CVE noise cut";
+      document.getElementById("kpiLic").textContent = String(licBlocks + licWarns);
+      document.getElementById("kpiLic").style.color = licBlocks > 0 ? "var(--rose)" : (licWarns > 0 ? "var(--amber)" : "var(--emerald)");
+
+      const gBadge = document.getElementById("gateBadge");
+      gBadge.className = "badge " + (gateBlocked ? "b-crit" : "b-pass");
+      gBadge.textContent = gateBlocked ? "CI GATE: BLOCK RELEASE" : "CI GATE: PASS RELEASE";
+
+      renderSvg({ affected, underInv, notAffected, fixed, licBlocks, totalCves: triageRows.length, reductionPct });
+
+      document.getElementById("vexBody").innerHTML = triageRows.length === 0
+        ? '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:14px;">No OpenVEX statements provided.</td></tr>'
+        : triageRows.map(r => {
+            const cls = r.status === "affected" ? "b-crit" : (r.status === "under_investigation" ? "b-med" : (r.status === "fixed" ? "b-sky" : "b-pass"));
+            return '<tr>' +
+              '<td class="mono" style="font-weight:700;color:var(--gold-400);">' + escHtml(r.cve) + '</td>' +
+              '<td><span class="badge ' + cls + '">' + escHtml(r.status) + '</span></td>' +
+              '<td class="mono" style="font-size:10.6px;color:var(--text-primary);">' + escHtml(r.component) + '</td>' +
+              '<td>' + (r.justification ? '<span class="mono" style="color:var(--emerald);font-size:10.5px;">[' + escHtml(r.justification) + ']</span> ' : '') + escHtml(r.detail) + '</td>' +
+              '</tr>';
+          }).join("");
+
+      document.getElementById("licBody").innerHTML = licRows.map(r => {
+        const cls = r.gate === "BLOCK" ? "b-crit" : (r.gate === "WARN" ? "b-med" : "b-pass");
+        return '<tr><td class="mono">' + escHtml(r.component) + '</td><td class="mono" style="color:var(--sky);">' + escHtml(r.license) + '</td><td>' + escHtml(r.tier) + '</td><td><span class="badge ' + cls + '">' + r.gate + '</span></td></tr>';
+      }).join("");
+
+      lastGate = { format: sbomParsed.format, gateStatus: gateBlocked ? "BLOCK" : "PASS", components: comps.length, affected, underInv, notAffected, fixed, reductionPct, licBlocks, triageRows, licRows };
+    }
+
+    function renderSvg(st) {
+      const W = 620, H = 148;
+      const maxVal = Math.max(1, st.totalCves, st.licBlocks);
+      const bars = [
+        { lbl: "Affected (BLOCK)", val: st.affected, col: "#F87171" },
+        { lbl: "Under Investigation", val: st.underInv, col: "#FBBF24" },
+        { lbl: "Not Affected (VEX)", val: st.notAffected, col: "#4ADE80" },
+        { lbl: "Fixed / Patched", val: st.fixed, col: "#60A5FA" }
+      ];
+      let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;font-family:ui-monospace,monospace;">';
+      svg += '<text x="12" y="18" fill="#A6B0C2" font-size="11" font-weight="700">OPENVEX CVE TRIAGE FUNNEL (' + st.reductionPct + '% FALSE-POSITIVE NOISE SUPPRESSED)</text>';
+      bars.forEach((b, i) => {
+        const y = 32 + i * 26;
+        const w = Math.round((b.val / maxVal) * 330);
+        svg += '<text x="12" y="' + (y + 13) + '" fill="#CBD5E1" font-size="10.4">' + b.lbl + '</text>';
+        svg += '<rect x="176" y="' + y + '" width="330" height="15" rx="4" fill="rgba(255,255,255,0.06)"/>';
+        svg += '<rect x="176" y="' + y + '" width="' + Math.max(b.val > 0 ? 10 : 0, w) + '" height="15" rx="4" fill="' + b.col + '" opacity="0.88"/>';
+        svg += '<text x="518" y="' + (y + 12) + '" fill="#F5F7FA" font-size="10.8" font-weight="700">' + b.val + '</text>';
+      });
+      svg += '</svg>';
+      document.getElementById("triageSvg").innerHTML = svg;
+    }
+
+    function downloadGateJson() {
+      if (!lastGate) return;
+      const blob = new Blob([JSON.stringify(lastGate, null, 2) + "\n"], { type: "application/json;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "vex-sbom-ci-gate.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast("Exported vex-sbom-ci-gate.json");
+    }
+
+    function downloadMarkdown() {
+      if (!lastGate) return;
+      const lines = [
+        "# SBOM + OpenVEX Release Gate Report",
+        "",
+        "- **CI Release Gate**: `" + lastGate.gateStatus + "`",
+        "- **SBOM Format**: " + lastGate.format + " (" + lastGate.components + " components)",
+        "- **VEX Triage**: `" + lastGate.affected + "` affected, `" + lastGate.underInv + "` under_investigation, `" + lastGate.notAffected + "` not_affected, `" + lastGate.fixed + "` fixed (`" + lastGate.reductionPct + "%` noise cut)",
+        "- **License Blocks**: `" + lastGate.licBlocks + "`",
+        "",
+        "## VEX Exploitability Decisions",
+        "| CVE | Status | Component | Justification / Statement |",
+        "| --- | --- | --- | --- |"
+      ];
+      lastGate.triageRows.forEach(r => {
+        lines.push("| " + r.cve + " | `" + r.status + "` | `" + r.component + "` | " + (r.justification ? "[" + r.justification + "] " : "") + r.detail + " |");
+      });
+      const blob = new Blob([lines.join("\n") + "\n"], { type: "text/markdown;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "vex-sbom-triage-report.md";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast("Exported vex-sbom-triage-report.md");
+    }
+
+    function copySummary() {
+      if (!lastGate) return;
+      const msg = "[VEX/SBOM Gate: " + lastGate.gateStatus + "] Components: " + lastGate.components +
+        " | Affected CVEs: " + lastGate.affected + " | Suppressed: " + (lastGate.notAffected + lastGate.fixed) +
+        " (" + lastGate.reductionPct + "% noise cut) | License Blocks: " + lastGate.licBlocks;
+      navigator.clipboard.writeText(msg).then(() => showToast("PR gate summary copied!"));
+    }
+
+    loadPreset("mixed_block");
+  </script>
+</body>
+</html>

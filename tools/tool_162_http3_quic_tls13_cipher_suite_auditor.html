@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline TLS 1.3 &amp; HTTP/3 QUIC Cipher Suite, 0-RTT Replay &amp; Mozilla Modern Auditor — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline TLS 1.3 and HTTP/3 QUIC security auditor: detect legacy TLS 1.0/1.1, CBC/RSA non-PFS ciphers, unguarded 0-RTT Early-Data replay attacks, missing Alt-Svc/quic_retry, and generate Mozilla Modern Nginx/Caddy/HAProxy configs.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline TLS 1.3 &amp; HTTP/3 QUIC Cipher Suite &amp; 0-RTT Replay Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit Nginx, Caddy, HAProxy, and Envoy TLS 1.3 / HTTP/3 QUIC configs across 14 cryptographic rules, detect 0-RTT replay gaps, and export Mozilla Modern templates 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline TLS 1.3 HTTP3 QUIC Cipher Suite and 0-RTT Replay Auditor",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why can enabling TLS 1.3 0-RTT (ssl_early_data on) create a replay vulnerability?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "TLS 1.3 0-RTT early data lacks forward secrecy against active network attackers who can capture and replay the initial flight. If ssl_early_data is enabled, the proxy MUST pass the Early-Data: 1 header (RFC 8470) and reject non-idempotent POST/PUT/DELETE requests with HTTP 425 Too Early."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What are the mandatory TLS 1.3 AEAD cipher suites in Mozilla Modern?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "TLS 1.3 restricts negotiations to AEAD ciphers with ephemeral Perfect Forward Secrecy: TLS_AES_128_GCM_SHA256, TLS_AES_256_GCM_SHA384, and TLS_CHACHA20_POLY1305_SHA256, paired with X25519 / P-256 (and post-quantum hybrid X25519MLKEM768 where supported)."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are my pasted Nginx or HAProxy TLS configs uploaded anywhere?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All cipher suite auditing, 0-RTT replay inspection, SVG latency comparisons, and Mozilla Modern config synthesis run 100% locally inside your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1020px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    textarea { width: 100%; min-height: 290px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    textarea:focus { border-color: var(--border-gold); }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 7px 10px; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 255px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.8px; padding: 10px; max-height: 205px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 164 Tools</a>
+        <a href="./tool_44_csp_security_headers_policy_builder.html">Tool 44: CSP/HSTS</a>
+        <a href="./tool_160_cissp_domain_readiness_gap_analyzer.html">Tool 160 Milestone</a>
+        <a href="https://buy.stripe.com/14A4gBbr9gsHagP7PFfQI19" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-72 600-SKU Vault ($499) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 162 &middot; 41&times;4 Matrix (v41.0) &middot; TLS 1.3 &amp; HTTP/3 QUIC Auditor</span>
+        <span class="pill pill-privacy">0-RTT Replay Guard &middot; PQC X25519MLKEM768 &middot; Mozilla Modern</span>
+      </div>
+      <h1>Offline TLS 1.3 &amp; HTTP/3 QUIC Cipher Suite &amp; 0-RTT Replay Auditor</h1>
+      <p>Audit Nginx, Caddy, HAProxy, and Envoy <strong>TLS 1.3 &amp; HTTP/3 QUIC</strong> server blocks offline across <strong>14 transport-cryptography controls</strong> (<code>TLS001&ndash;TLS014</code>): detect legacy SSLv3/TLS 1.0/1.1, non-PFS RSA/CBC ciphers, unguarded <code>ssl_early_data on</code> <strong>0-RTT replay attacks</strong>, session-ticket PFS leaks, missing <code>Alt-Svc</code>/<code>quic_retry</code>, and synthesize Mozilla Modern configs.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Edge Crypto Audit:</strong> Production reverse-proxy TLS configs, cert paths, and QUIC directives stay 100% in local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">RFC 8446 / 9000 / 8470 &middot; HANDSHAKE RTT SVG &middot; NGINX / CADDY / HAPROXY GEN</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Server Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('legacy_nginx', this)">Legacy Nginx (TLSv1.0/1.1 + CBC/3DES + Ticket PFS Leak)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('unsafe_0rtt', this)">Nginx HTTP/3 QUIC with Unguarded 0-RTT Replay Risk</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('mozilla_modern', this)">Mozilla Modern TLS 1.3 + HTTP/3 QUIC + PQC Hybrid Baseline</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Paste TLS / HTTP/3 Reverse Proxy Config</span>
+            <span id="protoBadge" class="mono" style="font-size:11px;color:var(--sky);">Profile: Mozilla Modern</span>
+          </div>
+          <textarea id="cfgInput" spellcheck="false" oninput="runAudit()"></textarea>
+
+          <div class="row-2">
+            <div>
+              <label class="field-lbl" for="mozProfile">Target Compliance Profile</label>
+              <select id="mozProfile" onchange="runAudit()">
+                <option value="modern">Mozilla Modern (TLS 1.3 Only)</option>
+                <option value="intermediate">Mozilla Intermediate (TLS 1.2 + 1.3)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="genTarget">Generator Output Format</label>
+              <select id="genTarget" onchange="runAudit()">
+                <option value="nginx">Nginx 1.25+ HTTP/3 QUIC</option>
+                <option value="caddy">Caddy v2 Caddyfile</option>
+                <option value="haproxy">HAProxy 2.8+ QUIC</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-primary" onclick="downloadConfig()">Download Hardened Config</button>
+            <button type="button" class="btn" onclick="copyConfig()">Copy Mozilla Config</button>
+            <button type="button" class="btn" onclick="downloadMd()">Export Audit (.md)</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. TLS 1.3 / QUIC Posture, Handshake RTT &amp; Generated Config</span>
+            <span id="gradeBadge" class="badge b-crit">GRADE F · 0/100</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Crypto Score</div>
+              <div class="kpi-val" id="kpiScore">0/100</div>
+              <div class="kpi-sub" id="kpiGradeSub">Grade F</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">0-RTT Replay</div>
+              <div class="kpi-val" id="kpi0rtt" style="color:var(--emerald);">SAFE</div>
+              <div class="kpi-sub" id="kpi0rttSub">RFC 8470 check</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">HTTP/3 QUIC</div>
+              <div class="kpi-val" id="kpiQuic" style="color:var(--sky);">OFF</div>
+              <div class="kpi-sub" id="kpiQuicSub">Alt-Svc &amp; Retry</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Controls Passed</div>
+              <div class="kpi-val" id="kpiPassed" style="color:var(--emerald);">0/14</div>
+              <div class="kpi-sub">TLS001–TLS014</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="rttSvg"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:66px;">Rule</th>
+                  <th style="width:74px;">Status</th>
+                  <th>Cryptographic Finding &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="findingsBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--gold-400);margin-bottom:6px;">Generated Mozilla Modern TLS 1.3 + HTTP/3 QUIC Config</div>
+          <pre class="code-box" id="genBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate X.509 Certificate Chains, mTLS &amp; TLS Posture Audits Across Your Fleet?</h2>
+        <p>Pair this offline TLS 1.3 / HTTP/3 QUIC auditor with <strong>LS-61 TLSChainGuard Pro ($89)</strong> for automated X.509 PEM chain, expiry &amp; mTLS verification &mdash; or unlock all 78+ zero-dependency Python CLIs and 600+ commercial studio assets in the flagship <strong>LS-72 600-SKU 50-Seat Enterprise Master Vault ($499)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/bJe6oJ2UD3FVfB9c5VfQI0Y" target="_blank" rel="noopener noreferrer">Direct Checkout LS-61 ($89) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/14A4gBbr9gsHagP7PFfQI19" target="_blank" rel="noopener noreferrer">Unlock LS-72 600-SKU Vault ($499) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 162 of 164 &middot; Zero Backend &middot; 100% Offline (41&times;4 Matrix v41.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 164 Free Tools</a> &middot; <a href="./tool_160_cissp_domain_readiness_gap_analyzer.html">Tool 160 Milestone</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      legacy_nginx: `server {
+    listen 443 ssl;
+    server_name api.example.com;
+    ssl_protocols TLSv1 TLSv1.1 TLSv1.2;
+    ssl_ciphers ALL:!aNULL:!MD5:DES-CBC3-SHA:AES128-CBC-SHA;
+    ssl_session_tickets on;
+    ssl_prefer_server_ciphers on;
+}`,
+      unsafe_0rtt: `server {
+    listen 443 quic reuseport;
+    listen 443 ssl;
+    server_name edge.example.com;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_early_data on;
+    ssl_session_tickets on;
+    location /checkout {
+        proxy_pass https://payments_upstream;
+    }
+}`,
+      mozilla_modern: `server {
+    listen 443 quic reuseport;
+    listen 443 ssl;
+    http2 on;
+    server_name edge.example.com;
+
+    ssl_protocols TLSv1.3;
+    ssl_conf_command Ciphersuites TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256;
+    ssl_ecdh_curve X25519MLKEM768:X25519:secp384r1;
+    ssl_session_tickets off;
+    ssl_early_data off;
+    ssl_stapling on;
+    ssl_stapling_verify on;
+    quic_retry on;
+    quic_gso on;
+
+    add_header Alt-Svc 'h3=":443"; ma=86400' always;
+    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
+}`
+    };
+
+    let lastAudit = null;
+
+    function escHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function buildGeneratedConfig(target, profile) {
+      const protos = profile === "modern" ? "TLSv1.3" : "TLSv1.2 TLSv1.3";
+      if (target === "caddy") {
+        return `edge.example.com {
+    protocols ${profile === "modern" ? "tls1.3" : "tls1.2 tls1.3"}
+    header {
+        Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+        Alt-Svc "h3=\":443\"; ma=86400"
+    }
+    reverse_proxy https://backend.internal:8443
+}`;
+      }
+      if (target === "haproxy") {
+        return `frontend https_edge
+    bind :443 ssl crt /etc/haproxy/certs/edge.pem alpn h2,http/1.1 ssl-min-ver ${profile === "modern" ? "TLSv1.3" : "TLSv1.2"} no-tls-tickets
+    bind quic4@:443 ssl crt /etc/haproxy/certs/edge.pem alpn h3
+    http-response set-header Alt-Svc 'h3=":443"; ma=86400'
+    http-response set-header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"`;
+      }
+      return `server {
+    listen 443 quic reuseport;
+    listen 443 ssl;
+    http2 on;
+    server_name edge.example.com;
+
+    ssl_protocols ${protos};
+    ssl_conf_command Ciphersuites TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256;
+    ssl_ecdh_curve X25519MLKEM768:X25519:secp384r1;
+    ssl_session_tickets off;
+    ssl_early_data off;
+    ssl_stapling on;
+    ssl_stapling_verify on;
+    quic_retry on;
+    quic_gso on;
+
+    add_header Alt-Svc 'h3=":443"; ma=86400' always;
+    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
+}`;
+    }
+
+    function runAudit() {
+      const raw = document.getElementById("cfgInput").value || "";
+      const profile = document.getElementById("mozProfile").value;
+      const target = document.getElementById("genTarget").value;
+      document.getElementById("protoBadge").textContent = "Profile: Mozilla " + (profile === "modern" ? "Modern" : "Intermediate");
+
+      const findings = [];
+      const add = (id, sev, passed, title, detail) => findings.push({ id, sev, passed, title, detail });
+
+      const legacyTls = /\b(SSLv2|SSLv3|TLSv1(\.0)?|TLSv1\.1)\b/i.test(raw);
+      add("TLS001", "CRITICAL", !legacyTls,
+        "Deprecated Protocol Removal (SSLv3/TLS 1.0/1.1)",
+        legacyTls ? "Deprecated SSLv3/TLSv1.0/TLSv1.1 protocol detected (RFC 8996 prohibited). Restrict to TLSv1.3 (or TLSv1.2+)." : "No deprecated SSLv3/TLS 1.0/1.1 protocols enabled.");
+
+      const weakCipher = /(RC4|3DES|DES-CBC3|CBC-SHA|EXPORT|NULL|MD5|\bALL:)/i.test(raw);
+      add("TLS002", "HIGH", !weakCipher,
+        "Weak / Non-PFS Cipher Suite Rejection",
+        weakCipher ? "Legacy CBC/3DES/RC4/ALL cipher expression found. Use AEAD-only GCM and ChaCha20-Poly1305 suites." : "No weak CBC/3DES/RC4 ciphers present.");
+
+      const hasTls13 = /TLSv1\.3|tls1\.3/i.test(raw);
+      add("TLS003", "HIGH", hasTls13,
+        "TLS 1.3 Protocol Enablement",
+        hasTls13 ? "TLS 1.3 enabled for 1-RTT handshakes and mandatory AEAD + PFS." : "TLS 1.3 is missing! Upgrade OpenSSL/BoringSSL config to include TLSv1.3.");
+
+      const earlyOn = /ssl_early_data\s+on/i.test(raw);
+      const hasEarlyGuard = /Early-Data|425/i.test(raw);
+      const replayRisk = earlyOn && !hasEarlyGuard;
+      add("TLS004", "HIGH", !replayRisk,
+        "0-RTT Early-Data Replay Protection (RFC 8470)",
+        replayRisk ? "ssl_early_data is ON without forwarding Early-Data header or blocking POST/PUT with HTTP 425! Attackers can replay checkout/mutation requests." :
+          earlyOn ? "0-RTT enabled with RFC 8470 Early-Data guard." : "0-RTT disabled (immune to early-data replay).");
+
+      const hasQuic = /\bquic\b|alpn\s+h3/i.test(raw);
+      const hasAltSvc = /Alt-Svc[^\n]*h3=/i.test(raw);
+      add("TLS005", "MEDIUM", !hasQuic || hasAltSvc,
+        "HTTP/3 Alt-Svc Advertisement Header",
+        hasQuic && !hasAltSvc ? "QUIC listener configured without Alt-Svc: h3=\":443\"; ma=86400 header — browsers will never upgrade from H2 to HTTP/3." :
+          hasQuic ? "HTTP/3 Alt-Svc header properly advertises UDP/443." : "Enable HTTP/3 QUIC + Alt-Svc for mobile/lossy-network speedups.");
+
+      const hasQuicRetry = /quic_retry\s+on/i.test(raw);
+      add("TLS006", "MEDIUM", !hasQuic || hasQuicRetry,
+        "QUIC Stateless Address Validation (quic_retry)",
+        hasQuic && !hasQuicRetry ? "Add quic_retry on to prevent UDP amplification DoS against HTTP/3 endpoints." : "QUIC retry validation satisfied or QUIC not active.");
+
+      const hasModernCurve = /(X25519|X25519MLKEM768|secp384r1)/i.test(raw);
+      add("TLS007", "MEDIUM", hasModernCurve,
+        "Modern ECDH & Post-Quantum Hybrid Curves",
+        hasModernCurve ? "Strong X25519 / post-quantum hybrid key exchange groups configured." : "Specify ssl_ecdh_curve X25519MLKEM768:X25519:secp384r1 for modern PFS and PQC readiness.");
+
+      const ticketLeak = /ssl_session_tickets\s+on/i.test(raw) && !/ssl_session_ticket_key/i.test(raw);
+      add("TLS008", "HIGH", !ticketLeak,
+        "Session Ticket Perfect Forward Secrecy (PFS)",
+        ticketLeak ? "ssl_session_tickets on without automated hourly ticket key rotation breaks PFS across worker lifetime. Set ssl_session_tickets off." : "Session ticket PFS posture safe.");
+
+      const hasHsts = /Strict-Transport-Security[^\n]*max-age=(\d+)/i.test(raw);
+      add("TLS009", "MEDIUM", hasHsts,
+        "HSTS Preload Transport Lock",
+        hasHsts ? "Strict-Transport-Security enforces HTTPS downgrade defense." : "Add Strict-Transport-Security: max-age=63072000; includeSubDomains; preload.");
+
+      const hasStapling = /ssl_stapling\s+on/i.test(raw);
+      add("TLS010", "MEDIUM", hasStapling,
+        "OCSP Stapling Verification",
+        hasStapling ? "OCSP stapling configured for faster revocation checks." : "Consider enabling ssl_stapling on (where CA supports OCSP) or short-lived ACME certs.");
+
+      const hasGso = !hasQuic || /quic_gso\s+on/i.test(raw);
+      add("TLS011", "MEDIUM", hasGso,
+        "QUIC UDP GSO Throughput Acceleration",
+        hasGso ? "QUIC UDP GSO acceleration configured or N/A." : "Enable quic_gso on (Linux 4.18+) to cut QUIC UDP syscall overhead.");
+
+      const modernViolation = profile === "modern" && /TLSv1\.2/i.test(raw);
+      add("TLS012", "HIGH", !modernViolation,
+        "Mozilla Modern Strict TLS 1.3-Only Check",
+        modernViolation ? "TLSv1.2 is still allowed under Mozilla Modern profile. Remove TLSv1.2 or switch target to Mozilla Intermediate." : "Matches selected Mozilla protocol baseline.");
+
+      const hasH2Fallback = !hasQuic || /http2\s+on|listen[^\n]*http2|alpn[^\n]*h2/i.test(raw);
+      add("TLS013", "MEDIUM", hasH2Fallback,
+        "HTTP/2 TCP Fallback Alongside QUIC",
+        hasH2Fallback ? "HTTP/2 TCP fallback protects corporate networks that block UDP/443." : "Enable http2 on alongside QUIC so UDP-blocked clients do not fall back to HTTP/1.1.");
+
+      const hasAeadSuites = /TLS_AES_256_GCM_SHA384|TLS_CHACHA20_POLY1305_SHA256/i.test(raw);
+      add("TLS014", "MEDIUM", hasAeadSuites,
+        "Explicit TLS 1.3 AEAD Ciphersuite Priority",
+        hasAeadSuites ? "TLS 1.3 GCM & ChaCha20-Poly1305 AEAD suites explicitly prioritized." : "Explicitly declare TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256.");
+
+      const weights = { CRITICAL: 22, HIGH: 11, MEDIUM: 4 };
+      let pen = 0;
+      let passCount = 0;
+      findings.forEach(f => { if (f.passed) passCount++; else pen += (weights[f.sev] || 4); });
+      const score = Math.max(0, 100 - pen);
+      const grade = score >= 90 ? "A+" : score >= 82 ? "A" : score >= 70 ? "B" : score >= 55 ? "C" : "F";
+
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiGradeSub").textContent = "SSL Grade " + grade;
+      document.getElementById("kpi0rtt").textContent = replayRisk ? "REPLAY RISK" : (earlyOn ? "GUARDED" : "OFF (SAFE)");
+      document.getElementById("kpi0rtt").style.color = replayRisk ? "var(--rose)" : "var(--emerald)";
+      document.getElementById("kpiQuic").textContent = hasQuic ? (hasAltSvc ? "H3 READY" : "NO ALT-SVC") : "TCP ONLY";
+      document.getElementById("kpiQuic").style.color = hasQuic && hasAltSvc ? "var(--emerald)" : hasQuic ? "var(--amber)" : "var(--sky)";
+      document.getElementById("kpiPassed").textContent = passCount + "/" + findings.length;
+
+      const gb = document.getElementById("gradeBadge");
+      gb.textContent = "GRADE " + grade + " · " + score + "/100";
+      gb.className = "badge " + (score >= 82 ? "b-pass" : score >= 62 ? "b-med" : "b-crit");
+
+      const sevOrder = { CRITICAL: 0, HIGH: 1, MEDIUM: 2 };
+      const sorted = [...findings].sort((a, b) => (a.passed !== b.passed ? (a.passed ? 1 : -1) : sevOrder[a.sev] - sevOrder[b.sev]));
+      document.getElementById("findingsBody").innerHTML = sorted.map(f => {
+        const cls = f.passed ? "b-pass" : (f.sev === "CRITICAL" ? "b-crit" : f.sev === "HIGH" ? "b-high" : "b-med");
+        return `<tr>
+          <td class="mono" style="color:var(--gold-400);font-weight:700;">${f.id}</td>
+          <td><span class="badge ${cls}">${f.passed ? "PASS" : f.sev}</span></td>
+          <td><strong>${escHtml(f.title)}</strong><div style="color:var(--text-secondary);font-size:10.8px;margin-top:2px;">${escHtml(f.detail)}</div></td>
+        </tr>`;
+      }).join("");
+
+      renderRttSvg(hasTls13, hasQuic, replayRisk);
+      const generated = buildGeneratedConfig(target, profile);
+      document.getElementById("genBox").textContent = generated;
+      lastAudit = { score, grade, passCount, findings, generated, target };
+    }
+
+    function renderRttSvg(hasTls13, hasQuic, replayRisk) {
+      const rows = [
+        { lbl: "TCP + TLS 1.2 (3-RTT)", w: 360, col: "#768298", tag: "3 RTTs · Legacy" },
+        { lbl: "TCP + TLS 1.3 (2-RTT)", w: 240, col: hasTls13 ? "#60A5FA" : "#475569", tag: "2 RTTs · Active Fallback" },
+        { lbl: "HTTP/3 QUIC + TLS 1.3 (1-RTT)", w: 125, col: hasQuic ? "#4ADE80" : "#475569", tag: hasQuic ? "1 RTT · Fast + Zero HoL" : "Not Enabled" },
+        { lbl: "QUIC 0-RTT Resumption", w: 42, col: replayRisk ? "#F87171" : "#F3CF8A", tag: replayRisk ? "REPLAY VULN (Add 425 Guard!)" : "Idempotent GET Only" }
+      ];
+      let svg = `<svg viewBox="0 0 600 128" width="100%" height="128" xmlns="http://www.w3.org/2000/svg">`;
+      svg += `<text x="12" y="16" fill="#A6B0C2" font-size="10" font-family="ui-monospace,monospace">CONNECTION HANDSHAKE LATENCY (RTT COMPARISON)</text>`;
+      rows.forEach((r, i) => {
+        const y = 28 + i * 24;
+        svg += `<text x="12" y="${y + 12}" fill="#D9E1EE" font-size="10" font-family="ui-monospace,monospace">${r.lbl}</text>`;
+        svg += `<rect x="200" y="${y + 2}" width="${r.w}" height="13" rx="4" fill="${r.col}"/>`;
+        svg += `<text x="${Math.min(592, 206 + r.w)}" y="${y + 12}" fill="#F5F7FA" font-size="9.3" font-family="ui-monospace,monospace">${r.tag}</text>`;
+      });
+      svg += `</svg>`;
+      document.getElementById("rttSvg").innerHTML = svg;
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("cfgInput").value = PRESETS[key] || PRESETS.legacy_nginx;
+      runAudit();
+    }
+
+    function downloadFile(name, content, type) {
+      const blob = new Blob([content], { type });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    function downloadConfig() {
+      if (!lastAudit) return;
+      const ext = lastAudit.target === "caddy" ? "Caddyfile" : lastAudit.target === "haproxy" ? "haproxy_quic.cfg" : "nginx_http3_tls13.conf";
+      downloadFile(ext, lastAudit.generated + "\n", "text/plain");
+      showToast("Downloaded " + ext);
+    }
+
+    function copyConfig() {
+      if (!lastAudit) return;
+      navigator.clipboard.writeText(lastAudit.generated).then(() => showToast("Copied Mozilla Modern config"));
+    }
+
+    function downloadMd() {
+      if (!lastAudit) return;
+      const lines = [
+        "# TLS 1.3 & HTTP/3 QUIC Cryptographic Audit Report",
+        "",
+        `- **Score**: ${lastAudit.score}/100 (Grade ${lastAudit.grade})`,
+        "",
+        "| Rule | Status | Control | Details |",
+        "|---|---|---|---|",
+        ...lastAudit.findings.map(f => `| ${f.id} | ${f.passed ? "PASS" : f.sev} | ${f.title} | ${f.detail} |`)
+      ];
+      downloadFile("tls13_http3_quic_audit.md", lines.join("\n"), "text/markdown");
+      showToast("Exported tls13_http3_quic_audit.md");
+    }
+
+    loadPreset("legacy_nginx", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

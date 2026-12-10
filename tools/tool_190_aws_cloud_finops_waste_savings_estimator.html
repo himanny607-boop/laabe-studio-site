@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline AWS / GCP / K8s Cloud FinOps Waste &amp; Savings Estimator — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline Cloud FinOps waste estimator for AWS, GCP &amp; Kubernetes: quantify orphan EBS volumes, NAT Gateway data charges, idle RDS instances, and Reserved/Spot savings on a live SVG Cost-Optimization Waterfall Chart.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline AWS / GCP / K8s Cloud FinOps Waste &amp; Savings Estimator — Laabe Studio">
+  <meta property="og:description" content="Eliminate zombie cloud waste 100% offline: calculate Orphan EBS, NAT Gateway, Idle RDS, and RI/Spot savings with an interactive SVG Waterfall Chart.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline AWS, GCP and Kubernetes Cloud FinOps Waste and Savings Estimator",
+  "applicationCategory": "FinanceApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why are AWS NAT Gateways and orphaned EBS volumes top cloud waste sources?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Unattached EBS volumes continue billing 24/7 after instance termination, while routing S3 or DynamoDB traffic through NAT Gateways incurs $0.045/GB processing fees that VPC Gateway Endpoints eliminate completely."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do Savings Plans and Spot instances stack in FinOps optimization?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Cover steady-state baseline compute with 1-year Compute Savings Plans (~34% off) and shift stateless, fault-tolerant workloads to Spot/Preemptible nodes (~66% off) after removing zombie infrastructure."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this cloud billing estimator send my AWS/GCP spend to any server?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Never. All cost waterfalls, CSV exports, and AWS CLI discovery commands run 100% locally offline."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 230px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 310px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 210px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .check-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 8px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); margin-bottom: 6px; font-size: 11.8px; cursor: pointer; }
+    .check-row:hover { border-color: var(--border-gold); }
+    .check-row input[type="checkbox"] { accent-color: #D9A75A; width: 15px; height: 15px; flex-shrink: 0; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 11.6px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 196 Tools</a>
+        <a href="./tool_189_dockerfile_sbom_security_hardening_auditor.html">Tool 189: Dockerfile SBOM</a>
+        <a href="./tool_191_pci_dss_4_0_scope_readiness_checker.html">Tool 191: PCI-DSS 4.0.1</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=aws_cloud_finops_waste_ls87#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-87 100-Seat Vault ($599) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 190 &middot; 49&times;4 Matrix (v49.0) &middot; AWS / GCP / K8s Cloud FinOps</span>
+        <span class="pill pill-privacy">Orphan EBS + NAT + RDS + RI/Spot &middot; SVG Waterfall</span>
+      </div>
+      <h1>Offline AWS / GCP / K8s Cloud FinOps Waste &amp; Reserved / Spot Savings Estimator</h1>
+      <p>Pinpoint and reclaim hidden multi-cloud waste 100% locally: quantify <strong>unattached orphan EBS/PD volumes</strong>, <strong>NAT Gateway egress charges</strong>, <strong>idle RDS/SQL databases</strong>, and <strong>Savings Plan / Spot commitment discounts</strong> on a live <strong>SVG Cost-Optimization Waterfall Chart</strong>.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Runtime Privacy:</strong> Your cloud bills, RDS utilization, and FinOps savings projections stay 100% inside browser memory.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">ORPHAN EBS &middot; NAT GATEWAY &middot; IDLE RDS &middot; RI/SPOT WATERFALL</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Cloud Spend Archetypes:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('bloated_aws_prod', this)">Bloated AWS Prod ($48k/mo · High Zombie Waste)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('multi_cloud_growth', this)">Growth AWS/GCP/K8s ($22k/mo · Balanced)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('finops_tuned', this)">Enterprise Scale ($85k/mo · RI-Heavy)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. AWS / GCP / K8s Cloud Waste &amp; Commitment Levers</span>
+            <span id="wastePctBadge" class="mono" style="font-size:11px;color:var(--amber);">Recoverable Waste: 0%</span>
+          </div>
+
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="totalSpend">Total Monthly Cloud Bill ($/mo)</label>
+              <input type="number" id="totalSpend" value="48000" min="500" max="5000000" step="500" oninput="calcCloudFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="orphanEbsGb">Orphaned EBS / PD Disks (GB)</label>
+              <input type="number" id="orphanEbsGb" value="18500" min="0" max="5000000" step="500" oninput="calcCloudFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="ebsRate">Block Storage Rate ($/GB-mo)</label>
+              <input type="number" id="ebsRate" value="0.10" min="0.02" max="0.50" step="0.01" oninput="calcCloudFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="natCount">Idle / Redundant NAT Gateways</label>
+              <input type="number" id="natCount" value="14" min="0" max="500" step="1" oninput="calcCloudFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="natDataTb">NAT Gateway Traffic Avoidable (TB/mo)</label>
+              <input type="number" id="natDataTb" value="45" min="0" max="5000" step="5" oninput="calcCloudFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="idleRdsMo">Idle / Oversized RDS &amp; SQL Spend ($/mo)</label>
+              <input type="number" id="idleRdsMo" value="9200" min="0" max="1000000" step="200" oninput="calcCloudFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="rdsCutPct">RDS Rightsizing / Stop-Dev Cut (%)</label>
+              <input type="number" id="rdsCutPct" value="42" min="0" max="85" step="2" oninput="calcCloudFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="computeMo">On-Demand Compute / K8s Spend ($/mo)</label>
+              <input type="number" id="computeMo" value="24000" min="0" max="4000000" step="500" oninput="calcCloudFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="riSharePct">1-Yr Savings Plan / RI Coverage (%)</label>
+              <input type="number" id="riSharePct" value="45" min="0" max="90" step="5" oninput="calcCloudFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="spotSharePct">Spot / Preemptible Shift (%)</label>
+              <input type="number" id="spotSharePct" value="30" min="0" max="80" step="5" oninput="calcCloudFinops()">
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-primary" onclick="downloadReportMd()">Export FinOps Brief (.md)</button>
+            <button type="button" class="btn" onclick="downloadCsv()">Export Savings Waterfall (.csv)</button>
+            <button type="button" class="btn" onclick="copyCleanupCmds()">Copy AWS/K8s Audit Commands</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Cloud FinOps Cost-Reduction Waterfall &amp; Annualized ROI</span>
+            <span id="cutBadge" class="badge b-pass">SAVINGS 0%</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Annual Savings</div>
+              <div class="kpi-val" id="kpiAnnual">$0k/yr</div>
+              <div class="kpi-sub" id="kpiCutSub">-0% total bill</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Current Bill</div>
+              <div class="kpi-val" id="kpiBase" style="color:var(--rose);">$0/mo</div>
+              <div class="kpi-sub">Unoptimized baseline</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Optimized Bill</div>
+              <div class="kpi-val" id="kpiNet" style="color:var(--emerald);">$0/mo</div>
+              <div class="kpi-sub" id="kpiSaveMo">Saves $0/mo</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Zombie Infra Cut</div>
+              <div class="kpi-val" id="kpiZombie" style="color:var(--sky);">$0/mo</div>
+              <div class="kpi-sub">EBS + NAT + Idle RDS</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="waterfallSvg"></div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--gold-400);margin-bottom:6px;">Read-Only AWS / GCP / K8s Waste Discovery Commands</div>
+          <pre class="code-box" id="cmdBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate Orphan EBS, NAT Gateway &amp; Idle RDS FinOps Scans Across Accounts?</h2>
+        <p>Pair this offline estimator with <strong>LS-95 CloudFinOpsGuard Pro</strong> (zero-dependency CLI for AWS/GCP/K8s waste &amp; commitment audits) &mdash; or unlock 100 seats of every toolkit in <strong>LS-87 100-Seat Enterprise Master Vault ($599 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=aws_cloud_finops_waste_ls95#products" target="_blank" rel="noopener noreferrer">Explore LS-95 CloudFinOpsGuard &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=aws_cloud_finops_waste_ls87#products" target="_blank" rel="noopener noreferrer">Unlock LS-87 100-Seat Vault ($599) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 190 of 196 &middot; Zero Backend &middot; 100% Offline (49&times;4 Matrix v49.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 196 Free Tools</a> &middot; <a href="./tool_191_pci_dss_4_0_scope_readiness_checker.html">Tool 191: PCI-DSS v4.0.1 Scope</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      bloated_aws_prod: { totalSpend: 48000, orphanEbsGb: 18500, ebsRate: 0.10, natCount: 14, natDataTb: 45, idleRdsMo: 9200, rdsCutPct: 42, computeMo: 24000, riSharePct: 45, spotSharePct: 30 },
+      multi_cloud_growth: { totalSpend: 22000, orphanEbsGb: 6400, ebsRate: 0.08, natCount: 6, natDataTb: 18, idleRdsMo: 4200, rdsCutPct: 35, computeMo: 11500, riSharePct: 40, spotSharePct: 25 },
+      finops_tuned: { totalSpend: 85000, orphanEbsGb: 3200, ebsRate: 0.08, natCount: 4, natDataTb: 12, idleRdsMo: 11000, rdsCutPct: 18, computeMo: 46000, riSharePct: 55, spotSharePct: 20 }
+    };
+
+    let lastCalc = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function fmtUsd(n) {
+      return "$" + Math.round(n).toLocaleString();
+    }
+
+    function calcCloudFinops() {
+      const totalSpend = Math.max(500, parseFloat(document.getElementById("totalSpend").value) || 20000);
+      const orphanEbsGb = Math.max(0, parseFloat(document.getElementById("orphanEbsGb").value) || 0);
+      const ebsRate = Math.max(0.01, parseFloat(document.getElementById("ebsRate").value) || 0.08);
+      const natCount = Math.max(0, parseFloat(document.getElementById("natCount").value) || 0);
+      const natDataTb = Math.max(0, parseFloat(document.getElementById("natDataTb").value) || 0);
+      const idleRdsMo = Math.max(0, parseFloat(document.getElementById("idleRdsMo").value) || 0);
+      const rdsCutPct = Math.min(90, Math.max(0, parseFloat(document.getElementById("rdsCutPct").value) || 0)) / 100;
+      const computeMo = Math.max(0, parseFloat(document.getElementById("computeMo").value) || 0);
+      const riShare = Math.min(95, Math.max(0, parseFloat(document.getElementById("riSharePct").value) || 0)) / 100;
+      const spotShare = Math.min(1 - riShare, Math.max(0, parseFloat(document.getElementById("spotSharePct").value) || 0) / 100);
+
+      const ebsSave = orphanEbsGb * ebsRate;
+      const natSave = natCount * (0.045 * 730) + natDataTb * 1024 * 0.045;
+      const rdsSave = idleRdsMo * rdsCutPct;
+      const riSave = computeMo * riShare * 0.34;
+      const spotSave = computeMo * spotShare * 0.66;
+
+      const rawSave = ebsSave + natSave + rdsSave + riSave + spotSave;
+      const totalSaveMo = Math.min(totalSpend * 0.85, rawSave);
+      const scale = rawSave > 0 ? totalSaveMo / rawSave : 1;
+      const sEbs = ebsSave * scale;
+      const sNat = natSave * scale;
+      const sRds = rdsSave * scale;
+      const sComp = (riSave + spotSave) * scale;
+      const netMo = Math.max(0, totalSpend - totalSaveMo);
+      const zombieSave = sEbs + sNat + sRds;
+      const cutPct = totalSpend > 0 ? (totalSaveMo / totalSpend) * 100 : 0;
+      const annualSave = totalSaveMo * 12;
+
+      document.getElementById("wastePctBadge").textContent = "Recoverable Waste: " + cutPct.toFixed(1) + "%";
+      document.getElementById("kpiAnnual").textContent = "$" + (annualSave / 1000).toFixed(1) + "k/yr";
+      document.getElementById("kpiCutSub").textContent = "-" + cutPct.toFixed(1) + "% of monthly bill";
+      document.getElementById("kpiBase").textContent = fmtUsd(totalSpend) + "/mo";
+      document.getElementById("kpiNet").textContent = fmtUsd(netMo) + "/mo";
+      document.getElementById("kpiSaveMo").textContent = "Saves " + fmtUsd(totalSaveMo) + "/mo";
+      document.getElementById("kpiZombie").textContent = fmtUsd(zombieSave) + "/mo";
+
+      const cb = document.getElementById("cutBadge");
+      cb.className = cutPct >= 35 ? "badge b-pass" : (cutPct >= 18 ? "badge b-med" : "badge b-high");
+      cb.textContent = "TOTAL CUT -" + cutPct.toFixed(1) + "%";
+
+      renderWaterfallSvg({ totalSpend, sEbs, sNat, sRds, sComp, netMo, cutPct });
+      const cmds = buildAuditCommands(orphanEbsGb, natCount, Math.round(riShare * 100), Math.round(spotShare * 100));
+      document.getElementById("cmdBox").textContent = cmds;
+      lastCalc = { totalSpend, sEbs, sNat, sRds, sComp, netMo, totalSaveMo, annualSave, cutPct, cmds };
+    }
+
+    function renderWaterfallSvg(d) {
+      const W = 680, H = 258;
+      const padL = 56, padR = 18, padT = 40, padB = 42;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const maxVal = Math.max(1000, d.totalSpend * 1.12);
+      const yFn = v => padT + plotH - Math.max(0, Math.min(1, v / maxVal)) * plotH;
+
+      const c0 = d.totalSpend;
+      const c1 = c0 - d.sEbs;
+      const c2 = c1 - d.sNat;
+      const c3 = c2 - d.sRds;
+      const c4 = d.netMo;
+
+      const bars = [
+        { lbl: "Baseline", top: c0, bot: 0, val: fmtUsd(c0), col: "#F87171", sub: "Current Bill" },
+        { lbl: "Orphan EBS", top: c0, bot: c1, val: "-" + fmtUsd(d.sEbs), col: "#FBBF24", sub: "Unattached" },
+        { lbl: "NAT GW", top: c1, bot: c2, val: "-" + fmtUsd(d.sNat), col: "#60A5FA", sub: "VPC Endpoints" },
+        { lbl: "Idle RDS", top: c2, bot: c3, val: "-" + fmtUsd(d.sRds), col: "#A78BFA", sub: "Rightsize/Stop" },
+        { lbl: "RI + Spot", top: c3, bot: c4, val: "-" + fmtUsd(d.sComp), col: "#34D399", sub: "Commitments" },
+        { lbl: "Optimized", top: c4, bot: 0, val: fmtUsd(c4), col: "#4ADE80", sub: "Net Monthly" }
+      ];
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-height:262px;" xmlns="http://www.w3.org/2000/svg">`;
+      svg += `<rect width="${W}" height="${H}" rx="10" fill="#0A0F18"/>`;
+      svg += `<text x="16" y="22" fill="#F3CF8A" font-size="11" font-weight="700" font-family="ui-monospace,monospace">CLOUD FINOPS MONTHLY WASTE &amp; SAVINGS WATERFALL (-${d.cutPct.toFixed(1)}%)</text>`;
+
+      [0, 0.25, 0.5, 0.75, 1].forEach(f => {
+        const yy = padT + plotH * (1 - f);
+        svg += `<line x1="${padL}" y1="${yy.toFixed(1)}" x2="${W - padR}" y2="${yy.toFixed(1)}" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>`;
+        svg += `<text x="${padL - 6}" y="${(yy + 3).toFixed(1)}" text-anchor="end" fill="#768298" font-size="8.4" font-family="ui-monospace,monospace">$${Math.round((maxVal * f) / 1000)}k</text>`;
+      });
+
+      const colW = plotW / bars.length;
+      const bw = Math.min(64, colW * 0.58);
+      bars.forEach((b, i) => {
+        const cx = padL + colW * i + colW / 2;
+        const yTop = yFn(b.top);
+        const yBot = yFn(b.bot);
+        const h = Math.max(3, yBot - yTop);
+        svg += `<rect x="${(cx - bw / 2).toFixed(1)}" y="${yTop.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="5" fill="${b.col}" fill-opacity="0.82" stroke="${b.col}" stroke-width="1.2"/>`;
+        svg += `<text x="${cx.toFixed(1)}" y="${(yTop - 6).toFixed(1)}" text-anchor="middle" fill="${b.col}" font-size="8.8" font-weight="800" font-family="ui-monospace,monospace">${b.val}</text>`;
+        svg += `<text x="${cx.toFixed(1)}" y="${H - 22}" text-anchor="middle" fill="#E2E8F0" font-size="9.2" font-weight="700">${b.lbl}</text>`;
+        svg += `<text x="${cx.toFixed(1)}" y="${H - 9}" text-anchor="middle" fill="#768298" font-size="8.1" font-family="ui-monospace,monospace">${b.sub}</text>`;
+        if (i < bars.length - 1) {
+          const nextCx = padL + colW * (i + 1) + colW / 2;
+          const connY = yFn(i === 0 ? b.top : b.bot);
+          svg += `<line x1="${(cx + bw / 2).toFixed(1)}" y1="${connY.toFixed(1)}" x2="${(nextCx - bw / 2).toFixed(1)}" y2="${connY.toFixed(1)}" stroke="rgba(255,255,255,0.22)" stroke-width="1" stroke-dasharray="3,2"/>`;
+        }
+      });
+
+      svg += `</svg>`;
+      document.getElementById("waterfallSvg").innerHTML = svg;
+    }
+
+    function buildAuditCommands(ebsGb, natCnt, riPct, spotPct) {
+      return [
+        "# 1. List unattached (available) AWS EBS volumes (~" + Math.round(ebsGb) + " GB target)",
+        'aws ec2 describe-volumes --filters Name=status,Values=available --query "Volumes[*].[VolumeId,Size,VolumeType,CreateTime]" --output table',
+        "",
+        "# 2. Audit NAT Gateways (" + natCnt + " idle candidates) & replace S3/DynamoDB hops with Gateway Endpoints",
+        'aws ec2 describe-nat-gateways --filter Name=state,Values=available --query "NatGateways[*].[NatGatewayId,SubnetId,VpcId]" --output table',
+        "",
+        "# 3. Flag idle RDS instances (zero connections over 7d) & target RI " + riPct + "% / Spot " + spotPct + "%",
+        'aws rds describe-db-instances --query "DBInstances[*].[DBInstanceIdentifier,DBInstanceClass,MultiAZ,DBInstanceStatus]" --output table'
+      ].join("\n");
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const p = PRESETS[key];
+      Object.keys(p).forEach(k => { const el = document.getElementById(k); if (el) el.value = p[k]; });
+      calcCloudFinops();
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadReportMd() {
+      if (!lastCalc) return;
+      const c = lastCalc;
+      const lines = [
+        "# AWS / GCP / K8s Cloud FinOps Waste & Savings Brief",
+        "",
+        "- **Baseline Monthly Bill**: " + fmtUsd(c.totalSpend) + "/mo",
+        "- **Orphan EBS / PD Cleanup**: -" + fmtUsd(c.sEbs) + "/mo",
+        "- **NAT Gateway & VPC Endpoint Optimization**: -" + fmtUsd(c.sNat) + "/mo",
+        "- **Idle RDS / Cloud SQL Rightsizing**: -" + fmtUsd(c.sRds) + "/mo",
+        "- **Savings Plans / RI + Spot Compute**: -" + fmtUsd(c.sComp) + "/mo",
+        "- **Optimized Net Monthly Bill**: " + fmtUsd(c.netMo) + "/mo (-" + c.cutPct.toFixed(1) + "%)",
+        "- **Projected Annual Savings**: " + fmtUsd(c.annualSave) + "/yr"
+      ];
+      downloadFile("cloud_finops_waste_savings_brief.md", lines.join("\n"), "text/markdown;charset=utf-8");
+      showToast("Exported FinOps Brief (.md)");
+    }
+
+    function downloadCsv() {
+      if (!lastCalc) return;
+      const c = lastCalc;
+      const rows = [
+        "Lever,MonthlyUSD,AnnualUSD",
+        "BaselineBill," + Math.round(c.totalSpend) + "," + Math.round(c.totalSpend * 12),
+        "OrphanEBS,-" + Math.round(c.sEbs) + ",-" + Math.round(c.sEbs * 12),
+        "NATGateway,-" + Math.round(c.sNat) + ",-" + Math.round(c.sNat * 12),
+        "IdleRDS,-" + Math.round(c.sRds) + ",-" + Math.round(c.sRds * 12),
+        "RIAndSpot,-" + Math.round(c.sComp) + ",-" + Math.round(c.sComp * 12),
+        "OptimizedNet," + Math.round(c.netMo) + "," + Math.round(c.netMo * 12)
+      ];
+      downloadFile("cloud_finops_waterfall.csv", rows.join("\n"), "text/csv;charset=utf-8");
+      showToast("Exported Waterfall (.csv)");
+    }
+
+    function copyCleanupCmds() {
+      if (!lastCalc) return;
+      navigator.clipboard.writeText(lastCalc.cmds).then(() => showToast("Copied AWS/K8s Audit Commands"));
+    }
+
+    loadPreset("bloated_aws_prod", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

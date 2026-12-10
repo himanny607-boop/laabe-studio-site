@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline SQLite EXPLAIN QUERY PLAN Visualizer &amp; Index Advisor — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline SQLite EXPLAIN QUERY PLAN parser, hierarchical execution tree SVG visualizer, automatic SCAN TABLE and USE TEMP B-TREE risk detector, CREATE INDEX advisor, and Markdown/JSON report exporter.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="SQLite EXPLAIN QUERY PLAN Visualizer &amp; CREATE INDEX Advisor — Laabe Studio">
+  <meta property="og:description" content="Paste SQLite EXPLAIN QUERY PLAN output and SQL queries locally to highlight SCAN TABLE and TEMP B-TREE bottlenecks, render an execution tree SVG, and generate exact CREATE INDEX SQL with zero uploads.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline SQLite EXPLAIN QUERY PLAN Visualizer and Index Advisor",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why are SCAN TABLE and USE TEMP B-TREE flagged in red?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "A SCAN TABLE operation reads every row in the table sequentially (O(N) page I/O), which degrades rapidly as tables grow. USE TEMP B-TREE FOR ORDER BY or GROUP BY forces SQLite to allocate a temporary sorting structure in memory or temp storage instead of reading rows in index order."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Which SQLite EXPLAIN QUERY PLAN output formats are supported?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Both modern SQLite 3.24+ ASCII tree output (using |-- and `-- prefixes) and classic 4-column pipe/tab-delimited output (id|parent|notused|detail) are parsed automatically in your browser."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How are CREATE INDEX recommendations ordered?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The advisor follows the SQLite B-Tree leftmost-prefix rule: equality WHERE predicates first, followed by range predicates or ORDER BY / GROUP BY columns, and optionally trailing SELECT columns for a covering index."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --violet: #C084FC;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.14), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(248, 113, 113, 0.08), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.1);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; align-items: center; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-right: 4px; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.16fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15.5px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 10.6px; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.04em; }
+    textarea {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12px; padding: 10px 12px; outline: none; resize: vertical; line-height: 1.5;
+    }
+    textarea:focus { border-color: var(--gold-500); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 660px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); padding: 11px 12px;
+    }
+    .kpi-lbl { font-size: 10.2px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 19px; font-weight: 800; color: var(--gold-400); margin-top: 3px; }
+    .kpi-sub { font-size: 10.6px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 14px; overflow-x: auto; }
+    .node-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; max-height: 280px; overflow-y: auto; }
+    .plan-row {
+      padding: 9px 12px; border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: 11.8px;
+      border: 1px solid var(--border-subtle); background: #0B1017;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .plan-row.sev-critical { border-color: rgba(248, 113, 113, 0.52); background: rgba(248, 113, 113, 0.1); }
+    .plan-row.sev-high { border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.08); }
+    .plan-row.sev-medium { border-color: rgba(192, 132, 252, 0.42); background: rgba(192, 132, 252, 0.08); }
+    .plan-row.sev-good { border-color: rgba(96, 165, 250, 0.35); background: rgba(96, 165, 250, 0.06); }
+    .plan-row.sev-optimal { border-color: rgba(74, 222, 128, 0.38); background: rgba(74, 222, 128, 0.07); }
+    .sev-tag {
+      font-family: var(--font-mono); font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+    }
+    .tag-critical { background: rgba(248, 113, 113, 0.22); color: var(--rose); }
+    .tag-high { background: rgba(251, 191, 36, 0.22); color: var(--amber); }
+    .tag-medium { background: rgba(192, 132, 252, 0.2); color: var(--violet); }
+    .tag-good { background: rgba(96, 165, 250, 0.2); color: var(--sky); }
+    .tag-optimal { background: rgba(74, 222, 128, 0.2); color: var(--emerald); }
+    .tag-info { background: rgba(255, 255, 255, 0.08); color: var(--text-secondary); }
+    .code-out {
+      background: #090D14; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+      padding: 12px; font-family: var(--font-mono); font-size: 11.7px; color: #D8E2F2;
+      white-space: pre-wrap; word-break: break-word; max-height: 260px; overflow: auto; margin-bottom: 12px;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-xs { padding: 5px 10px; font-size: 11.2px; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.14), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 680px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 56 Tools</a>
+        <a href="./tool_15_sqlite_index_query_plan_cost_estimator.html">SQLite Cost Estimator</a>
+        <a href="./tool_26_sqlite_pragma_wal_cache_tuning_advisor.html">SQLite PRAGMA Advisor</a>
+        <a href="./tool_46_sql_query_formatter_explainer_linter.html">SQL Risk Linter</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=sqlite_eqp_visualizer#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-35 SQLBench Pro &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 49 &middot; SQLite Query Plan &amp; Index Optimization</span>
+        <span class="pill pill-privacy">100% Browser Local &middot; Zero DB Upload &middot; Tree SVG + CREATE INDEX Advisor</span>
+      </div>
+      <h1>Offline SQLite EXPLAIN QUERY PLAN Visualizer &amp; Index Advisor</h1>
+      <p>Paste raw SQLite <code>EXPLAIN QUERY PLAN</code> output (tree ASCII or <code>id|parent|notused|detail</code> pipe format) alongside your optional SQL query. Automatically highlight red-flag <strong>SCAN TABLE</strong> and <strong>USE TEMP B-TREE</strong> bottlenecks, render a hierarchical execution tree SVG, synthesize leftmost-prefix <code>CREATE INDEX</code> statements, and export Markdown or JSON audits offline.</p>
+      <div class="sample-strip">
+        <span class="sample-lbl">Query Plan Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('full_scan_sort', this)">Full Table Scan + Temp B-Tree Sort</button>
+        <button type="button" class="chip-btn" onclick="loadSample('nested_join_auto', this)">Multi-Table Join + Auto Index + Subquery</button>
+        <button type="button" class="chip-btn" onclick="loadSample('covering_optimal', this)">Optimal Covering Index (Zero Scan)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('pipe_legacy', this)">Pipe Format (id|parent|notused|detail)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. EXPLAIN QUERY PLAN Output</span>
+            <button type="button" class="btn btn-xs" onclick="clearInputs()">Clear</button>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="eqpInput">Paste SQLite EQP Tree or Pipe Rows</label>
+            <textarea id="eqpInput" style="min-height:200px;" spellcheck="false" oninput="runAnalyzer()"></textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Optional SQL Query (Enhances CREATE INDEX Suggestions)</span>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="sqlInput">SELECT / JOIN / WHERE / GROUP BY / ORDER BY Statement</label>
+            <textarea id="sqlInput" style="min-height:175px;" spellcheck="false" oninput="runAnalyzer()"></textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>3. Recommended CREATE INDEX DDL</span>
+            <button type="button" class="btn btn-xs btn-primary" onclick="copyIndexSql()">Copy DDL</button>
+          </div>
+          <pre class="code-out" id="indexDdlOut" style="margin-bottom:0;"></pre>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>4. Plan Health &amp; Hierarchical Execution Tree SVG</span>
+            <div style="display:flex;gap:7px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-xs btn-primary" onclick="copyMarkdownReport()">Copy Markdown</button>
+              <button type="button" class="btn btn-xs" onclick="downloadMarkdownReport()">Download .md</button>
+              <button type="button" class="btn btn-xs" onclick="downloadJsonReport()">Export JSON</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">Plan Health Score</div>
+              <div class="kpi-val" id="kpiScore" style="color:var(--emerald);">100</div>
+              <div class="kpi-sub" id="kpiGrade">Grade S</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">SCAN TABLE Hits</div>
+              <div class="kpi-val" id="kpiScans" style="color:var(--rose);">0</div>
+              <div class="kpi-sub">O(N) table scans</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">TEMP B-TREE Hits</div>
+              <div class="kpi-val" id="kpiTempBtree" style="color:var(--amber);">0</div>
+              <div class="kpi-sub">temp sort/group</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Covering / Indexed</div>
+              <div class="kpi-val" id="kpiIndexed" style="color:var(--sky);">0 / 0</div>
+              <div class="kpi-sub">cover / search nodes</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap">
+            <svg id="planTreeSvg" viewBox="0 0 700 260" width="100%" height="260" role="img" aria-label="SQLite EXPLAIN QUERY PLAN Hierarchical Tree SVG"></svg>
+          </div>
+
+          <div class="card-title" style="font-size:14px;margin-bottom:8px;">
+            <span>5. Node-by-Node Risk Diagnostics</span>
+            <span id="nodeCountBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--text-muted);">0 nodes</span>
+          </div>
+          <div class="node-list" id="nodeDiagnosticsList"></div>
+
+          <div class="card-title" style="font-size:14px;margin-bottom:8px;">
+            <span>6. Markdown Audit Preview</span>
+          </div>
+          <pre class="code-out" id="markdownPreview" style="max-height:190px;margin-bottom:0;"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate Real SQLite Profiling, P99 Benchmarks &amp; Index Diffs in CI</h2>
+        <p>Pair this offline query-plan visualizer with <strong>LS-35 SQLBench Pro</strong> to run real WAL throughput benchmarks, automated <code>EXPLAIN QUERY PLAN</code> regression gates, and migration index audits locally across every SQLite build — alongside <strong>LS-23 SQLiteVault ($89)</strong> and <strong>LS-34 Enterprise Vault ($299)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=sqlite_eqp_visualizer#products" target="_blank" rel="noopener noreferrer">Explore LS-35 SQLBench Pro &rarr;</a>
+        <a class="btn" href="./tool_26_sqlite_pragma_wal_cache_tuning_advisor.html">Open PRAGMA Advisor</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 49: Offline SQLite EXPLAIN QUERY PLAN Visualizer &amp; Index Advisor.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 56 Free Tools</a> &middot; <a href="./tool_15_sqlite_index_query_plan_cost_estimator.html">SQLite Cost Estimator</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const EQP_SAMPLES = {
+      full_scan_sort: {
+        eqp: [
+          "QUERY PLAN",
+          "|--SCAN TABLE orders AS o",
+          "|--SEARCH TABLE customers AS c USING INTEGER PRIMARY KEY (rowid=?)",
+          "`--USE TEMP B-TREE FOR ORDER BY"
+        ].join("\n"),
+        sql: [
+          "SELECT o.id, o.total_cents, o.created_at, c.company_name",
+          "FROM orders o",
+          "JOIN customers c ON c.id = o.customer_id",
+          "WHERE o.tenant_id = 42 AND o.status = 'paid' AND o.created_at >= '2026-01-01'",
+          "ORDER BY o.created_at DESC",
+          "LIMIT 50;"
+        ].join("\n")
+      },
+      nested_join_auto: {
+        eqp: [
+          "QUERY PLAN",
+          "|--SCAN invoices AS i",
+          "|--SEARCH line_items AS li USING AUTOMATIC COVERING INDEX (invoice_id=?)",
+          "|--CORRELATED SCALAR SUBQUERY 1",
+          "|  `--SCAN refunds AS r",
+          "`--USE TEMP B-TREE FOR GROUP BY"
+        ].join("\n"),
+        sql: [
+          "SELECT i.account_id, SUM(li.amount_cents) AS gross_cents,",
+          "       (SELECT COALESCE(SUM(r.amount_cents), 0) FROM refunds r WHERE r.invoice_id = i.id) AS refunded",
+          "FROM invoices i",
+          "JOIN line_items li ON li.invoice_id = i.id",
+          "WHERE i.billing_cycle = '2026-Q4' AND i.currency = 'USD'",
+          "GROUP BY i.account_id;"
+        ].join("\n")
+      },
+      covering_optimal: {
+        eqp: [
+          "QUERY PLAN",
+          "|--SEARCH events AS e USING COVERING INDEX idx_events_org_type_ts (org_id=? AND event_type=? AND created_at>?)",
+          "`--SEARCH users AS u USING INTEGER PRIMARY KEY (rowid=?)"
+        ].join("\n"),
+        sql: [
+          "SELECT e.created_at, e.user_id, u.display_name",
+          "FROM events e",
+          "JOIN users u ON u.id = e.user_id",
+          "WHERE e.org_id = 9 AND e.event_type = 'checkout_paid' AND e.created_at > 1765000000",
+          "ORDER BY e.created_at ASC;"
+        ].join("\n")
+      },
+      pipe_legacy: {
+        eqp: [
+          "id|parent|notused|detail",
+          "2|0|0|SCAN TABLE audit_logs",
+          "6|0|0|USE TEMP B-TREE FOR GROUP BY",
+          "14|0|0|USE TEMP B-TREE FOR ORDER BY"
+        ].join("\n"),
+        sql: [
+          "SELECT service_name, severity, COUNT(*) AS hit_count",
+          "FROM audit_logs",
+          "WHERE env = 'production' AND recorded_at >= '2026-12-01'",
+          "GROUP BY service_name, severity",
+          "ORDER BY hit_count DESC;"
+        ].join("\n")
+      }
+    };
+
+    let lastAnalysis = null;
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function classifyPlanDetail(detail) {
+      const upper = detail.toUpperCase();
+      let opType = "STEP";
+      let severity = "info";
+      let penalty = 0;
+      let badge = "PLAN STEP";
+      let advice = "Structural plan step.";
+      let tableName = null;
+      let aliasName = null;
+      let indexName = null;
+
+      const tblMatch = detail.match(/\b(?:SCAN|SEARCH)\s+(?:TABLE\s+)?([A-Za-z_][A-Za-z0-9_]*)(?:\s+AS\s+([A-Za-z_][A-Za-z0-9_]*))?/i);
+      if (tblMatch) {
+        tableName = tblMatch[1];
+        aliasName = tblMatch[2] || null;
+      }
+      const idxMatch = detail.match(/USING\s+(?:AUTOMATIC\s+(?:PARTIAL\s+)?)?(?:COVERING\s+)?INDEX\s+([A-Za-z_][A-Za-z0-9_]*)/i);
+      if (idxMatch) {
+        indexName = idxMatch[1];
+      }
+
+      if (/\bUSE\s+TEMP\s+B-TREE\b/i.test(detail)) {
+        opType = "TEMP_BTREE";
+        severity = "high";
+        penalty = 20;
+        badge = "USE TEMP B-TREE";
+        advice = "Temporary B-Tree sorting/grouping detected. Add trailing ORDER BY / GROUP BY columns to a composite index.";
+      } else if (/\bAUTOMATIC\s+(?:PARTIAL\s+)?COVERING\s+INDEX\b|\bAUTOMATIC\s+INDEX\b/i.test(detail)) {
+        opType = "AUTO_INDEX";
+        severity = "medium";
+        penalty = 14;
+        badge = "AUTO INDEX";
+        advice = "SQLite built a transient index at runtime. Materialize this into a permanent CREATE INDEX statement.";
+      } else if (/^\s*SCAN\b/i.test(detail) && !/\bUSING\s+(?:COVERING\s+)?INDEX\b/i.test(detail)) {
+        opType = "SCAN_TABLE";
+        severity = "critical";
+        penalty = 28;
+        badge = "SCAN TABLE";
+        advice = "Full table scan O(N) detected. Index the leading WHERE/JOIN columns on " + (tableName || "this table") + ".";
+      } else if (/^\s*SCAN\b/i.test(detail) && /\bUSING\s+COVERING\s+INDEX\b/i.test(detail)) {
+        opType = "INDEX_SCAN";
+        severity = "medium";
+        penalty = 8;
+        badge = "INDEX SCAN";
+        advice = "Full index scan (covering). Better than table scan, but consider narrowing WHERE predicates.";
+      } else if (/\bUSING\s+COVERING\s+INDEX\b/i.test(detail) || /\bUSING\s+INTEGER\s+PRIMARY\s+KEY\b/i.test(detail)) {
+        opType = "COVERING_SEARCH";
+        severity = "optimal";
+        penalty = 0;
+        badge = upper.includes("INTEGER PRIMARY KEY") ? "ROWID PK" : "COVERING INDEX";
+        advice = "Optimal O(log N) lookup with zero table heap fetch.";
+      } else if (/^\s*SEARCH\b/i.test(detail)) {
+        opType = "INDEX_SEARCH";
+        severity = "good";
+        penalty = 3;
+        badge = "INDEX SEARCH";
+        advice = "Indexed lookup O(log N). Include projected SELECT columns if you need zero-lookup covering index performance.";
+      } else if (/\bSUBQUERY\b|\bCORRELATED\b/i.test(detail)) {
+        opType = "SUBQUERY";
+        severity = upper.includes("CORRELATED") ? "high" : "info";
+        penalty = upper.includes("CORRELATED") ? 12 : 0;
+        badge = upper.includes("CORRELATED") ? "CORRELATED SUBQUERY" : "SUBQUERY";
+        advice = upper.includes("CORRELATED")
+          ? "Correlated subquery executes per outer row; index inner join key or rewrite as a CTE/JOIN."
+          : "Subquery scope node.";
+      } else if (/\bCOMPOUND\b|\bUNION\b|\bMULTI-INDEX\b/i.test(detail)) {
+        opType = "COMPOUND";
+        severity = "info";
+        penalty = 0;
+        badge = "COMPOUND";
+        advice = "Compound query / set operator node.";
+      }
+
+      return { opType, severity, penalty, badge, advice, tableName, aliasName, indexName };
+    }
+
+    function parseExplainQueryPlan(eqpText) {
+      const lines = String(eqpText || "").split(/\r?\n/).map(l => l.trimEnd()).filter(l => l.trim().length > 0);
+      const nodes = [];
+      const pipeRows = [];
+
+      for (const raw of lines) {
+        const trimmed = raw.trim();
+        if (/^QUERY\s+PLAN$/i.test(trimmed)) continue;
+        if (/^id\s*\|\s*parent\s*\|/i.test(trimmed) || /^[-+| ]+$/.test(trimmed)) continue;
+        const pipeMatch = trimmed.match(/^(\d+)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*(.+)$/);
+        if (pipeMatch) {
+          pipeRows.push({
+            id: Number(pipeMatch[1]),
+            parentId: Number(pipeMatch[2]),
+            detail: pipeMatch[4].trim()
+          });
+        }
+      }
+
+      if (pipeRows.length > 0) {
+        const byId = new Map();
+        const rootNode = { id: 0, parentId: null, depth: 0, detail: "QUERY PLAN ROOT", children: [], opType: "ROOT", severity: "info", penalty: 0, badge: "ROOT", advice: "Root execution context." };
+        byId.set(0, rootNode);
+
+        for (const r of pipeRows) {
+          const meta = classifyPlanDetail(r.detail);
+          const node = { id: r.id, parentId: r.parentId, depth: 1, detail: r.detail, children: [], ...meta };
+          byId.set(r.id, node);
+          nodes.push(node);
+        }
+        for (const node of nodes) {
+          const parent = byId.get(node.parentId) || rootNode;
+          node.depth = (parent.depth || 0) + 1;
+          parent.children.push(node);
+        }
+        return { format: "pipe", root: rootNode, nodes };
+      }
+
+      const rootNode = { id: 0, parentId: null, depth: 0, detail: "QUERY PLAN ROOT", children: [], opType: "ROOT", severity: "info", penalty: 0, badge: "ROOT", advice: "Root execution context." };
+      const stack = [{ depth: 0, node: rootNode }];
+      let seq = 1;
+
+      for (const raw of lines) {
+        const trimmed = raw.trim();
+        if (/^QUERY\s+PLAN$/i.test(trimmed) || /^[-=]+$/.test(trimmed)) continue;
+
+        let depth = 1;
+        let detail = trimmed;
+        const treeMatch = raw.match(/^([\s|`]*(?:\|--|`--|--)\s*)(.+)$/);
+        if (treeMatch) {
+          const prefix = treeMatch[1];
+          const bars = (prefix.match(/\|/g) || []).length;
+          const backticks = (prefix.match(/`/g) || []).length;
+          const leadingSpaces = (prefix.match(/^\s*/) || [""])[0].length;
+          depth = Math.max(1, bars + backticks + Math.floor(leadingSpaces / 3));
+          detail = treeMatch[2].trim();
+        } else {
+          const leadingSpaces = (raw.match(/^\s*/) || [""])[0].length;
+          depth = 1 + Math.floor(leadingSpaces / 2);
+          detail = trimmed;
+        }
+
+        const meta = classifyPlanDetail(detail);
+        while (stack.length > 1 && stack[stack.length - 1].depth >= depth) {
+          stack.pop();
+        }
+        const parent = stack[stack.length - 1].node;
+        const node = {
+          id: seq++,
+          parentId: parent.id,
+          depth: parent.depth + 1,
+          detail,
+          children: [],
+          ...meta
+        };
+        parent.children.push(node);
+        stack.push({ depth, node });
+        nodes.push(node);
+      }
+
+      return { format: "tree", root: rootNode, nodes };
+    }
+
+    function parseSqlPredicates(sqlText) {
+      const cleaned = String(sqlText || "")
+        .replace(/--[^\n]*/g, " ")
+        .replace(/\/\*[\s\S]*?\*\//g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      const aliasToTable = {};
+      const tableSet = new Set();
+
+      const fromJoinRe = /\b(?:FROM|JOIN)\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s+(?:AS\s+)?([A-Za-z_][A-Za-z0-9_]*))?/gi;
+      const reserved = new Set(["WHERE", "ON", "INNER", "LEFT", "RIGHT", "OUTER", "CROSS", "JOIN", "GROUP", "ORDER", "LIMIT", "HAVING", "UNION", "SET", "VALUES"]);
+      let m;
+      while ((m = fromJoinRe.exec(cleaned)) !== null) {
+        const tbl = m[1];
+        tableSet.add(tbl);
+        aliasToTable[tbl.toLowerCase()] = tbl;
+        if (m[2] && !reserved.has(m[2].toUpperCase())) {
+          aliasToTable[m[2].toLowerCase()] = tbl;
+        }
+      }
+
+      const defaultTable = tableSet.size === 1 ? Array.from(tableSet)[0] : (Array.from(tableSet)[0] || null);
+      const byTable = {};
+      function ensureTable(t) {
+        if (!t) return null;
+        if (!byTable[t]) {
+          byTable[t] = { eq: [], range: [], order: [], group: [], join: [], selectCols: [] };
+        }
+        return byTable[t];
+      }
+      function pushUnique(arr, col) {
+        if (!col) return;
+        const cleanCol = col.replace(/[`"[\]]/g, "");
+        if (/^(AND|OR|NOT|NULL|TRUE|FALSE|ASC|DESC|CASE|WHEN|THEN|ELSE|END|COALESCE|SUM|COUNT|AVG|MIN|MAX)$/i.test(cleanCol)) return;
+        if (!arr.includes(cleanCol)) arr.push(cleanCol);
+      }
+      function resolveRef(prefix, col) {
+        if (prefix) {
+          const mapped = aliasToTable[prefix.toLowerCase()] || prefix;
+          return { table: mapped, col };
+        }
+        return { table: defaultTable, col };
+      }
+
+      const onRe = /\bON\s+([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)\s*=\s*([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)/gi;
+      while ((m = onRe.exec(cleaned)) !== null) {
+        const left = resolveRef(m[1], m[2]);
+        const right = resolveRef(m[3], m[4]);
+        if (left.table) pushUnique(ensureTable(left.table).join, left.col);
+        if (right.table) pushUnique(ensureTable(right.table).join, right.col);
+      }
+
+      const whereMatch = cleaned.match(/\bWHERE\s+([\s\S]+?)(?=\bGROUP\s+BY\b|\bORDER\s+BY\b|\bLIMIT\b|\bHAVING\b|;|$)/i);
+      if (whereMatch) {
+        const clause = whereMatch[1];
+        const eqRe = /(?:([A-Za-z_][A-Za-z0-9_]*)\.)?([A-Za-z_][A-Za-z0-9_]*)\s*(?:=|IN\s*\(|IS\s+NOT?\s+NULL)/gi;
+        while ((m = eqRe.exec(clause)) !== null) {
+          const ref = resolveRef(m[1], m[2]);
+          if (ref.table) pushUnique(ensureTable(ref.table).eq, ref.col);
+        }
+        const rangeRe = /(?:([A-Za-z_][A-Za-z0-9_]*)\.)?([A-Za-z_][A-Za-z0-9_]*)\s*(?:>=|<=|>|<|BETWEEN\b|LIKE\b)/gi;
+        while ((m = rangeRe.exec(clause)) !== null) {
+          const ref = resolveRef(m[1], m[2]);
+          if (ref.table) pushUnique(ensureTable(ref.table).range, ref.col);
+        }
+      }
+
+      const groupMatch = cleaned.match(/\bGROUP\s+BY\s+([\s\S]+?)(?=\bHAVING\b|\bORDER\s+BY\b|\bLIMIT\b|;|$)/i);
+      if (groupMatch) {
+        groupMatch[1].split(",").forEach(part => {
+          const cm = part.trim().match(/^(?:([A-Za-z_][A-Za-z0-9_]*)\.)?([A-Za-z_][A-Za-z0-9_]*)/);
+          if (cm) {
+            const ref = resolveRef(cm[1], cm[2]);
+            if (ref.table) pushUnique(ensureTable(ref.table).group, ref.col);
+          }
+        });
+      }
+
+      const orderMatch = cleaned.match(/\bORDER\s+BY\s+([\s\S]+?)(?=\bLIMIT\b|;|$)/i);
+      if (orderMatch) {
+        orderMatch[1].split(",").forEach(part => {
+          const cm = part.trim().match(/^(?:([A-Za-z_][A-Za-z0-9_]*)\.)?([A-Za-z_][A-Za-z0-9_]*)/);
+          if (cm) {
+            const ref = resolveRef(cm[1], cm[2]);
+            if (ref.table) pushUnique(ensureTable(ref.table).order, ref.col);
+          }
+        });
+      }
+
+      const selectMatch = cleaned.match(/\bSELECT\s+(?:DISTINCT\s+)?([\s\S]+?)\s+\bFROM\b/i);
+      if (selectMatch && selectMatch[1].trim() !== "*") {
+        selectMatch[1].split(",").forEach(part => {
+          const cleanPart = part.replace(/\bAS\s+[A-Za-z_][A-Za-z0-9_]*/i, "").trim();
+          const cm = cleanPart.match(/^(?:([A-Za-z_][A-Za-z0-9_]*)\.)?([A-Za-z_][A-Za-z0-9_]*)$/);
+          if (cm) {
+            const ref = resolveRef(cm[1], cm[2]);
+            if (ref.table) pushUnique(ensureTable(ref.table).selectCols, ref.col);
+          }
+        });
+      }
+
+      return { tables: Array.from(tableSet), aliasToTable, byTable };
+    }
+
+    function generateIndexSuggestions(parsedEqp, parsedSql) {
+      const suggestions = [];
+      const seenDdl = new Set();
+      const hasTempOrder = parsedEqp.nodes.some(n => /TEMP\s+B-TREE\s+FOR\s+ORDER\s+BY/i.test(n.detail));
+      const hasTempGroup = parsedEqp.nodes.some(n => /TEMP\s+B-TREE\s+FOR\s+GROUP\s+BY/i.test(n.detail));
+
+      for (const node of parsedEqp.nodes) {
+        if (node.opType === "SCAN_TABLE" && node.tableName) {
+          const info = parsedSql.byTable[node.tableName] || { eq: [], range: [], order: [], group: [], join: [], selectCols: [] };
+          const orderedCols = [];
+          const pushCol = c => { if (c && !orderedCols.includes(c)) orderedCols.push(c); };
+          info.eq.forEach(pushCol);
+          if (orderedCols.length === 0) info.join.filter(c => c !== "id").forEach(pushCol);
+          if (hasTempGroup) info.group.forEach(pushCol);
+          if (hasTempOrder) info.order.forEach(pushCol);
+          info.range.forEach(pushCol);
+          if (orderedCols.length === 0) info.join.forEach(pushCol);
+
+          const cols = orderedCols.length > 0 ? orderedCols : ["<filter_col>", "<sort_col>"];
+          const idxName = "idx_" + node.tableName + "_" + cols.map(c => c.replace(/[^A-Za-z0-9_]/g, "")).join("_");
+          const ddl = "CREATE INDEX IF NOT EXISTS " + idxName + " ON " + node.tableName + " (" + cols.join(", ") + ");";
+          if (!seenDdl.has(ddl)) {
+            seenDdl.add(ddl);
+            suggestions.push({
+              table: node.tableName,
+              reason: "Eliminates full SCAN TABLE on " + node.tableName + (hasTempOrder || hasTempGroup ? " and temp B-Tree sort/group" : ""),
+              ddl
+            });
+          }
+
+          if (orderedCols.length > 0 && info.selectCols.length > 0) {
+            const coverCols = orderedCols.slice();
+            info.selectCols.forEach(c => { if (!coverCols.includes(c) && coverCols.length < 6) coverCols.push(c); });
+            if (coverCols.length > orderedCols.length) {
+              const coverName = "idx_" + node.tableName + "_cover_" + orderedCols[0];
+              const coverDdl = "-- Optional covering index (zero table heap lookup):\nCREATE INDEX IF NOT EXISTS " + coverName + " ON " + node.tableName + " (" + coverCols.join(", ") + ");";
+              if (!seenDdl.has(coverDdl)) {
+                seenDdl.add(coverDdl);
+                suggestions.push({ table: node.tableName, reason: "Covering index avoids rowid heap lookups", ddl: coverDdl });
+              }
+            }
+          }
+        } else if (node.opType === "AUTO_INDEX" && node.tableName) {
+          const parenMatch = node.detail.match(/\(([^)]+)\)/);
+          const cols = parenMatch
+            ? parenMatch[1].split(/\s+AND\s+/i).map(p => p.replace(/[=<>? ]+/g, "").trim()).filter(Boolean)
+            : (parsedSql.byTable[node.tableName]?.join || ["<join_key>"]);
+          const idxName = "idx_" + node.tableName + "_" + cols.join("_");
+          const ddl = "CREATE INDEX IF NOT EXISTS " + idxName + " ON " + node.tableName + " (" + cols.join(", ") + ");";
+          if (!seenDdl.has(ddl)) {
+            seenDdl.add(ddl);
+            suggestions.push({
+              table: node.tableName,
+              reason: "Replaces runtime AUTOMATIC COVERING INDEX with persistent B-Tree index",
+              ddl
+            });
+          }
+        }
+      }
+
+      if (suggestions.length === 0) {
+        const hasProblems = parsedEqp.nodes.some(n => n.severity === "critical" || n.severity === "high" || n.severity === "medium");
+        if (!hasProblems && parsedEqp.nodes.length > 0) {
+          suggestions.push({
+            table: null,
+            reason: "Query plan already uses indexed lookups with zero full scans or temporary B-Trees.",
+            ddl: "-- No missing indexes detected. Run ANALYZE; periodically so sqlite_stat1 stays accurate."
+          });
+        }
+      }
+      return suggestions;
+    }
+
+    function analyzeQueryPlan(eqpText, sqlText) {
+      const parsedEqp = parseExplainQueryPlan(eqpText);
+      const parsedSql = parseSqlPredicates(sqlText);
+      const scanCount = parsedEqp.nodes.filter(n => n.opType === "SCAN_TABLE").length;
+      const tempBtreeCount = parsedEqp.nodes.filter(n => n.opType === "TEMP_BTREE").length;
+      const autoIndexCount = parsedEqp.nodes.filter(n => n.opType === "AUTO_INDEX").length;
+      const coveringCount = parsedEqp.nodes.filter(n => n.opType === "COVERING_SEARCH").length;
+      const searchCount = parsedEqp.nodes.filter(n => n.opType === "INDEX_SEARCH" || n.opType === "COVERING_SEARCH").length;
+
+      const totalPenalty = parsedEqp.nodes.reduce((acc, n) => acc + (n.penalty || 0), 0);
+      const score = parsedEqp.nodes.length === 0 ? 0 : Math.max(0, Math.min(100, 100 - totalPenalty));
+      const grade = score >= 90 ? "S" : score >= 75 ? "A" : score >= 55 ? "B" : score >= 35 ? "C" : "D";
+      const suggestions = generateIndexSuggestions(parsedEqp, parsedSql);
+
+      const ddlText = suggestions.map(s => "-- " + s.reason + "\n" + s.ddl).join("\n\n");
+      const mdLines = [
+        "# SQLite EXPLAIN QUERY PLAN Audit Report",
+        "",
+        "- **Plan Health Score:** " + score + "/100 (Grade " + grade + ")",
+        "- **Total Plan Nodes:** " + parsedEqp.nodes.length + " (Format: " + parsedEqp.format + ")",
+        "- **SCAN TABLE Bottlenecks:** " + scanCount,
+        "- **USE TEMP B-TREE Sorts/Groups:** " + tempBtreeCount,
+        "- **Automatic Runtime Indexes:** " + autoIndexCount,
+        "- **Covering / Indexed Searches:** " + coveringCount + " / " + searchCount,
+        "",
+        "## Execution Plan Diagnostics",
+        ""
+      ];
+      parsedEqp.nodes.forEach((n, idx) => {
+        mdLines.push((idx + 1) + ". **[" + n.badge + "]** `" + n.detail + "` — " + n.advice);
+      });
+      mdLines.push("", "## Recommended CREATE INDEX DDL", "", "```sql", ddlText || "-- None", "```");
+
+      return {
+        format: parsedEqp.format,
+        root: parsedEqp.root,
+        nodes: parsedEqp.nodes,
+        sqlMeta: parsedSql,
+        metrics: { score, grade, scanCount, tempBtreeCount, autoIndexCount, coveringCount, searchCount },
+        suggestions,
+        ddlText,
+        markdown: mdLines.join("\n")
+      };
+    }
+
+    function renderPlanTreeSvg(analysis) {
+      const svg = document.getElementById("planTreeSvg");
+      if (!svg) return;
+      const nodes = analysis.nodes;
+      if (nodes.length === 0) {
+        svg.setAttribute("viewBox", "0 0 700 110");
+        svg.setAttribute("height", "110");
+        svg.innerHTML = '<text x="350" y="60" text-anchor="middle" fill="#768298" font-family="ui-monospace,monospace" font-size="13">Paste SQLite EXPLAIN QUERY PLAN output to visualize execution tree</text>';
+        return;
+      }
+
+      const rowH = 54;
+      const padY = 20;
+      const allRows = [analysis.root, ...nodes];
+      const totalH = Math.max(150, padY * 2 + allRows.length * rowH);
+      const width = 720;
+      svg.setAttribute("viewBox", "0 0 " + width + " " + totalH);
+      svg.setAttribute("height", String(Math.min(540, totalH)));
+
+      const colorMap = {
+        critical: { stroke: "#F87171", fill: "rgba(248,113,113,0.13)", badgeFill: "#F87171", badgeText: "#090C11" },
+        high: { stroke: "#FBBF24", fill: "rgba(251,191,36,0.12)", badgeFill: "#FBBF24", badgeText: "#090C11" },
+        medium: { stroke: "#C084FC", fill: "rgba(192,132,252,0.12)", badgeFill: "#C084FC", badgeText: "#090C11" },
+        good: { stroke: "#60A5FA", fill: "rgba(96,165,250,0.11)", badgeFill: "#60A5FA", badgeText: "#090C11" },
+        optimal: { stroke: "#4ADE80", fill: "rgba(74,222,128,0.11)", badgeFill: "#4ADE80", badgeText: "#090C11" },
+        info: { stroke: "#D9A75A", fill: "rgba(217,167,90,0.10)", badgeFill: "#D9A75A", badgeText: "#090C11" }
+      };
+
+      const posMap = new Map();
+      allRows.forEach((n, idx) => {
+        const x = 18 + Math.min(n.depth, 5) * 34;
+        const y = padY + idx * rowH;
+        const boxW = width - x - 18;
+        posMap.set(n.id, { x, y, boxW, midY: y + 20 });
+      });
+
+      const parts = [];
+      for (const n of nodes) {
+        const pPos = posMap.get(n.parentId) || posMap.get(0);
+        const cPos = posMap.get(n.id);
+        if (pPos && cPos) {
+          const lineX = pPos.x + 14;
+          parts.push('<path d="M ' + lineX + ' ' + (pPos.y + 40) + ' L ' + lineX + ' ' + cPos.midY + ' L ' + cPos.x + ' ' + cPos.midY + '" fill="none" stroke="rgba(217,167,90,0.45)" stroke-width="1.6" />');
+        }
+      }
+
+      for (const n of allRows) {
+        const pos = posMap.get(n.id);
+        const c = colorMap[n.severity] || colorMap.info;
+        const truncDetail = n.detail.length > 68 ? n.detail.slice(0, 65) + "..." : n.detail;
+        const badgeW = Math.max(76, n.badge.length * 6.8 + 16);
+        parts.push('<rect x="' + pos.x + '" y="' + pos.y + '" width="' + pos.boxW + '" height="40" rx="9" fill="' + c.fill + '" stroke="' + c.stroke + '" stroke-width="1.3" />');
+        parts.push('<rect x="' + (pos.x + 10) + '" y="' + (pos.y + 10) + '" width="' + badgeW + '" height="20" rx="10" fill="' + c.badgeFill + '" />');
+        parts.push('<text x="' + (pos.x + 10 + badgeW / 2) + '" y="' + (pos.y + 23.5) + '" text-anchor="middle" fill="' + c.badgeText + '" font-family="ui-monospace,monospace" font-size="9.5" font-weight="800">' + escapeHtml(n.badge) + '</text>');
+        parts.push('<text x="' + (pos.x + 20 + badgeW) + '" y="' + (pos.y + 24) + '" fill="#F5F7FA" font-family="ui-monospace,monospace" font-size="11.4">' + escapeHtml(truncDetail) + '</text>');
+      }
+
+      svg.innerHTML = parts.join("");
+    }
+
+    function runAnalyzer() {
+      const eqpText = document.getElementById("eqpInput").value;
+      const sqlText = document.getElementById("sqlInput").value;
+      const res = analyzeQueryPlan(eqpText, sqlText);
+      lastAnalysis = res;
+
+      const scoreEl = document.getElementById("kpiScore");
+      scoreEl.textContent = res.metrics.score + "/100";
+      scoreEl.style.color = res.metrics.score >= 80 ? "var(--emerald)" : res.metrics.score >= 55 ? "var(--amber)" : "var(--rose)";
+      document.getElementById("kpiGrade").textContent = "Grade " + res.metrics.grade + " (" + res.format + ")";
+      document.getElementById("kpiScans").textContent = String(res.metrics.scanCount);
+      document.getElementById("kpiTempBtree").textContent = String(res.metrics.tempBtreeCount);
+      document.getElementById("kpiIndexed").textContent = res.metrics.coveringCount + " / " + res.metrics.searchCount;
+      document.getElementById("nodeCountBadge").textContent = res.nodes.length + " plan nodes";
+
+      renderPlanTreeSvg(res);
+
+      const listEl = document.getElementById("nodeDiagnosticsList");
+      if (res.nodes.length === 0) {
+        listEl.innerHTML = '<div class="plan-row"><span style="color:var(--text-muted);">No EXPLAIN QUERY PLAN rows detected yet.</span></div>';
+      } else {
+        listEl.innerHTML = res.nodes.map(n => {
+          const sevClass = "sev-" + n.severity;
+          const tagClass = "tag-" + n.severity;
+          return '<div class="plan-row ' + sevClass + '">' +
+            '<div style="flex:1;min-width:220px;">' +
+              '<div style="color:var(--text-primary);font-weight:700;">' + escapeHtml(n.detail) + '</div>' +
+              '<div style="color:var(--text-secondary);font-size:11.2px;margin-top:3px;">' + escapeHtml(n.advice) + '</div>' +
+            '</div>' +
+            '<span class="sev-tag ' + tagClass + '">' + escapeHtml(n.badge) + '</span>' +
+          '</div>';
+        }).join("");
+      }
+
+      document.getElementById("indexDdlOut").textContent = res.ddlText;
+      document.getElementById("markdownPreview").textContent = res.markdown;
+    }
+
+    function loadSample(key, btn) {
+      const sample = EQP_SAMPLES[key];
+      if (!sample) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("eqpInput").value = sample.eqp;
+      document.getElementById("sqlInput").value = sample.sql;
+      runAnalyzer();
+    }
+
+    function clearInputs() {
+      document.getElementById("eqpInput").value = "";
+      document.getElementById("sqlInput").value = "";
+      runAnalyzer();
+    }
+
+    function copyText(text, label) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(label + " copied!"));
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(label + " copied!");
+      }
+    }
+
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+      showToast("Downloaded " + filename);
+    }
+
+    function copyIndexSql() {
+      if (!lastAnalysis) return;
+      copyText(lastAnalysis.ddlText, "CREATE INDEX DDL");
+    }
+
+    function copyMarkdownReport() {
+      if (!lastAnalysis) return;
+      copyText(lastAnalysis.markdown, "Markdown audit report");
+    }
+
+    function downloadMarkdownReport() {
+      if (!lastAnalysis) return;
+      downloadFile(lastAnalysis.markdown, "sqlite_query_plan_audit.md", "text/markdown;charset=utf-8");
+    }
+
+    function downloadJsonReport() {
+      if (!lastAnalysis) return;
+      const payload = {
+        metrics: lastAnalysis.metrics,
+        format: lastAnalysis.format,
+        nodes: lastAnalysis.nodes.map(n => ({ id: n.id, parentId: n.parentId, depth: n.depth, opType: n.opType, severity: n.severity, badge: n.badge, detail: n.detail, tableName: n.tableName, advice: n.advice })),
+        suggestions: lastAnalysis.suggestions
+      };
+      downloadFile(JSON.stringify(payload, null, 2), "sqlite_query_plan_audit.json", "application/json;charset=utf-8");
+    }
+
+    if (typeof window !== "undefined" && typeof document !== "undefined") {
+      document.addEventListener("DOMContentLoaded", () => {
+        const firstBtn = document.querySelector(".sample-strip .chip-btn");
+        loadSample("full_scan_sort", firstBtn);
+      });
+    }
+  </script>
+</body>
+</html>

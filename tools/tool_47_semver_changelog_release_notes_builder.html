@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free SemVer 2.0.0 Comparator &amp; Conventional Commits Changelog Builder — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline Semantic Versioning 2.0.0 version comparator, range matcher, auto-bump calculator, and Conventional Commits batch parser that generates Keep a Changelog 1.1.0 Markdown release notes and SVG commit breakdown charts.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="SemVer 2.0.0 Comparator &amp; Conventional Commits Changelog Builder — Laabe Studio">
+  <meta property="og:description" content="Compare SemVer 2.0.0 versions, test ^ / ~ ranges, compute automatic major/minor/patch bumps from Conventional Commits, and export clean Keep a Changelog Markdown release notes locally.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline SemVer 2.0.0 Comparator and Conventional Commits Changelog Builder",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How does SemVer 2.0.0 compare pre-release tags and build metadata?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Per Semantic Versioning 2.0.0 Section 11, a normal version has higher precedence than a pre-release version (1.0.0 > 1.0.0-rc.1). Numeric pre-release identifiers compare numerically, alphanumeric identifiers compare lexically, and +build metadata is strictly ignored during precedence comparison."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How are Conventional Commits mapped to automatic SemVer bumps?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Any commit with a ! indicator (such as feat!:) or a BREAKING CHANGE footer triggers a MAJOR bump (or MINOR while on 0.x if strict 0.x mode is chosen). Non-breaking feat commits trigger a MINOR bump, and fix/perf/refactor commits trigger a PATCH bump."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this changelog builder export standard Keep a Changelog 1.1.0 Markdown?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Parsed commits are grouped into Breaking Changes, Added, Fixed, Changed, Security, and Maintenance sections with optional PR/issue links, release dates, and Git compare links."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --violet: #C084FC;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.14), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(192, 132, 252, 0.08), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.1);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; align-items: center; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-right: 4px; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 0.96fr 1.14fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15.5px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    @media (max-width: 620px) { .form-row, .form-row-3 { grid-template-columns: 1fr; } }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    input[type="text"], input[type="date"], select, textarea {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12.1px; padding: 8px 10px; outline: none; color-scheme: dark;
+    }
+    textarea { min-height: 215px; resize: vertical; line-height: 1.5; }
+    input:focus, select:focus, textarea:focus { border-color: var(--gold-500); }
+    .cmp-banner {
+      background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+      padding: 10px 12px; font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 660px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); padding: 11px 12px;
+    }
+    .kpi-lbl { font-size: 10.2px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 18px; font-weight: 800; color: var(--gold-400); margin-top: 3px; }
+    .kpi-sub { font-size: 10.6px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 14px; }
+    .code-out {
+      background: #090D14; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+      padding: 12px; font-family: var(--font-mono); font-size: 11.7px; color: #D8E2F2;
+      white-space: pre-wrap; word-break: break-word; max-height: 310px; overflow: auto; margin-bottom: 14px;
+    }
+    .finding-list { display: flex; flex-direction: column; gap: 7px; max-height: 150px; overflow-y: auto; }
+    .finding {
+      padding: 8px 11px; border-radius: var(--radius-sm); font-size: 12px;
+      border: 1px solid var(--border-subtle); background: #0B1017;
+      display: flex; align-items: flex-start; gap: 9px;
+    }
+    .f-warn { border-color: rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.08); }
+    .f-ok { border-color: rgba(74, 222, 128, 0.35); background: rgba(74, 222, 128, 0.07); }
+    .f-tag { font-family: var(--font-mono); font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+    .t-warn { background: rgba(251, 191, 36, 0.2); color: var(--amber); }
+    .t-ok { background: rgba(74, 222, 128, 0.18); color: var(--emerald); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-xs { padding: 5px 10px; font-size: 11.2px; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.14), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 680px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 56 Tools</a>
+        <a href="./tool_30_openapi_json_schema_breaking_change_diff.html">OpenAPI Diff</a>
+        <a href="./tool_42_markdown_frontmatter_link_heading_auditor.html">Markdown Auditor</a>
+        <a href="./tool_48_qr_vcard_wifi_utm_svg_generator.html">QR &amp; UTM Generator</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=semver_changelog_builder#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-21 ReleaseGate ($79) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 47 &middot; Release Engineering &amp; Changelog QA</span>
+        <span class="pill pill-privacy">100% Browser Local &middot; SemVer 2.0.0 Comparator + Conventional Commits &rarr; Keep-a-Changelog</span>
+      </div>
+      <h1>SemVer 2.0.0 Comparator &amp; Conventional Commits Changelog Builder</h1>
+      <p>Compare <strong>Semantic Versioning 2.0.0</strong> versions (including numeric/lexical pre-release identifiers and ignored <code>+build</code> metadata), test <code>^</code> / <code>~</code> / comparison ranges, automatically compute the next release version from batch <strong>Conventional Commits</strong>, and generate publication-ready <strong>Keep a Changelog 1.1.0</strong> Markdown release notes offline.</p>
+      <div class="sample-strip">
+        <span class="sample-lbl">Release Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('minor_feature', this)">Minor Feature Release (v11.0 &rarr; v12.0)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('major_breaking', this)">Major Breaking Release (v2.4.1 &rarr; v3.0.0)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('patch_hotfix', this)">Patch Security Hotfix (v3.1.4 &rarr; v3.1.5)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('prerelease_audit', this)">RC Pre-Release + Non-Conventional Audit</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. SemVer 2.0.0 Comparator &amp; Range Evaluator</span>
+          </div>
+          <div class="form-row-3">
+            <div class="field">
+              <label for="cmpVerA">Version A</label>
+              <input id="cmpVerA" type="text" value="2.1.0-rc.2+build.41" oninput="runComparator()">
+            </div>
+            <div class="field">
+              <label for="cmpVerB">Version B</label>
+              <input id="cmpVerB" type="text" value="2.1.0-rc.10+build.99" oninput="runComparator()">
+            </div>
+            <div class="field">
+              <label for="cmpRange">Range Check (tests A)</label>
+              <input id="cmpRange" type="text" value=">=2.0.0 <3.0.0" oninput="runComparator()">
+            </div>
+          </div>
+          <div class="cmp-banner" id="cmpResultBanner"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Conventional Commits Batch Input</span>
+            <button type="button" class="btn btn-xs" onclick="clearCommits()">Clear</button>
+          </div>
+
+          <div class="form-row-3">
+            <div class="field">
+              <label for="currentVerInput">Current Version</label>
+              <input id="currentVerInput" type="text" value="11.0.0" oninput="runReleaseBuilder()">
+            </div>
+            <div class="field">
+              <label for="prereleaseTag">Pre-Release Channel</label>
+              <select id="prereleaseTag" onchange="runReleaseBuilder()">
+                <option value="" selected>Stable Release</option>
+                <option value="alpha">alpha (.0 / increment)</option>
+                <option value="beta">beta (.0 / increment)</option>
+                <option value="rc">rc (.0 / increment)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="releaseDateInput">Release Date</label>
+              <input id="releaseDateInput" type="date" value="2026-12-09" oninput="runReleaseBuilder()">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="repoUrlInput">Optional Repo Compare Base URL (e.g. https://github.com/org/repo)</label>
+            <input id="repoUrlInput" type="text" value="https://github.com/laabe-studio/free-tools-suite" oninput="runReleaseBuilder()">
+          </div>
+
+          <div class="field" style="margin-bottom:0;">
+            <label for="commitsInput">Paste Git Log / Conventional Commits (1 per line, optional SHA prefix)</label>
+            <textarea id="commitsInput" spellcheck="false" oninput="runReleaseBuilder()"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Calculated Release Bump &amp; Commit Mix</span>
+            <div style="display:flex;gap:7px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-xs btn-primary" onclick="copyChangelogMd()">Copy Markdown</button>
+              <button type="button" class="btn btn-xs" onclick="downloadChangelogMd()">Download .md</button>
+              <button type="button" class="btn btn-xs" onclick="downloadReleaseJson()">Export JSON</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">Next Version</div>
+              <div class="kpi-val" id="kpiNextVer" style="color:var(--emerald);">v11.1.0</div>
+              <div class="kpi-sub" id="kpiBumpType">MINOR bump</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Parsed Commits</div>
+              <div class="kpi-val" id="kpiTotalCommits" style="color:var(--sky);">0</div>
+              <div class="kpi-sub" id="kpiSpecRate">100% conventional</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Breaking Changes</div>
+              <div class="kpi-val" id="kpiBreaking" style="color:var(--rose);">0</div>
+              <div class="kpi-sub">triggers MAJOR</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Features / Fixes</div>
+              <div class="kpi-val" id="kpiFeatFix" style="color:var(--gold-400);">0 / 0</div>
+              <div class="kpi-sub">feat / fix count</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap">
+            <svg id="commitMixSvg" viewBox="0 0 660 150" width="100%" height="150" role="img" aria-label="Conventional Commits Breakdown SVG Chart"></svg>
+          </div>
+
+          <div class="card-title" style="font-size:14px;margin-bottom:8px;">
+            <span>4. Keep a Changelog 1.1.0 Markdown Output</span>
+          </div>
+          <pre class="code-out" id="changelogOut"></pre>
+
+          <div class="card-title" style="font-size:14px;margin-bottom:8px;">
+            <span>5. Commit Hygiene &amp; Lint Diagnostics</span>
+          </div>
+          <div class="finding-list" id="lintFindings"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Lock Checksums, SemVer Tags &amp; Release Artifacts Automatically</h2>
+        <p>Combine this changelog builder with <strong>LS-21 ReleaseGate Pro ($79)</strong> to verify ZIP integrity, SHA-256 manifests, and SemVer release gates locally before publishing — or unlock every studio toolkit in <strong>LS-34 Enterprise Vault ($299)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=semver_changelog_builder#products" target="_blank" rel="noopener noreferrer">Get LS-21 ReleaseGate ($79) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=semver_changelog_builder#products" target="_blank" rel="noopener noreferrer">Unlock LS-34 Vault ($299)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 47: SemVer 2.0.0 Comparator &amp; Conventional Commits Changelog Builder.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 56 Free Tools</a> &middot; <a href="./tool_46_sql_query_formatter_explainer_linter.html">SQL Linter</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const RELEASE_SAMPLES = {
+      minor_feature: {
+        ver: "11.0.0",
+        pre: "",
+        commits: [
+          "a91c4e2 feat(csv): add offline CSV/TSV schema profiler and composite primary-key dedup engine (#45)",
+          "b82d1f0 feat(sql): add SQL query formatter, CTE dependency SVG graph, and static risk linter (#46)",
+          "c73e9a1 feat(release): add SemVer 2.0.0 comparator and Keep-a-Changelog builder (#47)",
+          "d64f2b8 feat(qr): implement pure-JS ISO/IEC 18004 QR encoder for UTM, vCard, and Wi-Fi SVG/PNG (#48)",
+          "e55a3c9 perf(index): optimize keyword search filtering across 48 offline browser tools",
+          "f46b7d1 fix(sitemap): align lastmod timestamps across dual-track static deployments",
+          "108c9e3 docs(hub): update matrix banner and JSON-LD catalog to 48 tools (12x4)"
+        ].join("\n")
+      },
+      major_breaking: {
+        ver: "2.4.1",
+        pre: "",
+        commits: [
+          "9a1b2c3 feat(api)!: remove legacy v1 XML webhook endpoint in favor of signed JSON v2 (#301)",
+          "8d4e5f6 feat(cli): add zero-dependency JSONL streaming mode for multi-GB log audits (#308)",
+          "7g7h8i9 fix(auth): enforce strict UTC clock-skew clamping during token expiry checks (#312)",
+          "6j1k2l3 security(headers): enable HSTS includeSubDomains by default in hardened preset (#315)",
+          "5m4n5o6 refactor(core): unify exit code map across all offline audit commands",
+          "BREAKING CHANGE: CLI flag --output-dir now requires an explicit writable path instead of defaulting to cwd."
+        ].join("\n")
+      },
+      patch_hotfix: {
+        ver: "3.1.4",
+        pre: "",
+        commits: [
+          "3f9a012 fix(parser): handle RFC-4180 escaped double quotes inside multi-line CSV cells (#411)",
+          "2e8b123 fix(sql): ignore quoted string literals when scanning for WHERE clauses (#412)",
+          "1d7c234 security(csp): flag wildcard script-src entries with critical severity (#415)",
+          "0c6d345 chore(ci): lock deterministic zip timestamp ordering for reproducible builds"
+        ].join("\n")
+      },
+      prerelease_audit: {
+        ver: "4.0.0-rc.1",
+        pre: "rc",
+        commits: [
+          "feat(qr): add Versions 1-10 Reed-Solomon EC interleaving (#501)",
+          "fix(qr): center finder patterns accurately with configurable quiet zone (#502)",
+          "wip quick tweak before demo",
+          "updated readme typo",
+          "perf(svg): reduce path node count by 38% in rendered QR matrices"
+        ].join("\n")
+      }
+    };
+
+    const SEMVER_RE = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;
+
+    let latestRelease = null;
+
+    function escapeHtml(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function parseSemVer(input) {
+      const raw = String(input || "").trim();
+      const m = SEMVER_RE.exec(raw);
+      if (!m) return null;
+      return {
+        raw,
+        major: parseInt(m[1], 10),
+        minor: parseInt(m[2], 10),
+        patch: parseInt(m[3], 10),
+        prerelease: m[4] ? m[4].split(".").map(p => (/^\d+$/.test(p) ? parseInt(p, 10) : p)) : [],
+        build: m[5] ? m[5].split(".") : [],
+        normalized: m[1] + "." + m[2] + "." + m[3] + (m[4] ? "-" + m[4] : "") + (m[5] ? "+" + m[5] : "")
+      };
+    }
+
+    function compareSemVer(aInput, bInput) {
+      const a = typeof aInput === "string" ? parseSemVer(aInput) : aInput;
+      const b = typeof bInput === "string" ? parseSemVer(bInput) : bInput;
+      if (!a || !b) return null;
+      if (a.major !== b.major) return a.major > b.major ? 1 : -1;
+      if (a.minor !== b.minor) return a.minor > b.minor ? 1 : -1;
+      if (a.patch !== b.patch) return a.patch > b.patch ? 1 : -1;
+
+      const ap = a.prerelease;
+      const bp = b.prerelease;
+      if (ap.length === 0 && bp.length === 0) return 0;
+      if (ap.length === 0) return 1;
+      if (bp.length === 0) return -1;
+
+      const len = Math.max(ap.length, bp.length);
+      for (let i = 0; i < len; i++) {
+        if (i >= ap.length) return -1;
+        if (i >= bp.length) return 1;
+        const ai = ap[i];
+        const bi = bp[i];
+        if (ai === bi) continue;
+        const aNum = typeof ai === "number";
+        const bNum = typeof bi === "number";
+        if (aNum && bNum) return ai > bi ? 1 : -1;
+        if (aNum && !bNum) return -1;
+        if (!aNum && bNum) return 1;
+        return ai > bi ? 1 : -1;
+      }
+      return 0;
+    }
+
+    function satisfiesSingleClause(ver, clause) {
+      const c = clause.trim();
+      if (!c || c === "*" || c.toLowerCase() === "x") return true;
+      if (c.startsWith("^")) {
+        const base = parseSemVer(c.slice(1));
+        if (!base) return false;
+        let upper;
+        if (base.major > 0) upper = parseSemVer((base.major + 1) + ".0.0");
+        else if (base.minor > 0) upper = parseSemVer("0." + (base.minor + 1) + ".0");
+        else upper = parseSemVer("0.0." + (base.patch + 1));
+        return compareSemVer(ver, base) >= 0 && compareSemVer(ver, upper) < 0;
+      }
+      if (c.startsWith("~")) {
+        const base = parseSemVer(c.slice(1));
+        if (!base) return false;
+        const upper = parseSemVer(base.major + "." + (base.minor + 1) + ".0");
+        return compareSemVer(ver, base) >= 0 && compareSemVer(ver, upper) < 0;
+      }
+      const ops = [">=", "<=", ">", "<", "="];
+      for (const op of ops) {
+        if (c.startsWith(op)) {
+          const base = parseSemVer(c.slice(op.length).trim());
+          if (!base) return false;
+          const cmp = compareSemVer(ver, base);
+          if (op === ">=") return cmp >= 0;
+          if (op === "<=") return cmp <= 0;
+          if (op === ">") return cmp > 0;
+          if (op === "<") return cmp < 0;
+          return cmp === 0;
+        }
+      }
+      const exact = parseSemVer(c);
+      return exact ? compareSemVer(ver, exact) === 0 : false;
+    }
+
+    function satisfiesSemVerRange(versionStr, rangeStr) {
+      const ver = parseSemVer(versionStr);
+      if (!ver) return false;
+      const orGroups = String(rangeStr || "").split("||").map(s => s.trim()).filter(Boolean);
+      if (orGroups.length === 0) return false;
+      return orGroups.some(group => {
+        const clauses = group.split(/\s+/).filter(Boolean);
+        return clauses.every(cl => satisfiesSingleClause(ver, cl));
+      });
+    }
+
+    function parseConventionalCommits(rawText) {
+      const lines = String(rawText || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const commits = [];
+      const breakingNotes = [];
+      const nonConventional = [];
+      const counts = { breaking: 0, feat: 0, fix: 0, perf: 0, refactor: 0, security: 0, docs: 0, chore: 0, other: 0 };
+
+      const ccRe = /^(?:([0-9a-f]{6,40})\s+)?([a-zA-Z]+)(?:\(([^)]+)\))?(!)?:\s+(.+)$/;
+
+      for (let idx = 0; idx < lines.length; idx++) {
+        const line = lines[idx];
+        if (line.startsWith("BREAKING CHANGE:") || line.startsWith("BREAKING-CHANGE:")) {
+          const note = line.slice(line.indexOf(":") + 1).trim();
+          breakingNotes.push(note);
+          counts.breaking++;
+          continue;
+        }
+        const m = ccRe.exec(line);
+        if (!m) {
+          nonConventional.push({ line: idx + 1, text: line });
+          counts.other++;
+          continue;
+        }
+        const sha = m[1] || "";
+        const type = m[2].toLowerCase();
+        const scope = m[3] ? m[3].trim() : "";
+        const isBreaking = Boolean(m[4]);
+        const subject = m[5].trim();
+        if (isBreaking) counts.breaking++;
+
+        const known = ["feat", "fix", "perf", "refactor", "security", "docs", "chore", "build", "ci", "test", "style", "revert"];
+        if (!known.includes(type)) {
+          nonConventional.push({ line: idx + 1, text: line });
+          counts.other++;
+          continue;
+        }
+        if (type === "feat") counts.feat++;
+        else if (type === "fix" || type === "revert") counts.fix++;
+        else if (type === "perf") counts.perf++;
+        else if (type === "refactor") counts.refactor++;
+        else if (type === "security") counts.security++;
+        else if (type === "docs") counts.docs++;
+        else counts.chore++;
+
+        commits.push({ sha, type, scope, breaking: isBreaking, subject, raw: line });
+      }
+
+      return { commits, breakingNotes, nonConventional, counts, totalLines: lines.length };
+    }
+
+    function calculateNextVersion(currentVerStr, parsedBatch, prereleaseChannel) {
+      const cur = parseSemVer(currentVerStr) || parseSemVer("0.1.0");
+      let bump = "none";
+      if (parsedBatch.counts.breaking > 0) bump = "major";
+      else if (parsedBatch.counts.feat > 0) bump = "minor";
+      else if (parsedBatch.counts.fix > 0 || parsedBatch.counts.perf > 0 || parsedBatch.counts.security > 0 || parsedBatch.counts.refactor > 0) bump = "patch";
+
+      let maj = cur.major;
+      let min = cur.minor;
+      let pat = cur.patch;
+      let pre = [];
+
+      if (prereleaseChannel) {
+        if (cur.prerelease.length > 0 && cur.prerelease[0] === prereleaseChannel) {
+          const num = typeof cur.prerelease[1] === "number" ? cur.prerelease[1] + 1 : 1;
+          pre = [prereleaseChannel, num];
+          bump = "prerelease";
+        } else {
+          if (bump === "major") { maj++; min = 0; pat = 0; }
+          else if (bump === "minor") { min++; pat = 0; }
+          else { pat++; }
+          pre = [prereleaseChannel, 0];
+          bump = (bump === "none" ? "prepatch" : "pre" + bump);
+        }
+      } else {
+        if (cur.prerelease.length > 0 && bump !== "major" && bump !== "minor") {
+          pre = [];
+          bump = "graduate";
+        } else if (bump === "major") {
+          maj++; min = 0; pat = 0;
+        } else if (bump === "minor") {
+          min++; pat = 0;
+        } else if (bump === "patch") {
+          pat++;
+        }
+      }
+
+      const nextStr = maj + "." + min + "." + pat + (pre.length ? "-" + pre.join(".") : "");
+      return { current: cur.normalized, next: nextStr, bump };
+    }
+
+    function buildKeepAChangelogMarkdown(meta, parsedBatch) {
+      const ver = meta.next;
+      const dateStr = meta.date || "2026-12-09";
+      const repo = String(meta.repoUrl || "").trim().replace(/\/+$/, "");
+      const hasValidRepo = repo.toLowerCase().startsWith("https://") || repo.toLowerCase().startsWith("http://");
+
+      const lines = [
+        "# Changelog",
+        "",
+        "All notable changes to this project are documented in this file following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning 2.0.0](https://semver.org/).",
+        "",
+        hasValidRepo
+          ? "## [" + ver + "](" + repo + "/compare/v" + meta.current + "...v" + ver + ") - " + dateStr
+          : "## [" + ver + "] - " + dateStr
+      ];
+
+      const fmtItem = (c) => {
+        const sc = c.scope ? "**" + c.scope + "**: " : "";
+        const sha = c.sha ? " (`" + c.sha.slice(0, 7) + "`)" : "";
+        return "- " + sc + c.subject + sha;
+      };
+
+      const breakingItems = parsedBatch.commits.filter(c => c.breaking).map(fmtItem)
+        .concat(parsedBatch.breakingNotes.map(n => "- " + n));
+      const added = parsedBatch.commits.filter(c => c.type === "feat").map(fmtItem);
+      const fixed = parsedBatch.commits.filter(c => c.type === "fix" || c.type === "revert").map(fmtItem);
+      const changed = parsedBatch.commits.filter(c => c.type === "perf" || c.type === "refactor").map(fmtItem);
+      const security = parsedBatch.commits.filter(c => c.type === "security").map(fmtItem);
+      const maintenance = parsedBatch.commits.filter(c => ["docs", "chore", "build", "ci", "test", "style"].includes(c.type)).map(fmtItem);
+
+      const pushSection = (title, arr) => {
+        if (arr.length === 0) return;
+        lines.push("", "### " + title, ...arr);
+      };
+
+      pushSection("Breaking Changes", breakingItems);
+      pushSection("Added", added);
+      pushSection("Fixed", fixed);
+      pushSection("Changed", changed);
+      pushSection("Security", security);
+      pushSection("Documentation & Maintenance", maintenance);
+
+      if (parsedBatch.commits.length === 0 && breakingItems.length === 0) {
+        lines.push("", "_No Conventional Commits parsed yet._");
+      }
+
+      return lines.join("\n");
+    }
+
+    function renderCommitMixSvg(parsed, verInfo) {
+      const svg = document.getElementById("commitMixSvg");
+      if (!svg) return;
+      const rows = [
+        { label: "Breaking (!)", count: parsed.counts.breaking, color: "#F87171" },
+        { label: "Features (feat)", count: parsed.counts.feat, color: "#4ADE80" },
+        { label: "Fixes (fix)", count: parsed.counts.fix, color: "#60A5FA" },
+        { label: "Perf / Refactor", count: parsed.counts.perf + parsed.counts.refactor + parsed.counts.security, color: "#C084FC" },
+        { label: "Docs / Chore", count: parsed.counts.docs + parsed.counts.chore, color: "#F3CF8A" }
+      ];
+      const maxVal = Math.max(1, ...rows.map(r => r.count));
+      const parts = [];
+      parts.push('<text x="14" y="18" fill="#F3CF8A" font-size="11" font-weight="700" font-family="ui-monospace, monospace">SEMVER BUMP: v' + escapeHtml(verInfo.current) + ' -> v' + escapeHtml(verInfo.next) + ' (' + escapeHtml(verInfo.bump.toUpperCase()) + ')</text>');
+      rows.forEach((r, idx) => {
+        const y = 30 + idx * 23;
+        const w = Math.round((r.count / maxVal) * 410);
+        parts.push('<text x="14" y="' + (y + 12) + '" fill="#A6B0C2" font-size="10.8" font-family="ui-monospace, monospace">' + escapeHtml(r.label) + '</text>');
+        parts.push('<rect x="155" y="' + y + '" width="410" height="14" rx="4" fill="#141A24" stroke="rgba(255,255,255,0.08)"/>');
+        if (w > 0) parts.push('<rect x="155" y="' + y + '" width="' + w + '" height="14" rx="4" fill="' + r.color + '" opacity="0.88"/>');
+        parts.push('<text x="578" y="' + (y + 12) + '" fill="' + r.color + '" font-size="11" font-weight="700" font-family="ui-monospace, monospace">' + r.count + '</text>');
+      });
+      svg.innerHTML = parts.join("");
+    }
+
+    function runComparator() {
+      const aStr = document.getElementById("cmpVerA").value.trim();
+      const bStr = document.getElementById("cmpVerB").value.trim();
+      const rangeStr = document.getElementById("cmpRange").value.trim();
+      const a = parseSemVer(aStr);
+      const b = parseSemVer(bStr);
+      const banner = document.getElementById("cmpResultBanner");
+      if (!a || !b) {
+        banner.innerHTML = '<span style="color:var(--rose);">Invalid SemVer 2.0.0 syntax (' + (!a ? "Version A" : "Version B") + ')</span>';
+        return;
+      }
+      const cmp = compareSemVer(a, b);
+      const rel = cmp > 0 ? "A > B" : (cmp < 0 ? "A < B" : "A == B (build metadata ignored)");
+      const sat = satisfiesSemVerRange(a.normalized, rangeStr);
+      banner.innerHTML =
+        '<span><strong style="color:var(--gold-400);">' + escapeHtml(a.normalized) + '</strong> vs <strong style="color:var(--sky);">' + escapeHtml(b.normalized) + '</strong> &rarr; <strong style="color:var(--emerald);">' + rel + '</strong></span>' +
+        '<span>Range <code>' + escapeHtml(rangeStr) + '</code>: <strong style="color:' + (sat ? "var(--emerald)" : "var(--rose)") + ';">' + (sat ? "SATISFIED" : "NOT MATCHED") + '</strong></span>';
+    }
+
+    function runReleaseBuilder() {
+      const currentVer = document.getElementById("currentVerInput").value.trim();
+      const preChan = document.getElementById("prereleaseTag").value;
+      const dateStr = document.getElementById("releaseDateInput").value || "2026-12-09";
+      const repoUrl = document.getElementById("repoUrlInput").value.trim();
+      const rawCommits = document.getElementById("commitsInput").value;
+
+      const parsed = parseConventionalCommits(rawCommits);
+      const verInfo = calculateNextVersion(currentVer, parsed, preChan);
+      const md = buildKeepAChangelogMarkdown({ current: verInfo.current, next: verInfo.next, date: dateStr, repoUrl }, parsed);
+      latestRelease = { version: verInfo, parsed, markdown: md, date: dateStr };
+
+      document.getElementById("kpiNextVer").textContent = "v" + verInfo.next;
+      document.getElementById("kpiBumpType").textContent = verInfo.bump.toUpperCase() + " bump from v" + verInfo.current;
+      document.getElementById("kpiTotalCommits").textContent = String(parsed.commits.length);
+      const specPct = parsed.totalLines > 0 ? Math.round(((parsed.totalLines - parsed.nonConventional.length) / parsed.totalLines) * 100) : 100;
+      document.getElementById("kpiSpecRate").textContent = specPct + "% conventional";
+      document.getElementById("kpiBreaking").textContent = String(parsed.counts.breaking);
+      document.getElementById("kpiFeatFix").textContent = parsed.counts.feat + " / " + parsed.counts.fix;
+      document.getElementById("changelogOut").textContent = md;
+
+      renderCommitMixSvg(parsed, verInfo);
+
+      const findings = [];
+      if (!parseSemVer(currentVer)) {
+        findings.push({ level: "warn", code: "INVALID_VER", text: "Current version \"" + currentVer + "\" is not valid SemVer 2.0.0; defaulted to 0.1.0." });
+      }
+      for (const nc of parsed.nonConventional) {
+        findings.push({ level: "warn", code: "NON_CONV", text: "Line " + nc.line + " does not follow Conventional Commits (type(scope): subject): \"" + nc.text + "\"" });
+      }
+      if (findings.length === 0) {
+        findings.push({ level: "ok", code: "SPEC_OK", text: "All " + parsed.commits.length + " commit(s) comply with Conventional Commits 1.0.0 and SemVer 2.0.0." });
+      }
+      document.getElementById("lintFindings").innerHTML = findings.map(f =>
+        '<div class="finding ' + (f.level === "warn" ? "f-warn" : "f-ok") + '"><span class="f-tag ' + (f.level === "warn" ? "t-warn" : "t-ok") + '">' + escapeHtml(f.code) + '</span><span>' + escapeHtml(f.text) + '</span></div>'
+      ).join("");
+    }
+
+    function loadSample(key, btn) {
+      const s = RELEASE_SAMPLES[key];
+      if (!s) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("currentVerInput").value = s.ver;
+      document.getElementById("prereleaseTag").value = s.pre;
+      document.getElementById("commitsInput").value = s.commits;
+      runReleaseBuilder();
+    }
+
+    function clearCommits() {
+      document.getElementById("commitsInput").value = "";
+      runReleaseBuilder();
+    }
+
+    function copyChangelogMd() {
+      if (!latestRelease) return;
+      navigator.clipboard.writeText(latestRelease.markdown)
+        .then(() => showToast("Copied Keep-a-Changelog Markdown"));
+    }
+
+    function downloadChangelogMd() {
+      if (!latestRelease) return;
+      const blob = new Blob([latestRelease.markdown + "\n"], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "CHANGELOG_v" + latestRelease.version.next + ".md";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Downloaded " + a.download);
+    }
+
+    function downloadReleaseJson() {
+      if (!latestRelease) return;
+      const blob = new Blob([JSON.stringify(latestRelease, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "laabe_release_manifest_v" + latestRelease.version.next + ".json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported " + a.download);
+    }
+
+    if (typeof document !== "undefined") {
+      runComparator();
+      loadSample("minor_feature");
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline OpenAPI &amp; JSON Schema Breaking Change Diff Tool — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline OpenAPI 3.x and JSON Schema V1 vs V2 deep structural diff engine: detect BREAKING changes (removed fields, new required fields, type changes, narrowed enums), WARNINGS (default/description changes), and SAFE additive changes with inline SVG severity bar chart and 1-click Markdown PR review export.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline OpenAPI &amp; JSON Schema Breaking Change Diff Tool — Laabe Studio">
+  <meta property="og:description" content="Compare JSON Schema or OpenAPI V1 vs V2 contracts offline. Instantly flag removed properties, new required fields, type mismatches, and narrowed enums with SVG charts and Markdown PR review reports.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline OpenAPI and JSON Schema Breaking Change Diff Tool",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What schema changes are classified as BREAKING in OpenAPI and JSON Schema?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Breaking changes include removing an existing property, adding a new required property (or promoting an optional property to required), changing a property's primitive type, narrowing an enum list by removing previously valid values, tightening min/max constraints, or switching nullable from true to false."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I paste an OpenAPI 3.x document with components.schemas or a standalone JSON Schema?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. The recursive diff engine inspects standalone JSON Schema objects as well as OpenAPI documents containing components.schemas, comparing every nested object property and array item schema locally."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are my API schemas sent to any external server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All JSON parsing, recursive contract diffing, SVG chart generation, and Markdown PR review formatting execute 100% offline inside your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.14), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(248, 113, 113, 0.08), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.1);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 920px; font-size: 15.2px; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; align-items: center; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-right: 4px; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .editors-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 20px; }
+    @media (max-width: 900px) { .editors-grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 18px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    textarea {
+      width: 100%; min-height: 290px; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12px; line-height: 1.5; padding: 12px; resize: vertical; outline: none;
+    }
+    textarea:focus { border-color: var(--gold-500); }
+    .err-banner {
+      display: none; margin-top: 8px; padding: 9px 12px; border-radius: var(--radius-sm);
+      background: rgba(248, 113, 113, 0.12); border: 1px solid rgba(248, 113, 113, 0.4);
+      color: var(--rose); font-family: var(--font-mono); font-size: 11.8px;
+    }
+    .err-banner.show { display: block; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 680px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 11px; }
+    .kpi-label { font-size: 10.2px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; margin-top: 2px; }
+    .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 14px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-xs { padding: 4px 10px; font-size: 11px; }
+    .sev-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+    .diff-list { display: flex; flex-direction: column; gap: 9px; }
+    .diff-item {
+      background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+      border-left: 4px solid var(--text-muted); border-radius: var(--radius-sm); padding: 11px 13px;
+    }
+    .diff-item.sev-BREAKING { border-left-color: var(--rose); background: rgba(248, 113, 113, 0.05); }
+    .diff-item.sev-WARNING { border-left-color: var(--amber); background: rgba(251, 191, 36, 0.05); }
+    .diff-item.sev-SAFE { border-left-color: var(--emerald); background: rgba(74, 222, 128, 0.05); }
+    .diff-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 5px; }
+    .diff-path { font-family: var(--font-mono); font-size: 12.5px; font-weight: 700; color: var(--text-primary); }
+    .diff-msg { font-size: 13px; color: var(--text-secondary); margin-bottom: 5px; }
+    .diff-vals { font-family: var(--font-mono); font-size: 11.4px; color: var(--text-muted); display: flex; flex-wrap: wrap; gap: 12px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px;
+      font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em;
+    }
+    .b-break { background: rgba(248, 113, 113, 0.16); color: var(--rose); border: 1px solid rgba(248, 113, 113, 0.35); }
+    .b-warn { background: rgba(251, 191, 36, 0.16); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.35); }
+    .b-safe { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    .b-rule { background: rgba(255, 255, 255, 0.05); color: var(--text-secondary); border: 1px solid var(--border-subtle); }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.14), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 680px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 56 Tools</a>
+        <a href="./tool_06_llm_json_output_validator_repair.html">JSON Repair</a>
+        <a href="./tool_25_webhook_hmac_signature_payload_tester.html">Webhook HMAC</a>
+        <a href="./tool_15_sqlite_index_query_plan_cost_estimator.html">SQLite Planner</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=schema_breaking_diff#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-25 APIGuard Pro ($89) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 30 &middot; API Contract &amp; Schema QA</span>
+        <span class="pill pill-privacy">&#128737; 100% Local JSON Schema / OpenAPI V1 vs V2 Diff</span>
+      </div>
+      <h1>Offline OpenAPI &amp; JSON Schema Breaking Change Diff Tool</h1>
+      <p>Catch backward-incompatible API schema regressions before merging to main. Paste <strong>V1 (Baseline)</strong> and <strong>V2 (Candidate)</strong> JSON Schema or OpenAPI 3.x documents to detect removed fields, newly required fields, type changes, narrowed enums, constraint tightening, optional additions, and default/description edits — plus an inline SVG severity breakdown and 1-click <strong>Markdown PR Review Report</strong>.</p>
+      <div class="sample-strip">
+        <span class="sample-lbl">Contract Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('billing_migration', this)">Billing Checkout (Breaking)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('webhook_contract', this)">Webhook Event (Mixed)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('additive_safe', this)">Catalog Additive (100% Safe)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('openapi_components', this)">OpenAPI components.schemas</button>
+      </div>
+    </section>
+
+    <section class="editors-grid">
+      <div class="card">
+        <div class="card-title">
+          <span>V1 Baseline Schema (Production)</span>
+          <button type="button" class="btn btn-xs" onclick="formatBox('v1Input')">Format JSON</button>
+        </div>
+        <textarea id="v1Input" spellcheck="false" oninput="runDiff()"></textarea>
+        <div class="err-banner" id="v1Err"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>V2 Candidate Schema (Pull Request)</span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-xs" onclick="swapSchemas()">Swap V1 &harr; V2</button>
+            <button type="button" class="btn btn-xs" onclick="formatBox('v2Input')">Format JSON</button>
+          </div>
+        </div>
+        <textarea id="v2Input" spellcheck="false" oninput="runDiff()"></textarea>
+        <div class="err-banner" id="v2Err"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">
+        <span>Contract Compatibility Audit Report</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-xs btn-primary" onclick="copyMarkdownReport()">Copy Markdown PR Review</button>
+          <button type="button" class="btn btn-xs" onclick="exportJsonReport()">Export JSON Diff</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">Merge Gate Verdict</div>
+          <div class="kpi-val" id="kpiVerdict">-</div>
+          <div class="kpi-sub" id="kpiTotal">0 changes detected</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">BREAKING Changes</div>
+          <div class="kpi-val" id="kpiBreak" style="color:var(--rose);">0</div>
+          <div class="kpi-sub">Removed / Required / Type / Enum</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">WARNINGS</div>
+          <div class="kpi-val" id="kpiWarn" style="color:var(--amber);">0</div>
+          <div class="kpi-sub">Default / Desc / Format / Deprecated</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">SAFE Changes</div>
+          <div class="kpi-val" id="kpiSafe" style="color:var(--emerald);">0</div>
+          <div class="kpi-sub">Optional fields / Enum expansion</div>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="diffSvg" viewBox="0 0 680 120" width="100%" height="120" role="img" aria-label="Schema Diff Severity Distribution Chart"></svg>
+      </div>
+
+      <div class="sev-tabs" id="sevTabs">
+        <button type="button" class="chip-btn active" onclick="setSeverityFilter('ALL', this)">All Changes</button>
+        <button type="button" class="chip-btn" onclick="setSeverityFilter('BREAKING', this)">BREAKING Only</button>
+        <button type="button" class="chip-btn" onclick="setSeverityFilter('WARNING', this)">WARNING Only</button>
+        <button type="button" class="chip-btn" onclick="setSeverityFilter('SAFE', this)">SAFE Only</button>
+      </div>
+
+      <div class="diff-list" id="diffList"></div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate Breaking-Change CI Gates Across OpenAPI &amp; SQLite Schemas</h2>
+        <p>Run headless contract regression tests in GitHub Actions or local pre-commit hooks with <strong>LS-25 APIGuard Pro ($89)</strong> for OpenAPI/REST breaking-change CI gates, and <strong>LS-18 SchemaDiff Pro ($99)</strong> for deterministic SQLite DDL migration auditing — 100% zero-dependency Python CLIs.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=schema_breaking_diff#products" target="_blank" rel="noopener noreferrer">Get LS-25 APIGuard Pro ($89) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=schema_breaking_diff#products" target="_blank" rel="noopener noreferrer">Explore LS-18 SchemaDiff Pro ($99)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 30: Offline OpenAPI &amp; JSON Schema Breaking Change Diff Tool.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 56 Free Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast">Copied</div>
+
+  <script>
+    let latestReport = null;
+    let activeFilter = "ALL";
+
+    function escHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function normalizeTypes(t) {
+      if (Array.isArray(t)) return [...new Set(t)].sort();
+      if (typeof t === "string") return [t];
+      return [];
+    }
+
+    function stableJson(v) {
+      if (v === undefined) return "undefined";
+      return JSON.stringify(v);
+    }
+
+    function compareSchemaNode(v1, v2, path, findings) {
+      if (!v1 || typeof v1 !== "object" || !v2 || typeof v2 !== "object") return;
+
+      // 1. Type comparison
+      const t1 = normalizeTypes(v1.type);
+      const t2 = normalizeTypes(v2.type);
+      if (t1.length > 0 || t2.length > 0) {
+        const removedTypes = t1.filter(x => !t2.includes(x));
+        const addedTypes = t2.filter(x => !t1.includes(x));
+        if (removedTypes.length > 0) {
+          findings.push({
+            severity: "BREAKING",
+            rule: "TYPE_CHANGED",
+            path,
+            message: `Type changed incompatibly: removed [${removedTypes.join(", ")}]`,
+            before: t1.join(" | ") || "(unspecified)",
+            after: t2.join(" | ") || "(unspecified)"
+          });
+        } else if (addedTypes.length > 0 && t1.length > 0) {
+          findings.push({
+            severity: "WARNING",
+            rule: "TYPE_WIDENED",
+            path,
+            message: `Union type widened with [${addedTypes.join(", ")}]; verify strict client parsers`,
+            before: t1.join(" | "),
+            after: t2.join(" | ")
+          });
+        }
+      }
+
+      // 2. Nullable changes
+      if (Boolean(v1.nullable) !== Boolean(v2.nullable)) {
+        if (v1.nullable === true && !v2.nullable) {
+          findings.push({
+            severity: "BREAKING",
+            rule: "NULLABLE_REMOVED",
+            path,
+            message: "Field no longer accepts null values",
+            before: "nullable: true",
+            after: "nullable: false"
+          });
+        } else if (!v1.nullable && v2.nullable === true) {
+          findings.push({
+            severity: "WARNING",
+            rule: "NULLABLE_ADDED",
+            path,
+            message: "Field now allows null; ensure response consumers handle null safely",
+            before: "nullable: false",
+            after: "nullable: true"
+          });
+        }
+      }
+
+      // 3. Enum comparison
+      if (Array.isArray(v1.enum) && Array.isArray(v2.enum)) {
+        const s1 = v1.enum.map(stableJson);
+        const s2 = v2.enum.map(stableJson);
+        const removed = v1.enum.filter((_, i) => !s2.includes(s1[i]));
+        const added = v2.enum.filter((_, i) => !s1.includes(s2[i]));
+        if (removed.length > 0) {
+          findings.push({
+            severity: "BREAKING",
+            rule: "ENUM_NARROWED",
+            path,
+            message: `Enum narrowed: removed allowed value(s) ${removed.map(stableJson).join(", ")}`,
+            before: JSON.stringify(v1.enum),
+            after: JSON.stringify(v2.enum)
+          });
+        }
+        if (added.length > 0) {
+          findings.push({
+            severity: "SAFE",
+            rule: "ENUM_EXPANDED",
+            path,
+            message: `Enum expanded with new value(s) ${added.map(stableJson).join(", ")}`,
+            before: JSON.stringify(v1.enum),
+            after: JSON.stringify(v2.enum)
+          });
+        }
+      } else if (!Array.isArray(v1.enum) && Array.isArray(v2.enum)) {
+        findings.push({
+          severity: "BREAKING",
+          rule: "ENUM_RESTRICTED",
+          path,
+          message: "Previously unrestricted field is now restricted to an enum set",
+          before: "(any value)",
+          after: JSON.stringify(v2.enum)
+        });
+      } else if (Array.isArray(v1.enum) && !Array.isArray(v2.enum)) {
+        findings.push({
+          severity: "SAFE",
+          rule: "ENUM_RELAXED",
+          path,
+          message: "Enum restriction removed (value space widened)",
+          before: JSON.stringify(v1.enum),
+          after: "(unrestricted)"
+        });
+      }
+
+      // 4. Numeric & length bounds
+      const lowerBounds = ["minimum", "minLength", "minItems"];
+      lowerBounds.forEach(k => {
+        if (typeof v1[k] === "number" || typeof v2[k] === "number") {
+          const a = v1[k], b = v2[k];
+          if (b !== undefined && (a === undefined || b > a)) {
+            findings.push({
+              severity: "BREAKING",
+              rule: "CONSTRAINT_TIGHTENED",
+              path,
+              message: `Constraint '${k}' tightened (${a === undefined ? "none" : a} -> ${b})`,
+              before: `${k}: ${a === undefined ? "none" : a}`,
+              after: `${k}: ${b}`
+            });
+          } else if (a !== undefined && (b === undefined || b < a)) {
+            findings.push({
+              severity: "SAFE",
+              rule: "CONSTRAINT_RELAXED",
+              path,
+              message: `Constraint '${k}' relaxed (${a} -> ${b === undefined ? "none" : b})`,
+              before: `${k}: ${a}`,
+              after: `${k}: ${b === undefined ? "none" : b}`
+            });
+          }
+        }
+      });
+
+      const upperBounds = ["maximum", "maxLength", "maxItems"];
+      upperBounds.forEach(k => {
+        if (typeof v1[k] === "number" || typeof v2[k] === "number") {
+          const a = v1[k], b = v2[k];
+          if (b !== undefined && (a === undefined || b < a)) {
+            findings.push({
+              severity: "BREAKING",
+              rule: "CONSTRAINT_TIGHTENED",
+              path,
+              message: `Constraint '${k}' tightened (${a === undefined ? "none" : a} -> ${b})`,
+              before: `${k}: ${a === undefined ? "none" : a}`,
+              after: `${k}: ${b}`
+            });
+          } else if (a !== undefined && (b === undefined || b > a)) {
+            findings.push({
+              severity: "SAFE",
+              rule: "CONSTRAINT_RELAXED",
+              path,
+              message: `Constraint '${k}' relaxed (${a} -> ${b === undefined ? "none" : b})`,
+              before: `${k}: ${a}`,
+              after: `${k}: ${b === undefined ? "none" : b}`
+            });
+          }
+        }
+      });
+
+      // 5. Description, default, format, deprecated (WARNINGS)
+      if ((v1.description || "") !== (v2.description || "")) {
+        findings.push({
+          severity: "WARNING",
+          rule: "DESCRIPTION_CHANGED",
+          path,
+          message: "Field description updated",
+          before: v1.description || "(empty)",
+          after: v2.description || "(empty)"
+        });
+      }
+      if (stableJson(v1.default) !== stableJson(v2.default)) {
+        findings.push({
+          severity: "WARNING",
+          rule: "DEFAULT_CHANGED",
+          path,
+          message: "Default value modified; check clients relying on implicit defaults",
+          before: stableJson(v1.default),
+          after: stableJson(v2.default)
+        });
+      }
+      if ((v1.format || "") !== (v2.format || "")) {
+        findings.push({
+          severity: "WARNING",
+          rule: "FORMAT_CHANGED",
+          path,
+          message: "String/value format specification changed",
+          before: v1.format || "(none)",
+          after: v2.format || "(none)"
+        });
+      }
+      if (!v1.deprecated && v2.deprecated === true) {
+        findings.push({
+          severity: "WARNING",
+          rule: "FIELD_DEPRECATED",
+          path,
+          message: "Field marked as deprecated in V2",
+          before: "deprecated: false",
+          after: "deprecated: true"
+        });
+      }
+
+      // 6. Required array & properties comparison
+      const req1 = new Set(Array.isArray(v1.required) ? v1.required : []);
+      const req2 = new Set(Array.isArray(v2.required) ? v2.required : []);
+      const props1 = (v1.properties && typeof v1.properties === "object") ? v1.properties : {};
+      const props2 = (v2.properties && typeof v2.properties === "object") ? v2.properties : {};
+      const allKeys = [...new Set([...Object.keys(props1), ...Object.keys(props2)])];
+
+      allKeys.forEach(key => {
+        const subPath = `${path}.${key}`;
+        const in1 = Object.prototype.hasOwnProperty.call(props1, key);
+        const in2 = Object.prototype.hasOwnProperty.call(props2, key);
+        if (in1 && !in2) {
+          findings.push({
+            severity: "BREAKING",
+            rule: "PROPERTY_REMOVED",
+            path: subPath,
+            message: `Property '${key}' was removed from schema`,
+            before: `type: ${normalizeTypes(props1[key].type).join("|") || "object"}`,
+            after: "(removed)"
+          });
+        } else if (!in1 && in2) {
+          if (req2.has(key)) {
+            findings.push({
+              severity: "BREAKING",
+              rule: "REQUIRED_PROPERTY_ADDED",
+              path: subPath,
+              message: `New required property '${key}' added (breaks existing V1 request payloads)`,
+              before: "(not present)",
+              after: `required, type: ${normalizeTypes(props2[key].type).join("|") || "object"}`
+            });
+          } else {
+            findings.push({
+              severity: "SAFE",
+              rule: "OPTIONAL_PROPERTY_ADDED",
+              path: subPath,
+              message: `New optional property '${key}' added (backward-compatible)`,
+              before: "(not present)",
+              after: `optional, type: ${normalizeTypes(props2[key].type).join("|") || "object"}`
+            });
+          }
+        } else if (in1 && in2) {
+          if (!req1.has(key) && req2.has(key)) {
+            findings.push({
+              severity: "BREAKING",
+              rule: "PROPERTY_BECAME_REQUIRED",
+              path: subPath,
+              message: `Existing optional property '${key}' promoted to required`,
+              before: "optional",
+              after: "required"
+            });
+          } else if (req1.has(key) && !req2.has(key)) {
+            findings.push({
+              severity: "WARNING",
+              rule: "PROPERTY_BECAME_OPTIONAL",
+              path: subPath,
+              message: `Previously required property '${key}' became optional`,
+              before: "required",
+              after: "optional"
+            });
+          }
+          compareSchemaNode(props1[key], props2[key], subPath, findings);
+        }
+      });
+
+      // Required entries without matching properties entries
+      req2.forEach(k => {
+        if (!req1.has(k) && !Object.prototype.hasOwnProperty.call(props2, k)) {
+          findings.push({
+            severity: "BREAKING",
+            rule: "REQUIRED_FIELD_ADDED",
+            path: `${path}.${k}`,
+            message: `Required constraint added for '${k}'`,
+            before: "not required",
+            after: "required"
+          });
+        }
+      });
+
+      // 7. Array items recursion
+      if (v1.items && v2.items && typeof v1.items === "object" && typeof v2.items === "object") {
+        compareSchemaNode(v1.items, v2.items, `${path}[]`, findings);
+      }
+    }
+
+    function diffSchemas(v1Obj, v2Obj) {
+      const findings = [];
+      const isOpenApi1 = v1Obj && v1Obj.components && v1Obj.components.schemas;
+      const isOpenApi2 = v2Obj && v2Obj.components && v2Obj.components.schemas;
+
+      if (isOpenApi1 || isOpenApi2) {
+        const s1 = isOpenApi1 ? v1Obj.components.schemas : {};
+        const s2 = isOpenApi2 ? v2Obj.components.schemas : {};
+        const names = [...new Set([...Object.keys(s1), ...Object.keys(s2)])];
+        names.forEach(name => {
+          const base = `#/components/schemas/${name}`;
+          if (s1[name] && !s2[name]) {
+            findings.push({
+              severity: "BREAKING",
+              rule: "SCHEMA_REMOVED",
+              path: base,
+              message: `Component schema '${name}' was removed`,
+              before: "present",
+              after: "(removed)"
+            });
+          } else if (!s1[name] && s2[name]) {
+            findings.push({
+              severity: "SAFE",
+              rule: "SCHEMA_ADDED",
+              path: base,
+              message: `New component schema '${name}' added`,
+              before: "(not present)",
+              after: "added"
+            });
+          } else {
+            compareSchemaNode(s1[name], s2[name], base, findings);
+          }
+        });
+      } else {
+        compareSchemaNode(v1Obj, v2Obj, "$", findings);
+      }
+
+      const breaking = findings.filter(f => f.severity === "BREAKING");
+      const warning = findings.filter(f => f.severity === "WARNING");
+      const safe = findings.filter(f => f.severity === "SAFE");
+      let verdict = "SAFE_TO_SHIP";
+      if (breaking.length > 0) verdict = "BLOCK_MERGE";
+      else if (warning.length > 0) verdict = "REVIEW_WARNINGS";
+
+      return {
+        breaking,
+        warning,
+        safe,
+        all: [...breaking, ...warning, ...safe],
+        summary: {
+          breakingCount: breaking.length,
+          warningCount: warning.length,
+          safeCount: safe.length,
+          totalCount: findings.length,
+          verdict
+        }
+      };
+    }
+
+    function renderDiffSvg(report) {
+      const svg = document.getElementById("diffSvg");
+      if (!svg) return;
+      const { breakingCount: b, warningCount: w, safeCount: s, totalCount: t } = report.summary;
+      const W = 680;
+      const barX = 20, barW = 640, barY = 24, barH = 26;
+      let parts = [];
+      parts.push(`<text x="${barX}" y="16" fill="#A6B0C2" font-size="11" font-family="sans-serif" font-weight="600">SEVERITY DISTRIBUTION (${t} TOTAL STRUCTURAL CHANGES)</text>`);
+      if (t === 0) {
+        parts.push(`<rect x="${barX}" y="${barY}" width="${barW}" height="${barH}" rx="8" fill="rgba(74,222,128,0.18)" stroke="rgba(74,222,128,0.4)"/>`);
+        parts.push(`<text x="${barX + barW / 2}" y="${barY + 17}" text-anchor="middle" fill="#4ADE80" font-size="12" font-family="ui-monospace,monospace" font-weight="700">IDENTICAL SCHEMAS — 0 CHANGES DETECTED</text>`);
+      } else {
+        const bw = (b / t) * barW;
+        const ww = (w / t) * barW;
+        const sw = (s / t) * barW;
+        let cur = barX;
+        if (bw > 0) {
+          parts.push(`<rect x="${cur.toFixed(1)}" y="${barY}" width="${bw.toFixed(1)}" height="${barH}" fill="#F87171"/>`);
+          if (bw > 68) parts.push(`<text x="${(cur + bw / 2).toFixed(1)}" y="${barY + 17}" text-anchor="middle" fill="#090C11" font-size="11" font-weight="800" font-family="ui-monospace,monospace">BREAK ${b}</text>`);
+          cur += bw;
+        }
+        if (ww > 0) {
+          parts.push(`<rect x="${cur.toFixed(1)}" y="${barY}" width="${ww.toFixed(1)}" height="${barH}" fill="#FBBF24"/>`);
+          if (ww > 64) parts.push(`<text x="${(cur + ww / 2).toFixed(1)}" y="${barY + 17}" text-anchor="middle" fill="#090C11" font-size="11" font-weight="800" font-family="ui-monospace,monospace">WARN ${w}</text>`);
+          cur += ww;
+        }
+        if (sw > 0) {
+          parts.push(`<rect x="${cur.toFixed(1)}" y="${barY}" width="${sw.toFixed(1)}" height="${barH}" fill="#4ADE80"/>`);
+          if (sw > 60) parts.push(`<text x="${(cur + sw / 2).toFixed(1)}" y="${barY + 17}" text-anchor="middle" fill="#090C11" font-size="11" font-weight="800" font-family="ui-monospace,monospace">SAFE ${s}</text>`);
+        }
+        parts.push(`<rect x="${barX}" y="${barY}" width="${barW}" height="${barH}" rx="4" fill="none" stroke="rgba(255,255,255,0.16)"/>`);
+      }
+
+      const items = [
+        { label: `BREAKING: ${b} (${t ? Math.round((b / t) * 100) : 0}%)`, color: "#F87171", x: 20 },
+        { label: `WARNING: ${w} (${t ? Math.round((w / t) * 100) : 0}%)`, color: "#FBBF24", x: 245 },
+        { label: `SAFE: ${s} (${t ? Math.round((s / t) * 100) : 0}%)`, color: "#4ADE80", x: 470 }
+      ];
+      items.forEach(it => {
+        parts.push(`<rect x="${it.x}" y="72" width="12" height="12" rx="3" fill="${it.color}"/>`);
+        parts.push(`<text x="${it.x + 18}" y="82" fill="#F5F7FA" font-size="12" font-family="ui-monospace,monospace" font-weight="700">${it.label}</text>`);
+      });
+      const gateText = report.summary.verdict === "BLOCK_MERGE"
+        ? "CI Gate Recommendation: BLOCK MERGE — bump major API version (v2) or preserve legacy fields."
+        : report.summary.verdict === "REVIEW_WARNINGS"
+        ? "CI Gate Recommendation: MANUAL REVIEW — no breaking removals, verify default & semantic updates."
+        : "CI Gate Recommendation: PASS — 100% backward-compatible additive contract release.";
+      parts.push(`<text x="20" y="106" fill="#A6B0C2" font-size="11.5" font-family="sans-serif">${escHtml(gateText)}</text>`);
+      svg.innerHTML = parts.join("");
+    }
+
+    function renderDiffList(report) {
+      const list = document.getElementById("diffList");
+      if (!list) return;
+      const items = activeFilter === "ALL" ? report.all : report.all.filter(f => f.severity === activeFilter);
+      if (items.length === 0) {
+        list.innerHTML = `<div class="diff-item sev-SAFE"><div class="diff-msg" style="margin:0;color:var(--emerald);">No findings in the selected severity filter (${escHtml(activeFilter)}).</div></div>`;
+        return;
+      }
+      list.innerHTML = items.map(f => {
+        const badgeCls = f.severity === "BREAKING" ? "b-break" : f.severity === "WARNING" ? "b-warn" : "b-safe";
+        return `<div class="diff-item sev-${f.severity}">
+          <div class="diff-top">
+            <span class="diff-path">${escHtml(f.path)}</span>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <span class="badge b-rule">${escHtml(f.rule)}</span>
+              <span class="badge ${badgeCls}">${escHtml(f.severity)}</span>
+            </div>
+          </div>
+          <div class="diff-msg">${escHtml(f.message)}</div>
+          <div class="diff-vals">
+            <span><strong>V1:</strong> ${escHtml(f.before)}</span>
+            <span>&rarr;</span>
+            <span><strong>V2:</strong> ${escHtml(f.after)}</span>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    function runDiff() {
+      const v1El = document.getElementById("v1Input");
+      const v2El = document.getElementById("v2Input");
+      const e1 = document.getElementById("v1Err");
+      const e2 = document.getElementById("v2Err");
+      e1.classList.remove("show");
+      e2.classList.remove("show");
+
+      let obj1, obj2;
+      try {
+        obj1 = JSON.parse(v1El.value);
+      } catch (err) {
+        e1.textContent = "V1 JSON Parse Error: " + err.message;
+        e1.classList.add("show");
+        return;
+      }
+      try {
+        obj2 = JSON.parse(v2El.value);
+      } catch (err) {
+        e2.textContent = "V2 JSON Parse Error: " + err.message;
+        e2.classList.add("show");
+        return;
+      }
+
+      const report = diffSchemas(obj1, obj2);
+      latestReport = report;
+
+      const vEl = document.getElementById("kpiVerdict");
+      vEl.textContent = report.summary.verdict;
+      vEl.style.color = report.summary.verdict === "BLOCK_MERGE" ? "var(--rose)"
+        : report.summary.verdict === "REVIEW_WARNINGS" ? "var(--amber)" : "var(--emerald)";
+      document.getElementById("kpiTotal").textContent = `${report.summary.totalCount} changes detected`;
+      document.getElementById("kpiBreak").textContent = String(report.summary.breakingCount);
+      document.getElementById("kpiWarn").textContent = String(report.summary.warningCount);
+      document.getElementById("kpiSafe").textContent = String(report.summary.safeCount);
+
+      renderDiffSvg(report);
+      renderDiffList(report);
+    }
+
+    function setSeverityFilter(sev, btn) {
+      activeFilter = sev;
+      if (btn) {
+        document.querySelectorAll("#sevTabs .chip-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+      }
+      if (latestReport) renderDiffList(latestReport);
+    }
+
+    function formatBox(id) {
+      const el = document.getElementById(id);
+      try {
+        el.value = JSON.stringify(JSON.parse(el.value), null, 2);
+        runDiff();
+        showToast("Formatted JSON schema");
+      } catch (err) {
+        showToast("Invalid JSON — fix syntax first");
+      }
+    }
+
+    function swapSchemas() {
+      const a = document.getElementById("v1Input");
+      const b = document.getElementById("v2Input");
+      const tmp = a.value;
+      a.value = b.value;
+      b.value = tmp;
+      runDiff();
+      showToast("Swapped V1 and V2 schemas");
+    }
+
+    function buildMarkdownPrReport(report) {
+      const lines = [
+        `## OpenAPI / JSON Schema Contract Review — \`${report.summary.verdict}\``,
+        "",
+        `- **BREAKING**: ${report.summary.breakingCount}`,
+        `- **WARNING**: ${report.summary.warningCount}`,
+        `- **SAFE**: ${report.summary.safeCount}`,
+        "",
+        "| Severity | Rule | Path | Change | V1 -> V2 |",
+        "| :---: | :--- | :--- | :--- | :--- |"
+      ];
+      report.all.forEach(f => {
+        lines.push(`| **${f.severity}** | \`${f.rule}\` | \`${f.path}\` | ${f.message} | \`${f.before}\` -> \`${f.after}\` |`);
+      });
+      return lines.join("\n");
+    }
+
+    function copyMarkdownReport() {
+      if (!latestReport) return;
+      const md = buildMarkdownPrReport(latestReport);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(md).then(() => showToast("Markdown PR Review report copied"));
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = md;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        showToast("Markdown PR Review report copied");
+      }
+    }
+
+    function exportJsonReport() {
+      if (!latestReport) return;
+      const blob = new Blob([JSON.stringify(latestReport, null, 2) + "\n"], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "schema_breaking_change_diff.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported JSON diff report");
+    }
+
+    const PRESETS = {
+      billing_migration: {
+        v1: {
+          title: "BillingCheckoutSession",
+          type: "object",
+          required: ["account_id", "plan_tier", "seat_quota"],
+          properties: {
+            account_id: { type: "string", format: "uuid", description: "Unique tenant account identifier" },
+            plan_tier: { type: "string", enum: ["starter", "pro", "studio", "enterprise"], description: "Selected subscription tier" },
+            seat_quota: { type: "integer", minimum: 1, maximum: 500, default: 5, description: "Licensed workspace seats" },
+            legacy_coupon: { type: "string", description: "Deprecated promo code string" },
+            retry_limit: { type: "integer", default: 3, description: "Auto billing retry count" }
+          }
+        },
+        v2: {
+          title: "BillingCheckoutSession",
+          type: "object",
+          required: ["account_id", "plan_tier", "seat_quota", "billing_currency"],
+          properties: {
+            account_id: { type: "string", format: "uuid", description: "Unique tenant account identifier" },
+            plan_tier: { type: "string", enum: ["pro", "studio", "enterprise"], description: "Active commercial plan tier" },
+            seat_quota: { type: "string", default: "5", description: "Licensed workspace seats" },
+            billing_currency: { type: "string", enum: ["USD", "EUR", "GBP"], description: "ISO-4217 settlement currency" },
+            retry_limit: { type: "integer", default: 5, description: "Updated smart dunning retry count" },
+            tax_region: { type: "string", description: "Optional ISO-3166 tax jurisdiction code" }
+          }
+        }
+      },
+      webhook_contract: {
+        v1: {
+          title: "WebhookDeliveryEnvelope",
+          type: "object",
+          required: ["event_id", "event_type", "webhook_sig", "payload"],
+          properties: {
+            event_id: { type: "string", description: "Idempotent delivery identifier" },
+            event_type: { type: "string", enum: ["order.paid", "order.refunded"] },
+            webhook_sig: { type: "string", description: "HMAC-SHA256 hex digest header value" },
+            payload: {
+              type: "object",
+              required: ["account_id", "amount_cents"],
+              properties: {
+                account_id: { type: "string" },
+                amount_cents: { type: "integer", minimum: 0 }
+              }
+            }
+          }
+        },
+        v2: {
+          title: "WebhookDeliveryEnvelope",
+          type: "object",
+          required: ["event_id", "event_type", "webhook_sig", "payload"],
+          properties: {
+            event_id: { type: "string", description: "Idempotent delivery identifier (ULID)" },
+            event_type: { type: "string", enum: ["order.paid", "order.refunded", "invoice.finalized"] },
+            webhook_sig: { type: "string", description: "HMAC-SHA256 hex digest header value" },
+            delivery_attempt: { type: "integer", default: 1, description: "Optional retry attempt counter" },
+            payload: {
+              type: "object",
+              required: ["account_id", "amount_cents"],
+              properties: {
+                account_id: { type: "string" },
+                amount_cents: { type: "integer", minimum: 50 },
+                billing_currency: { type: "string", default: "USD" }
+              }
+            }
+          }
+        }
+      },
+      additive_safe: {
+        v1: {
+          title: "DigitalProductItem",
+          type: "object",
+          required: ["sku_code", "title", "price_usd"],
+          properties: {
+            sku_code: { type: "string", minLength: 4 },
+            title: { type: "string", maxLength: 140 },
+            price_usd: { type: "number", minimum: 0 },
+            locale_code: { type: "string", enum: ["en", "de", "es"] }
+          }
+        },
+        v2: {
+          title: "DigitalProductItem",
+          type: "object",
+          required: ["sku_code", "title", "price_usd"],
+          properties: {
+            sku_code: { type: "string", minLength: 3 },
+            title: { type: "string", maxLength: 180 },
+            price_usd: { type: "number", minimum: 0 },
+            locale_code: { type: "string", enum: ["en", "de", "es", "fr", "ja"] },
+            bundle_discount_pct: { type: "number", minimum: 0, maximum: 80 },
+            preview_url: { type: "string" }
+          }
+        }
+      },
+      openapi_components: {
+        v1: {
+          openapi: "3.1.0",
+          components: {
+            schemas: {
+              AccountProfile: {
+                type: "object",
+                required: ["account_id", "region_code"],
+                properties: {
+                  account_id: { type: "string" },
+                  region_code: { type: "string", enum: ["us-east", "eu-west"] },
+                  legacy_tier_flag: { type: "boolean" }
+                }
+              },
+              OrderRecord: {
+                type: "object",
+                required: ["invoice_id", "total_cents"],
+                properties: {
+                  invoice_id: { type: "string" },
+                  total_cents: { type: "integer" }
+                }
+              }
+            }
+          }
+        },
+        v2: {
+          openapi: "3.1.0",
+          components: {
+            schemas: {
+              AccountProfile: {
+                type: "object",
+                required: ["account_id", "region_code"],
+                properties: {
+                  account_id: { type: "string" },
+                  region_code: { type: "string", enum: ["us-east", "eu-west", "ap-northeast"] },
+                  plan_tier: { type: "string" }
+                }
+              },
+              OrderRecord: {
+                type: "object",
+                required: ["invoice_id", "total_cents", "billing_currency"],
+                properties: {
+                  invoice_id: { type: "string" },
+                  total_cents: { type: "integer" },
+                  billing_currency: { type: "string", enum: ["USD", "EUR", "JPY"] }
+                }
+              }
+            }
+          }
+        }
+      }
+    };
+
+    function loadPreset(key, btn) {
+      if (btn) {
+        document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+      }
+      const p = PRESETS[key] || PRESETS.billing_migration;
+      document.getElementById("v1Input").value = JSON.stringify(p.v1, null, 2);
+      document.getElementById("v2Input").value = JSON.stringify(p.v2, null, 2);
+      runDiff();
+    }
+
+    if (typeof window !== "undefined" && typeof document !== "undefined") {
+      window.addEventListener("DOMContentLoaded", () => {
+        loadPreset("billing_migration", document.querySelector(".sample-strip .chip-btn"));
+      });
+    }
+  </script>
+</body>
+</html>

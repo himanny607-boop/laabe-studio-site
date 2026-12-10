@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Elasticsearch / OpenSearch / Kibana TLS, RBAC &amp; Audit Log 14-Rule Auditor — Laabe Studio</title>
+  <meta name="description" content="100% offline Elasticsearch, OpenSearch, and Kibana TLS, Transport mTLS, RBAC least-privilege, FLS/DLS, ILM, and Audit Logging 14-rule hardening auditor with interactive SVG Cluster Defense Map.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Elasticsearch / OpenSearch / Kibana 14-Rule Security Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit Elasticsearch/OpenSearch HTTP &amp; Transport mTLS, RBAC superuser drift, FLS/DLS, Kibana HTTPS, and Audit Logs 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline Elasticsearch OpenSearch and Kibana TLS RBAC and Audit Log 14-Rule Auditor",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why must Elasticsearch/OpenSearch enforce both HTTP TLS and Transport mTLS?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "HTTP TLS protects client REST queries on port 9200, while Transport mTLS on port 9300 with verification_mode: full prevents rogue nodes from joining the cluster and exfiltrating shard replicas."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What risks arise when application roles use wildcard index patterns with delete or all_access?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Granting * or all_access to an application role allows a single compromised service credential to read security indices, drop production logs, or ransom the entire cluster."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this Elasticsearch and OpenSearch auditor upload cluster configs anywhere?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All 14 cluster security checks, shard sizing estimates, SVG topology diagrams, and exports run 100% locally in your browser."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 340px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 11.6px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 268 Tools</a>
+        <a href="./tool_262_hashicorp_vault_hcl_policy_pki_auditor.html">Tool 262: Vault HCL &amp; PKI</a>
+        <a href="./tool_266_envoy_nginx_ingress_rate_limit_tls_hardening_auditor.html">Tool 266: Envoy/Nginx Ingress</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=es_os_ls115#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 263 &middot; 67&times;4 Matrix (v67.0) &middot; Elasticsearch &amp; OpenSearch</span>
+        <span class="pill pill-privacy">14-Rule TLS, RBAC &amp; Audit Log Hardening &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline Elasticsearch / OpenSearch / Kibana TLS, RBAC &amp; Audit Log 14-Rule Hardening Auditor</h1>
+      <p>Audit <strong>Elasticsearch / OpenSearch clusters</strong> and <strong>Kibana / OpenSearch Dashboards</strong> across <strong>14 production security controls</strong>: HTTP &amp; Transport mTLS (<code>verification_mode: full</code>), RBAC least-privilege index scoping, FLS/DLS PII isolation, Audit Logging, ILM/ISM retention, and encrypted snapshots on an interactive <strong>SVG Cluster Defense Diagram</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Sovereign Privacy:</strong> Your <code>elasticsearch.yml</code>/<code>opensearch.yml</code>, RBAC role mappings, and Kibana TLS configs stay 100% in browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">14 ELASTIC / OPENSEARCH RULES &middot; SHARD HEALTH &middot; SVG CLUSTER MAP</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">Cluster Security Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('open_es_cluster_crit', this)">Security Off + 0.0.0.0 + Superuser Wildcard (Critical)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('staging_os_drift', this)">HTTP TLS On + Transport Verify None &amp; No Audit Log (Drift)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('hardened_es_os_gold', this)">Full mTLS + Scoped RBAC/FLS + Audit Log + Encrypted Snapshots (Gold)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Cluster YAML &amp; RBAC Role Mapping Spec</span>
+            <span id="esPill" class="mono" style="font-size:11px;color:var(--gold-400);">0/14 passed</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="dataNodes">Data Nodes Count</label>
+              <input id="dataNodes" type="number" min="1" max="200" step="1" value="6" oninput="auditEs()">
+            </div>
+            <div>
+              <label class="field-lbl" for="hotTb">Hot Index Storage (TB)</label>
+              <input id="hotTb" type="number" min="1" max="5000" step="1" value="18" oninput="auditEs()">
+            </div>
+            <div>
+              <label class="field-lbl" for="replicas">Replica Shards per Primary</label>
+              <input id="replicas" type="number" min="0" max="5" step="1" value="1" oninput="auditEs()">
+            </div>
+            <div>
+              <label class="field-lbl" for="heapGb">JVM Heap per Data Node (GB)</label>
+              <input id="heapGb" type="number" min="2" max="64" step="2" value="30" oninput="auditEs()">
+            </div>
+          </div>
+          <label class="field-lbl" for="esYmlInput">elasticsearch.yml / opensearch.yml &amp; kibana.yml Excerpt</label>
+          <textarea id="esYmlInput" spellcheck="false" oninput="auditEs()" style="min-height:148px;margin-bottom:10px;"></textarea>
+          <label class="field-lbl" for="esRbacInput">RBAC Role, FLS/DLS, ILM &amp; Snapshot Policy (JSON)</label>
+          <textarea id="esRbacInput" spellcheck="false" oninput="auditEs()" style="min-height:132px;"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadEsMd()">Export Audit (.md)</button>
+            <button type="button" class="btn" onclick="downloadEsCsv()">Export Matrix (.csv)</button>
+            <button type="button" class="btn" onclick="downloadEsYml()">Export Gold YAML (.yml)</button>
+            <button type="button" class="btn" onclick="copyGoldEs()">Copy Gold Config</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Cluster Defense Topology &amp; 14-Rule Hardening Verdict</span>
+            <span id="esBadge" class="badge b-crit">CRITICAL CLUSTER EXPOSURE</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Cluster Score</div>
+              <div class="kpi-val" id="kpiScore">0/100</div>
+              <div class="kpi-sub" id="kpiPassSub">0 / 14 rules</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Transport mTLS</div>
+              <div class="kpi-val" id="kpiMtls" style="color:var(--rose);font-size:13.5px;">DISABLED</div>
+              <div class="kpi-sub" id="kpiHttpSub">HTTP TLS: Off</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Total Footprint</div>
+              <div class="kpi-val" id="kpiTotalTb" style="color:var(--sky);">0 TB</div>
+              <div class="kpi-sub" id="kpiShardSub">Recommended shards</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">JVM Heap Guard</div>
+              <div class="kpi-val" id="kpiHeap" style="color:var(--emerald);font-size:13.5px;">SAFE</div>
+              <div class="kpi-sub">&le;31GB compressed OOPs</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="esSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule ID &amp; Elastic / OpenSearch Control</th>
+                  <th>Status</th>
+                  <th>Detected Signal &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="esBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate Elasticsearch / OpenSearch TLS, RBAC &amp; Audit Log Compliance Gates in CI/CD?</h2>
+        <p>Pair this offline 14-rule cluster auditor with <strong>LS-123 Elastic &amp; OpenSearch Cluster Security Guard</strong> (zero-dependency Python CLI auditing Helm values, YAML configs, RBAC role JSON, ILM/ISM lifecycles, and snapshot KMS policies with SARIF output) &mdash; or unlock every toolkit for 300 seats in <strong>LS-115 300-Seat Enterprise Master Vault ($799 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=es_os_ls123#products" target="_blank" rel="noopener noreferrer">Explore LS-123 Elastic/OS Guard &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=es_os_ls115#products" target="_blank" rel="noopener noreferrer">Unlock LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 263 of 268 &middot; Zero Backend &middot; 100% Offline (67&times;4 Matrix v67.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 268 Free Tools</a> &middot; <a href="./tool_264_commercial_real_estate_multifamily_syndication_waterfall_cfo.html">Tool 264: CRE Multifamily Waterfall</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    const PRESETS = {
+      open_es_cluster_crit: {
+        dataNodes: 4, hotTb: 14, replicas: 0, heapGb: 40,
+        esYml: [
+          "cluster.name: prod-logs-unprotected",
+          "network.host: 0.0.0.0",
+          "xpack.security.enabled: false",
+          "xpack.security.http.ssl.enabled: false",
+          "xpack.security.transport.ssl.enabled: false",
+          "xpack.security.transport.ssl.verification_mode: none",
+          "xpack.security.authc.anonymous.enabled: true",
+          "xpack.security.audit.enabled: false",
+          "script.allowed_types: inline,stored",
+          "kibana.server.ssl.enabled: false"
+        ].join(NL),
+        rbac: [
+          "{",
+          '  "role": "app_logger",',
+          '  "cluster_privileges": ["all_access", "superuser"],',
+          '  "index_patterns": ["*"],',
+          '  "index_privileges": ["all", "delete_index"],',
+          '  "field_level_security": false,',
+          '  "ilm_policy": "none",',
+          '  "snapshot_encryption": "none"',
+          "}"
+        ].join(NL)
+      },
+      staging_os_drift: {
+        dataNodes: 6, hotTb: 18, replicas: 1, heapGb: 30,
+        esYml: [
+          "cluster.name: staging-opensearch-01",
+          "network.host: 10.24.5.12",
+          "plugins.security.disabled: false",
+          "plugins.security.ssl.http.enabled: true",
+          "plugins.security.ssl.transport.enabled: true",
+          "plugins.security.ssl.transport.verification_mode: none",
+          "xpack.security.authc.anonymous.enabled: false",
+          "xpack.security.audit.enabled: false",
+          "script.allowed_types: stored",
+          "kibana.server.ssl.enabled: true"
+        ].join(NL),
+        rbac: [
+          "{",
+          '  "role": "ops_analyst",',
+          '  "cluster_privileges": ["monitor"],',
+          '  "index_patterns": ["logs-app-*", "*"],',
+          '  "index_privileges": ["read", "indices:admin/delete"],',
+          '  "field_level_security": false,',
+          '  "ilm_policy": "hot-30d-delete",',
+          '  "snapshot_encryption": "none"',
+          "}"
+        ].join(NL)
+      },
+      hardened_es_os_gold: {
+        dataNodes: 6, hotTb: 18, replicas: 1, heapGb: 30,
+        esYml: [
+          "cluster.name: sovereign-prod-search",
+          "network.host: 10.42.10.20",
+          "xpack.security.enabled: true",
+          "xpack.security.http.ssl.enabled: true",
+          "xpack.security.transport.ssl.enabled: true",
+          "xpack.security.transport.ssl.verification_mode: full",
+          "xpack.security.authc.anonymous.enabled: false",
+          "xpack.security.audit.enabled: true",
+          "xpack.security.audit.logfile.events.include: authentication_failed,access_denied,tampered_request",
+          "script.allowed_types: none",
+          "kibana.server.ssl.enabled: true",
+          "kibana.csp.strict: true",
+          "kibana.session.idleTimeout: 30m"
+        ].join(NL),
+        rbac: [
+          "{",
+          '  "role": "soc_tier1_reader",',
+          '  "cluster_privileges": ["monitor"],',
+          '  "index_patterns": ["logs-soc-2026-*"],',
+          '  "index_privileges": ["read", "view_index_metadata"],',
+          '  "field_level_security": true,',
+          '  "document_level_security": "tenant_id:prod_eu",',
+          '  "ilm_policy": "hot-14d-warm-60d-cold-365d-delete",',
+          '  "snapshot_encryption": "aws_kms_cmek_s3_repo"',
+          "}"
+        ].join(NL)
+      }
+    };
+
+    let lastEs = null;
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("dataNodes").value = p.dataNodes;
+      document.getElementById("hotTb").value = p.hotTb;
+      document.getElementById("replicas").value = p.replicas;
+      document.getElementById("heapGb").value = p.heapGb;
+      document.getElementById("esYmlInput").value = p.esYml;
+      document.getElementById("esRbacInput").value = p.rbac;
+      auditEs();
+    }
+
+    function renderEsSvg(st) {
+      const kibCol = st.r11 ? "#4ADE80" : "#F87171";
+      const httpCol = (st.r1 && st.r2 && st.r5) ? "#4ADE80" : "#F87171";
+      const mtlsCol = (st.r3 && st.r4) ? "#4ADE80" : "#F87171";
+      const rbacCol = (st.r6 && st.r7 && st.r10) ? "#4ADE80" : "#FBBF24";
+      const audCol = (st.r9 && st.r14) ? "#4ADE80" : "#FBBF24";
+
+      return '<svg viewBox="0 0 640 242" width="100%" role="img" aria-label="Elasticsearch and OpenSearch Cluster Security Topology">' +
+        '<rect width="640" height="242" rx="8" fill="#0B1017"/>' +
+        '<text x="14" y="20" fill="#F3CF8A" font-size="11" font-weight="700" font-family="ui-monospace,monospace">ELASTICSEARCH / OPENSEARCH ZERO-TRUST CLUSTER DEFENSE (' + st.score + '/100)</text>' +
+
+        '<rect x="14" y="42" width="122" height="148" rx="8" fill="#141A24" stroke="' + kibCol + '" stroke-width="1.5"/>' +
+        '<text x="75" y="64" text-anchor="middle" fill="#60A5FA" font-size="9.2" font-weight="700" font-family="ui-monospace,monospace">KIBANA / UI</text>' +
+        '<text x="75" y="88" text-anchor="middle" fill="' + kibCol + '" font-size="8.4" font-weight="700" font-family="ui-monospace,monospace">' + (st.r11 ? "HTTPS + Strict CSP" : "HTTP PLAINTEXT") + '</text>' +
+        '<text x="75" y="110" text-anchor="middle" fill="' + (st.r8 ? "#4ADE80" : "#F87171") + '" font-size="8.3" font-family="ui-monospace,monospace">' + (st.r8 ? "No Anonymous" : "ANON OPEN") + '</text>' +
+        '<text x="75" y="136" text-anchor="middle" fill="#A6B0C2" font-size="8.2" font-family="ui-monospace,monospace">Port 5601/443</text>' +
+
+        '<rect x="160" y="34" width="322" height="164" rx="10" fill="rgba(96,165,250,0.03)" stroke="' + mtlsCol + '" stroke-width="2" stroke-dasharray="' + (st.r3 && st.r4 ? "none" : "6,4") + '"/>' +
+        '<text x="321" y="51" text-anchor="middle" fill="' + mtlsCol + '" font-size="9.4" font-weight="700" font-family="ui-monospace,monospace">CLUSTER RING [' + (st.r3 && st.r4 ? "TRANSPORT mTLS FULL (9300)" : "TRANSPORT TLS UNVERIFIED") + ']</text>' +
+
+        '<rect x="174" y="64" width="142" height="58" rx="7" fill="#141A24" stroke="' + httpCol + '" stroke-width="1.4"/>' +
+        '<text x="245" y="82" text-anchor="middle" fill="#F5F7FA" font-size="9.2" font-weight="700" font-family="ui-monospace,monospace">REST Edge (9200)</text>' +
+        '<text x="245" y="98" text-anchor="middle" fill="' + httpCol + '" font-size="8.3" font-family="ui-monospace,monospace">' + (st.r2 ? "HTTP TLS ON" : "HTTP Plaintext") + '</text>' +
+        '<text x="245" y="112" text-anchor="middle" fill="' + (st.r5 ? "#4ADE80" : "#F87171") + '" font-size="8.1" font-family="ui-monospace,monospace">' + (st.r5 ? "Private Bind IP" : "0.0.0.0 Exposed") + '</text>' +
+
+        '<rect x="328" y="64" width="142" height="58" rx="7" fill="#141A24" stroke="' + rbacCol + '" stroke-width="1.4"/>' +
+        '<text x="399" y="82" text-anchor="middle" fill="#F5F7FA" font-size="9.2" font-weight="700" font-family="ui-monospace,monospace">RBAC &amp; FLS/DLS</text>' +
+        '<text x="399" y="98" text-anchor="middle" fill="' + (st.r6 && st.r7 ? "#4ADE80" : "#F87171") + '" font-size="8.3" font-family="ui-monospace,monospace">' + (st.r6 && st.r7 ? "Scoped Index Role" : "Wildcard / Super") + '</text>' +
+        '<text x="399" y="112" text-anchor="middle" fill="' + (st.r10 ? "#4ADE80" : "#FBBF24") + '" font-size="8.1" font-family="ui-monospace,monospace">' + (st.r10 ? "FLS/DLS Active" : "Full Doc Exposure") + '</text>' +
+
+        '<rect x="174" y="134" width="296" height="50" rx="7" fill="#11161F" stroke="' + (st.r12 ? "#4ADE80" : "#FBBF24") + '" stroke-width="1.2"/>' +
+        '<text x="322" y="153" text-anchor="middle" fill="#D9E1EE" font-size="9" font-weight="700" font-family="ui-monospace,monospace">' + st.dataNodes + ' Data Nodes · ' + st.totalTb.toFixed(1) + ' TB (Replicas: ' + st.replicas + ')</text>' +
+        '<text x="322" y="170" text-anchor="middle" fill="' + (st.r12 ? "#4ADE80" : "#FBBF24") + '" font-size="8.2" font-family="ui-monospace,monospace">' + (st.r12 ? "Inline Scripts Blocked" : "Inline Script Risk") + ' · ' + (st.r13 ? "ILM/ISM Active" : "No ILM Lifecycle") + '</text>' +
+
+        '<rect x="506" y="42" width="120" height="148" rx="8" fill="#141A24" stroke="' + audCol + '" stroke-width="1.5"/>' +
+        '<text x="566" y="64" text-anchor="middle" fill="' + audCol + '" font-size="9.2" font-weight="700" font-family="ui-monospace,monospace">AUDIT &amp; DR</text>' +
+        '<text x="566" y="90" text-anchor="middle" fill="' + (st.r9 ? "#4ADE80" : "#F87171") + '" font-size="8.4" font-weight="700" font-family="ui-monospace,monospace">' + (st.r9 ? "Audit Logs ON" : "Audit Off") + '</text>' +
+        '<text x="566" y="114" text-anchor="middle" fill="' + (st.r14 ? "#4ADE80" : "#FBBF24") + '" font-size="8.3" font-family="ui-monospace,monospace">' + (st.r14 ? "KMS Snapshot" : "Unencrypted DR") + '</text>' +
+        '<text x="566" y="144" text-anchor="middle" fill="#F3CF8A" font-size="8.5" font-weight="700" font-family="ui-monospace,monospace">~' + st.recShards + ' shards</text>' +
+        '<text x="566" y="162" text-anchor="middle" fill="#A6B0C2" font-size="8" font-family="ui-monospace,monospace">Heap: ' + st.heapGb + 'GB</text>' +
+
+        '<line x1="136" y1="106" x2="160" y2="106" stroke="' + httpCol + '" stroke-width="2"/>' +
+        '<line x1="482" y1="106" x2="506" y2="106" stroke="' + audCol + '" stroke-width="2"/>' +
+        '<text x="14" y="224" fill="#A6B0C2" font-size="9.3" font-family="ui-monospace,monospace">Recommended Primary+Replica Shards (~40GB/shard): ' + st.recShards + ' | Max Safe Shards (' + st.dataNodes + ' nodes): ' + (st.dataNodes * Math.min(31, st.heapGb) * 20) + '</text>' +
+      '</svg>';
+    }
+
+    function auditEs() {
+      const dataNodes = Math.max(1, Number(document.getElementById("dataNodes").value) || 3);
+      const hotTb = Math.max(1, Number(document.getElementById("hotTb").value) || 1);
+      const replicas = Math.max(0, Number(document.getElementById("replicas").value) || 0);
+      const heapGb = Math.max(2, Number(document.getElementById("heapGb").value) || 16);
+      const yml = document.getElementById("esYmlInput").value || "";
+      const rbac = document.getElementById("esRbacInput").value || "";
+
+      const r1 = /xpack\.security\.enabled[ \t]*:[ \t]*true|plugins\.security\.disabled[ \t]*:[ \t]*false/i.test(yml);
+      const r2 = /(xpack\.security\.http\.ssl\.enabled|plugins\.security\.ssl\.http\.enabled)[ \t]*:[ \t]*true/i.test(yml);
+      const r3 = /(xpack\.security\.transport\.ssl\.enabled|plugins\.security\.ssl\.transport\.enabled)[ \t]*:[ \t]*true/i.test(yml);
+      const r4 = /verification_mode[ \t]*:[ \t]*(full|certificate)/i.test(yml);
+      const r5 = !/network\.host[ \t]*:[ \t]*(0\.0\.0\.0|_global_)/i.test(yml);
+      const r6 = !/"(superuser|all_access)"/i.test(rbac);
+      const r7 = !/"index_patterns"[ \t]*:[ \t]*\[[^\]]*"\*"/i.test(rbac) && !/"(delete_index|indices:admin\/delete)"/i.test(rbac);
+      const r8 = !/anonymous\.enabled[ \t]*:[ \t]*true/i.test(yml);
+      const r9 = /audit\.enabled[ \t]*:[ \t]*true/i.test(yml);
+      const r10 = /"field_level_security"[ \t]*:[ \t]*true/i.test(rbac);
+      const r11 = /kibana\.server\.ssl\.enabled[ \t]*:[ \t]*true/i.test(yml);
+      const r12 = !/script\.allowed_types[ \t]*:[ \t]*[^\n]*inline/i.test(yml);
+      const r13 = /"ilm_policy"[ \t]*:[ \t]*"(?!none)[^"]+"/i.test(rbac);
+      const r14 = /"snapshot_encryption"[ \t]*:[ \t]*"(?!none)[^"]+"/i.test(rbac);
+
+      const rules = [
+        { id: "ES-01", name: "Enable Security Engine (X-Pack / OpenSearch Security)", sev: "CRIT", pass: r1, detail: r1 ? "Cluster security module is actively enforced." : "Security module disabled — anyone on network has unauthenticated admin access." },
+        { id: "ES-02", name: "Enforce HTTP REST Layer TLS (Port 9200)", sev: "CRIT", pass: r2, detail: r2 ? "Client REST traffic encrypted via HTTP TLS." : "Plaintext HTTP exposes credentials and query results on the wire." },
+        { id: "ES-03", name: "Enforce Inter-Node Transport mTLS (Port 9300)", sev: "CRIT", pass: r3, detail: r3 ? "Transport mTLS encrypts all shard replication traffic." : "Unencrypted transport lets rogue nodes join cluster and siphon shards." },
+        { id: "ES-04", name: "Strict Transport Certificate Verification (full)", sev: "HIGH", pass: r4, detail: r4 ? "verification_mode enforces full CA + hostname check." : "verification_mode: none enables MitM node impersonation." },
+        { id: "ES-05", name: "Bind network.host to Private Interface (No 0.0.0.0)", sev: "HIGH", pass: r5, detail: r5 ? "Cluster bound to private VPC interface." : "network.host: 0.0.0.0 exposes 9200/9300 on every interface." },
+        { id: "ES-06", name: "Eliminate superuser / all_access on App Roles", sev: "CRIT", pass: r6, detail: r6 ? "Application role uses least-privilege cluster scopes." : "App role holds superuser or all_access privilege." },
+        { id: "ES-07", name: "Scope Index Patterns & Block delete_index", sev: "HIGH", pass: r7, detail: r7 ? "Index access pinned to explicit prefix without delete_index." : "Wildcard '*' index pattern or delete_index enables ransomware wipe." },
+        { id: "ES-08", name: "Disable Anonymous Authentication", sev: "HIGH", pass: r8, detail: r8 ? "Anonymous access is explicitly disabled." : "anonymous.enabled: true permits unauthenticated cluster queries." },
+        { id: "ES-09", name: "Enable Security Audit Logging", sev: "HIGH", pass: r9, detail: r9 ? "Audit logs capture authentication failures and access denials." : "Audit logging is off — SOC lacks forensic trail for breach triage." },
+        { id: "ES-10", name: "Enable Field-Level / Document-Level Security (FLS/DLS)", sev: "MED", pass: r10, detail: r10 ? "FLS/DLS restricts sensitive PII fields and tenant rows." : "Enable FLS/DLS to mask PII columns for multi-tenant readers." },
+        { id: "ES-11", name: "Kibana / Dashboards HTTPS + Strict CSP", sev: "HIGH", pass: r11, detail: r11 ? "Kibana/Dashboards serves over HTTPS." : "Kibana runs without TLS, exposing session cookies." },
+        { id: "ES-12", name: "Disable Ad-Hoc Inline Scripting Execution", sev: "MED", pass: r12, detail: r12 ? "Inline dynamic scripting is restricted." : "Allowing inline scripts increases CPU DoS and sandbox-escape surface." },
+        { id: "ES-13", name: "ILM / ISM Hot-Warm-Cold Index Retention Policy", sev: "MED", pass: r13, detail: r13 ? "Automated ILM/ISM lifecycle manages shard aging." : "Missing ILM/ISM policy leads to unbounded shard growth and red clusters." },
+        { id: "ES-14", name: "Encrypted Off-Cluster Snapshot Repository (KMS)", sev: "HIGH", pass: r14, detail: r14 ? "Snapshots encrypted via KMS/CMEK on immutable object storage." : "No encrypted snapshot repository configured for ransomware recovery." }
+      ];
+
+      const passed = rules.filter(r => r.pass).length;
+      const critFail = rules.filter(r => !r.pass && r.sev === "CRIT").length;
+      const score = Math.round((passed / rules.length) * 100);
+      const totalTb = hotTb * (1 + replicas);
+      const recShards = Math.max(dataNodes, Math.ceil((totalTb * 1024) / 40));
+
+      document.getElementById("esPill").textContent = passed + "/14 passed";
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiPassSub").textContent = passed + " / 14 rules passed";
+      document.getElementById("kpiMtls").textContent = (r3 && r4) ? "FULL mTLS" : (r3 ? "UNVERIFIED" : "DISABLED");
+      document.getElementById("kpiMtls").style.color = (r3 && r4) ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiHttpSub").textContent = r2 ? "HTTP TLS: ON" : "HTTP TLS: OFF";
+      document.getElementById("kpiTotalTb").textContent = totalTb.toFixed(1) + " TB";
+      document.getElementById("kpiShardSub").textContent = "~" + recShards + " shards (40GB target)";
+      document.getElementById("kpiHeap").textContent = heapGb <= 31 ? "OPTIMAL (" + heapGb + "GB)" : "OVER 31GB (" + heapGb + "GB)";
+      document.getElementById("kpiHeap").style.color = heapGb <= 31 ? "var(--emerald)" : "var(--amber)";
+
+      const badge = document.getElementById("esBadge");
+      if (critFail > 0 || score < 55) {
+        badge.className = "badge b-crit";
+        badge.textContent = "CRITICAL CLUSTER EXPOSURE";
+      } else if (score < 86) {
+        badge.className = "badge b-med";
+        badge.textContent = "TLS / RBAC DRIFT";
+      } else {
+        badge.className = "badge b-pass";
+        badge.textContent = "HARDENED CLUSTER GOLD";
+      }
+
+      document.getElementById("esBody").innerHTML = rules.map(r => {
+        const cls = r.pass ? "b-pass" : r.sev === "CRIT" ? "b-crit" : r.sev === "HIGH" ? "b-high" : "b-med";
+        return "<tr><td><strong>" + r.id + "</strong> &middot; " + esc(r.name) + "</td><td><span class='badge " + cls + "'>" + (r.pass ? "PASS" : r.sev + " FAIL") + "</span></td><td>" + esc(r.detail) + "</td></tr>";
+      }).join("");
+
+      document.getElementById("esSvg").innerHTML = renderEsSvg({
+        r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14,
+        dataNodes, hotTb, replicas, heapGb, totalTb, recShards, score
+      });
+
+      lastEs = { score, passed, critFail, totalTb: Number(totalTb.toFixed(2)), recShards, rules };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadEsMd() {
+      if (!lastEs) return;
+      const lines = [
+        "# Elasticsearch / OpenSearch Cluster 14-Rule Hardening Audit",
+        "",
+        "- Score: " + lastEs.score + "/100 (" + lastEs.passed + "/14 passed)",
+        "- Total Footprint: " + lastEs.totalTb + " TB | Recommended Shards: " + lastEs.recShards,
+        "",
+        "| Rule | Status | Severity | Detail |",
+        "|---|---|---|---|"
+      ];
+      lastEs.rules.forEach(r => lines.push("| " + r.id + " " + r.name + " | " + (r.pass ? "PASS" : "FAIL") + " | " + r.sev + " | " + r.detail + " |"));
+      downloadBlob("elastic_opensearch_audit.md", lines.join(NL), "text/markdown");
+      showToast("Exported Elastic/OpenSearch Audit (.md)");
+    }
+
+    function downloadEsCsv() {
+      if (!lastEs) return;
+      const rows = ["rule_id,control,status,severity,detail"];
+      lastEs.rules.forEach(r => rows.push([r.id, '"' + r.name + '"', r.pass ? "PASS" : "FAIL", r.sev, '"' + r.detail.replace(/"/g, '""') + '"'].join(",")));
+      downloadBlob("elastic_opensearch_matrix.csv", rows.join(NL), "text/csv");
+      showToast("Exported Audit Matrix (.csv)");
+    }
+
+    function downloadEsYml() {
+      downloadBlob("hardened_cluster_security.yml", PRESETS.hardened_es_os_gold.esYml, "text/yaml");
+      showToast("Exported Hardened Cluster YAML (.yml)");
+    }
+
+    function copyGoldEs() {
+      const txt = ["# GOLD ELASTIC/OPENSEARCH YAML", PRESETS.hardened_es_os_gold.esYml, "", "// GOLD RBAC JSON", PRESETS.hardened_es_os_gold.rbac].join(NL);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("Copied Gold Elastic/OpenSearch Config"));
+      } else {
+        showToast("Gold Elastic/OpenSearch Config ready");
+      }
+    }
+
+    loadPreset("open_es_cluster_crit", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

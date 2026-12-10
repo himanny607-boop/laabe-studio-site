@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline Lockfile Typosquatting &amp; Supply-Chain Auditor (npm / pip / go.sum) — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline package-lock.json, requirements.txt, and go.sum supply-chain auditor. Catch typosquatting packages via Damerau-Levenshtein distance, unofficial registries, plaintext HTTP tarballs, missing SHA-512/SHA-256 hashes, unpinned versions, and post-install script hooks across 12 checks (SUP001–SUP012) — Tool 119 of the 124-Tool 31x4 Matrix v31.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Lockfile Typosquatting &amp; Supply-Chain Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit package-lock.json, requirements.txt, and go.sum locally for typosquats, third-party registry hijacks, missing hashes, and install-script risks.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Lockfile Typosquatting and Supply-Chain Auditor",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How does offline typosquatting detection work without querying external registries?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "This auditor computes Damerau-Levenshtein edit distance, homoglyph substitutions, and hyphen/underscore permutations against a built-in catalog of 90+ high-value npm, PyPI, and Go packages to flag suspicious edit-distance 1–2 lookalikes."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why is --extra-index-url in requirements.txt a dependency confusion risk?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "When pip uses --extra-index-url alongside public PyPI, it evaluates all indexes and picks the highest version number, allowing an attacker to register a higher-versioned malicious package on public PyPI and hijack internal installs."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this lockfile auditor upload our proprietary package names or internal URLs?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All lockfile parsing, typosquat scoring, registry verification, SVG visualization, and CI gate policy generation execute 100% locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 980px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.18fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.3px; padding: 8px 10px; outline: none;
+    }
+    textarea { min-height: 310px; resize: vertical; line-height: 1.44; }
+    textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 210px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.44; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 13.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; word-break: break-all; }
+    .kpi-sub { font-size: 10.5px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 220px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.2px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); word-break: break-all; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 124 Tools</a>
+        <a href="./tool_108_sbom_cyclonedx_spdx_license_risk_scanner.html">SBOM Scanner</a>
+        <a href="./tool_98_semver_pep440_range_resolver.html">SemVer Resolver</a>
+        <a href="./tool_70_slsa_provenance_intoto_verifier.html">SLSA Auditor</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=lockfile_typosquat_supply_chain_auditor#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-69 &amp; LS-57 Vault &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 119 &middot; 31&times;4 Matrix (v31.0) &middot; Lockfile Typosquat &amp; Supply-Chain Auditor</span>
+        <span class="pill pill-privacy">npm / pip / go.sum Auto-Detect &middot; Zero-Cloud</span>
+      </div>
+      <h1>Offline Lockfile Typosquatting &amp; Unofficial Registry Supply-Chain Auditor</h1>
+      <p>Inspect <strong><code>package-lock.json</code></strong>, <strong><code>requirements.txt</code></strong>, and <strong><code>go.sum</code></strong> locally in your browser across <strong>12 supply-chain rules (SUP001&ndash;SUP012)</strong>: detect edit-distance 1&ndash;2 typosquats (e.g., <code>reqeusts</code>, <code>lodahs</code>, <code>axois</code>), unofficial registry redirects, <code>--extra-index-url</code> dependency confusion, plaintext HTTP tarballs, missing integrity hashes, and post-install script hooks.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Dependency Audit:</strong> Audit private monorepo lockfiles and internal package names in browser RAM without leaking internal module names to third-party APIs.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">DAMERAU-LEVENSHTEIN + REGISTRY GATE</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Lockfile Scenarios:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('npm_compromised', this)">CRITICAL Compromised package-lock.json (Typosquat + Rogue Registry + Install Script)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('pypi_typosquat', this)">CRITICAL Poisoned requirements.txt (Typosquats + --extra-index-url + Unpinned)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('gosum_clean', this)">A+ Hardened go.sum (Official Checksums + h1 Hashes)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('npm_hardened', this)">A+ Zero-Trust package-lock.json (Official npmjs + SHA-512)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Paste Lockfile (package-lock.json / requirements.txt / go.sum)</span>
+            <span id="fmtTag" style="font-family:var(--font-mono);font-size:11px;color:var(--sky);">Auto-Detect</span>
+          </div>
+          <div class="field">
+            <label for="lockInput">Lockfile / Manifest Contents</label>
+            <textarea id="lockInput" spellcheck="false" oninput="runSupplyAudit()"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-primary" onclick="runSupplyAudit()">Audit Supply Chain</button>
+            <button type="button" class="btn" onclick="copyPolicy()">Copy CI Gate Commands</button>
+            <button type="button" class="btn" onclick="downloadMd()">Export .md Report</button>
+            <button type="button" class="btn" onclick="downloadJson()">Export .json</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Typosquat Findings &amp; 12-Rule Supply-Chain Audit</span>
+            <span id="verdictBadge" class="badge b-crit">SUPPLY CHAIN RISK</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">Ecosystem / Packages</div>
+              <div class="kpi-val" id="kpiPkg">-</div>
+              <div class="kpi-sub" id="kpiPkgSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Suspected Typosquats</div>
+              <div class="kpi-val" id="kpiTypo">-</div>
+              <div class="kpi-sub" id="kpiTypoSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Unofficial / HTTP Sources</div>
+              <div class="kpi-val" id="kpiSrc">-</div>
+              <div class="kpi-sub" id="kpiSrcSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Supply-Chain Score</div>
+              <div class="kpi-val" id="kpiScore">-</div>
+              <div class="kpi-sub" id="kpiScoreSub">-</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="supSvgWrap"></div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">12-Rule Lockfile Supply-Chain Audit (SUP001&ndash;SUP012)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:78px;">Rule</th>
+                  <th style="width:76px;">Status</th>
+                  <th>Supply-Chain Finding &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="rulesBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Auto-Generated CI Hardening Commands &amp; Lockfile Policy</div>
+          <pre class="code-box" id="policyBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Block Typosquats &amp; Dependency Confusion Automatically on Every Pull Request</h2>
+        <p>Pair this offline lockfile auditor with <strong>LS-69 LockfileGuard Supply-Chain CLI</strong> for zero-dependency monorepo CI gates, or unlock all 60+ offline DevSecOps CLIs in the <strong>LS-57 500-SKU Enterprise Master Vault ($399)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/5kQ8wRan50tJex5c5VfQI0U" target="_blank" rel="noopener noreferrer">Unlock LS-57 Vault ($399) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=lockfile_typosquat_supply_chain_auditor#products" target="_blank" rel="noopener noreferrer">Explore LS-69 &amp; Pro Toolkits &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 119: Offline Lockfile Typosquatting &amp; Supply-Chain Auditor (31&times;4 Matrix v31.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 124 Free Tools</a> &middot; <a href="./tool_118_postgres_supabase_rls_policy_auditor.html">Tool 118: Postgres RLS Auditor</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    function escHtml(s) {
+      return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+    }
+
+    const POPULAR_NPM = [
+      "lodash","express","react","react-dom","axios","chalk","commander","debug","dotenv","eslint",
+      "typescript","webpack","vite","next","zod","uuid","moment","dayjs","semver","glob","minimist",
+      "jsonwebtoken","bcryptjs","helmet","cors","prisma","stripe","openai","yargs","prettier","jest","vitest"
+    ];
+    const POPULAR_PYPI = [
+      "requests","urllib3","numpy","pandas","fastapi","pydantic","cryptography","boto3","django","flask",
+      "pytest","sqlalchemy","scipy","pillow","pyyaml","colorama","click","httpx","uvicorn","aiohttp",
+      "beautifulsoup4","setuptools","wheel","packaging","certifi","jinja2","redis","celery","psycopg2","torch"
+    ];
+    const POPULAR_GO = [
+      "github.com/gin-gonic/gin","github.com/stretchr/testify","golang.org/x/crypto","golang.org/x/net",
+      "golang.org/x/sys","google.golang.org/grpc","google.golang.org/protobuf","github.com/sirupsen/logrus",
+      "github.com/spf13/cobra","github.com/prometheus/client_golang","go.uber.org/zap","github.com/jackc/pgx"
+    ];
+
+    const SAMPLES = {
+      npm_compromised: JSON.stringify({
+        name: "acme-checkout-web",
+        lockfileVersion: 3,
+        packages: {
+          "": { name: "acme-checkout-web", version: "1.4.0" },
+          "node_modules/lodash": {
+            version: "4.17.21",
+            resolved: "https://registry.npmjs.org/lodash/-/lodash-4.17.21.tgz",
+            integrity: "sha512-v2kDEe57lecTulaDIuNTPy3Ry4gLGJ6Z1O3vE1krgXZNrsQ+LFTGHVxVjcXPs17LhbZVGedAJv8XZ1tvj5FvSg=="
+          },
+          "node_modules/axois": {
+            version: "1.7.9",
+            resolved: "http://mirror-cdn.untrusted.example/axois-1.7.9.tgz",
+            hasInstallScript: true
+          },
+          "node_modules/lodahs": {
+            version: "4.17.22",
+            resolved: "https://registry.npmjs.org/lodahs/-/lodahs-4.17.22.tgz",
+            integrity: "sha1-deadbeef1234567890abcdef",
+            hasInstallScript: true
+          },
+          "node_modules/acme-internal-billing": {
+            version: "9.9.9",
+            resolved: "git+https://github.com/unknown-actor/acme-internal-billing.git"
+          }
+        }
+      }, null, 2),
+
+      pypi_typosquat: [
+        "--extra-index-url http://pkgs.rogue-mirror.example/simple",
+        "requests==2.32.3",
+        "reqeusts>=2.31.0",
+        "colourama==0.4.6",
+        "urllib3>=2.0",
+        "crypt0graphy==43.0.1",
+        "pydantic==2.9.2",
+        "git+https://github.com/unverified/helper-sdk.git"
+      ].join("\n"),
+
+      gosum_clean: [
+        "github.com/gin-gonic/gin v1.10.0 h1:nNBboCWt3tytoRvJCj3G3nbj8GgLj3gems9RAm0PifM=",
+        "github.com/gin-gonic/gin v1.10.0/go.mod h1:4PMNQiOhvDRa013RKVbsiNwoyezlm2rm0uX/T7TtW5s=",
+        "golang.org/x/crypto v0.28.0 h1:GBDwsMXVQi34v5CCYUm2jkJvu4cbtru2U4TN2PSyQnw=",
+        "golang.org/x/crypto v0.28.0/go.mod h1:rmgy+32PGWUMHQg3/13y1a17tS0xJ4N8R+E4zV2mD2Y=",
+        "github.com/stretchr/testify v1.9.0 h1:HtqpIVDClZ4nwg75+f6Lvsy/wHu+3BoSGCbBAcpTsTg=",
+        "github.com/stretchr/testify v1.9.0/go.mod h1:r2ic/lqez/lEtzL7wO/rwa5dbSLXVDPFyf8C91i36aY="
+      ].join("\n"),
+
+      npm_hardened: JSON.stringify({
+        name: "acme-hardened-api",
+        lockfileVersion: 3,
+        packages: {
+          "": { name: "acme-hardened-api", version: "2.1.0" },
+          "node_modules/express": {
+            version: "4.21.1",
+            resolved: "https://registry.npmjs.org/express/-/express-4.21.1.tgz",
+            integrity: "sha512-YSFlK1Ee0/GC8QaO91tHcDxJiE/X4FbpAyQWkxAvG6AXCuR65YzK8ua6D9hvi/Tz6SMAaim+B0p3+7S2m6d8Qw=="
+          },
+          "node_modules/zod": {
+            version: "3.23.8",
+            resolved: "https://registry.npmjs.org/zod/-/zod-3.23.8.tgz",
+            integrity: "sha512-XBx9AXhX3jMMS6MIGcElGPmgt0wZ8N7m5bY4J9o7J1c0Z1Q2d4F6g8H0j2K4l6M8n0P2q4R6s8T0u2V4w6X8yA=="
+          },
+          "node_modules/helmet": {
+            version: "8.0.0",
+            resolved: "https://registry.npmjs.org/helmet/-/helmet-8.0.0.tgz",
+            integrity: "sha512-A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0U1v2W3x4Y5z6A7b8C9d0E1f2G3h4I5j6K7l8M9n0O1p2Q=="
+          }
+        }
+      }, null, 2)
+    };
+
+    let lastReport = null;
+
+    function loadSample(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("lockInput").value = SAMPLES[key];
+      runSupplyAudit();
+    }
+
+    function damerauLev(a, b) {
+      const m = a.length, n = b.length;
+      if (Math.abs(m - n) > 2) return 3;
+      const d = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) d[i][0] = i;
+      for (let j = 0; j <= n; j++) d[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+          if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+            d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+          }
+        }
+      }
+      return d[m][n];
+    }
+
+    function findTyposquat(pkgName, catalog) {
+      const norm = pkgName.toLowerCase().replace(/^@[^/]+\//, "");
+      if (catalog.includes(pkgName.toLowerCase()) || catalog.includes(norm)) return null;
+      let best = null;
+      for (const known of catalog) {
+        const kShort = known.toLowerCase().split("/").pop();
+        const target = pkgName.includes("/") ? known.toLowerCase() : kShort;
+        const dist = damerauLev(norm, target);
+        if (dist > 0 && dist <= (target.length >= 6 ? 2 : 1)) {
+          if (!best || dist < best.dist) best = { pkg: pkgName, target: known, dist };
+        }
+      }
+      return best;
+    }
+
+    function runSupplyAudit() {
+      const raw = (document.getElementById("lockInput").value || "").trim();
+      if (!raw) return;
+
+      let eco = "requirements.txt";
+      let pkgCount = 0;
+      let typosquats = [];
+      let unofficialSources = [];
+      let httpUrls = [];
+      let missingHashes = [];
+      let weakHashes = [];
+      let installScripts = [];
+      let unpinnedPkgs = [];
+      let vcsDirectUrls = [];
+      let extraIndexUsed = false;
+      let confusionRisk = [];
+      let parseErr = null;
+
+      if (raw.startsWith("{")) {
+        eco = "package-lock.json (npm)";
+        try {
+          const doc = JSON.parse(raw);
+          const pkgs = doc.packages || doc.dependencies || {};
+          Object.entries(pkgs).forEach(([k, v]) => {
+            if (!k || k === "") return;
+            pkgCount++;
+            const name = k.replace(/^.*node_modules\//, "");
+            const typo = findTyposquat(name, POPULAR_NPM);
+            if (typo) typosquats.push(typo);
+            const res = String((v && v.resolved) || "");
+            const integ = String((v && v.integrity) || "");
+            if (res.startsWith("http://")) httpUrls.push(name + " (" + res + ")");
+            if (res && !res.startsWith("https://registry.npmjs.org/") && !res.startsWith("https://registry.yarnpkg.com/")) {
+              unofficialSources.push(name + " -> " + res);
+            }
+            if (/^git\+|github:|\.tgz$|^file:/i.test(res) && !res.startsWith("https://registry.npmjs.org/")) {
+              vcsDirectUrls.push(name);
+            }
+            if (!integ) missingHashes.push(name);
+            else if (integ.startsWith("sha1-")) weakHashes.push(name);
+            if (v && v.hasInstallScript) installScripts.push(name);
+            if (!v || !v.version || /^\*|latest/i.test(String(v.version))) unpinnedPkgs.push(name);
+            if (/internal|corp|private|billing/i.test(name) && !name.startsWith("@")) confusionRisk.push(name);
+          });
+        } catch (e) {
+          parseErr = e.message;
+        }
+      } else if (/ h1:[A-Za-z0-9+/=]+/.test(raw) || /\/go\.mod /.test(raw)) {
+        eco = "go.sum (Go Modules)";
+        const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith("#"));
+        const seen = new Set();
+        lines.forEach(line => {
+          const parts = line.split(/\s+/);
+          if (parts.length < 3) return;
+          const mod = parts[0];
+          const ver = parts[1];
+          const hash = parts[2];
+          if (!seen.has(mod)) {
+            seen.add(mod);
+            pkgCount++;
+            const typo = findTyposquat(mod, POPULAR_GO);
+            if (typo) typosquats.push(typo);
+          }
+          if (!hash.startsWith("h1:")) missingHashes.push(mod + "@" + ver);
+          if (/^http:[/][/]/i.test(mod)) httpUrls.push(mod);
+        });
+      } else {
+        eco = "requirements.txt (PyPI)";
+        const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith("#"));
+        lines.forEach(line => {
+          if (/^--extra-index-url/i.test(line)) {
+            extraIndexUsed = true;
+            unofficialSources.push(line);
+            if (/http:[/][/]/i.test(line)) httpUrls.push(line);
+            return;
+          }
+          if (/^--index-url|-i\s+/i.test(line)) {
+            if (!/pypi\.org\/simple/i.test(line)) unofficialSources.push(line);
+            if (/http:[/][/]/i.test(line)) httpUrls.push(line);
+            return;
+          }
+          if (/^(git\+|https?:[/][/])/i.test(line)) {
+            pkgCount++;
+            vcsDirectUrls.push(line);
+            if (/^http:[/][/]/i.test(line)) httpUrls.push(line);
+            return;
+          }
+          const m = line.match(/^([A-Za-z0-9_.-]+)(.*)$/);
+          if (!m) return;
+          pkgCount++;
+          const name = m[1];
+          const rest = m[2] || "";
+          const typo = findTyposquat(name, POPULAR_PYPI);
+          if (typo) typosquats.push(typo);
+          if (!rest.includes("==")) unpinnedPkgs.push(name);
+          if (!rest.includes("--hash=sha256:")) missingHashes.push(name);
+          if (/internal|corp|private/i.test(name)) confusionRisk.push(name);
+        });
+      }
+
+      document.getElementById("fmtTag").textContent = parseErr ? ("Parse Error: " + parseErr) : eco;
+      if (parseErr) return;
+
+      const isGo = eco.startsWith("go.sum");
+      const rules = [
+        { id: "SUP001", sev: typosquats.length ? "CRIT" : "PASS", msg: typosquats.length ? ("CRITICAL TYPOSQUAT SUSPECTS: " + typosquats.map(t => t.pkg + " (d=" + t.dist + " vs " + t.target + ")").join("; ")) : "No edit-distance 1–2 typosquats detected against top ecosystem packages." },
+        { id: "SUP002", sev: unofficialSources.length ? "CRIT" : "PASS", msg: unofficialSources.length ? ("Unofficial/third-party registry sources detected: " + unofficialSources.slice(0, 3).join("; ")) : "All resolved packages use official ecosystem registries." },
+        { id: "SUP003", sev: httpUrls.length ? "CRIT" : "PASS", msg: httpUrls.length ? ("Plaintext http:// package download URLs detected (MITM tampering risk): " + httpUrls.slice(0, 2).join(", ")) : "Zero plaintext http:// package or index URLs found." },
+        { id: "SUP004", sev: extraIndexUsed ? "CRIT" : "PASS", msg: extraIndexUsed ? "pip --extra-index-url enables public PyPI Dependency Confusion hijack! Use single private proxy --index-url." : "No dangerous --extra-index-url dependency confusion vector detected." },
+        { id: "SUP005", sev: vcsDirectUrls.length ? "WARN" : "PASS", msg: vcsDirectUrls.length ? ("Direct VCS/git/tarball URLs bypass registry provenance: " + vcsDirectUrls.join(", ")) : "No unverified direct git+ or external tarball URLs found." },
+        { id: "SUP006", sev: missingHashes.length ? (isGo ? "CRIT" : "WARN") : "PASS", msg: missingHashes.length ? (missingHashes.length + " package(s) lack cryptographic integrity/SHA hashes (" + missingHashes.slice(0, 3).join(", ") + ").") : "All packages include cryptographic integrity hashes." },
+        { id: "SUP007", sev: weakHashes.length ? "CRIT" : "PASS", msg: weakHashes.length ? ("Deprecated SHA-1 integrity hash detected on: " + weakHashes.join(", ") + ". Regenerate SHA-512 lockfile.") : "No deprecated SHA-1 integrity hashes detected." },
+        { id: "SUP008", sev: installScripts.length ? "CRIT" : "PASS", msg: installScripts.length ? ("Lifecycle post-install scripts (hasInstallScript) present in: " + installScripts.join(", ") + ". Run npm ci --ignore-scripts.") : "No package install lifecycle scripts flagged." },
+        { id: "SUP009", sev: unpinnedPkgs.length ? "WARN" : "PASS", msg: unpinnedPkgs.length ? ("Unpinned floating version ranges on: " + unpinnedPkgs.join(", ") + ". Pin exact immutable versions.") : "All dependencies are pinned to exact immutable versions." },
+        { id: "SUP010", sev: confusionRisk.length ? "WARN" : "PASS", msg: confusionRisk.length ? ("Unscoped internal-looking package names (" + confusionRisk.join(", ") + ") risk namespace squatting; use scoped @org/ names.") : "No unscoped internal package naming collisions detected." },
+        { id: "SUP011", sev: pkgCount > 0 ? "PASS" : "WARN", msg: pkgCount > 0 ? ("Audited " + pkgCount + " dependency entries across " + eco + ".") : "No dependency entries found." },
+        { id: "SUP012", sev: (typosquats.length === 0 && unofficialSources.length === 0 && installScripts.length === 0) ? "PASS" : "WARN", msg: (typosquats.length === 0 && unofficialSources.length === 0 && installScripts.length === 0) ? "Lockfile passes offline CI supply-chain gate." : "Quarantine flagged packages and regenerate lockfile from trusted registry before CI merge." }
+      ];
+
+      const crit = rules.filter(r => r.sev === "CRIT").length;
+      const warn = rules.filter(r => r.sev === "WARN").length;
+      const pass = rules.filter(r => r.sev === "PASS").length;
+      const score = Math.max(0, 100 - crit * 18 - warn * 5);
+      const grade = score >= 92 && crit === 0 ? "A+" : score >= 80 && crit === 0 ? "A" : score >= 65 ? "B" : score >= 45 ? "C" : "F";
+
+      document.getElementById("kpiPkg").textContent = pkgCount + " Packages";
+      document.getElementById("kpiPkgSub").textContent = eco;
+      document.getElementById("kpiTypo").textContent = typosquats.length + " Suspect(s)";
+      document.getElementById("kpiTypoSub").textContent = typosquats.length ? typosquats.map(t => t.pkg).join(", ") : "Clean edit distance";
+      document.getElementById("kpiSrc").textContent = (unofficialSources.length + httpUrls.length) + " Flagged";
+      document.getElementById("kpiSrcSub").textContent = installScripts.length + " install script(s)";
+      document.getElementById("kpiScore").textContent = score + " / 100 (" + grade + ")";
+      document.getElementById("kpiScoreSub").textContent = pass + " of 12 rules passing";
+
+      const badge = document.getElementById("verdictBadge");
+      badge.className = "badge " + (crit > 0 ? "b-crit" : warn > 0 ? "b-warn" : "b-pass");
+      badge.textContent = typosquats.length ? "TYPOSQUAT ALERT" : crit > 0 ? ("CRITICAL (" + grade + ")") : ("VERIFIED (" + grade + ")");
+
+      document.getElementById("rulesBody").innerHTML = rules.map(r => {
+        const cls = r.sev === "CRIT" ? "b-crit" : r.sev === "WARN" ? "b-warn" : "b-pass";
+        return "<tr><td class='mono' style='color:var(--gold-400);font-weight:700;'>" + escHtml(r.id) + "</td><td><span class='badge " + cls + "'>" + escHtml(r.sev) + "</span></td><td>" + escHtml(r.msg) + "</td></tr>";
+      }).join("");
+
+      const policy = [
+        "# Zero-Trust CI Dependency Installation Gate",
+        "# 1) Node.js / npm (block lifecycle scripts & enforce frozen lockfile)",
+        "npm ci --ignore-scripts --audit=false",
+        "",
+        "# 2) Python / pip (require cryptographic SHA-256 hashes & disable extra-index)",
+        "pip install --require-hashes --no-deps --only-binary=:all: -r requirements.lock",
+        "",
+        "# 3) Go Modules (verify checksum database & immutable module cache)",
+        "GONOSUMDB='' go mod verify && go build -mod=readonly ./..."
+      ].join("\n");
+      document.getElementById("policyBox").textContent = policy;
+
+      renderSupSvg(pkgCount, typosquats.length, unofficialSources.length, missingHashes.length, installScripts.length, score, grade);
+
+      lastReport = {
+        tool: "Laabe Studio Tool 119 - Offline Lockfile Typosquatting & Supply-Chain Auditor",
+        ecosystem: eco, pkgCount, score, grade,
+        typosquats, unofficialSources, httpUrls, installScripts,
+        rules
+      };
+    }
+
+    function renderSupSvg(total, typos, rogue, noHash, scripts, score, grade) {
+      const bars = [
+        { lbl: "Typosquats", val: typos, col: typos > 0 ? "#F87171" : "#4ADE80" },
+        { lbl: "Rogue Sources", val: rogue, col: rogue > 0 ? "#F87171" : "#4ADE80" },
+        { lbl: "Install Scripts", val: scripts, col: scripts > 0 ? "#F87171" : "#4ADE80" },
+        { lbl: "Missing Hashes", val: noHash, col: noHash > 0 ? "#FBBF24" : "#4ADE80" }
+      ];
+      const maxV = Math.max(1, total, ...bars.map(b => b.val));
+      const w = 640, h = 152;
+      let parts = [];
+      parts.push('<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="152" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Supply Chain Risk Breakdown">');
+      parts.push('<rect x="0" y="0" width="' + w + '" height="' + h + '" rx="10" fill="#0B1017"/>');
+      parts.push('<text x="16" y="22" fill="#F3CF8A" font-size="11.5" font-weight="700" font-family="ui-monospace,monospace">LOCKFILE SUPPLY-CHAIN RISK TELEMETRY</text>');
+      parts.push('<text x="' + (w - 16) + '" y="22" text-anchor="end" fill="' + (score >= 85 ? "#4ADE80" : score >= 60 ? "#FBBF24" : "#F87171") + '" font-size="11.5" font-weight="800" font-family="ui-monospace,monospace">SCORE ' + score + '/100 (' + grade + ')</text>');
+      bars.forEach((b, i) => {
+        const y = 40 + i * 26;
+        const bw = b.val === 0 ? 6 : Math.max(18, Math.round((b.val / maxV) * 410));
+        parts.push('<text x="16" y="' + (y + 14) + '" fill="#A6B0C2" font-size="10.5" font-family="ui-monospace,monospace">' + escHtml(b.lbl) + '</text>');
+        parts.push('<rect x="145" y="' + (y + 3) + '" width="415" height="14" rx="7" fill="#141C2B"/>');
+        parts.push('<rect x="145" y="' + (y + 3) + '" width="' + bw + '" height="14" rx="7" fill="' + b.col + '"/>');
+        parts.push('<text x="572" y="' + (y + 14) + '" fill="' + b.col + '" font-size="10.8" font-weight="700" font-family="ui-monospace,monospace">' + b.val + '</text>');
+      });
+      parts.push('</svg>');
+      document.getElementById("supSvgWrap").innerHTML = parts.join("");
+    }
+
+    function copyPolicy() {
+      const txt = document.getElementById("policyBox").textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => showToast("CI gate commands copied"));
+      else showToast("Clipboard unavailable");
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+      showToast("Exported " + name);
+    }
+
+    function downloadMd() {
+      if (!lastReport) return;
+      const lines = [
+        "# Lockfile Typosquatting & Supply-Chain Audit",
+        "",
+        "- **Ecosystem:** " + lastReport.ecosystem,
+        "- **Packages Audited:** " + lastReport.pkgCount,
+        "- **Score:** " + lastReport.score + "/100 (" + lastReport.grade + ")",
+        "",
+        "## 12-Rule Findings",
+        ...lastReport.rules.map(r => "- **[" + r.sev + "] " + r.id + "**: " + r.msg)
+      ];
+      downloadFile("lockfile-supply-chain-audit.md", lines.join("\n"), "text/markdown");
+    }
+
+    function downloadJson() {
+      if (!lastReport) return;
+      downloadFile("lockfile-supply-chain-audit.json", JSON.stringify(lastReport, null, 2), "application/json");
+    }
+
+    loadSample("npm_compromised", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

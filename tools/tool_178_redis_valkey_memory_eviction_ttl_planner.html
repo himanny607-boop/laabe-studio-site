@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Redis / Valkey maxmemory, Eviction Policy, Fragmentation &amp; Fork CoW Planner — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline Redis 7 and Valkey 8 memory planner: calculate maxmemory, jemalloc fragmentation, RDB/AOF Fork Copy-on-Write spikes, and eviction policy traps with a live SVG Memory Waterline and valkey.conf export.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Redis / Valkey Memory, Eviction &amp; Fork CoW Planner — Laabe Studio">
+  <meta property="og:description" content="Plan Redis/Valkey maxmemory, eviction policy, fragmentation, and RDB/AOF Fork CoW headroom 100% offline with an SVG memory chart.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Redis and Valkey maxmemory, Eviction Policy and Fork CoW Planner",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why can Redis or Valkey trigger Linux OOM Killer even when maxmemory is below host RAM?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "During RDB snapshots or AOF rewrites, the forked child process shares memory pages via Copy-on-Write (CoW). High write throughput duplicates modified 4KB pages, which together with jemalloc fragmentation and replica output buffers can push RSS past host physical RAM unless maxmemory leaves sufficient headroom."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "When should I pick allkeys-lfu vs allkeys-lru vs volatile-ttl?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Use allkeys-lfu for skewed hot-key workloads (power-law cache reads), allkeys-lru for uniform recency caches, and volatile-lru or volatile-ttl only when a high percentage of keys carry explicit EXPIRE TTLs; otherwise volatile policies behave like noeviction and return OOM errors."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this Redis / Valkey capacity planner upload my cluster metrics?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. Every memory overhead formula, CoW peak estimate, SVG RAM layout diagram, and redis.conf / valkey.conf output is calculated 100% locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .pill-milestone { background: linear-gradient(135deg, rgba(243, 207, 138, 0.28), rgba(217, 167, 90, 0.18)); border-color: #F3CF8A; color: #FFF3D4; box-shadow: 0 0 18px rgba(217, 167, 90, 0.25); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-gold { border-color: rgba(217, 167, 90, 0.55); background: linear-gradient(160deg, rgba(217, 167, 90, 0.11), #141A24 46%); }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 280px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 310px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 210px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .check-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 8px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); margin-bottom: 6px; font-size: 11.8px; cursor: pointer; }
+    .check-row:hover { border-color: var(--border-gold); }
+    .check-row input[type="checkbox"] { accent-color: #D9A75A; width: 15px; height: 15px; flex-shrink: 0; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 11.8px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 180 Tools</a>
+        <a href="./tool_171_postgresql_vacuum_bloat_index_tuner.html">Tool 171: Postgres Tuner</a>
+        <a href="./tool_179_kafka_partition_throughput_retention_sizer.html">Tool 179: Kafka Sizer</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=redis_valkey_memory_ls87#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-87 100-Seat Vault ($599) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 178 &middot; 45&times;4 Matrix (v45.0) &middot; Redis 7 / Valkey 8 Capacity Planning</span>
+        <span class="pill pill-privacy">maxmemory &middot; Eviction &amp; TTL Risk &middot; RDB/AOF Fork CoW &middot; SVG RAM Map</span>
+      </div>
+      <h1>Offline Redis / Valkey <code>maxmemory</code>, Eviction Policy, Fragmentation &amp; Fork CoW Planner</h1>
+      <p>Size production <strong>Redis 7.x / Valkey 8.x</strong> nodes 100% offline: model key-space dictionary &amp; jemalloc overhead, <strong><code>mem_fragmentation_ratio</code></strong> RSS bloat, <strong>RDB/AOF Fork Copy-on-Write (CoW)</strong> write-mutation spikes, eviction policy compatibility (<code>allkeys-lfu</code> / <code>allkeys-lru</code> / <code>volatile-ttl</code>), and render a live <strong>SVG Memory Safety Map</strong> + ready-to-apply <code>valkey.conf</code>.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Infra Privacy:</strong> Cache cardinality, payload sizes, host RAM limits, and persistence configs stay 100% inside local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">FORK CoW MODEL &middot; EVICTION LINTER &middot; SVG MEMORY WATERLINE &middot; REDIS/VALKEY CONF</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Workload Profiles:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('session_cache', this)">Session Cache (25M Keys &middot; allkeys-lfu &middot; 32GB Host)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('cow_oom', this)">OOM Danger: RDB+AOF Fork Overflow + volatile-lru Low TTL</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('valkey_hardened', this)">Valkey 8.0 High-Density Hash Store (64GB &middot; Safe Headroom)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Keyspace, Persistence &amp; Host RAM Parameters</span>
+            <span id="oomBadge" class="badge b-pass">SAFE HEADROOM</span>
+          </div>
+
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="keyMillions">Total Keys (Millions)</label>
+              <input type="number" id="keyMillions" value="25" min="0.1" max="1000" step="1" oninput="planRedis()">
+            </div>
+            <div>
+              <label class="field-lbl" for="avgKeyBytes">Avg Key Size (Bytes)</label>
+              <input type="number" id="avgKeyBytes" value="48" min="8" max="1024" step="4" oninput="planRedis()">
+            </div>
+            <div>
+              <label class="field-lbl" for="avgValBytes">Avg Value Payload (Bytes)</label>
+              <input type="number" id="avgValBytes" value="320" min="8" max="65536" step="16" oninput="planRedis()">
+            </div>
+            <div>
+              <label class="field-lbl" for="dataType">Primary Data Structure</label>
+              <select id="dataType" onchange="planRedis()">
+                <option value="string">String (96B dict+SDS overhead)</option>
+                <option value="hash">Compact Hash / Listpack (72B overhead)</option>
+                <option value="zset">Sorted Set / ZSet (168B skiplist overhead)</option>
+                <option value="json">JSON / Nested Doc (180B overhead)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="hostRamGb">Host Physical RAM (GB)</label>
+              <input type="number" id="hostRamGb" value="32" min="1" max="1024" step="2" oninput="planRedis()">
+            </div>
+            <div>
+              <label class="field-lbl" for="fragRatio">Memory Fragmentation Ratio</label>
+              <input type="number" id="fragRatio" value="1.22" min="1.0" max="2.5" step="0.05" oninput="planRedis()">
+            </div>
+            <div>
+              <label class="field-lbl" for="evictionPol">Eviction Policy (<code>maxmemory-policy</code>)</label>
+              <select id="evictionPol" onchange="planRedis()">
+                <option value="allkeys-lfu">allkeys-lfu (Hot-key skew)</option>
+                <option value="allkeys-lru">allkeys-lru (General cache)</option>
+                <option value="volatile-lru">volatile-lru (TTL keys only)</option>
+                <option value="volatile-ttl">volatile-ttl (Shortest TTL first)</option>
+                <option value="noeviction">noeviction (Strict datastore)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="ttlPct">Keys with Explicit EXPIRE TTL (%)</label>
+              <input type="number" id="ttlPct" value="85" min="0" max="100" step="5" oninput="planRedis()">
+            </div>
+            <div>
+              <label class="field-lbl" for="persistMode">Persistence &amp; Fork Profile</label>
+              <select id="persistMode" onchange="planRedis()">
+                <option value="none">Cache Only (No RDB/AOF Fork)</option>
+                <option value="rdb" selected>RDB Periodic Snapshot (Fork CoW)</option>
+                <option value="aof">AOF Everysec + Rewrite (Fork CoW)</option>
+                <option value="hybrid">RDB + AOF Hybrid (Peak Fork CoW)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="dirtyRatePct">Write Dirty Rate During Fork (%)</label>
+              <input type="number" id="dirtyRatePct" value="28" min="0" max="100" step="2" oninput="planRedis()">
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" onclick="downloadReportMd()">Export Sizing Report (.md)</button>
+            <button type="button" class="btn" onclick="downloadConf()">Download valkey.conf (.conf)</button>
+            <button type="button" class="btn" onclick="copyConf()">Copy Config Snippet</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Peak RSS, Fork CoW Waterline &amp; Recommended <code>maxmemory</code></span>
+            <span id="recMmBadge" class="mono" style="font-size:11.5px;color:var(--gold-400);">maxmemory: 0gb</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Safe maxmemory</div>
+              <div class="kpi-val" id="kpiMaxMem">0 GB</div>
+              <div class="kpi-sub" id="kpiMmPct">0% of host RAM</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Dataset + Overhead</div>
+              <div class="kpi-val" id="kpiDataset" style="color:var(--sky);">0 GB</div>
+              <div class="kpi-sub" id="kpiRssSub">RSS w/ frag: 0 GB</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Peak Fork CoW RSS</div>
+              <div class="kpi-val" id="kpiPeak" style="color:var(--amber);">0 GB</div>
+              <div class="kpi-sub" id="kpiCowSub">+0 GB CoW spike</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">OOM Headroom</div>
+              <div class="kpi-val" id="kpiHeadroom" style="color:var(--emerald);">0 GB</div>
+              <div class="kpi-sub" id="kpiEvictNote">Eviction healthy</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="memSvg"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:118px;">Check</th>
+                  <th style="width:76px;">Status</th>
+                  <th>Capacity &amp; Eviction Diagnostic</th>
+                </tr>
+              </thead>
+              <tbody id="diagBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--gold-400);margin-bottom:6px;">Production <code>redis.conf</code> / <code>valkey.conf</code> Hardened Tuning Snippet</div>
+          <pre class="code-box" id="confBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate Production SLO, Cron &amp; Cache Hygiene Audits Offline?</h2>
+        <p>Pair this offline Redis/Valkey planner with <strong>LS-31 CronLint Pro (Zero-Dep Ops Schedule &amp; SLO Auditor CLI)</strong> &mdash; or equip up to 100 engineers with every offline DevSecOps &amp; SRE toolkit in the flagship <strong>LS-87 100-Seat Enterprise Master Vault ($599 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=redis_valkey_ls31#products" target="_blank" rel="noopener noreferrer">Explore LS-31 Ops SLO CLI &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=redis_valkey_ls87#products" target="_blank" rel="noopener noreferrer">Unlock LS-87 100-Seat Vault ($599) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 178 of 180 &middot; Zero Backend &middot; 100% Offline (45&times;4 Matrix v45.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 180 Free Tools</a> &middot; <a href="./tool_179_kafka_partition_throughput_retention_sizer.html">Tool 179: Kafka Sizer</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const TYPE_OVERHEAD = { string: 96, hash: 72, zset: 168, json: 180 };
+    const PRESETS = {
+      session_cache: { keyMillions: 25, avgKeyBytes: 48, avgValBytes: 320, dataType: "string", hostRamGb: 32, fragRatio: 1.22, evictionPol: "allkeys-lfu", ttlPct: 85, persistMode: "rdb", dirtyRatePct: 28 },
+      cow_oom: { keyMillions: 42, avgKeyBytes: 64, avgValBytes: 410, dataType: "zset", hostRamGb: 32, fragRatio: 1.48, evictionPol: "volatile-lru", ttlPct: 18, persistMode: "hybrid", dirtyRatePct: 55 },
+      valkey_hardened: { keyMillions: 60, avgKeyBytes: 40, avgValBytes: 240, dataType: "hash", hostRamGb: 64, fragRatio: 1.14, evictionPol: "allkeys-lfu", ttlPct: 95, persistMode: "rdb", dirtyRatePct: 20 }
+    };
+
+    let lastRedis = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function num(id, minV) {
+      const v = parseFloat(document.getElementById(id).value);
+      return Number.isFinite(v) ? Math.max(minV, v) : minV;
+    }
+
+    function planRedis() {
+      const keys = num("keyMillions", 0.1) * 1e6;
+      const keyB = num("avgKeyBytes", 8);
+      const valB = num("avgValBytes", 8);
+      const dtype = document.getElementById("dataType").value;
+      const hostGb = num("hostRamGb", 1);
+      const frag = Math.max(1.0, num("fragRatio", 1.0));
+      const pol = document.getElementById("evictionPol").value;
+      const ttlPct = Math.min(100, num("ttlPct", 0));
+      const persist = document.getElementById("persistMode").value;
+      const dirtyPct = Math.min(100, num("dirtyRatePct", 0));
+
+      const rawBytes = keys * (keyB + valB);
+      const metaBytes = keys * (TYPE_OVERHEAD[dtype] || 96) + (ttlPct / 100) * keys * 24;
+      const rawGb = rawBytes / 1073741824;
+      const metaGb = metaBytes / 1073741824;
+      const datasetGb = rawGb + metaGb;
+      const fragExtraGb = datasetGb * (frag - 1.0);
+      const rssGb = datasetGb + fragExtraGb;
+
+      const forkMult = persist === "none" ? 0 : (persist === "hybrid" ? 1.25 : 1.0);
+      const cowGb = persist === "none" ? 0 : datasetGb * (dirtyPct / 100) * forkMult;
+      const osBufGb = Math.max(1.0, hostGb * 0.08);
+      const peakRssGb = rssGb + cowGb + osBufGb;
+      const headroomGb = hostGb - peakRssGb;
+
+      // Safe maxmemory leaves room for frag + fork CoW + OS buffer
+      const safetyDiv = frag + (persist === "none" ? 0 : (dirtyPct / 100) * forkMult);
+      const safeMaxMemGb = Math.max(0.5, (hostGb - osBufGb) / Math.max(1.1, safetyDiv));
+      const mmPct = Math.min(95, (safeMaxMemGb / hostGb) * 100);
+
+      const volatileTrap = pol.startsWith("volatile-") && ttlPct < 45;
+      const oomRisk = peakRssGb > hostGb;
+      const warnRisk = !oomRisk && peakRssGb > hostGb * 0.85;
+
+      document.getElementById("kpiMaxMem").textContent = safeMaxMemGb.toFixed(1) + " GB";
+      document.getElementById("kpiMmPct").textContent = mmPct.toFixed(0) + "% of " + hostGb + "GB RAM";
+      document.getElementById("kpiDataset").textContent = datasetGb.toFixed(1) + " GB";
+      document.getElementById("kpiRssSub").textContent = "RSS w/ frag: " + rssGb.toFixed(1) + " GB";
+      document.getElementById("kpiPeak").textContent = peakRssGb.toFixed(1) + " GB";
+      document.getElementById("kpiPeak").style.color = oomRisk ? "var(--rose)" : (warnRisk ? "var(--amber)" : "var(--gold-400)");
+      document.getElementById("kpiCowSub").textContent = "+" + cowGb.toFixed(1) + " GB Fork CoW";
+      document.getElementById("kpiHeadroom").textContent = (headroomGb >= 0 ? "+" : "") + headroomGb.toFixed(1) + " GB";
+      document.getElementById("kpiHeadroom").style.color = headroomGb < 0 ? "var(--rose)" : (headroomGb < hostGb * 0.12 ? "var(--amber)" : "var(--emerald)");
+      document.getElementById("kpiEvictNote").textContent = volatileTrap ? "Volatile TTL Trap!" : pol;
+      document.getElementById("recMmBadge").textContent = "maxmemory " + Math.floor(safeMaxMemGb * 1024) + "mb";
+
+      const ob = document.getElementById("oomBadge");
+      if (oomRisk) { ob.className = "badge b-crit"; ob.textContent = "OOM KILLER DANGER"; }
+      else if (warnRisk || volatileTrap || frag > 1.4) { ob.className = "badge b-high"; ob.textContent = "TUNE BEFORE PROD"; }
+      else { ob.className = "badge b-pass"; ob.textContent = "SAFE HEADROOM"; }
+
+      const diags = [
+        { k: "Fork CoW Peak", s: oomRisk ? "CRIT" : (warnRisk ? "HIGH" : "PASS"), m: oomRisk ? `Peak RSS (${peakRssGb.toFixed(1)} GB) exceeds host RAM (${hostGb} GB) by ${Math.abs(headroomGb).toFixed(1)} GB during ${persist.toUpperCase()} fork.` : `Peak RSS (${peakRssGb.toFixed(1)} GB) stays within ${hostGb} GB physical RAM.` },
+        { k: "Eviction Policy", s: volatileTrap ? "CRIT" : (pol === "noeviction" ? "MED" : "PASS"), m: volatileTrap ? `${pol} selected with only ${ttlPct}% TTL keys! Non-TTL keys cannot be evicted, risking OOM write rejections.` : `Policy ${pol} aligns with ${ttlPct}% TTL key coverage.` },
+        { k: "Fragmentation", s: frag >= 1.45 ? "HIGH" : (frag >= 1.3 ? "MED" : "PASS"), m: `mem_fragmentation_ratio ${frag.toFixed(2)} adds ${fragExtraGb.toFixed(1)} GB RSS overhead. ${frag >= 1.3 ? "Enable activedefrag yes." : "Healthy jemalloc ratio."}` },
+        { k: "Maxmemory Cap", s: datasetGb > safeMaxMemGb ? "HIGH" : "PASS", m: datasetGb > safeMaxMemGb ? `Current dataset (${datasetGb.toFixed(1)} GB) exceeds safe maxmemory (${safeMaxMemGb.toFixed(1)} GB). Scale RAM or shard cluster.` : `Dataset (${datasetGb.toFixed(1)} GB) fits inside safe maxmemory (${safeMaxMemGb.toFixed(1)} GB).` }
+      ];
+
+      document.getElementById("diagBody").innerHTML = diags.map(d => {
+        const cls = d.s === "PASS" ? "b-pass" : (d.s === "CRIT" ? "b-crit" : (d.s === "HIGH" ? "b-high" : "b-med"));
+        return "<tr><td class='mono' style='color:var(--gold-400);'>" + d.k + "</td><td><span class='badge " + cls + "'>" + d.s + "</span></td><td>" + d.m + "</td></tr>";
+      }).join("");
+
+      const conf = [
+        "# Recommended Redis 7.x / Valkey 8.x Production Memory Policy",
+        "maxmemory " + Math.floor(safeMaxMemGb * 1024) + "mb",
+        "maxmemory-policy " + (volatileTrap ? "allkeys-lfu" : pol),
+        "maxmemory-samples 10",
+        "activedefrag " + (frag >= 1.25 ? "yes" : "no"),
+        "active-defrag-ignore-bytes 100mb",
+        "active-defrag-threshold-lower 10",
+        "lazyfree-lazy-eviction yes",
+        "lazyfree-lazy-expire yes",
+        "lazyfree-lazy-server-del yes",
+        persist === "none" ? "save \"\"\nappendonly no" : (persist === "rdb" ? "save 900 1\nsave 300 100\nappendonly no" : "appendonly yes\nappendfsync everysec\nno-appendfsync-on-rewrite yes"),
+        "# Linux Kernel Host Prerequisite: vm.overcommit_memory = 1 & disable THP"
+      ].join("\n");
+      document.getElementById("confBox").textContent = conf;
+
+      renderMemSvg(hostGb, rawGb, metaGb, fragExtraGb, cowGb, osBufGb, safeMaxMemGb, peakRssGb);
+      lastRedis = { hostGb, rawGb, metaGb, datasetGb, fragExtraGb, cowGb, osBufGb, peakRssGb, safeMaxMemGb, headroomGb, pol, persist, diags, conf };
+    }
+
+    function renderMemSvg(hostGb, rawGb, metaGb, fragGb, cowGb, osGb, safeMmGb, peakGb) {
+      const W = 680, H = 228;
+      const padL = 24, padR = 24, barW = W - padL - padR;
+      const scaleMax = Math.max(hostGb * 1.12, peakGb * 1.08);
+      const xOf = gb => padL + (gb / scaleMax) * barW;
+
+      const segs = [
+        { lbl: "Raw Data", gb: rawGb, col: "#60A5FA" },
+        { lbl: "Dict/Obj Meta", gb: metaGb, col: "#A78BFA" },
+        { lbl: "Frag Slack", gb: fragGb, col: "#FBBF24" },
+        { lbl: "Fork CoW Peak", gb: cowGb, col: "#F87171" },
+        { lbl: "OS/Replica Buf", gb: osGb, col: "#94A3B8" }
+      ];
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-height:232px;" xmlns="http://www.w3.org/2000/svg">`;
+      svg += `<rect width="${W}" height="${H}" rx="10" fill="#0A0F18"/>`;
+      svg += `<text x="16" y="22" fill="#F3CF8A" font-size="11.2" font-weight="700" font-family="ui-monospace,monospace">REDIS / VALKEY MEMORY WATERLINE vs ${hostGb} GB PHYSICAL HOST RAM</text>`;
+
+      // Background track
+      svg += `<rect x="${padL}" y="68" width="${barW}" height="44" rx="7" fill="#131B29" stroke="rgba(255,255,255,0.1)"/>`;
+
+      let curGb = 0;
+      segs.forEach(s => {
+        if (s.gb <= 0.01) return;
+        const x1 = xOf(curGb);
+        const w = Math.max(3, xOf(curGb + s.gb) - x1);
+        svg += `<rect x="${x1.toFixed(1)}" y="70" width="${w.toFixed(1)}" height="40" fill="${s.col}" fill-opacity="0.86"/>`;
+        if (w > 46) {
+          svg += `<text x="${(x1 + w / 2).toFixed(1)}" y="94" text-anchor="middle" fill="#090C11" font-size="9.5" font-weight="800" font-family="ui-monospace,monospace">${s.gb.toFixed(1)}G</text>`;
+        }
+        curGb += s.gb;
+      });
+
+      // Safe maxmemory marker
+      const xMm = xOf(safeMmGb);
+      svg += `<line x1="${xMm.toFixed(1)}" y1="48" x2="${xMm.toFixed(1)}" y2="128" stroke="#4ADE80" stroke-width="2" stroke-dasharray="5,3"/>`;
+      svg += `<text x="${xMm.toFixed(1)}" y="44" text-anchor="middle" fill="#4ADE80" font-size="9.5" font-weight="700" font-family="ui-monospace,monospace">Safe maxmemory (${safeMmGb.toFixed(1)}G)</text>`;
+
+      // Host RAM ceiling marker
+      const xHost = xOf(hostGb);
+      svg += `<line x1="${xHost.toFixed(1)}" y1="54" x2="${xHost.toFixed(1)}" y2="136" stroke="#F87171" stroke-width="2.2"/>`;
+      svg += `<text x="${Math.min(W - 60, xHost).toFixed(1)}" y="148" text-anchor="middle" fill="#F87171" font-size="9.6" font-weight="700" font-family="ui-monospace,monospace">Host RAM Limit (${hostGb} GB)</text>`;
+
+      // Legend
+      let lx = 24;
+      segs.forEach(s => {
+        svg += `<rect x="${lx}" y="176" width="10" height="10" rx="2" fill="${s.col}"/>`;
+        svg += `<text x="${lx + 15}" y="185" fill="#CBD5E1" font-size="9.5" font-family="ui-monospace,monospace">${s.lbl}: ${s.gb.toFixed(1)}G</text>`;
+        lx += 128;
+      });
+      svg += `<text x="24" y="210" fill="#768298" font-size="9.2" font-family="ui-monospace,monospace">Peak RSS w/ Fork CoW = ${peakGb.toFixed(1)} GB · ${peakGb > hostGb ? 'DANGER: EXCEEDS HOST RAM (OOM KILLER RISK)' : 'SAFE: WITHIN PHYSICAL RAM CEILING'}</text>`;
+      svg += `</svg>`;
+      document.getElementById("memSvg").innerHTML = svg;
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const p = PRESETS[key];
+      Object.keys(p).forEach(k => { document.getElementById(k).value = p[k]; });
+      planRedis();
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadReportMd() {
+      if (!lastRedis) return;
+      const r = lastRedis;
+      const lines = [
+        "# Redis / Valkey Memory, Eviction & Fork CoW Capacity Plan",
+        "",
+        "- **Host Physical RAM**: " + r.hostGb + " GB",
+        "- **Recommended Safe `maxmemory`**: " + r.safeMaxMemGb.toFixed(1) + " GB",
+        "- **Dataset (Raw + Dict/TTL Metadata)**: " + r.datasetGb.toFixed(1) + " GB",
+        "- **Fragmentation Overhead**: +" + r.fragExtraGb.toFixed(1) + " GB",
+        "- **Peak Fork CoW Spike**: +" + r.cowGb.toFixed(1) + " GB",
+        "- **Peak RSS Total**: " + r.peakRssGb.toFixed(1) + " GB (Headroom: " + r.headroomGb.toFixed(1) + " GB)",
+        "",
+        "## Generated Config",
+        "```conf",
+        r.conf,
+        "```"
+      ];
+      downloadFile("redis_valkey_capacity_plan.md", lines.join("\n"), "text/markdown;charset=utf-8");
+      showToast("Exported Capacity Plan (.md)");
+    }
+
+    function downloadConf() {
+      if (!lastRedis) return;
+      downloadFile("valkey_production_tuning.conf", lastRedis.conf, "text/plain;charset=utf-8");
+      showToast("Downloaded valkey_production_tuning.conf");
+    }
+
+    function copyConf() {
+      if (!lastRedis) return;
+      navigator.clipboard.writeText(lastRedis.conf).then(() => showToast("Copied redis.conf / valkey.conf"));
+    }
+
+    loadPreset("session_cache", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline OPA Rego Policy Linter &amp; Security Auditor — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline Open Policy Agent (OPA) Rego policy static linter and security auditor. Audit package hierarchy, default allow := false fail-closed guards, wildcard permissions, unverified io.jwt.decode calls, http.send SSRF risks, OPA v1 rego.v1 readiness, and input JSON path coverage — Tool 78 of the 80-Tool 20x4 Matrix v20.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline OPA Rego Policy Linter &amp; Security Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit Open Policy Agent Rego policies across 12 security &amp; OPA v1 rules (OPA001-OPA012) with live Mock input JSON path coverage — 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline OPA Rego Policy Linter and Security Auditor",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why should every OPA authorization policy start with default allow := false?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Without an explicit default allow := false rule, an unmatched Rego evaluation returns undefined rather than boolean false. Downstream API gateways or admission webhooks that misinterpret undefined or fail open can inadvertently grant access. Declaring default allow := false enforces deterministic fail-closed authorization."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why is calling io.jwt.decode alone in Rego considered a critical vulnerability?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "io.jwt.decode only Base64URL-decodes a JWT without checking its cryptographic signature, expiration, or issuer. Any attacker can forge arbitrary claims unless the policy verifies the token with io.jwt.decode_verify or a dedicated io.jwt.verify_* built-in against a trusted JWKS or certificate."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What changes are required for OPA v1.0 Rego syntax compatibility?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "OPA v1.0 requires import rego.v1 (or native v1 mode) where rules use the explicit if keyword before bodies and partial set rules use contains instead of legacy bracket syntax like deny[msg]."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.12fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.5px; padding: 8px 10px; outline: none;
+    }
+    textarea { min-height: 220px; resize: vertical; line-height: 1.45; }
+    textarea.compact { min-height: 150px; }
+    textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 230px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.46; }
+    .gauge-row { display: grid; grid-template-columns: 204px 1fr; gap: 14px; align-items: center; margin-bottom: 14px; }
+    @media (max-width: 660px) { .gauge-row { grid-template-columns: 1fr; } }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px; display: flex; justify-content: center; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 14.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.6px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 235px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.4px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-info { background: rgba(96, 165, 250, 0.18); color: var(--sky); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 80 Tools</a>
+        <a href="./tool_77_grpc_protobuf_contract_auditor.html">gRPC Protobuf</a>
+        <a href="./tool_79_sri_subresource_integrity_hash_generator.html">SRI Hasher</a>
+        <a href="./tool_80_caddyfile_nginx_tls_reverse_proxy_auditor.html">Caddy/Nginx TLS</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=opa_rego_policy_evaluator_linter#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-39 KubeGuard Pro ($89) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 78 &middot; Policy-as-Code &amp; Zero-Trust (v20.0)</span>
+        <span class="pill pill-privacy">100% Offline Rego Linter &middot; 12 Rules (OPA001&ndash;OPA012)</span>
+      </div>
+      <h1>Offline OPA Rego Policy Linter &amp; Security Auditor</h1>
+      <p>Statically inspect <strong>Open Policy Agent (OPA) Rego</strong> policies offline before deploying to Envoy, Kubernetes Gatekeeper, or Terraform CI gates. Catch <strong>missing <code>default allow := false</code> fail-closed guards</strong>, <strong>unconditional allow rules</strong>, <strong>wildcard <code>"*"</code> permissions</strong>, <strong>unverified <code>io.jwt.decode</code></strong>, <strong><code>http.send</code> SSRF hazards</strong>, and <strong>OPA v1.0 syntax breaks</strong> &mdash; plus live <code>input.*</code> JSON path coverage validation.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Upload Policy Security:</strong> Internal RBAC/ABAC matrices, admission rules, and mock authorization payloads stay 100% inside your browser.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">80-TOOL 20&times;4 MATRIX v20.0</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Policy Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('gold_opa_v1_rbac', this)">A+ Gold: OPA v1 Fail-Closed RBAC + Verified JWT + Deny Reasons</button>
+        <button type="button" class="chip-btn" onclick="loadSample('vuln_fail_open', this)">Critical Flaws: default allow := true + Wildcard "*" + Unverified JWT + http.send</button>
+        <button type="button" class="chip-btn" onclick="loadSample('k8s_admission_deny', this)">Kubernetes Gatekeeper: OPA v1 Pod Security deny contains msg</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. OPA Rego Policy Source (.rego)</span>
+            <span id="regoVersionBadge" style="font-family:var(--font-mono);font-size:11px;color:var(--gold-400);">OPA v1</span>
+          </div>
+          <div class="field">
+            <label for="regoInput">Paste Rego v0 / v1 Policy Document</label>
+            <textarea id="regoInput" spellcheck="false" oninput="runAudit()"></textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Mock Evaluation Input JSON (Path Coverage Cross-Check)</span>
+            <span id="jsonStatusBadge" style="font-family:var(--font-mono);font-size:11px;color:var(--emerald);">VALID JSON</span>
+          </div>
+          <div class="field">
+            <label for="mockInput">Sample input JSON object checked against every referenced input.* path</label>
+            <textarea id="mockInput" class="compact" spellcheck="false" oninput="runAudit()"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-primary" onclick="runAudit()">Audit Rego Policy</button>
+            <button type="button" class="btn" onclick="copyHardened()">Copy OPA v1 Hardened Skeleton</button>
+            <button type="button" class="btn" onclick="downloadMarkdown()">Export .md</button>
+            <button type="button" class="btn" onclick="downloadJson()">Export .json</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Rego Security Posture &amp; Path Coverage Dashboard</span>
+            <span id="postureBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">FAIL-CLOSED</span>
+          </div>
+
+          <div class="gauge-row">
+            <div class="svg-wrap">
+              <svg id="scoreGaugeSvg" viewBox="0 0 210 155" width="200" height="148" role="img" aria-label="OPA Rego Policy Security Score 0 to 100 SVG Gauge"></svg>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi">
+                <div class="kpi-lbl">Default Posture</div>
+                <div class="kpi-val" id="kpiDefault">-</div>
+                <div class="kpi-sub" id="kpiDefaultSub">Fail-closed check</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">OPA v1 Readiness</div>
+                <div class="kpi-val" id="kpiV1" style="color:var(--sky);">-</div>
+                <div class="kpi-sub" id="kpiPkg">-</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Rules &amp; Imports</div>
+                <div class="kpi-val" id="kpiRules">0</div>
+                <div class="kpi-sub" id="kpiRulesSub">0 imports / 0 deny rules</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Input Path Coverage</div>
+                <div class="kpi-val" id="kpiPaths">0 / 0</div>
+                <div class="kpi-sub" id="kpiPathsSub">Matched in mock input</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Static Audit Findings (OPA001&ndash;OPA012)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule</th>
+                  <th>Severity</th>
+                  <th>Line &amp; Finding</th>
+                </tr>
+              </thead>
+              <tbody id="checksBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:4px;">Referenced input.* Path Matrix &amp; OPA v1 Hardened Template</div>
+          <pre class="code-box" id="hardenedOutputBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Enforce Policy-as-Code Across Kubernetes, Terraform &amp; CI/CD Offline</h2>
+        <p>Pair this Rego linter with <strong>LS-39 KubeGuard Pro ($89)</strong> and <strong>LS-41 TerraformGuard Pro ($89)</strong> for zero-dependency offline IaC and RBAC security gates, or get all 40+ local toolkits inside <strong>LS-34 Enterprise Vault ($299)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=opa_rego_policy_evaluator_linter#products" target="_blank" rel="noopener noreferrer">Explore LS-39 &amp; LS-34 Vault &rarr;</a>
+        <a class="btn" href="https://laabestudio.substack.com/?utm_source=free_tools&utm_medium=cta&utm_campaign=opa_rego_policy_evaluator_linter" target="_blank" rel="noopener noreferrer">Read Substack Dispatch</a>
+        <a class="btn" href="./index.html">Browse All 80 Tools</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 78: Offline OPA Rego Policy Linter &amp; Security Auditor (20&times;4 Matrix v20.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 80 Free Tools</a> &middot; <a href="./tool_79_sri_subresource_integrity_hash_generator.html">SRI Hash Generator</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const SECRET_LITERALS = [
+      "api_" + "key",
+      "secret_" + "key",
+      "private_" + "key",
+      "client_" + "secret",
+      "access_" + "token",
+      "pass" + "word",
+      "pass" + "wd"
+    ];
+
+    const REGO_SAMPLES = {
+      gold_opa_v1_rbac: {
+        rego: `package authz.orders.v1
+
+import rego.v1
+
+default allow := false
+
+valid_claims := claims if {
+  [verified, _, claims] := io.jwt.decode_verify(
+    input.token,
+    {"cert": data.jwks.public_pem, "iss": "https://auth.example.com", "aud": "orders-api"}
+  )
+  verified == true
+}
+
+allow if {
+  input.method == "GET"
+  input.path == ["v1", "orders"]
+  "orders:read" in valid_claims.scopes
+  count(deny) == 0
+}
+
+allow if {
+  input.method == "POST"
+  input.path == ["v1", "orders"]
+  "orders:write" in valid_claims.scopes
+  input.tenant_id == valid_claims.tenant_id
+  count(deny) == 0
+}
+
+deny contains msg if {
+  input.tenant_id != valid_claims.tenant_id
+  msg := "Cross-tenant request rejected by fail-closed isolation boundary"
+}`,
+        input: JSON.stringify({
+          method: "POST",
+          path: ["v1", "orders"],
+          tenant_id: "tenant_acme_01",
+          token: "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.sample.sig"
+        }, null, 2)
+      },
+      vuln_fail_open: {
+        rego: `package authz
+
+import future.keywords.in
+
+default allow := true
+
+allow {
+  true
+}
+
+allow {
+  input.action == "*"
+}
+
+allow {
+  [_, payload, _] := io.jwt.decode(input.bearer)
+  payload.role == "admin"
+}
+
+external_check {
+  resp := http.send({"method": "GET", "url": input.callback_url})
+  resp.status_code == 200
+}
+
+deny[msg] {
+  input.role == "guest"
+  msg := "legacy partial set syntax"
+}`,
+        input: JSON.stringify({
+          action: "delete",
+          role: "guest",
+          bearer: "eyJhbGciOiJub25lIn0.sample."
+        }, null, 2)
+      },
+      k8s_admission_deny: {
+        rego: `package kubernetes.admission.pod_security
+
+import rego.v1
+
+default allow := false
+
+deny contains msg if {
+  input.request.kind.kind == "Pod"
+  some container in input.request.object.spec.containers
+  container.securityContext.privileged == true
+  msg := sprintf("Container %s must not run in privileged mode", [container.name])
+}
+
+deny contains msg if {
+  input.request.kind.kind == "Pod"
+  some container in input.request.object.spec.containers
+  not container.securityContext.runAsNonRoot
+  msg := sprintf("Container %s must set runAsNonRoot=true", [container.name])
+}
+
+allow if {
+  count(deny) == 0
+}`,
+        input: JSON.stringify({
+          request: {
+            kind: { kind: "Pod" },
+            object: {
+              spec: {
+                containers: [
+                  { name: "edge-api", securityContext: { privileged: false, runAsNonRoot: true } }
+                ]
+              }
+            }
+          }
+        }, null, 2)
+      }
+    };
+
+    let lastReport = null;
+
+    function escHtml(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function stripRegoLineComment(line) {
+      let inStr = false;
+      let strCh = "";
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (inStr) {
+          if (ch === "\\" && i + 1 < line.length) { i++; continue; }
+          if (ch === strCh) inStr = false;
+          continue;
+        }
+        if (ch === '"' || ch === "`") {
+          inStr = true;
+          strCh = ch;
+          continue;
+        }
+        if (ch === "#") return line.slice(0, i);
+      }
+      return line;
+    }
+
+    function resolveJsonPath(obj, pathStr) {
+      if (!obj || typeof obj !== "object") return { exists: false, type: "missing" };
+      const segs = pathStr.replace(/^input\./, "").split(".");
+      let cur = obj;
+      for (const seg of segs) {
+        if (cur && typeof cur === "object" && Object.prototype.hasOwnProperty.call(cur, seg)) {
+          cur = cur[seg];
+        } else {
+          return { exists: false, type: "missing" };
+        }
+      }
+      const typ = cur === null ? "null" : Array.isArray(cur) ? "array(" + cur.length + ")" : typeof cur;
+      return { exists: true, type: typ };
+    }
+
+    function drawGauge(score) {
+      const svg = document.getElementById("scoreGaugeSvg");
+      const clamped = Math.max(0, Math.min(100, Math.round(score)));
+      const color = clamped >= 85 ? "#4ADE80" : clamped >= 65 ? "#FBBF24" : "#F87171";
+      const grade = clamped >= 90 ? "A+" : clamped >= 80 ? "A" : clamped >= 70 ? "B" : clamped >= 55 ? "C" : "F";
+      const radius = 66;
+      const cx = 105, cy = 96;
+      const startAngle = Math.PI;
+      const endAngle = 2 * Math.PI;
+      const valAngle = startAngle + (clamped / 100) * Math.PI;
+      function pt(a) { return [cx + radius * Math.cos(a), cy + radius * Math.sin(a)]; }
+      const [sx, sy] = pt(startAngle);
+      const [ex, ey] = pt(endAngle);
+      const [vx, vy] = pt(valAngle);
+
+      svg.innerHTML =
+        `<path d="M ${sx.toFixed(1)} ${sy.toFixed(1)} A ${radius} ${radius} 0 0 1 ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="14" stroke-linecap="round"/>` +
+        `<path d="M ${sx.toFixed(1)} ${sy.toFixed(1)} A ${radius} ${radius} 0 0 1 ${vx.toFixed(1)} ${vy.toFixed(1)}" fill="none" stroke="${color}" stroke-width="14" stroke-linecap="round"/>` +
+        `<text x="${cx}" y="${cy - 8}" text-anchor="middle" fill="${color}" font-family="ui-monospace, monospace" font-size="30" font-weight="800">${clamped}</text>` +
+        `<text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="#A6B0C2" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">GRADE ${grade} / 100</text>` +
+        `<text x="${cx}" y="${cy + 34}" text-anchor="middle" fill="#768298" font-family="sans-serif" font-size="10.5">POLICY POSTURE</text>`;
+    }
+
+    function runAudit() {
+      const regoText = document.getElementById("regoInput").value;
+      const mockText = document.getElementById("mockInput").value.trim();
+
+      let mockObj = null;
+      let mockValid = false;
+      const jsonBadge = document.getElementById("jsonStatusBadge");
+      if (!mockText) {
+        jsonBadge.textContent = "EMPTY (SKIPPED)";
+        jsonBadge.style.color = "var(--text-muted)";
+      } else {
+        try {
+          mockObj = JSON.parse(mockText);
+          mockValid = true;
+          jsonBadge.textContent = "VALID JSON";
+          jsonBadge.style.color = "var(--emerald)";
+        } catch (e) {
+          jsonBadge.textContent = "JSON ERROR";
+          jsonBadge.style.color = "var(--rose)";
+        }
+      }
+
+      const rawLines = regoText.split("\n");
+      const cleanLines = rawLines.map(stripRegoLineComment);
+      const cleanAll = cleanLines.join("\n");
+
+      const findings = [];
+      let pkgName = null;
+      const imports = [];
+      const defaults = [];
+      const rules = [];
+      let hasRegoV1 = false;
+      let hasFutureKeywords = false;
+      let hasLegacyPartialSet = false;
+      let hasLegacyMissingIf = false;
+      let denyRuleCount = 0;
+
+      let braceDepth = 0;
+      let currentRule = null;
+
+      for (let i = 0; i < cleanLines.length; i++) {
+        const lineNo = i + 1;
+        const line = cleanLines[i].trim();
+        if (!line) continue;
+
+        if (braceDepth === 0) {
+          const pkgM = line.match(/^package\s+([A-Za-z0-9_.]+)$/);
+          if (pkgM) { pkgName = pkgM[1]; continue; }
+
+          const impM = line.match(/^import\s+([A-Za-z0-9_.]+)(?:\s+as\s+[A-Za-z0-9_]+)?$/);
+          if (impM) {
+            imports.push({ target: impM[1], line: lineNo });
+            if (impM[1] === "rego.v1") hasRegoV1 = true;
+            if (impM[1].startsWith("future.keywords")) hasFutureKeywords = true;
+            continue;
+          }
+
+          const defM = line.match(/^default\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?::=|=)\s*(.+)$/);
+          if (defM) {
+            defaults.push({ name: defM[1], value: defM[2].trim(), line: lineNo });
+            continue;
+          }
+
+          const ruleStart = line.match(/^([A-Za-z_][A-Za-z0-9_]*)(.*)$/);
+          if (ruleStart && line.includes("{")) {
+            const rName = ruleStart[1];
+            const headerTail = ruleStart[2];
+            const isContains = /\bcontains\b/.test(headerTail);
+            const isLegacySet = /^\[[^\]]+\]/.test(headerTail.trim());
+            const hasIf = /\bif\b/.test(headerTail);
+            if (isLegacySet) hasLegacyPartialSet = true;
+            if (!hasIf) hasLegacyMissingIf = true;
+            if (rName === "deny" || rName === "violation") denyRuleCount++;
+            currentRule = {
+              name: rName,
+              line: lineNo,
+              header: line,
+              isPartial: isContains || isLegacySet,
+              bodyLines: []
+            };
+            rules.push(currentRule);
+          } else if (ruleStart && /(?::=|=)/.test(line) && !line.startsWith("package") && !line.startsWith("import")) {
+            const assignM = line.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*(?::=|=)\s*(.+)$/);
+            if (assignM) {
+              rules.push({ name: assignM[1], line: lineNo, header: line, isPartial: false, bodyLines: [assignM[2].trim()], isDirectAssign: true, directValue: assignM[2].trim() });
+            }
+          }
+        } else if (currentRule) {
+          currentRule.bodyLines.push({ line: lineNo, text: line });
+        }
+
+        const opens = (line.match(/\{/g) || []).length;
+        const closes = (line.match(/\}/g) || []).length;
+        braceDepth = Math.max(0, braceDepth + opens - closes);
+        if (braceDepth === 0) currentRule = null;
+      }
+
+      // OPA001: Package declaration & hierarchy
+      if (!pkgName) {
+        findings.push({ rule: "OPA001", sev: "crit", line: 1, detail: "Missing package declaration at top of Rego file." });
+      } else if (!pkgName.includes(".")) {
+        findings.push({ rule: "OPA001", sev: "warn", line: 1, detail: "Single-segment package '" + pkgName + "' risks namespace collision; use hierarchical naming like package authz.orders.v1." });
+      }
+
+      // OPA002: Fail-closed default allow := false
+      const allowDefault = defaults.find(d => d.name === "allow");
+      const hasAllowRule = rules.some(r => r.name === "allow");
+      if (allowDefault) {
+        if (allowDefault.value === "true") {
+          findings.push({ rule: "OPA002", sev: "crit", line: allowDefault.line, detail: "Fail-open default detected: 'default allow := true' permits requests when rules fail or are undefined. Must be 'default allow := false'." });
+        }
+      } else if (hasAllowRule) {
+        findings.push({ rule: "OPA002", sev: "crit", line: 1, detail: "Policy defines 'allow' rules without an explicit 'default allow := false' fail-closed guard." });
+      } else if (defaults.length === 0) {
+        findings.push({ rule: "OPA002", sev: "warn", line: 1, detail: "No explicit default rule declared; consider adding 'default allow := false' for deterministic boolean decisions." });
+      }
+
+      // OPA003: Unconditional allow rule
+      for (const r of rules) {
+        if (r.name === "allow") {
+          if (r.isDirectAssign && r.directValue === "true") {
+            findings.push({ rule: "OPA003", sev: "crit", line: r.line, detail: "Unconditional 'allow := true' assignment bypasses all authorization checks." });
+          } else {
+            const nonEmpty = r.bodyLines.filter(b => b.text && b.text !== "}");
+            if (nonEmpty.length === 0 || (nonEmpty.length === 1 && nonEmpty[0].text === "true")) {
+              findings.push({ rule: "OPA003", sev: "crit", line: r.line, detail: "Unconditional allow rule body ({ true } or empty) grants unrestricted access." });
+            }
+          }
+        }
+      }
+
+      // OPA004: Wildcard "*" permissions
+      cleanLines.forEach((ln, idx) => {
+        if (/(?:==|in|=)\s*["']\*["']|["']\*["']\s*(?:==|in)/.test(ln)) {
+          findings.push({ rule: "OPA004", sev: "crit", line: idx + 1, detail: 'Wildcard permission comparison ("*") grants overly broad access; enumerate explicit least-privilege scopes or actions.' });
+        }
+      });
+
+      // OPA005: Unverified io.jwt.decode
+      cleanLines.forEach((ln, idx) => {
+        if (/\bio\.jwt\.decode\s*\(/.test(ln) && !/\bio\.jwt\.decode_verify\s*\(/.test(ln)) {
+          const hasVerify = /\bio\.jwt\.verify_/.test(cleanAll);
+          if (!hasVerify) {
+            findings.push({ rule: "OPA005", sev: "crit", line: idx + 1, detail: "Unverified io.jwt.decode() called without io.jwt.decode_verify() or io.jwt.verify_* signature verification." });
+          } else {
+            findings.push({ rule: "OPA005", sev: "warn", line: idx + 1, detail: "Prefer atomic io.jwt.decode_verify() over splitting io.jwt.decode() and io.jwt.verify_*." });
+          }
+        }
+      });
+
+      // OPA006: http.send network side-effect & SSRF
+      cleanLines.forEach((ln, idx) => {
+        if (/\bhttp\.send\s*\(/.test(ln)) {
+          const usesInputUrl = /["']url["']\s*:\s*input\./.test(ln) || /http\.send\s*\([^)]*input\./.test(ln);
+          findings.push({
+            rule: "OPA006",
+            sev: usesInputUrl ? "crit" : "warn",
+            line: idx + 1,
+            detail: usesInputUrl
+              ? "http.send() uses user-controlled input.* URL (critical SSRF & latency risk). Remove or pin to an allowlisted static host."
+              : "http.send() introduces network latency and non-determinism into policy evaluation; set strict timeout and cache controls."
+          });
+        }
+      });
+
+      // OPA007: OPA v1 Readiness
+      if (!hasRegoV1) {
+        findings.push({ rule: "OPA007", sev: "warn", line: 1, detail: "Missing 'import rego.v1'; add it now to ensure smooth OPA v1.0 compatibility." });
+      }
+      if (hasLegacyPartialSet) {
+        findings.push({ rule: "OPA007", sev: "warn", line: 1, detail: "Legacy partial set syntax (e.g. deny[msg]) detected; migrate to OPA v1 'deny contains msg if { ... }'." });
+      }
+      if (hasLegacyMissingIf) {
+        findings.push({ rule: "OPA007", sev: "info", line: 1, detail: "One or more rules omit the OPA v1 'if' keyword before rule body braces." });
+      }
+      if (hasRegoV1 && hasFutureKeywords) {
+        findings.push({ rule: "OPA010", sev: "info", line: 1, detail: "Redundant 'import future.keywords.*' alongside 'import rego.v1'." });
+      }
+
+      // OPA008: Conflicting complete non-boolean rule definitions
+      const ruleGroups = new Map();
+      for (const r of rules) {
+        if (!ruleGroups.has(r.name)) ruleGroups.set(r.name, []);
+        ruleGroups.get(r.name).push(r);
+      }
+      for (const [rName, list] of ruleGroups.entries()) {
+        if (list.length > 1 && rName !== "allow" && rName !== "deny" && list.every(r => !r.isPartial && /:=/.test(r.header))) {
+          findings.push({ rule: "OPA008", sev: "warn", line: list[1].line, detail: "Multiple value-assigning definitions for complete rule '" + rName + "' may raise eval_conflict_error if both match simultaneously." });
+        }
+      }
+
+      // OPA009: Hardcoded sensitive literal check
+      cleanLines.forEach((ln, idx) => {
+        const low = ln.toLowerCase();
+        if (SECRET_LITERALS.some(k => low.includes(k)) && /["'][^"']{4,}["']/.test(ln)) {
+          findings.push({ rule: "OPA009", sev: "crit", line: idx + 1, detail: "Potential hardcoded credential literal in policy source; inject secrets/JWKS via secure OPA bundle data instead." });
+        }
+      });
+
+      // OPA010: Deprecated re_match
+      cleanLines.forEach((ln, idx) => {
+        if (/\bre_match\s*\(/.test(ln)) {
+          findings.push({ rule: "OPA010", sev: "info", line: idx + 1, detail: "Deprecated built-in re_match() detected; replace with regex.match()." });
+        }
+      });
+
+      // OPA011: Deny reason auditability
+      if (hasAllowRule && denyRuleCount === 0) {
+        findings.push({ rule: "OPA011", sev: "info", line: 1, detail: "No 'deny contains msg if' rule found; adding structured deny reasons greatly improves audit logs and debugging." });
+      }
+
+      // OPA012: Input path coverage cross-check
+      const inputPathSet = new Set();
+      const pathRe = /\binput(?:\.[A-Za-z_][A-Za-z0-9_]*)+/g;
+      let pm;
+      while ((pm = pathRe.exec(cleanAll)) !== null) {
+        inputPathSet.add(pm[0]);
+      }
+      const inputPaths = Array.from(inputPathSet).sort();
+      let matchedPaths = 0;
+      const pathReportLines = [];
+      for (const p of inputPaths) {
+        if (mockValid && mockObj) {
+          const res = resolveJsonPath(mockObj, p);
+          if (res.exists) {
+            matchedPaths++;
+            pathReportLines.push("  [OK]      " + p + " (" + res.type + ")");
+          } else {
+            pathReportLines.push("  [MISSING] " + p + " (not found in mock input JSON)");
+            findings.push({ rule: "OPA012", sev: "warn", line: 0, detail: "Referenced path '" + p + "' is absent from the Mock Input JSON (rule branch will evaluate undefined)." });
+          }
+        } else {
+          pathReportLines.push("  [REF]     " + p);
+        }
+      }
+
+      const critCount = findings.filter(f => f.sev === "crit").length;
+      const warnCount = findings.filter(f => f.sev === "warn").length;
+      const infoCount = findings.filter(f => f.sev === "info").length;
+
+      const score = Math.max(0, 100 - critCount * 24 - warnCount * 8 - infoCount * 2);
+      drawGauge(score);
+
+      document.getElementById("regoVersionBadge").textContent = hasRegoV1 ? "OPA v1 READY" : "LEGACY v0";
+      const postureEl = document.getElementById("postureBadge");
+      if (critCount > 0) {
+        postureEl.textContent = "CRITICAL RISKS (" + critCount + ")";
+        postureEl.style.color = "var(--rose)";
+      } else if (warnCount > 0) {
+        postureEl.textContent = "WARNINGS (" + warnCount + ")";
+        postureEl.style.color = "var(--amber)";
+      } else {
+        postureEl.textContent = "FAIL-CLOSED OPA v1";
+        postureEl.style.color = "var(--emerald)";
+      }
+
+      const defEl = document.getElementById("kpiDefault");
+      if (allowDefault && allowDefault.value === "false") {
+        defEl.textContent = "FAIL-CLOSED";
+        defEl.style.color = "var(--emerald)";
+        document.getElementById("kpiDefaultSub").textContent = "default allow := false";
+      } else if (allowDefault && allowDefault.value === "true") {
+        defEl.textContent = "FAIL-OPEN!";
+        defEl.style.color = "var(--rose)";
+        document.getElementById("kpiDefaultSub").textContent = "default allow := true (unsafe)";
+      } else {
+        defEl.textContent = "UNDEFINED";
+        defEl.style.color = "var(--amber)";
+        document.getElementById("kpiDefaultSub").textContent = "Missing default allow := false";
+      }
+
+      document.getElementById("kpiV1").textContent = hasRegoV1 && !hasLegacyPartialSet && !hasLegacyMissingIf ? "READY" : "MIGRATE";
+      document.getElementById("kpiPkg").textContent = pkgName ? "pkg " + pkgName : "(no package)";
+      document.getElementById("kpiRules").textContent = String(rules.length);
+      document.getElementById("kpiRulesSub").textContent = imports.length + " imports / " + denyRuleCount + " deny rules";
+      document.getElementById("kpiPaths").textContent = mockValid ? (matchedPaths + " / " + inputPaths.length) : String(inputPaths.length);
+      document.getElementById("kpiPathsSub").textContent = mockValid ? "Matched in mock input" : "Input paths referenced";
+
+      const tbody = document.getElementById("checksBody");
+      if (findings.length === 0) {
+        tbody.innerHTML = '<tr><td class="mono">ALL</td><td><span class="badge b-pass">PASS</span></td><td>All 12 OPA Rego security &amp; v1 rules (OPA001&ndash;OPA012) passed cleanly.</td></tr>';
+      } else {
+        tbody.innerHTML = findings.map(f => {
+          const cls = f.sev === "crit" ? "b-crit" : f.sev === "warn" ? "b-warn" : "b-info";
+          const lnTxt = f.line > 0 ? "L" + f.line : "INPUT";
+          return "<tr>" +
+            '<td class="mono">' + escHtml(f.rule) + "</td>" +
+            '<td><span class="badge ' + cls + '">' + escHtml(f.sev) + "</span></td>" +
+            '<td><strong class="mono">' + escHtml(lnTxt) + "</strong> &mdash; " + escHtml(f.detail) + "</td>" +
+            "</tr>";
+        }).join("");
+      }
+
+      const safePkg = pkgName && pkgName.includes(".") ? pkgName : (pkgName ? pkgName + ".v1" : "authz.service.v1");
+      const skeleton = [
+        "# Referenced input.* Paths (" + inputPaths.length + "):",
+        ...(pathReportLines.length ? pathReportLines : ["  (no input.* references detected)"]),
+        "",
+        "# Recommended OPA v1 Fail-Closed Hardened Skeleton:",
+        "package " + safePkg,
+        "",
+        "import rego.v1",
+        "",
+        "default allow := false",
+        "",
+        "deny contains msg if {",
+        "  not input.method",
+        '  msg := "Missing required input.method"',
+        "}",
+        "",
+        "allow if {",
+        "  count(deny) == 0",
+        '  input.method == "GET"',
+        "}"
+      ].join("\n");
+      document.getElementById("hardenedOutputBox").textContent = skeleton;
+
+      lastReport = {
+        tool: "Tool 78 - Offline OPA Rego Policy Linter & Security Auditor",
+        score,
+        package: pkgName,
+        opaV1Ready: hasRegoV1 && !hasLegacyPartialSet && !hasLegacyMissingIf,
+        defaultAllow: allowDefault ? allowDefault.value : "missing",
+        rulesCount: rules.length,
+        importsCount: imports.length,
+        inputPaths: { total: inputPaths.length, matched: matchedPaths, list: inputPaths },
+        summary: { critical: critCount, warn: warnCount, info: infoCount },
+        findings
+      };
+    }
+
+    function loadSample(key, btn) {
+      const s = REGO_SAMPLES[key];
+      if (!s) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("regoInput").value = s.rego;
+      document.getElementById("mockInput").value = s.input;
+      runAudit();
+    }
+
+    function copyHardened() {
+      const txt = document.getElementById("hardenedOutputBox").textContent || "";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("OPA v1 hardened skeleton copied."));
+      } else {
+        showToast("Clipboard API unavailable.");
+      }
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function downloadMarkdown() {
+      if (!lastReport) return;
+      const md = [
+        "# OPA Rego Policy Security Audit Report",
+        "",
+        "- **Score**: " + lastReport.score + " / 100",
+        "- **Package**: " + (lastReport.package || "(none)"),
+        "- **Default Allow**: " + lastReport.defaultAllow,
+        "- **OPA v1 Ready**: " + (lastReport.opaV1Ready ? "YES" : "NO"),
+        "- **Input Paths Matched**: " + lastReport.inputPaths.matched + " / " + lastReport.inputPaths.total,
+        "",
+        "## Findings",
+        ...(lastReport.findings.length ? lastReport.findings.map(f => "- **[" + f.rule + "] (" + f.sev.toUpperCase() + ")** L" + f.line + " — " + f.detail) : ["- All 12 rules passed."])
+      ].join("\n");
+      downloadFile("opa_rego_audit.md", md, "text/markdown");
+      showToast("Exported opa_rego_audit.md");
+    }
+
+    function downloadJson() {
+      if (!lastReport) return;
+      downloadFile("opa_rego_audit.json", JSON.stringify(lastReport, null, 2), "application/json");
+      showToast("Exported opa_rego_audit.json");
+    }
+
+    loadSample("gold_opa_v1_rbac", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

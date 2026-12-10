@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline DNSSEC DNSKEY to DS Record Verifier &amp; RFC 4034 Key Tag Calculator — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline DNSSEC DNSKEY to DS record generator and compliance verifier. Compute RFC 4034 canonical wire-format owner names, Appendix B Key Tags, real SHA-256 (Type 2) and SHA-384 (Type 4) DS digests, verify registrar DS records, and audit NSEC3PARAM and RFC 8624 algorithm strength — Tool 82 of the 84-Tool 21x4 Matrix v21.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline DNSSEC DNSKEY to DS Record Verifier &amp; RFC 4034 Key Tag Calculator — Laabe Studio">
+  <meta property="og:description" content="Derive DNSSEC DS records (SHA-256 / SHA-384) and exact RFC 4034 Key Tags from DNSKEY records offline, cross-check parent zone DS digests, and audit NSEC3/RFC 8624 compliance across 12 rules.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline DNSSEC DNSKEY to DS Record Verifier and RFC 4034 Key Tag Calculator",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How is a DNSSEC DS digest computed from a DNSKEY record under RFC 4034?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Under RFC 4034 Section 5.1.4, the DS digest is computed by concatenating the canonical lowercase DNS wire-format owner name with the DNSKEY RDATA (2-byte big-endian Flags, 1-byte Protocol, 1-byte Algorithm, and raw Base64-decoded public key bytes), then hashing that byte stream with SHA-256 (Digest Type 2) or SHA-384 (Digest Type 4)."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Which DNSSEC algorithms and NSEC3 iteration counts are recommended by RFC 8624 and RFC 9276?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "RFC 8624 recommends ECDSAP256SHA256 (Algorithm 13) and ED25519 (Algorithm 15) while deprecating RSASHA1 (5/7) and SHA-1 DS digests (Digest Type 1). RFC 9276 recommends setting NSEC3 iterations to 0 with an empty salt ('-') to prevent CPU exhaustion during zone validation."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this DNSSEC verifier send my zone records or keys to any external resolver?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All DNS wire-format serialization, RFC 4034 Appendix B Key Tag math, and SHA-256/SHA-384 DS digest calculations run 100% locally inside your browser with zero network requests."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.12fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    @media (max-width: 600px) { .form-row, .form-row-3 { grid-template-columns: 1fr; } }
+    input[type="text"], input[type="number"], select, textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.5px; padding: 8px 10px; outline: none;
+    }
+    textarea { min-height: 92px; resize: vertical; line-height: 1.45; }
+    input:focus, select:focus, textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.46; word-break: break-all; }
+    .gauge-row { display: grid; grid-template-columns: 204px 1fr; gap: 14px; align-items: center; margin-bottom: 14px; }
+    @media (max-width: 660px) { .gauge-row { grid-template-columns: 1fr; } }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px; display: flex; justify-content: center; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 14.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.6px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 245px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.4px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); word-break: break-all; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-info { background: rgba(96, 165, 250, 0.18); color: var(--sky); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn-sm { padding: 4px 10px; font-size: 11px; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 84 Tools</a>
+        <a href="./tool_81_csp_nonce_hash_policy_builder.html">CSP3 Nonce/Hash</a>
+        <a href="./tool_83_kubernetes_networkpolicy_matrix_simulator.html">K8s NetPol Matrix</a>
+        <a href="./tool_84_graphql_query_depth_complexity_budget_auditor.html">GraphQL Depth Budget</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=dnssec_ds_dnskey_record_verifier#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-46 MailAuthGate Pro ($99) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 82 &middot; DNSSEC &amp; Zone Cryptography (v21.0)</span>
+        <span class="pill pill-privacy">RFC 4034 Key Tag + SHA-256 / 384 DS &middot; 100% Offline</span>
+      </div>
+      <h1>Offline DNSSEC DNSKEY &rarr; DS Record Verifier &amp; RFC 4034 Key Tag Calculator</h1>
+      <p>Derive exact parent-zone <strong>DS records (SHA-256 Type 2 &amp; SHA-384 Type 4)</strong> and <strong>RFC 4034 Appendix B Key Tags</strong> from any <code>DNSKEY</code> record offline, cross-verify registrar DS digests for chain-of-trust mismatches, and audit <strong>RFC 8624</strong> algorithm compliance &amp; <strong>RFC 9276 NSEC3PARAM</strong> settings across <strong>12 rules (DNS001&ndash;DNS012)</strong>.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Bit-Exact Offline Zone Engine:</strong> Canonical DNS wire-format encoding, RFC 4034 Key Tag folding, and FIPS 180-4 SHA-256/384 hashing execute purely inside your browser.</span>
+        <span id="cryptoEngineBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">RFC 4034 ENGINE READY</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">DNSSEC Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('ecdsa256_ksk', this)">A+ ECDSAP256SHA256 (Alg 13) KSK + Verified DS</button>
+        <button type="button" class="chip-btn" onclick="loadSample('ed25519_ksk', this)">Modern ED25519 (Alg 15) KSK + RFC 9276 NSEC3</button>
+        <button type="button" class="chip-btn" onclick="loadSample('legacy_rsasha1', this)">Deprecated RSASHA1 (Alg 5) + High NSEC3 Iterations</button>
+        <button type="button" class="chip-btn" onclick="loadSample('zsk_mismatch', this)">ZSK (256) + Tampered DS Digest Mismatch Trap</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. DNSKEY Record Input (Bind Zone Format or Fields)</span>
+            <button type="button" class="btn btn-sm" onclick="parseZoneLine()">Parse Full DNSKEY Line</button>
+          </div>
+          <div class="field">
+            <label for="rawDnskeyLine">Optional: Paste Full dig / Zone DNSKEY Line (Auto-fills Fields Below)</label>
+            <input type="text" id="rawDnskeyLine" placeholder="example.com. 3600 IN DNSKEY 257 3 13 <base64-pubkey>" oninput="parseZoneLine()">
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="ownerName">Zone Owner Domain Name (FQDN)</label>
+              <input type="text" id="ownerName" spellcheck="false" oninput="runAudit()">
+            </div>
+            <div class="field">
+              <label for="dnskeyFlags">DNSKEY Flags (257=KSK SEP, 256=ZSK)</label>
+              <input type="number" id="dnskeyFlags" min="0" max="65535" oninput="runAudit()">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="dnskeyProtocol">Protocol (RFC 4034 Mandates 3)</label>
+              <input type="number" id="dnskeyProtocol" min="0" max="255" oninput="runAudit()">
+            </div>
+            <div class="field">
+              <label for="dnskeyAlg">Algorithm Number (IANA Registry)</label>
+              <select id="dnskeyAlg" onchange="runAudit()">
+                <option value="13">13 &mdash; ECDSAP256SHA256 (Recommended)</option>
+                <option value="14">14 &mdash; ECDSAP384SHA384 (Recommended)</option>
+                <option value="15">15 &mdash; ED25519 (Recommended)</option>
+                <option value="16">16 &mdash; ED448 (Recommended)</option>
+                <option value="8">8 &mdash; RSASHA256 (Supported)</option>
+                <option value="10">10 &mdash; RSASHA512 (Supported)</option>
+                <option value="7">7 &mdash; RSASHA1-NSEC3-SHA1 (Deprecated)</option>
+                <option value="5">5 &mdash; RSASHA1 (Deprecated)</option>
+                <option value="3">3 &mdash; DSA (Must Not Sign)</option>
+                <option value="1">1 &mdash; RSAMD5 (Obsolete)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="pubKeyB64">Base64 Public Key Material (Spaces/Newlines Automatically Stripped)</label>
+            <textarea id="pubKeyB64" spellcheck="false" oninput="runAudit()"></textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Parent Zone DS Verifier &amp; NSEC3PARAM Auditor</span>
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">RFC 8624 &amp; RFC 9276</span>
+          </div>
+          <div class="field">
+            <label for="parentDsInput">Optional: Existing Registrar / Parent DS Record to Cross-Check</label>
+            <input type="text" id="parentDsInput" spellcheck="false" placeholder="example.com. IN DS 2371 13 2 <HEX-DIGEST>" oninput="runAudit()">
+          </div>
+          <div class="form-row-3">
+            <div class="field">
+              <label for="nsec3Alg">NSEC3 Hash Alg</label>
+              <select id="nsec3Alg" onchange="runAudit()">
+                <option value="1" selected>1 (SHA-1 Standard)</option>
+                <option value="0">None (NSEC Only)</option>
+                <option value="2">2 (Unassigned/Invalid)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="nsec3Iter">NSEC3 Iterations</label>
+              <input type="number" id="nsec3Iter" min="0" max="2500" value="0" oninput="runAudit()">
+            </div>
+            <div class="field">
+              <label for="nsec3Salt">NSEC3 Salt (Hex or -)</label>
+              <input type="text" id="nsec3Salt" value="-" spellcheck="false" oninput="runAudit()">
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-primary" onclick="copyDsRecords()">Copy Zone DS Records</button>
+            <button type="button" class="btn" onclick="downloadJsonReport()">Export Audit .json</button>
+            <button type="button" class="btn" onclick="downloadMdReport()">Export Report .md</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Derived RFC 4034 DS Digests &amp; Compliance Gate</span>
+            <span id="postureBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">A+ RFC 8624 COMPLIANT</span>
+          </div>
+
+          <div class="gauge-row">
+            <div class="svg-wrap">
+              <svg id="scoreGaugeSvg" viewBox="0 0 210 155" width="200" height="148" role="img" aria-label="DNSSEC Compliance Score Gauge"></svg>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi">
+                <div class="kpi-lbl">RFC 4034 Key Tag</div>
+                <div class="kpi-val" id="kpiKeyTag">0</div>
+                <div class="kpi-sub" id="kpiKeyRole">KSK (Flags 257)</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Algorithm &amp; Key Size</div>
+                <div class="kpi-val" id="kpiAlg" style="color:var(--sky);">ALG 13</div>
+                <div class="kpi-sub" id="kpiKeyBytes">64 bytes raw key</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Parent DS Cross-Check</div>
+                <div class="kpi-val" id="kpiDsMatch">IDLE</div>
+                <div class="kpi-sub" id="kpiDsMatchSub">Paste DS to verify</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Wire Owner + RDATA</div>
+                <div class="kpi-val" id="kpiWireBytes">0 B</div>
+                <div class="kpi-sub" id="kpiCanonOwner">example.com.</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Computed Parent-Zone DS Digests (RFC 4034 &sect;5.1.4)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Digest Type</th>
+                  <th>DS Digest (Uppercase Hex)</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="digestBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">DNSSEC &amp; NSEC3 Compliance Diagnostics (DNS001&ndash;DNS012)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule</th>
+                  <th>Status</th>
+                  <th>Diagnostic &amp; RFC Reference</th>
+                </tr>
+              </thead>
+              <tbody id="checksBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:4px;">Copy-Ready Registrar DS Records &amp; Recommended NSEC3PARAM</div>
+          <pre class="code-box" id="outputCodeBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate DNS Auth, SPF/DKIM/DMARC &amp; DNSSEC Zone Audits in CI/CD</h2>
+        <p>Pair this offline DNSSEC DS calculator with <strong>LS-46 MailAuthGate Pro ($99)</strong> for automated DNS policy, SPF/DKIM/DMARC, and domain posture checks, or unlock 40+ local-first CLIs inside <strong>LS-34 Enterprise Vault ($299)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=dnssec_ds_dnskey_record_verifier#products" target="_blank" rel="noopener noreferrer">Explore LS-46 &amp; LS-34 Vault &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/3cI14p0Mv5O32On6LBfQI0J" target="_blank" rel="noopener noreferrer">Direct Checkout LS-46 ($99)</a>
+        <a class="btn" href="./index.html">Browse All 84 Tools</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 82: Offline DNSSEC DNSKEY &rarr; DS Record Verifier &amp; Key Tag Calculator (21&times;4 Matrix v21.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 84 Free Tools</a> &middot; <a href="./tool_83_kubernetes_networkpolicy_matrix_simulator.html">Tool 83: K8s NetworkPolicy</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const ALG_INFO = {
+      1:  { name: "RSAMD5", status: "MUST_NOT", expectedBytes: null },
+      3:  { name: "DSA", status: "MUST_NOT", expectedBytes: null },
+      5:  { name: "RSASHA1", status: "DEPRECATED", expectedBytes: null },
+      7:  { name: "RSASHA1-NSEC3-SHA1", status: "DEPRECATED", expectedBytes: null },
+      8:  { name: "RSASHA256", status: "SUPPORTED", expectedBytes: null },
+      10: { name: "RSASHA512", status: "SUPPORTED", expectedBytes: null },
+      13: { name: "ECDSAP256SHA256", status: "RECOMMENDED", expectedBytes: 64 },
+      14: { name: "ECDSAP384SHA384", status: "RECOMMENDED", expectedBytes: 96 },
+      15: { name: "ED25519", status: "RECOMMENDED", expectedBytes: 32 },
+      16: { name: "ED448", status: "RECOMMENDED", expectedBytes: 57 }
+    };
+
+    const DNS_SAMPLES = {
+      ecdsa256_ksk: {
+        owner: "laabe-studio.pages.dev.",
+        flags: 257,
+        protocol: 3,
+        alg: 13,
+        pubkey: "mdsswUyr3DPW132mOi8V9xESWE8jTo0dxCjjnopKl+GqJxpVXckHAeF+KkxLbxILfDLUT0rAK9iUzy1L53eKGQ==",
+        autoVerify: true,
+        nsec3Alg: 1,
+        nsec3Iter: 0,
+        nsec3Salt: "-"
+      },
+      ed25519_ksk: {
+        owner: "edge-auth.example.net.",
+        flags: 257,
+        protocol: 3,
+        alg: 15,
+        pubkey: "l02Woi0iS8Aa25BLkPA9IONZA1EJHyqE1u3Mm20f0b4=",
+        autoVerify: true,
+        nsec3Alg: 1,
+        nsec3Iter: 0,
+        nsec3Salt: "-"
+      },
+      legacy_rsasha1: {
+        owner: "legacy-zone.example.org.",
+        flags: 257,
+        protocol: 3,
+        alg: 5,
+        pubkey: "AQP2b7C9w8nJ0rE5kL1mN4pQ7sT0vW3yZ6bC9eF2hI5kL8nO1qR4tU7wX0zA3cD6fG9iJ2lM5oP8rS1uV4xY7zA==",
+        parentDs: "legacy-zone.example.org. 3600 IN DS 12345 5 1 AABBCCDDEEFF00112233445566778899AABBCCDD",
+        nsec3Alg: 1,
+        nsec3Iter: 150,
+        nsec3Salt: "A1B2C3D4E5F60718293A"
+      },
+      zsk_mismatch: {
+        owner: "payments-api.example.com.",
+        flags: 256,
+        protocol: 3,
+        alg: 13,
+        pubkey: "mdsswUyr3DPW132mOi8V9xESWE8jTo0dxCjjnopKl+GqJxpVXckHAeF+KkxLbxILfDLUT0rAK9iUzy1L53eKGQ==",
+        parentDs: "payments-api.example.com. 3600 IN DS 2370 13 2 00000000000000000000000000000000000000000000000000000000DEADBEEF",
+        nsec3Alg: 1,
+        nsec3Iter: 25,
+        nsec3Salt: "ABCD"
+      }
+    };
+
+    let lastComputed = null;
+
+    // Pure-JS FIPS 180-4 SHA-256
+    const SHA256_K = new Uint32Array([
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+    ]);
+
+    function sha256Pure(bytes) {
+      const bitLen = bytes.length * 8;
+      const padLen = ((bytes.length + 9 + 63) & ~63);
+      const buf = new Uint8Array(padLen);
+      buf.set(bytes);
+      buf[bytes.length] = 0x80;
+      const dv = new DataView(buf.buffer);
+      dv.setUint32(padLen - 8, Math.floor(bitLen / 0x100000000), false);
+      dv.setUint32(padLen - 4, bitLen >>> 0, false);
+
+      let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+      let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+      const w = new Uint32Array(64);
+
+      for (let off = 0; off < padLen; off += 64) {
+        for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4, false);
+        for (let i = 16; i < 64; i++) {
+          const s0 = ((w[i-15] >>> 7) | (w[i-15] << 25)) ^ ((w[i-15] >>> 18) | (w[i-15] << 14)) ^ (w[i-15] >>> 3);
+          const s1 = ((w[i-2] >>> 17) | (w[i-2] << 15)) ^ ((w[i-2] >>> 19) | (w[i-2] << 13)) ^ (w[i-2] >>> 10);
+          w[i] = (w[i-16] + s0 + w[i-7] + s1) >>> 0;
+        }
+        let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+        for (let i = 0; i < 64; i++) {
+          const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+          const ch = (e & f) ^ ((~e) & g);
+          const temp1 = (h + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
+          const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const temp2 = (S0 + maj) >>> 0;
+          h = g; g = f; f = e; e = (d + temp1) >>> 0;
+          d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+        }
+        h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+        h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+      }
+      const out = new Uint8Array(32);
+      const odv = new DataView(out.buffer);
+      [h0,h1,h2,h3,h4,h5,h6,h7].forEach((val, idx) => odv.setUint32(idx * 4, val, false));
+      return out;
+    }
+
+    const SHA512_K = [
+      0x428a2f98d728ae22n,0x7137449123ef65cdn,0xb5c0fbcfec4d3b2fn,0xe9b5dba58189dbbcn,
+      0x3956c25bf348b538n,0x59f111f1b605d019n,0x923f82a4af194f9bn,0xab1c5ed5da6d8118n,
+      0xd807aa98a3030242n,0x12835b0145706fben,0x243185be4ee4b28cn,0x550c7dc3d5ffb4e2n,
+      0x72be5d74f27b896fn,0x80deb1fe3b1696b1n,0x9bdc06a725c71235n,0xc19bf174cf692694n,
+      0xe49b69c19ef14ad2n,0xefbe4786384f25e3n,0x0fc19dc68b8cd5b5n,0x240ca1cc77ac9c65n,
+      0x2de92c6f592b0275n,0x4a7484aa6ea6e483n,0x5cb0a9dcbd41fbd4n,0x76f988da831153b5n,
+      0x983e5152ee66dfabn,0xa831c66d2db43210n,0xb00327c898fb213fn,0xbf597fc7beef0ee4n,
+      0xc6e00bf33da88fc2n,0xd5a79147930aa725n,0x06ca6351e003826fn,0x142929670a0e6e70n,
+      0x27b70a8546d22ffcn,0x2e1b21385c26c926n,0x4d2c6dfc5ac42aedn,0x53380d139d95b3dfn,
+      0x650a73548baf63den,0x766a0abb3c77b2a8n,0x81c2c92e47edaee6n,0x92722c851482353bn,
+      0xa2bfe8a14cf10364n,0xa81a664bbc423001n,0xc24b8b70d0f89791n,0xc76c51a30654be30n,
+      0xd192e819d6ef5218n,0xd69906245565a910n,0xf40e35855771202an,0x106aa07032bbd1b8n,
+      0x19a4c116b8d2d0c8n,0x1e376c085141ab53n,0x2748774cdf8eeb99n,0x34b0bcb5e19b48a8n,
+      0x391c0cb3c5c95a63n,0x4ed8aa4ae3418acbn,0x5b9cca4f7763e373n,0x682e6ff3d6b2b8a3n,
+      0x748f82ee5defb2fcn,0x78a5636f43172f60n,0x84c87814a1f0ab72n,0x8cc702081a6439ecn,
+      0x90befffa23631e28n,0xa4506cebde82bde9n,0xbef9a3f7b2c67915n,0xc67178f2e372532bn,
+      0xca273eceea26619cn,0xd186b8c721c0c207n,0xeada7dd6cde0eb1en,0xf57d4f7fee6ed178n,
+      0x06f067aa72176fban,0x0a637dc5a2c898a6n,0x113f9804bef90daen,0x1b710b35131c471bn,
+      0x28db77f523047d84n,0x32caab7b40c72493n,0x3c9ebe0a15c9bebcn,0x431d67c49c100d4cn,
+      0x4cc5d4becb3e42b6n,0x597f299cfc657e2an,0x5fcb6fab3ad6faecn,0x6c44198c4a475817n
+    ];
+
+    function rotr64(x, n) {
+      const m = 0xffffffffffffffffn;
+      return ((x >> BigInt(n)) | ((x << BigInt(64 - n)) & m)) & m;
+    }
+
+    function sha384Pure(bytes) {
+      const mask = 0xffffffffffffffffn;
+      const bitLen = BigInt(bytes.length) * 8n;
+      const padLen = ((bytes.length + 17 + 127) & ~127);
+      const buf = new Uint8Array(padLen);
+      buf.set(bytes);
+      buf[bytes.length] = 0x80;
+      const dv = new DataView(buf.buffer);
+      dv.setBigUint64(padLen - 16, bitLen >> 64n, false);
+      dv.setBigUint64(padLen - 8, bitLen & mask, false);
+
+      let h = [
+        0xcbbb9d5dc1059ed8n, 0x629a292a367cd507n, 0x9159015a3070dd17n, 0x152fecd8f70e5939n,
+        0x67332667ffc00b31n, 0x8eb44a8768581511n, 0xdb0c2e0d64f98fa7n, 0x47b5481dbefa4fa4n
+      ];
+      const w = new Array(80);
+      for (let off = 0; off < padLen; off += 128) {
+        for (let i = 0; i < 16; i++) w[i] = dv.getBigUint64(off + i * 8, false);
+        for (let i = 16; i < 80; i++) {
+          const s0 = rotr64(w[i-15], 1) ^ rotr64(w[i-15], 8) ^ (w[i-15] >> 7n);
+          const s1 = rotr64(w[i-2], 19) ^ rotr64(w[i-2], 61) ^ (w[i-2] >> 6n);
+          w[i] = (w[i-16] + s0 + w[i-7] + s1) & mask;
+        }
+        let [a, b, c, d, e, f, g, hh] = h;
+        for (let i = 0; i < 80; i++) {
+          const S1 = rotr64(e, 14) ^ rotr64(e, 18) ^ rotr64(e, 41);
+          const ch = (e & f) ^ ((~e & mask) & g);
+          const temp1 = (hh + S1 + ch + SHA512_K[i] + w[i]) & mask;
+          const S0 = rotr64(a, 28) ^ rotr64(a, 34) ^ rotr64(a, 39);
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const temp2 = (S0 + maj) & mask;
+          hh = g; g = f; f = e; e = (d + temp1) & mask;
+          d = c; c = b; b = a; a = (temp1 + temp2) & mask;
+        }
+        h = [
+          (h[0]+a)&mask, (h[1]+b)&mask, (h[2]+c)&mask, (h[3]+d)&mask,
+          (h[4]+e)&mask, (h[5]+f)&mask, (h[6]+g)&mask, (h[7]+hh)&mask
+        ];
+      }
+      const out = new Uint8Array(48);
+      const odv = new DataView(out.buffer);
+      for (let i = 0; i < 6; i++) odv.setBigUint64(i * 8, h[i], false);
+      return out;
+    }
+
+    function bytesToHexUpper(bytes) {
+      let hex = "";
+      for (let i = 0; i < bytes.length; i++) {
+        hex += bytes[i].toString(16).padStart(2, "0");
+      }
+      return hex.toUpperCase();
+    }
+
+    function encodeCanonicalOwnerWire(domain) {
+      let clean = (domain || "").trim().toLowerCase();
+      if (!clean || clean === ".") return { wire: new Uint8Array([0]), canonical: ".", valid: true };
+      if (clean.endsWith(".")) clean = clean.slice(0, -1);
+      const labels = clean.split(".");
+      const out = [];
+      for (let i = 0; i < labels.length; i++) {
+        const lbl = labels[i];
+        if (!lbl || lbl.length > 63 || !/^[a-z0-9_-]+$/.test(lbl)) {
+          return { wire: new Uint8Array([0]), canonical: clean + ".", valid: false };
+        }
+        out.push(lbl.length);
+        for (let j = 0; j < lbl.length; j++) out.push(lbl.charCodeAt(j));
+      }
+      out.push(0);
+      return { wire: new Uint8Array(out), canonical: labels.join(".") + ".", valid: true };
+    }
+
+    function decodeBase64Strict(b64) {
+      const stripped = (b64 || "").replace(/\s+/g, "");
+      if (!stripped) return { ok: false, bytes: new Uint8Array(0), err: "Empty public key" };
+      try {
+        const bin = atob(stripped);
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return { ok: true, bytes: out, err: "" };
+      } catch (e) {
+        return { ok: false, bytes: new Uint8Array(0), err: "Invalid Base64 public key encoding" };
+      }
+    }
+
+    // RFC 4034 Appendix B Key Tag Calculation
+    function computeRfc4034KeyTag(rdataBytes, algorithm) {
+      if (algorithm === 1) {
+        if (rdataBytes.length < 3) return 0;
+        return ((rdataBytes[rdataBytes.length - 3] << 8) | rdataBytes[rdataBytes.length - 2]) & 0xFFFF;
+      }
+      let ac = 0;
+      for (let i = 0; i < rdataBytes.length; i++) {
+        ac += (i & 1) ? rdataBytes[i] : (rdataBytes[i] << 8);
+      }
+      ac += (ac >>> 16) & 0xFFFF;
+      return ac & 0xFFFF;
+    }
+
+    function parseParentDs(line) {
+      const clean = (line || "").trim();
+      if (!clean) return null;
+      const tokens = clean.split(/\s+/).filter(Boolean);
+      const dsIdx = tokens.findIndex(t => t.toUpperCase() === "DS");
+      const start = dsIdx !== -1 ? dsIdx + 1 : 0;
+      if (tokens.length < start + 4) return { valid: false, raw: clean };
+      const keyTag = parseInt(tokens[start], 10);
+      const alg = parseInt(tokens[start + 1], 10);
+      const digestType = parseInt(tokens[start + 2], 10);
+      const digestHex = tokens.slice(start + 3).join("").replace(/[^0-9a-fA-F]/g, "").toUpperCase();
+      if (Number.isNaN(keyTag) || Number.isNaN(alg) || Number.isNaN(digestType) || !digestHex) {
+        return { valid: false, raw: clean };
+      }
+      return { valid: true, keyTag, alg, digestType, digestHex };
+    }
+
+    function parseZoneLine() {
+      const raw = document.getElementById("rawDnskeyLine").value.trim();
+      if (!raw) return;
+      const tokens = raw.split(/\s+/).filter(Boolean);
+      const idx = tokens.findIndex(t => t.toUpperCase() === "DNSKEY");
+      if (idx !== -1 && tokens.length >= idx + 5) {
+        if (idx >= 1 && tokens[0].indexOf(".") !== -1) {
+          document.getElementById("ownerName").value = tokens[0];
+        }
+        document.getElementById("dnskeyFlags").value = parseInt(tokens[idx + 1], 10) || 257;
+        document.getElementById("dnskeyProtocol").value = parseInt(tokens[idx + 2], 10) || 3;
+        document.getElementById("dnskeyAlg").value = String(parseInt(tokens[idx + 3], 10) || 13);
+        document.getElementById("pubKeyB64").value = tokens.slice(idx + 4).join("");
+        runAudit();
+      }
+    }
+
+    async function computeDsDigests(wireConcat) {
+      let d256, d384;
+      let engine = "Pure-JS FIPS 180-4";
+      if (window.crypto && window.crypto.subtle && typeof window.crypto.subtle.digest === "function") {
+        try {
+          const [b256, b384] = await Promise.all([
+            window.crypto.subtle.digest("SHA-256", wireConcat),
+            window.crypto.subtle.digest("SHA-384", wireConcat)
+          ]);
+          d256 = new Uint8Array(b256);
+          d384 = new Uint8Array(b384);
+          engine = "Native WebCrypto";
+        } catch (err) {
+          d256 = sha256Pure(wireConcat);
+          d384 = sha384Pure(wireConcat);
+        }
+      } else {
+        d256 = sha256Pure(wireConcat);
+        d384 = sha384Pure(wireConcat);
+      }
+      return {
+        engine,
+        sha256Hex: bytesToHexUpper(d256),
+        sha384Hex: bytesToHexUpper(d384)
+      };
+    }
+
+    function renderGauge(score) {
+      const svg = document.getElementById("scoreGaugeSvg");
+      const r = 74;
+      const cx = 105;
+      const circ = Math.PI * r;
+      const offset = circ * (1 - score / 100);
+      const stroke = score >= 90 ? "#4ADE80" : score >= 70 ? "#FBBF24" : "#F87171";
+      const grade = score >= 95 ? "A+" : score >= 85 ? "A" : score >= 70 ? "B" : score >= 50 ? "C" : "F";
+      svg.innerHTML =
+        '<path d="M 31 112 A 74 74 0 0 1 179 112" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="14" stroke-linecap="round"/>' +
+        '<path d="M 31 112 A 74 74 0 0 1 179 112" fill="none" stroke="' + stroke + '" stroke-width="14" stroke-linecap="round" stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="' + offset.toFixed(1) + '"/>' +
+        '<text x="' + cx + '" y="96" text-anchor="middle" fill="#F5F7FA" font-size="30" font-weight="800" font-family="ui-monospace,monospace">' + score + '</text>' +
+        '<text x="' + cx + '" y="118" text-anchor="middle" fill="' + stroke + '" font-size="13" font-weight="700" font-family="ui-monospace,monospace">GRADE ' + grade + '</text>' +
+        '<text x="' + cx + '" y="140" text-anchor="middle" fill="#768298" font-size="10.5" font-family="sans-serif">DNSSEC COMPLIANCE</text>';
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    async function runAudit() {
+      const ownerRaw = document.getElementById("ownerName").value;
+      const flags = parseInt(document.getElementById("dnskeyFlags").value, 10) || 0;
+      const protocol = parseInt(document.getElementById("dnskeyProtocol").value, 10) || 0;
+      const alg = parseInt(document.getElementById("dnskeyAlg").value, 10) || 0;
+      const pubB64 = document.getElementById("pubKeyB64").value;
+      const parentDsRaw = document.getElementById("parentDsInput").value;
+      const nsec3Alg = parseInt(document.getElementById("nsec3Alg").value, 10);
+      const nsec3Iter = parseInt(document.getElementById("nsec3Iter").value, 10) || 0;
+      const nsec3Salt = (document.getElementById("nsec3Salt").value || "").trim();
+
+      const ownerEnc = encodeCanonicalOwnerWire(ownerRaw);
+      const keyDec = decodeBase64Strict(pubB64);
+
+      const rdata = new Uint8Array(4 + keyDec.bytes.length);
+      rdata[0] = (flags >>> 8) & 0xFF;
+      rdata[1] = flags & 0xFF;
+      rdata[2] = protocol & 0xFF;
+      rdata[3] = alg & 0xFF;
+      rdata.set(keyDec.bytes, 4);
+
+      const keyTag = computeRfc4034KeyTag(rdata, alg);
+      const wireConcat = new Uint8Array(ownerEnc.wire.length + rdata.length);
+      wireConcat.set(ownerEnc.wire, 0);
+      wireConcat.set(rdata, ownerEnc.wire.length);
+
+      const digests = await computeDsDigests(wireConcat);
+      const parsedParent = parseParentDs(parentDsRaw);
+      const algMeta = ALG_INFO[alg] || { name: "UNKNOWN-" + alg, status: "UNKNOWN", expectedBytes: null };
+
+      const checks = [];
+      // DNS001: Owner name canonical wire validity
+      if (!ownerEnc.valid) {
+        checks.push({ id: "DNS001", severity: "CRIT", penalty: 18, detail: "Invalid FQDN label syntax in owner name. RFC 4034 requires valid LDH DNS labels before wire-format hashing." });
+      } else {
+        checks.push({ id: "DNS001", severity: "PASS", penalty: 0, detail: "Canonical wire-format owner name valid (" + ownerEnc.canonical + ", " + ownerEnc.wire.length + " bytes)." });
+      }
+
+      // DNS002: Flags (257 KSK SEP vs 256 ZSK vs revoked 385)
+      const isZoneKey = (flags & 256) !== 0;
+      const isSep = (flags & 1) !== 0;
+      const isRevoked = (flags & 128) !== 0;
+      if (!isZoneKey) {
+        checks.push({ id: "DNS002", severity: "CRIT", penalty: 20, detail: "Zone Key bit (256) is NOT set in Flags=" + flags + ". Validators reject DNSKEY records without the Zone Key flag." });
+      } else if (isRevoked) {
+        checks.push({ id: "DNS002", severity: "WARN", penalty: 8, detail: "REVOKE bit (128) is set (Flags=" + flags + "). This key is undergoing RFC 5011 trust-anchor revocation." });
+      } else if (!isSep) {
+        checks.push({ id: "DNS002", severity: "WARN", penalty: 10, detail: "Flags=256 indicates a ZSK (SEP bit unset). Parent DS records normally anchor a KSK (Flags=257) or CSK (Flags=257)." });
+      } else {
+        checks.push({ id: "DNS002", severity: "PASS", penalty: 0, detail: "Flags=257 (Zone Key + Secure Entry Point / KSK) matches standard parent-zone DS delegation." });
+      }
+
+      // DNS003: Protocol field must be 3
+      if (protocol !== 3) {
+        checks.push({ id: "DNS003", severity: "CRIT", penalty: 18, detail: "Invalid DNSKEY Protocol=" + protocol + ". RFC 4034 Section 2.1.2 mandates Protocol=3 for DNSSEC." });
+      } else {
+        checks.push({ id: "DNS003", severity: "PASS", penalty: 0, detail: "Protocol=3 complies with RFC 4034 Section 2.1.2." });
+      }
+
+      // DNS004: Algorithm compliance (RFC 8624)
+      if (algMeta.status === "MUST_NOT") {
+        checks.push({ id: "DNS004", severity: "CRIT", penalty: 24, detail: "Algorithm " + alg + " (" + algMeta.name + ") is cryptographically broken / MUST NOT SIGN per RFC 8624." });
+      } else if (algMeta.status === "DEPRECATED") {
+        checks.push({ id: "DNS004", severity: "CRIT", penalty: 18, detail: "Algorithm " + alg + " (" + algMeta.name + ") uses deprecated SHA-1. Migrate to Alg 13 (ECDSAP256SHA256) or Alg 15 (ED25519)." });
+      } else if (algMeta.status === "RECOMMENDED") {
+        checks.push({ id: "DNS004", severity: "PASS", penalty: 0, detail: "Algorithm " + alg + " (" + algMeta.name + ") is RFC 8624 RECOMMENDED for modern DNSSEC deployments." });
+      } else {
+        checks.push({ id: "DNS004", severity: "PASS", penalty: 0, detail: "Algorithm " + alg + " (" + algMeta.name + ") is supported under RFC 8624 (ensure >= 2048-bit RSA modulus)." });
+      }
+
+      // DNS005: Base64 Public Key Decoding
+      if (!keyDec.ok || keyDec.bytes.length === 0) {
+        checks.push({ id: "DNS005", severity: "CRIT", penalty: 25, detail: "Public key Base64 decode failed: " + keyDec.err + "." });
+      } else {
+        checks.push({ id: "DNS005", severity: "PASS", penalty: 0, detail: "Public key decoded cleanly to " + keyDec.bytes.length + " raw bytes." });
+      }
+
+      // DNS006: Algorithm-specific key length sanity
+      if (keyDec.ok && algMeta.expectedBytes !== null) {
+        if (keyDec.bytes.length !== algMeta.expectedBytes) {
+          checks.push({ id: "DNS006", severity: "CRIT", penalty: 16, detail: algMeta.name + " requires exactly " + algMeta.expectedBytes + " raw public key bytes, found " + keyDec.bytes.length + " bytes." });
+        } else {
+          checks.push({ id: "DNS006", severity: "PASS", penalty: 0, detail: "Key length (" + keyDec.bytes.length + " bytes) matches exact wire specification for " + algMeta.name + "." });
+        }
+      } else if (keyDec.ok && (alg === 8 || alg === 10 || alg === 5 || alg === 7)) {
+        if (keyDec.bytes.length < 256) {
+          checks.push({ id: "DNS006", severity: "WARN", penalty: 10, detail: "RSA public key payload is only " + keyDec.bytes.length + " bytes (< 2048-bit modulus). Use >= 2048-bit RSA or migrate to ECDSA P-256." });
+        } else {
+          checks.push({ id: "DNS006", severity: "PASS", penalty: 0, detail: "RSA public key payload (" + keyDec.bytes.length + " bytes) meets >= 2048-bit modulus threshold." });
+        }
+      } else {
+        checks.push({ id: "DNS006", severity: "INFO", penalty: 0, detail: "Key length validation skipped pending valid key bytes." });
+      }
+
+      // DNS007 & DNS008: Parent DS Cross-Check & Digest Type Strength
+      let dsMatchLabel = "IDLE";
+      let dsMatchSub = "Paste registrar DS to verify";
+      let dsMatchColor = "var(--gold-400)";
+      if (parsedParent) {
+        if (!parsedParent.valid) {
+          dsMatchLabel = "PARSE ERR";
+          dsMatchSub = "Check DS syntax";
+          dsMatchColor = "var(--rose)";
+          checks.push({ id: "DNS007", severity: "WARN", penalty: 8, detail: "Could not parse pasted Parent DS record. Expected format: <owner> IN DS <keytag> <alg> <digestType> <hex>." });
+          checks.push({ id: "DNS008", severity: "INFO", penalty: 0, detail: "Digest type compliance skipped due to DS parse error." });
+        } else {
+          // DNS008: Digest Type check
+          if (parsedParent.digestType === 1) {
+            checks.push({ id: "DNS008", severity: "CRIT", penalty: 14, detail: "Parent DS uses Digest Type 1 (SHA-1), which is deprecated by RFC 8624. Publish Digest Type 2 (SHA-256) or 4 (SHA-384)." });
+          } else if (parsedParent.digestType === 2 || parsedParent.digestType === 4) {
+            checks.push({ id: "DNS008", severity: "PASS", penalty: 0, detail: "Parent DS uses RFC 8624 recommended Digest Type " + parsedParent.digestType + " (" + (parsedParent.digestType === 2 ? "SHA-256" : "SHA-384") + ")." });
+          } else {
+            checks.push({ id: "DNS008", severity: "WARN", penalty: 8, detail: "Non-standard DS Digest Type " + parsedParent.digestType + "; prefer Type 2 (SHA-256)." });
+          }
+
+          // DNS007: Exact cryptographic comparison
+          const expectedHex = parsedParent.digestType === 2 ? digests.sha256Hex : parsedParent.digestType === 4 ? digests.sha384Hex : null;
+          const tagOk = parsedParent.keyTag === keyTag;
+          const algOk = parsedParent.alg === alg;
+          const hexOk = expectedHex ? (parsedParent.digestHex === expectedHex) : false;
+
+          if (tagOk && algOk && hexOk) {
+            dsMatchLabel = "VERIFIED";
+            dsMatchSub = "Tag + Alg + Digest 100% match";
+            dsMatchColor = "var(--emerald)";
+            checks.push({ id: "DNS007", severity: "PASS", penalty: 0, detail: "Parent DS record matches computed Key Tag (" + keyTag + "), Algorithm (" + alg + "), and cryptographic digest byte-for-byte." });
+          } else {
+            dsMatchLabel = "MISMATCH";
+            dsMatchSub = "Chain of trust broken!";
+            dsMatchColor = "var(--rose)";
+            const diffs = [];
+            if (!tagOk) diffs.push("KeyTag expected " + keyTag + " got " + parsedParent.keyTag);
+            if (!algOk) diffs.push("Alg expected " + alg + " got " + parsedParent.alg);
+            if (expectedHex && !hexOk) diffs.push("Digest hex does not match computed " + (parsedParent.digestType === 2 ? "SHA-256" : "SHA-384"));
+            if (!expectedHex) diffs.push("Unsupported/deprecated Digest Type " + parsedParent.digestType + " cannot be verified as SHA-256/384");
+            checks.push({ id: "DNS007", severity: "CRIT", penalty: 24, detail: "Parent DS MISMATCH — resolvers will return SERVFAIL: " + diffs.join("; ") + "." });
+          }
+        }
+      } else {
+        checks.push({ id: "DNS007", severity: "INFO", penalty: 0, detail: "No parent DS supplied; generated fresh SHA-256 (Type 2) and SHA-384 (Type 4) DS records for registrar delegation." });
+        checks.push({ id: "DNS008", severity: "PASS", penalty: 0, detail: "Generated outputs default to RFC 8624 compliant Digest Type 2 (SHA-256) and Type 4 (SHA-384)." });
+      }
+
+      // DNS009: NSEC3 Hash Algorithm
+      if (nsec3Alg === 1 || nsec3Alg === 0) {
+        checks.push({ id: "DNS009", severity: "PASS", penalty: 0, detail: nsec3Alg === 1 ? "NSEC3PARAM Hash Algorithm 1 (SHA-1) is the sole IANA-standardized NSEC3 hash." : "Plain NSEC mode selected (no NSEC3 hashing overhead)." });
+      } else {
+        checks.push({ id: "DNS009", severity: "CRIT", penalty: 12, detail: "Invalid NSEC3 Hash Algorithm " + nsec3Alg + ". Only Hash Algorithm 1 is defined by RFC 5155." });
+      }
+
+      // DNS010: RFC 9276 NSEC3 Iterations
+      if (nsec3Alg === 1 && nsec3Iter > 100) {
+        checks.push({ id: "DNS010", severity: "CRIT", penalty: 14, detail: "NSEC3 iterations=" + nsec3Iter + " exceeds RFC 9276 / BIND/Unbound safety caps (causes resolver CPU exhaustion & insecure downgrade). Set iterations=0." });
+      } else if (nsec3Alg === 1 && nsec3Iter > 0) {
+        checks.push({ id: "DNS010", severity: "WARN", penalty: 6, detail: "NSEC3 iterations=" + nsec3Iter + ". RFC 9276 Section 3.1 recommends 0 additional iterations for optimal validation speed." });
+      } else {
+        checks.push({ id: "DNS010", severity: "PASS", penalty: 0, detail: "NSEC3 iterations=0 complies with RFC 9276 best current practice." });
+      }
+
+      // DNS011: RFC 9276 NSEC3 Salt
+      if (nsec3Alg === 1 && nsec3Salt !== "-" && nsec3Salt !== "") {
+        const isHex = /^[0-9a-fA-F]+$/.test(nsec3Salt) && (nsec3Salt.length % 2 === 0);
+        if (!isHex) {
+          checks.push({ id: "DNS011", severity: "WARN", penalty: 6, detail: "NSEC3 salt '" + nsec3Salt + "' is not valid even-length hex. RFC 9276 recommends an empty salt ('-')." });
+        } else {
+          checks.push({ id: "DNS011", severity: "WARN", penalty: 4, detail: "Non-empty NSEC3 salt (" + (nsec3Salt.length / 2) + " bytes). RFC 9276 recommends an empty salt ('-') because salts no longer deter offline GPU dictionary walks." });
+        }
+      } else {
+        checks.push({ id: "DNS011", severity: "PASS", penalty: 0, detail: "Empty NSEC3 salt ('-') aligns with RFC 9276 Section 3.1." });
+      }
+
+      // DNS012: Key Tag collision awareness
+      checks.push({
+        id: "DNS012",
+        severity: "PASS",
+        penalty: 0,
+        detail: "RFC 4034 Appendix B Key Tag " + keyTag + " computed from " + rdata.length + "-byte DNSKEY RDATA (verify no rollover sibling shares tag " + keyTag + ")."
+      });
+
+      let score = 100;
+      let critCount = 0;
+      let warnCount = 0;
+      for (let i = 0; i < checks.length; i++) {
+        score -= checks[i].penalty;
+        if (checks[i].severity === "CRIT") critCount++;
+        if (checks[i].severity === "WARN") warnCount++;
+      }
+      score = Math.max(0, Math.min(100, score));
+
+      const dsLine256 = ownerEnc.canonical + " 3600 IN DS " + keyTag + " " + alg + " 2 " + digests.sha256Hex;
+      const dsLine384 = ownerEnc.canonical + " 3600 IN DS " + keyTag + " " + alg + " 4 " + digests.sha384Hex;
+      const nsec3Line = ownerEnc.canonical + " 3600 IN NSEC3PARAM 1 0 0 -";
+
+      lastComputed = {
+        owner: ownerEnc.canonical,
+        flags,
+        protocol,
+        alg,
+        algName: algMeta.name,
+        keyTag,
+        keyBytes: keyDec.bytes.length,
+        wireTotalBytes: wireConcat.length,
+        sha256Hex: digests.sha256Hex,
+        sha384Hex: digests.sha384Hex,
+        dsLine256,
+        dsLine384,
+        nsec3Line,
+        score,
+        critCount,
+        warnCount,
+        checks
+      };
+
+      document.getElementById("cryptoEngineBadge").textContent = digests.engine.toUpperCase() + " + RFC 4034";
+      renderGauge(score);
+
+      const badge = document.getElementById("postureBadge");
+      if (score >= 90) {
+        badge.textContent = "A+ RFC 8624 COMPLIANT";
+        badge.style.color = "var(--emerald)";
+      } else if (score >= 70) {
+        badge.textContent = "NEEDS HARDENING";
+        badge.style.color = "var(--amber)";
+      } else {
+        badge.textContent = "CHAIN / CRYPTO RISK";
+        badge.style.color = "var(--rose)";
+      }
+
+      document.getElementById("kpiKeyTag").textContent = String(keyTag);
+      document.getElementById("kpiKeyRole").textContent = flags === 257 ? "KSK (Flags 257 SEP)" : flags === 256 ? "ZSK (Flags 256)" : "Flags " + flags;
+      document.getElementById("kpiAlg").textContent = "ALG " + alg;
+      document.getElementById("kpiKeyBytes").textContent = algMeta.name + " (" + keyDec.bytes.length + " B)";
+      document.getElementById("kpiDsMatch").textContent = dsMatchLabel;
+      document.getElementById("kpiDsMatch").style.color = dsMatchColor;
+      document.getElementById("kpiDsMatchSub").textContent = dsMatchSub;
+      document.getElementById("kpiWireBytes").textContent = wireConcat.length + " B";
+      document.getElementById("kpiCanonOwner").textContent = ownerEnc.canonical;
+
+      const digestRows = [
+        { lbl: "Type 2 (SHA-256 · Recommended)", val: digests.sha256Hex },
+        { lbl: "Type 4 (SHA-384 · High Margin)", val: digests.sha384Hex }
+      ];
+      document.getElementById("digestBody").innerHTML = digestRows.map((row, idx) =>
+        '<tr>' +
+        '<td><strong>' + escapeHtml(row.lbl) + '</strong></td>' +
+        '<td class="mono">' + escapeHtml(row.val) + '</td>' +
+        '<td><button type="button" class="btn btn-sm" onclick="copyDigestIdx(' + idx + ')">Copy</button></td>' +
+        '</tr>'
+      ).join("");
+
+      document.getElementById("checksBody").innerHTML = checks.map(c => {
+        const cls = c.severity === "CRIT" ? "b-crit" : c.severity === "WARN" ? "b-warn" : c.severity === "PASS" ? "b-pass" : "b-info";
+        return '<tr>' +
+          '<td class="mono"><strong>' + escapeHtml(c.id) + '</strong></td>' +
+          '<td><span class="badge ' + cls + '">' + escapeHtml(c.severity) + '</span></td>' +
+          '<td>' + escapeHtml(c.detail) + '</td>' +
+          '</tr>';
+      }).join("");
+
+      document.getElementById("outputCodeBox").textContent =
+        "; Parent-Zone / Registrar DS Records (RFC 4034)\n" +
+        dsLine256 + "\n" +
+        dsLine384 + "\n\n" +
+        "; Recommended RFC 9276 NSEC3PARAM (Zero Additional Iterations, Empty Salt)\n" +
+        nsec3Line;
+    }
+
+    function copyDigestIdx(idx) {
+      if (!lastComputed) return;
+      copyTextValue(idx === 0 ? lastComputed.sha256Hex : lastComputed.sha384Hex, "Copied DS digest hex");
+    }
+
+    function copyDsRecords() {
+      copyTextValue(document.getElementById("outputCodeBox").textContent, "Copied DS & NSEC3PARAM records");
+    }
+
+    function copyTextValue(text, msg) {
+      if (!text) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+      } else {
+        fallbackCopy(text, msg);
+      }
+    }
+
+    function fallbackCopy(text, msg) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast(msg);
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Downloaded " + filename);
+    }
+
+    function downloadJsonReport() {
+      if (!lastComputed) return;
+      downloadFile("dnssec-ds-verification-report.json", JSON.stringify({
+        tool: "Laabe Studio Tool 82 — DNSSEC DNSKEY to DS Verifier",
+        generatedAt: new Date().toISOString(),
+        ...lastComputed
+      }, null, 2), "application/json");
+    }
+
+    function downloadMdReport() {
+      if (!lastComputed) return;
+      const lines = [
+        "# DNSSEC DNSKEY to DS Verification Report",
+        "",
+        "- **Zone Owner:** `" + lastComputed.owner + "`",
+        "- **RFC 4034 Key Tag:** `" + lastComputed.keyTag + "`",
+        "- **Flags / Protocol / Algorithm:** `" + lastComputed.flags + " / " + lastComputed.protocol + " / " + lastComputed.alg + " (" + lastComputed.algName + ")`",
+        "- **Compliance Score:** " + lastComputed.score + " / 100",
+        "",
+        "## Generated DS Records",
+        "```dns",
+        lastComputed.dsLine256,
+        lastComputed.dsLine384,
+        "```",
+        "",
+        "## Compliance Diagnostics (DNS001-DNS012)",
+        "| Rule | Severity | Diagnostic |",
+        "|---|---|---|"
+      ];
+      lastComputed.checks.forEach(c => {
+        lines.push("| " + c.id + " | " + c.severity + " | " + c.detail.replace(/\|/g, "\\|") + " |");
+      });
+      downloadFile("dnssec-ds-verification-report.md", lines.join("\n"), "text/markdown");
+    }
+
+    async function loadSample(key, btn) {
+      const s = DNS_SAMPLES[key];
+      if (!s) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("rawDnskeyLine").value = s.owner + " 3600 IN DNSKEY " + s.flags + " " + s.protocol + " " + s.alg + " " + s.pubkey;
+      document.getElementById("ownerName").value = s.owner;
+      document.getElementById("dnskeyFlags").value = s.flags;
+      document.getElementById("dnskeyProtocol").value = s.protocol;
+      document.getElementById("dnskeyAlg").value = String(s.alg);
+      document.getElementById("pubKeyB64").value = s.pubkey;
+      document.getElementById("nsec3Alg").value = String(s.nsec3Alg);
+      document.getElementById("nsec3Iter").value = String(s.nsec3Iter);
+      document.getElementById("nsec3Salt").value = s.nsec3Salt;
+      document.getElementById("parentDsInput").value = s.parentDs || "";
+      await runAudit();
+      if (s.autoVerify && lastComputed) {
+        document.getElementById("parentDsInput").value = lastComputed.dsLine256;
+        await runAudit();
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    loadSample("ecdsa256_ksk", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

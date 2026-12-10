@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free 3D Print Filament Cost, Print Time &amp; Etsy/MakerWorld Profit Calculator — Laabe Studio</title>
+  <meta name="description" content="Calculate real 3D printing unit cost for PLA, PETG, ABS, and TPU including purge waste, electricity, machine wear, failure rate, Etsy fees, multi-unit batch pricing tiers, and MakerWorld boost rewards. 100% offline.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="3D Print Filament Cost &amp; Etsy / MakerWorld Profit Calculator — Laabe Studio">
+  <meta property="og:description" content="Complete offline 3D printing pricing &amp; batch margin calculator for PLA, PETG, ABS, TPU with Etsy fee math, print-hour earnings, and MakerWorld rewards.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "3D Print Filament Cost, Print Time and Etsy/MakerWorld Profit Calculator",
+    "applicationCategory": "FinanceApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0D121A;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --violet: #A78BFA;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.15), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(251, 191, 36, 0.08), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.1);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .hero { padding: 34px 0 20px; }
+    .hero h1 {
+      font-size: clamp(26px, 4vw, 40px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 830px; font-size: 15.2px; }
+    .grid-main { display: grid; grid-template-columns: 0.96fr 1.34fr; gap: 22px; margin: 18px 0 34px; align-items: start; }
+    @media (max-width: 960px) { .grid-main { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 22px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 16px; font-weight: 700; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .mat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    @media (max-width: 500px) { .mat-row { grid-template-columns: repeat(2, 1fr); } }
+    .mat-btn {
+      padding: 8px 10px; border-radius: var(--radius-sm); background: var(--bg-input);
+      border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer;
+      text-align: left; transition: all 0.15s ease;
+    }
+    .mat-btn strong { display: block; font-size: 12.5px; color: var(--text-primary); }
+    .mat-btn span { font-size: 11px; font-family: var(--font-mono); color: var(--text-muted); }
+    .mat-btn:hover, .mat-btn.active { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.12); }
+    .mat-btn.active strong { color: var(--gold-400); }
+    .field { margin-bottom: 13px; }
+    .field label { display: flex; justify-content: space-between; font-size: 12.3px; font-weight: 600; color: var(--text-secondary); margin-bottom: 5px; }
+    .field label span { font-family: var(--font-mono); color: var(--gold-400); font-weight: 700; }
+    input[type="number"] {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 13.5px; padding: 8px 11px; outline: none;
+    }
+    input[type="number"]:focus { border-color: var(--gold-500); }
+    input[type="range"] { width: 100%; accent-color: var(--gold-500); cursor: pointer; margin-top: 4px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 560px) { .row-2, .row-3 { grid-template-columns: 1fr; } }
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 12px; border-radius: var(--radius-sm); background: var(--bg-input);
+      border: 1px solid var(--border-subtle); margin-bottom: 12px; font-size: 12.5px; color: var(--text-secondary);
+    }
+    .toggle-row input { accent-color: var(--gold-500); width: 16px; height: 16px; cursor: pointer; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px; }
+    .kpi-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    .kpi-val { font-family: var(--font-mono); font-size: 18px; font-weight: 800; margin-top: 3px; }
+    .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .svg-box {
+      background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); padding: 14px; margin-bottom: 14px;
+    }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11.8px; color: var(--text-secondary); margin-top: 10px; }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+    .alert-box {
+      padding: 12px 14px; border-radius: var(--radius-sm); font-size: 12.8px;
+      border: 1px solid var(--border-gold); background: rgba(217, 167, 90, 0.08); color: var(--text-secondary);
+    }
+    .alert-box strong { color: var(--gold-400); }
+    .alert-box.warn { border-color: rgba(248, 113, 113, 0.5); background: rgba(248, 113, 113, 0.09); }
+    .alert-box.warn strong { color: var(--rose); }
+    table { width: 100%; border-collapse: collapse; font-size: 12.6px; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border-subtle); }
+    th { font-size: 10.8px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    td.mono { font-family: var(--font-mono); }
+    tr.active-row { background: rgba(217, 167, 90, 0.1); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.16s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .mw-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+    @media (max-width: 600px) { .mw-grid { grid-template-columns: 1fr; } }
+    .cta-banner {
+      margin: 14px 0 42px; padding: 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.14), rgba(20, 26, 36, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-banner h2 { font-size: 20px; margin-bottom: 6px; color: var(--gold-400); }
+    .cta-banner p { font-size: 14px; color: var(--text-secondary); max-width: 680px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 24px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; padding: 10px 16px; border-radius: 10px;
+      background: #141A24; border: 1px solid var(--gold-500); color: var(--gold-400);
+      font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 90;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 56 Tools</a>
+        <a href="./tool_01_etsy_13tag_seo_auditor.html">Etsy 13-Tag</a>
+        <a href="./tool_05_creator_platform_net_margin_calculator.html">Creator Margin</a>
+        <a href="./tool_08_paid_newsletter_mrr_growth_simulator.html">Newsletter MRR</a>
+        <a href="https://makerworld.com/en/@laabestudio" target="_blank" rel="noopener noreferrer" style="color:var(--emerald);font-weight:600;">MakerWorld @laabestudio</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=3d_print_profit_calc#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">12 Pro Toolkits &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <span class="pill">Tool 07 &middot; 3D Print Business Math &middot; Etsy &amp; MakerWorld</span>
+      <h1>3D Print Filament Cost, Print Time &amp; Etsy/MakerWorld Profit Calculator</h1>
+      <p>Price your FDM prints with zero guesswork. Select <strong>PLA, PETG, ABS, TPU, or CF</strong> presets, include purge/support waste, kWh electricity, nozzle &amp; printer wear, scrap failure factor, Etsy fees, multi-unit batch tiers, and estimate MakerWorld creator boost subsidies.</p>
+    </section>
+
+    <section class="grid-main">
+      <div class="card">
+        <h2 class="card-title">1. Filament &amp; Print Parameters</h2>
+
+        <div class="mat-row" id="matRow">
+          <button type="button" class="mat-btn active" onclick="selectMat('pla', this)"><strong>PLA Basic</strong><span>$20/kg · 120W · 5%</span></button>
+          <button type="button" class="mat-btn" onclick="selectMat('petg', this)"><strong>PETG HF</strong><span>$24/kg · 145W · 8%</span></button>
+          <button type="button" class="mat-btn" onclick="selectMat('abs', this)"><strong>ABS / ASA</strong><span>$26/kg · 190W · 12%</span></button>
+          <button type="button" class="mat-btn" onclick="selectMat('tpu', this)"><strong>TPU 95A</strong><span>$34/kg · 130W · 10%</span></button>
+          <button type="button" class="mat-btn" onclick="selectMat('silk', this)"><strong>PLA Matte/Silk</strong><span>$26/kg · 125W · 6%</span></button>
+          <button type="button" class="mat-btn" onclick="selectMat('cf', this)"><strong>PA-CF / PETG-CF</strong><span>$55/kg · 210W · 12%</span></button>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Part Weight (g) <span id="partGLbl">82 g</span></label>
+            <input type="number" id="partG" min="1" max="5000" step="1" value="82" oninput="recalc()">
+          </div>
+          <div class="field">
+            <label>Support / Flush Waste (g) <span id="wasteGLbl">14 g</span></label>
+            <input type="number" id="wasteG" min="0" max="2000" step="1" value="14" oninput="recalc()">
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Spool Price ($/kg)</label>
+            <input type="number" id="spoolPrice" min="5" max="250" step="1" value="20" oninput="recalc()">
+          </div>
+          <div class="field">
+            <label>Failure / Scrap Rate (%) <span id="failLbl">5%</span></label>
+            <input type="number" id="failRate" min="0" max="50" step="1" value="5" oninput="recalc()">
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Print Hours</label>
+            <input type="number" id="printHrs" min="0" max="200" step="1" value="3" oninput="recalc()">
+          </div>
+          <div class="field">
+            <label>Print Minutes</label>
+            <input type="number" id="printMins" min="0" max="59" step="5" value="30" oninput="recalc()">
+          </div>
+        </div>
+
+        <div class="row-3">
+          <div class="field">
+            <label>Avg Watts</label>
+            <input type="number" id="watts" min="30" max="1500" step="5" value="120" oninput="recalc()">
+          </div>
+          <div class="field">
+            <label>$/kWh Rate</label>
+            <input type="number" id="kwhRate" min="0.03" max="1.00" step="0.01" value="0.18" oninput="recalc()">
+          </div>
+          <div class="field">
+            <label>Wear ($/hr)</label>
+            <input type="number" id="wearHr" min="0" max="10" step="0.05" value="0.35" oninput="recalc()">
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Hardware / Box / Prep ($)</label>
+            <input type="number" id="extrasCost" min="0" max="100" step="0.25" value="2.20" oninput="recalc()">
+          </div>
+          <div class="field">
+            <label>Target Retail Price ($)</label>
+            <input type="number" id="retailPrice" min="2" max="500" step="0.50" value="24.99" oninput="recalc()">
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Active Batch Size (Units) <span id="batchLbl">10 units</span></label>
+          <input type="range" id="batchQty" min="1" max="50" step="1" value="10" oninput="recalc()">
+        </div>
+
+        <label class="toggle-row">
+          <span>Include Etsy Offsite Ads Drag (15% on 12% of orders)</span>
+          <input type="checkbox" id="offsiteAds" onchange="recalc()">
+        </label>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" style="flex:1;" onclick="exportCSV()">Export Batch Pricing CSV</button>
+          <button type="button" class="btn" onclick="copyQuote()">Copy Etsy Summary</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-label">True Unit Cost</div>
+              <div id="kpiCost" class="kpi-val" style="color:var(--amber);">$0.00</div>
+              <div id="kpiSpools" class="kpi-sub">0 prints/spool</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Etsy Net Profit / Unit</div>
+              <div id="kpiEtsyNet" class="kpi-val" style="color:var(--emerald);">$0.00</div>
+              <div id="kpiEtsyMargin" class="kpi-sub">0.0% net margin</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Earnings / Print-Hour</div>
+              <div id="kpiPerHr" class="kpi-val" style="color:var(--gold-400);">$0.00/h</div>
+              <div id="kpiTimeStr" class="kpi-sub">3.5 hrs/part</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Batch Total Net</div>
+              <div id="kpiBatchNet" class="kpi-val" style="color:var(--sky);">$0</div>
+              <div id="kpiBatchHrs" class="kpi-sub">35 print hrs</div>
+            </div>
+          </div>
+
+          <h3 style="font-size:13px;color:var(--gold-400);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">Unit Retail Dollar Breakdown (SVG)</h3>
+          <div class="svg-box">
+            <svg id="breakdownSvg" viewBox="0 0 680 62" width="100%" role="img" aria-label="3D print unit cost and profit breakdown"></svg>
+            <div id="legendBox" class="legend"></div>
+          </div>
+
+          <div id="verdictBox" class="alert-box">Analyzing print profitability...</div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">2. Multi-Unit Batch Pricing &amp; Wholesale Tiers <span style="font-size:12px;color:var(--text-muted);font-weight:500;">(Plate Efficiency &amp; Packaging Discount)</span></h2>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Batch Qty</th>
+                  <th>Est. Unit Cost</th>
+                  <th>Suggested Price</th>
+                  <th>Etsy Fee / Unit</th>
+                  <th>Net / Unit</th>
+                  <th>Batch Profit</th>
+                  <th>Total Print Hrs</th>
+                </tr>
+              </thead>
+              <tbody id="batchTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">3. MakerWorld Free Model &rarr; Points &amp; Filament Subsidy Estimator</h2>
+          <div class="row-3">
+            <div class="field">
+              <label>Monthly Prints / Downloads</label>
+              <input type="number" id="mwPrints" min="0" max="50000" step="25" value="400" oninput="recalc()">
+            </div>
+            <div class="field">
+              <label>Monthly Boost Tokens</label>
+              <input type="number" id="mwBoosts" min="0" max="500" step="2" value="18" oninput="recalc()">
+            </div>
+            <div class="field">
+              <label>Etsy/Commercial Conv (%)</label>
+              <input type="number" id="mwConv" min="0" max="20" step="0.5" value="2.0" oninput="recalc()">
+            </div>
+          </div>
+          <div class="mw-grid">
+            <div class="kpi">
+              <div class="kpi-label">Est. Monthly Reward Value</div>
+              <div id="mwRewardUsd" class="kpi-val" style="color:var(--gold-400);">$0</div>
+              <div id="mwSpoolsFree" class="kpi-sub">0 free spools/mo</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Etsy Referral Profit / Mo</div>
+              <div id="mwEtsyRev" class="kpi-val" style="color:var(--emerald);">$0</div>
+              <div id="mwOrdersMo" class="kpi-sub">0 commercial orders</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Combined Annual Funnel</div>
+              <div id="mwTotalYr" class="kpi-val" style="color:var(--sky);">$0/yr</div>
+              <div class="kpi-sub">MakerWorld + Etsy</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-banner">
+      <div>
+        <h2>Explore Laabe Studio 3D Models on MakerWorld &amp; Scale Your Etsy Shop</h2>
+        <p>Follow <strong>@laabestudio on MakerWorld</strong> for print-ready functional organizers and parametric accessories, and optimize every Etsy 3D-print listing with <strong>LS-05: Marketplace SEO Engine ($69)</strong> or our complete <strong>12-Toolkit Stripe Direct Storefront</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://makerworld.com/en/@laabestudio" target="_blank" rel="noopener noreferrer">Follow MakerWorld @laabestudio &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=web_tool&utm_campaign=3d_print_profit_calc#products" target="_blank" rel="noopener noreferrer">12 Stripe Toolkits (LS-05)</a>
+        <a class="btn" href="https://quantong4.gumroad.com/?utm_source=free_tools&utm_medium=web_tool&utm_campaign=3d_print_profit_calc" target="_blank" rel="noopener noreferrer">Gumroad Freebies</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; 100% offline 3D printing margin &amp; batch calculator.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 56 Free Tools</a> &middot; <a href="https://makerworld.com/en/@laabestudio" target="_blank" rel="noopener noreferrer">MakerWorld @laabestudio</a> &middot; <a href="https://laabestudio.substack.com/?utm_source=free_tools&utm_medium=footer&utm_campaign=3d_print_profit_calc" target="_blank" rel="noopener noreferrer">Substack</a></span>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const MATS = {
+      pla:  { name: "PLA Basic",       spool: 20, watts: 120, fail: 5 },
+      petg: { name: "PETG HF",         spool: 24, watts: 145, fail: 8 },
+      abs:  { name: "ABS / ASA",       spool: 26, watts: 190, fail: 12 },
+      tpu:  { name: "TPU 95A",         spool: 34, watts: 130, fail: 10 },
+      silk: { name: "PLA Matte/Silk",  spool: 26, watts: 125, fail: 6 },
+      cf:   { name: "PA-CF / PETG-CF", spool: 55, watts: 210, fail: 12 }
+    };
+
+    let activeMat = "pla";
+    let lastTiers = [];
+    let lastSummary = {};
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2100);
+    }
+
+    function selectMat(key, btn) {
+      const m = MATS[key];
+      if (!m) return;
+      activeMat = key;
+      document.getElementById("spoolPrice").value = m.spool;
+      document.getElementById("watts").value = m.watts;
+      document.getElementById("failRate").value = m.fail;
+      document.querySelectorAll("#matRow .mat-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      recalc();
+    }
+
+    function fmt(n) { return "$" + n.toFixed(2); }
+
+    function calcEtsyFee(price, offsite) {
+      return 0.20 + price * 0.065 + (price * 0.03 + 0.25) + (offsite ? price * 0.15 * 0.12 : 0);
+    }
+
+    function recalc() {
+      const partG = Math.max(1, Number(document.getElementById("partG").value) || 82);
+      const wasteG = Math.max(0, Number(document.getElementById("wasteG").value) || 0);
+      const spoolPrice = Math.max(1, Number(document.getElementById("spoolPrice").value) || 20);
+      const failPct = Math.min(50, Math.max(0, Number(document.getElementById("failRate").value) || 0));
+      const hrs = Math.max(0, Number(document.getElementById("printHrs").value) || 0);
+      const mins = Math.max(0, Number(document.getElementById("printMins").value) || 0);
+      const totalHrs = Math.max(0.05, hrs + mins / 60);
+      const watts = Math.max(10, Number(document.getElementById("watts").value) || 120);
+      const kwhRate = Math.max(0.01, Number(document.getElementById("kwhRate").value) || 0.18);
+      const wearHr = Math.max(0, Number(document.getElementById("wearHr").value) || 0);
+      const extras = Math.max(0, Number(document.getElementById("extrasCost").value) || 0);
+      const retail = Math.max(1, Number(document.getElementById("retailPrice").value) || 24.99);
+      const batchQty = Math.max(1, Number(document.getElementById("batchQty").value) || 10);
+      const offsite = document.getElementById("offsiteAds").checked;
+
+      document.getElementById("partGLbl").textContent = partG + " g";
+      document.getElementById("wasteGLbl").textContent = wasteG + " g";
+      document.getElementById("failLbl").textContent = failPct + "%";
+      document.getElementById("batchLbl").textContent = batchQty + " unit" + (batchQty > 1 ? "s" : "");
+
+      const totalG = partG + wasteG;
+      const filamentRaw = (totalG / 1000) * spoolPrice;
+      const elecRaw = (watts / 1000) * totalHrs * kwhRate;
+      const wearRaw = totalHrs * wearHr;
+      const printBase = filamentRaw + elecRaw + wearRaw;
+      const failMult = 1 / Math.max(0.2, 1 - failPct / 100);
+      const failBuffer = printBase * (failMult - 1);
+      const trueUnitCost = printBase + failBuffer + extras;
+
+      const etsyFee = calcEtsyFee(retail, offsite);
+      const etsyNet = retail - etsyFee - trueUnitCost;
+      const etsyMargin = (etsyNet / retail) * 100;
+      const stripeFee = retail * 0.029 + 0.30;
+      const stripeNet = retail - stripeFee - trueUnitCost;
+      const perPrintHr = etsyNet / totalHrs;
+      const printsPerSpool = Math.floor(1000 / Math.max(1, totalG));
+
+      // Active batch efficiency (multi-part plates reduce prep/packaging slightly)
+      const batchSavingsFactor = batchQty >= 25 ? 0.85 : (batchQty >= 10 ? 0.90 : (batchQty >= 5 ? 0.94 : 1.0));
+      const batchUnitCost = printBase * failMult + extras * batchSavingsFactor;
+      const batchTotalNet = (retail - etsyFee - batchUnitCost) * batchQty;
+
+      document.getElementById("kpiCost").textContent = fmt(trueUnitCost);
+      document.getElementById("kpiSpools").textContent = printsPerSpool + " prints / 1kg spool";
+      document.getElementById("kpiEtsyNet").textContent = fmt(etsyNet);
+      document.getElementById("kpiEtsyNet").style.color = etsyNet >= 0 ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiEtsyMargin").textContent = etsyMargin.toFixed(1) + "% net margin";
+      document.getElementById("kpiPerHr").textContent = fmt(perPrintHr) + "/h";
+      document.getElementById("kpiTimeStr").textContent = totalHrs.toFixed(2) + " hrs/part";
+      document.getElementById("kpiBatchNet").textContent = "$" + Math.round(batchTotalNet).toLocaleString();
+      document.getElementById("kpiBatchHrs").textContent = (totalHrs * batchQty).toFixed(1) + " print hrs";
+
+      const vBox = document.getElementById("verdictBox");
+      const target4x = Math.ceil((trueUnitCost * 3.5) * 2) / 2 - 0.01;
+      if (etsyNet <= 0) {
+        vBox.className = "alert-box warn";
+        vBox.innerHTML = "<strong>Underpriced Warning:</strong> At " + fmt(retail) + " on Etsy, you lose <strong>" + fmt(Math.abs(etsyNet)) + "</strong> per order! Raise price to at least <strong>" + fmt(Math.max(target4x, trueUnitCost * 2.5)) + "</strong> to hit healthy 3D-print farm margins.";
+      } else if (perPrintHr < 2.0) {
+        vBox.className = "alert-box warn";
+        vBox.innerHTML = "<strong>Low Printer Yield (" + fmt(perPrintHr) + "/hr):</strong> Your printer is earning below $2.00/hour. Consider faster 0.24mm layers, batching full plates, or pricing around <strong>" + fmt(Math.max(retail + 5, target4x)) + "</strong>. Direct Stripe checkout nets <strong>" + fmt(stripeNet) + "</strong>/unit (+ " + fmt(stripeNet - etsyNet) + ").";
+      } else {
+        vBox.className = "alert-box";
+        vBox.innerHTML = "<strong>Healthy Margin (" + etsyMargin.toFixed(1) + "% on Etsy):</strong> Earning <strong>" + fmt(perPrintHr) + "/print-hr</strong> with <strong>" + MATS[activeMat].name + "</strong>. Selling the exact same print via Direct Stripe Checkout nets <strong>" + fmt(stripeNet) + "</strong>/unit (saving <strong>" + fmt(etsyFee - stripeFee) + "</strong> per sale).";
+      }
+
+      // Render SVG Stacked Breakdown Bar
+      const segments = [
+        { label: "Filament", val: filamentRaw, color: "#60A5FA" },
+        { label: "Power+Wear", val: elecRaw + wearRaw, color: "#A78BFA" },
+        { label: "Fail Buffer", val: failBuffer, color: "#FB923C" },
+        { label: "Prep/Box", val: extras, color: "#94A3B8" },
+        { label: "Etsy Fees", val: etsyFee, color: "#F87171" },
+        { label: "Net Profit", val: Math.max(0, etsyNet), color: "#4ADE80" }
+      ];
+      const totalBar = segments.reduce((a, s) => a + s.val, 0) || 1;
+      const W = 680;
+      let x = 0;
+      let svgHtml = '<rect x="0" y="14" width="' + W + '" height="30" rx="8" fill="rgba(255,255,255,0.06)" />';
+      segments.forEach(seg => {
+        const w = (seg.val / totalBar) * W;
+        if (w > 1) {
+          svgHtml += '<rect x="' + x.toFixed(1) + '" y="14" width="' + w.toFixed(1) + '" height="30" fill="' + seg.color + '" />';
+          if (w > 54) {
+            svgHtml += '<text x="' + (x + w / 2).toFixed(1) + '" y="33" fill="#090C11" font-size="11" font-weight="800" font-family="ui-monospace,monospace" text-anchor="middle">' + fmt(seg.val) + '</text>';
+          }
+          x += w;
+        }
+      });
+      document.getElementById("breakdownSvg").innerHTML = svgHtml;
+      document.getElementById("legendBox").innerHTML = segments.map(s => {
+        const pct = ((s.val / retail) * 100).toFixed(1);
+        return '<span><i class="dot" style="background:' + s.color + ';"></i>' + s.label + ': <strong style="color:var(--text-primary);font-family:var(--font-mono);">' + fmt(s.val) + '</strong> (' + pct + '%)</span>';
+      }).join("");
+
+      // Multi-Unit Batch Table
+      const tiers = [
+        { qty: 1,  disc: 0.00, eff: 1.00 },
+        { qty: 5,  disc: 0.08, eff: 0.94 },
+        { qty: 10, disc: 0.14, eff: 0.90 },
+        { qty: 25, disc: 0.22, eff: 0.85 },
+        { qty: 50, disc: 0.30, eff: 0.80 }
+      ];
+      lastTiers = tiers.map(t => {
+        const uCost = printBase * failMult + extras * t.eff;
+        const uPrice = retail * (1 - t.disc);
+        const uFee = calcEtsyFee(uPrice, offsite);
+        const uNet = uPrice - uFee - uCost;
+        return {
+          qty: t.qty,
+          disc: Math.round(t.disc * 100),
+          uCost: uCost,
+          uPrice: uPrice,
+          uFee: uFee,
+          uNet: uNet,
+          batchNet: uNet * t.qty,
+          hrs: totalHrs * t.qty
+        };
+      });
+
+      document.getElementById("batchTable").innerHTML = lastTiers.map(r => {
+        const highlight = r.qty === batchQty ? "active-row" : "";
+        return '<tr class="' + highlight + '">' +
+          '<td><strong>' + r.qty + ' pc' + (r.qty > 1 ? "s" : "") + '</strong>' + (r.disc > 0 ? ' <span style="color:var(--text-muted);font-size:11px;">(-' + r.disc + '%)</span>' : '') + '</td>' +
+          '<td class="mono">' + fmt(r.uCost) + '</td>' +
+          '<td class="mono" style="color:var(--gold-400);font-weight:700;">' + fmt(r.uPrice) + '</td>' +
+          '<td class="mono" style="color:var(--rose);">-' + fmt(r.uFee) + '</td>' +
+          '<td class="mono" style="color:' + (r.uNet >= 0 ? "var(--emerald)" : "var(--rose)") + ';font-weight:700;">' + fmt(r.uNet) + '</td>' +
+          '<td class="mono" style="font-weight:700;">$' + Math.round(r.batchNet).toLocaleString() + '</td>' +
+          '<td class="mono" style="color:var(--text-secondary);">' + r.hrs.toFixed(1) + ' h</td>' +
+        '</tr>';
+      }).join("");
+
+      // MakerWorld Points & Boost Subsidy Estimator
+      // Approximate community benchmarks: ~12 pts per 10 downloads/prints milestone + ~12 pts per Boost (~$0.075/pt gift card value)
+      const mwPrints = Math.max(0, Number(document.getElementById("mwPrints").value) || 0);
+      const mwBoosts = Math.max(0, Number(document.getElementById("mwBoosts").value) || 0);
+      const mwConv = Math.max(0, Number(document.getElementById("mwConv").value) || 0) / 100;
+      const estPoints = (mwPrints * 1.1) + (mwBoosts * 12);
+      const rewardUsd = estPoints * 0.075;
+      const freeSpools = rewardUsd / spoolPrice;
+      const referralOrders = Math.round(mwPrints * mwConv);
+      const referralProfit = referralOrders * Math.max(0, etsyNet);
+      const combinedYr = (rewardUsd + referralProfit) * 12;
+
+      document.getElementById("mwRewardUsd").textContent = "$" + Math.round(rewardUsd).toLocaleString();
+      document.getElementById("mwSpoolsFree").textContent = freeSpools.toFixed(1) + " free spools/mo";
+      document.getElementById("mwEtsyRev").textContent = "$" + Math.round(referralProfit).toLocaleString();
+      document.getElementById("mwOrdersMo").textContent = referralOrders + " orders/mo";
+      document.getElementById("mwTotalYr").textContent = "$" + Math.round(combinedYr).toLocaleString() + "/yr";
+
+      lastSummary = {
+        material: MATS[activeMat].name,
+        totalG, totalHrs, trueUnitCost, retail, etsyFee, etsyNet, etsyMargin, perPrintHr
+      };
+    }
+
+    function exportCSV() {
+      const headers = ["Batch_Qty", "Discount_Pct", "Unit_Cost_USD", "Suggested_Price_USD", "Etsy_Fee_USD", "Net_Per_Unit_USD", "Batch_Profit_USD", "Total_Print_Hours"];
+      const lines = [headers.join(",")];
+      lastTiers.forEach(r => {
+        lines.push([r.qty, r.disc, r.uCost.toFixed(2), r.uPrice.toFixed(2), r.uFee.toFixed(2), r.uNet.toFixed(2), r.batchNet.toFixed(2), r.hrs.toFixed(2)].join(","));
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "laabe_3d_print_batch_pricing.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported 3D print batch pricing CSV.");
+    }
+
+    function copyQuote() {
+      const s = lastSummary;
+      const txt = [
+        "3D Print Profit Summary (" + s.material + ")",
+        "- Filament + Waste: " + s.totalG + "g | Print Time: " + s.totalHrs.toFixed(2) + " hrs",
+        "- True Landed Cost: " + fmt(s.trueUnitCost) + "/unit",
+        "- Etsy Retail Price: " + fmt(s.retail) + " | Etsy Fees: -" + fmt(s.etsyFee),
+        "- Etsy Net Profit: " + fmt(s.etsyNet) + " (" + s.etsyMargin.toFixed(1) + "% margin | " + fmt(s.perPrintHr) + "/print-hr)"
+      ].join("\n");
+      navigator.clipboard.writeText(txt).then(() => showToast("Copied 3D print summary to clipboard."));
+    }
+
+    recalc();
+  </script>
+</body>
+</html>

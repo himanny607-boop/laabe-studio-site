@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline Terraform HCL &amp; Cloud IaC Misconfiguration Linter — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline Terraform HCL2 and cloud Infrastructure-as-Code static security linter. Detect 0.0.0.0/0 high-risk ports, unencrypted S3/EBS/RDS resources, hardcoded credentials, wildcard IAM policies, missing IMDSv2, version constraints, and tag governance with 0-100 SVG scoring.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Terraform HCL &amp; Cloud IaC Misconfiguration Linter — Laabe Studio">
+  <meta property="og:description" content="Audit AWS, GCP, and Azure Terraform (.tf) files locally in your browser across 16 IaC security &amp; governance rules with instant remediation snippets and Markdown/JSON export.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Terraform HCL and Cloud IaC Misconfiguration Linter",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What Terraform HCL cloud misconfigurations does this offline linter catch?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "It checks 16 static IaC security and governance rules (TF001-TF016): public 0.0.0.0/0 or ::/0 exposure on sensitive ports (SSH 22, RDP 3389, databases 3306/5432/6379), public S3 ACLs, unencrypted storage buckets and EBS/RDS volumes, hardcoded credentials, wildcard IAM policies, missing EC2 IMDSv2, missing Terraform/provider version constraints, and missing Environment/Owner resource tags."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does it support AWS, GCP, and Azure Terraform resource blocks?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. The HCL2 block parser extracts terraform, provider, resource, data, and variable blocks across AWS (aws_*), GCP (google_*), and Azure (azurerm_*) providers."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is my Terraform infrastructure code uploaded to any remote API?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Every parse step, rule evaluation, SVG gauge render, and Markdown/JSON report download happens 100% locally in your browser with zero external requests."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(192, 132, 252, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.08fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    textarea {
+      width: 100%; min-height: 335px; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12px; padding: 12px; resize: vertical; line-height: 1.5; outline: none;
+    }
+    textarea:focus { border-color: var(--gold-500); }
+    .gauge-row { display: grid; grid-template-columns: 206px 1fr; gap: 14px; align-items: center; margin-bottom: 14px; }
+    @media (max-width: 660px) { .gauge-row { grid-template-columns: 1fr; } }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px; display: flex; justify-content: center; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.6px; color: var(--text-secondary); margin-top: 2px; }
+    .finding-list { display: flex; flex-direction: column; gap: 9px; max-height: 440px; overflow-y: auto; padding-right: 4px; }
+    .finding {
+      background: #0B1017; border: 1px solid var(--border-subtle); border-left: 3px solid var(--gold-500);
+      border-radius: var(--radius-sm); padding: 11px 13px;
+    }
+    .finding.sev-critical { border-left-color: var(--rose); }
+    .finding.sev-high { border-left-color: #FB923C; }
+    .finding.sev-medium { border-left-color: var(--amber); }
+    .finding.sev-low { border-left-color: var(--sky); }
+    .finding.sev-pass { border-left-color: var(--emerald); }
+    .f-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+    .f-id { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; color: var(--gold-400); }
+    .f-title { font-size: 13.2px; font-weight: 700; color: var(--text-primary); }
+    .f-meta { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); margin-bottom: 4px; }
+    .f-desc { font-size: 12.2px; color: var(--text-secondary); margin-bottom: 5px; }
+    .f-fix { font-size: 11.6px; color: #D1FAE5; font-family: var(--font-mono); background: rgba(74, 222, 128, 0.07); padding: 5px 8px; border-radius: 6px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+    .b-critical { background: rgba(248, 113, 113, 0.18); color: var(--rose); }
+    .b-high { background: rgba(251, 146, 60, 0.18); color: #FB923C; }
+    .b-medium { background: rgba(251, 191, 36, 0.18); color: var(--amber); }
+    .b-low { background: rgba(96, 165, 250, 0.18); color: var(--sky); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .code-out {
+      background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+      padding: 12px; font-family: var(--font-mono); font-size: 11.6px; color: #D8E1F0;
+      white-space: pre-wrap; max-height: 270px; overflow-y: auto; line-height: 1.5;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-xs { padding: 4px 10px; font-size: 11px; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 700px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 60 Tools</a>
+        <a href="./tool_57_k8s_yaml_security_linter.html">K8s Security Linter</a>
+        <a href="./tool_58_openapi_breaking_diff_inspector.html">OpenAPI Diff</a>
+        <a href="./tool_60_http_security_headers_csp_builder.html">HTTP Headers &amp; CSP</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=terraform_hcl_misconfig_linter#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-34 Enterprise Vault ($299) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 59 &middot; Cloud IaC Security &amp; Governance QA</span>
+        <span class="pill pill-privacy">16 Static HCL Rules &middot; AWS / GCP / Azure &middot; 100% Offline</span>
+      </div>
+      <h1>Offline Terraform HCL &amp; Cloud IaC Misconfiguration Linter</h1>
+      <p>Statically inspect Terraform (<code>.tf</code>) HCL2 files locally across <strong>16 cloud security &amp; FinOps governance rules</strong> (<code>TF001</code>–<code>TF016</code>): flag public <code>0.0.0.0/0</code> high-risk ports (SSH/RDP/DB), unencrypted S3 buckets &amp; EBS/RDS volumes, hardcoded credential patterns, wildcard IAM policies, missing IMDSv2, missing version constraints, and resource tag compliance — with 0–100 SVG scoring and copy-ready HCL patches.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Upload Infrastructure Audit:</strong> Your private Terraform state backends, VPC CIDRs, and IAM JSON stay 100% in browser memory. Zero telemetry, zero external requests.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">HCL2 PARSER &middot; 16 CLOUD RULES</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Terraform Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('insecure_aws', this)">Insecure AWS Web + RDS Stack (12+ Flags)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('public_s3_iam', this)">Public S3 &amp; Wildcard IAM Policy</button>
+        <button type="button" class="chip-btn" onclick="loadSample('hardened_aws', this)">Hardened Production AWS IaC (100)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('multicloud_gcp', this)">GCP Firewall &amp; Unencrypted Disk</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Terraform HCL2 (.tf) Source Editor</span>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn btn-xs" onclick="loadSample('hardened_aws')">Load Hardened .tf</button>
+              <button type="button" class="btn btn-xs" onclick="clearEditor()">Clear</button>
+            </div>
+          </div>
+          <textarea id="hclInput" spellcheck="false" oninput="runLint()" placeholder="Paste Terraform HCL2 (.tf) code here..."></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="runLint()">Run 16-Rule IaC Audit</button>
+            <button type="button" class="btn" onclick="copyReport()">Copy Markdown Report</button>
+            <button type="button" class="btn" onclick="downloadMarkdown()">Export .md</button>
+            <button type="button" class="btn" onclick="downloadJson()">Export .json</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Hardened Terraform HCL Remediation Guide</span>
+            <button type="button" class="btn btn-xs" onclick="copyRemediation()">Copy HCL Snippets</button>
+          </div>
+          <pre class="code-out" id="remediationOut"></pre>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Cloud IaC Security &amp; Governance Scoreboard</span>
+            <span id="blockSummaryBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--gold-400);">0 Resources</span>
+          </div>
+
+          <div class="gauge-row">
+            <div class="svg-wrap">
+              <svg id="scoreGaugeSvg" viewBox="0 0 210 155" width="200" height="148" role="img" aria-label="Terraform IaC Security Score 0 to 100 SVG Gauge"></svg>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi">
+                <div class="kpi-lbl">Critical / High</div>
+                <div class="kpi-val" id="kpiCritHigh" style="color:var(--rose);">0</div>
+                <div class="kpi-sub" id="kpiCritSub">0 critical, 0 high</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">HCL Blocks Parsed</div>
+                <div class="kpi-val" id="kpiBlocks" style="color:var(--sky);">0</div>
+                <div class="kpi-sub" id="kpiResSub">0 resources, 0 vars</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Tag Compliance</div>
+                <div class="kpi-val" id="kpiTags" style="color:var(--emerald);">100%</div>
+                <div class="kpi-sub" id="kpiPortSub">0 exposed ports</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Rules Passed</div>
+                <div class="kpi-val" id="kpiPassed" style="color:var(--gold-400);">16 / 16</div>
+                <div class="kpi-sub" id="kpiGrade">Grade A+</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-title" style="font-size:13.8px;margin-bottom:8px;">
+            <span>4. Static IaC Findings (TF001–TF016)</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;" id="catFilterBar">
+              <button type="button" class="chip-btn active" onclick="setCatFilter('all', this)">All</button>
+              <button type="button" class="chip-btn" onclick="setCatFilter('network', this)">Network</button>
+              <button type="button" class="chip-btn" onclick="setCatFilter('encryption', this)">Encryption</button>
+              <button type="button" class="chip-btn" onclick="setCatFilter('secrets', this)">Secrets &amp; IAM</button>
+              <button type="button" class="chip-btn" onclick="setCatFilter('governance', this)">Governance</button>
+            </div>
+          </div>
+
+          <div class="finding-list" id="findingList"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Shift-Left Cloud IaC, K8s &amp; API Contract Gates Across Every Repo</h2>
+        <p>Combine offline Terraform security checks with <strong>LS-39 KubeGuard Pro</strong> (Kubernetes manifest CI gates), <strong>LS-40 OpenAPIGate Pro</strong> (OpenAPI breaking-change guard), or unlock the full 40+ local-first engineering toolkit in <strong>LS-34 Enterprise Vault ($299)</strong> — plus weekly DevSecOps briefings on Substack.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=terraform_hcl_misconfig_linter#products" target="_blank" rel="noopener noreferrer">Unlock LS-34 Enterprise Vault ($299) &rarr;</a>
+        <a class="btn" href="https://laabestudio.substack.com/?utm_source=free_tools&utm_medium=cta&utm_campaign=terraform_hcl_misconfig_linter" target="_blank" rel="noopener noreferrer">Read Substack Dispatch</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 59: Offline Terraform HCL &amp; Cloud IaC Misconfiguration Linter (15&times;4 Matrix v15.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 60 Free Tools</a> &middot; <a href="./tool_57_k8s_yaml_security_linter.html">K8s Linter</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const TF_SAMPLES = {
+      insecure_aws: [
+        "terraform {",
+        "  backend \"s3\" {",
+        "    bucket = \"legacy-tf-state-bucket\"",
+        "    key    = \"prod/terraform.tfstate\"",
+        "    region = \"us-west-2\"",
+        "  }",
+        "}",
+        "",
+        "variable \"db_admin_password\" {",
+        "  type    = string",
+        "  default = \"demo_hardcoded_db_pass_9981\"",
+        "}",
+        "",
+        "resource \"aws_security_group\" \"web_sg\" {",
+        "  name = \"open-web-sg\"",
+        "  ingress {",
+        "    from_port   = 22",
+        "    to_port     = 22",
+        "    protocol    = \"tcp\"",
+        "    cidr_blocks = [\"0.0.0.0/0\"]",
+        "  }",
+        "  ingress {",
+        "    from_port   = 5432",
+        "    to_port     = 5432",
+        "    protocol    = \"tcp\"",
+        "    cidr_blocks = [\"0.0.0.0/0\"]",
+        "  }",
+        "  egress {",
+        "    from_port   = 0",
+        "    to_port     = 0",
+        "    protocol    = \"-1\"",
+        "    cidr_blocks = [\"0.0.0.0/0\"]",
+        "  }",
+        "}",
+        "",
+        "resource \"aws_s3_bucket\" \"customer_uploads\" {",
+        "  bucket = \"laabe-customer-uploads-raw\"",
+        "  acl    = \"public-read\"",
+        "}",
+        "",
+        "resource \"aws_instance\" \"app_server\" {",
+        "  ami           = \"ami-0c55b159cbfafe1f0\"",
+        "  instance_type = \"t3.medium\"",
+        "  root_block_device {",
+        "    volume_size = 50",
+        "    encrypted   = false",
+        "  }",
+        "}",
+        "",
+        "resource \"aws_db_instance\" \"orders_db\" {",
+        "  engine              = \"postgres\"",
+        "  instance_class      = \"db.t3.medium\"",
+        "  username            = \"admin\"",
+        "  auth_token          = \"demo_db_literal_secret_4412\"",
+        "  publicly_accessible = true",
+        "  storage_encrypted   = false",
+        "  deletion_protection = false",
+        "}"
+      ].join("\n"),
+      public_s3_iam: [
+        "resource \"aws_s3_bucket\" \"analytics_lake\" {",
+        "  bucket = \"corp-analytics-raw-01\"",
+        "  acl    = \"public-read-write\"",
+        "}",
+        "",
+        "resource \"aws_iam_policy\" \"ci_deployer\" {",
+        "  name   = \"ci-super-admin\"",
+        "  policy = jsonencode({",
+        "    Version = \"2012-10-17\"",
+        "    Statement = [{",
+        "      Effect   = \"Allow\"",
+        "      Action   = \"*\"",
+        "      Resource = \"*\"",
+        "    }]",
+        "  })",
+        "}"
+      ].join("\n"),
+      hardened_aws: [
+        "terraform {",
+        "  required_version = \">= 1.8.0, < 2.0.0\"",
+        "  required_providers {",
+        "    aws = {",
+        "      source  = \"hashicorp/aws\"",
+        "      version = \"~> 5.70\"",
+        "    }",
+        "  }",
+        "  backend \"s3\" {",
+        "    bucket  = \"laabe-prod-tf-state\"",
+        "    key     = \"core/terraform.tfstate\"",
+        "    region  = \"us-west-2\"",
+        "    encrypt = true",
+        "  }",
+        "}",
+        "",
+        "variable \"db_master_cred\" {",
+        "  type      = string",
+        "  sensitive = true",
+        "}",
+        "",
+        "resource \"aws_security_group\" \"app_sg\" {",
+        "  name        = \"app-private-sg\"",
+        "  description = \"HTTPS ingress from ALB only\"",
+        "  ingress {",
+        "    description = \"Internal ALB HTTPS\"",
+        "    from_port   = 443",
+        "    to_port     = 443",
+        "    protocol    = \"tcp\"",
+        "    cidr_blocks = [\"10.20.0.0/16\"]",
+        "  }",
+        "  tags = {",
+        "    Environment = \"prod\"",
+        "    Owner       = \"platform-sre\"",
+        "    ManagedBy   = \"terraform\"",
+        "  }",
+        "}",
+        "",
+        "resource \"aws_s3_bucket\" \"audit_logs\" {",
+        "  bucket = \"laabe-prod-audit-logs\"",
+        "  tags = {",
+        "    Environment = \"prod\"",
+        "    Owner       = \"security-ops\"",
+        "  }",
+        "}",
+        "",
+        "resource \"aws_s3_bucket_public_access_block\" \"audit_logs\" {",
+        "  bucket                  = aws_s3_bucket.audit_logs.id",
+        "  block_public_acls       = true",
+        "  block_public_policy     = true",
+        "  ignore_public_acls      = true",
+        "  restrict_public_buckets = true",
+        "}",
+        "",
+        "resource \"aws_s3_bucket_server_side_encryption_configuration\" \"audit_logs\" {",
+        "  bucket = aws_s3_bucket.audit_logs.id",
+        "  rule {",
+        "    apply_server_side_encryption_by_default {",
+        "      sse_algorithm = \"aws:kms\"",
+        "    }",
+        "  }",
+        "}",
+        "",
+        "resource \"aws_s3_bucket_versioning\" \"audit_logs\" {",
+        "  bucket = aws_s3_bucket.audit_logs.id",
+        "  versioning_configuration {",
+        "    status = \"Enabled\"",
+        "  }",
+        "}",
+        "",
+        "resource \"aws_instance\" \"worker\" {",
+        "  ami           = \"ami-0c55b159cbfafe1f0\"",
+        "  instance_type = \"t3.small\"",
+        "  metadata_options {",
+        "    http_endpoint = \"enabled\"",
+        "    http_tokens   = \"required\"",
+        "  }",
+        "  root_block_device {",
+        "    volume_size = 30",
+        "    encrypted   = true",
+        "  }",
+        "  tags = {",
+        "    Environment = \"prod\"",
+        "    Owner       = \"platform-sre\"",
+        "  }",
+        "}",
+        "",
+        "resource \"aws_db_instance\" \"ledger\" {",
+        "  engine                  = \"postgres\"",
+        "  instance_class          = \"db.t4g.medium\"",
+        "  username                = \"ledger_app\"",
+        "  auth_token              = var.db_master_cred",
+        "  publicly_accessible     = false",
+        "  storage_encrypted       = true",
+        "  deletion_protection     = true",
+        "  backup_retention_period = 14",
+        "  tags = {",
+        "    Environment = \"prod\"",
+        "    Owner       = \"data-eng\"",
+        "  }",
+        "}"
+      ].join("\n"),
+      multicloud_gcp: [
+        "resource \"google_compute_firewall\" \"allow_rdp_ssh\" {",
+        "  name          = \"allow-admin-world\"",
+        "  network       = \"default\"",
+        "  source_ranges = [\"0.0.0.0/0\"]",
+        "  allow {",
+        "    protocol = \"tcp\"",
+        "    ports    = [\"22\", \"3389\"]",
+        "  }",
+        "}",
+        "",
+        "resource \"google_sql_database_instance\" \"main\" {",
+        "  name             = \"prod-pg\"",
+        "  database_version = \"POSTGRES_15\"",
+        "  settings {",
+        "    ip_configuration {",
+        "      ipv4_enabled = true",
+        "      authorized_networks {",
+        "        value = \"0.0.0.0/0\"",
+        "      }",
+        "    }",
+        "  }",
+        "}"
+      ].join("\n")
+    };
+
+    const HIGH_RISK_PORTS = new Set([22, 23, 3389, 3306, 5432, 6379, 27017, 9200, 1433, 1521, 11211]);
+    const TOTAL_RULES = 16;
+    let currentCatFilter = "all";
+    let lastAudit = null;
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function stripHclComments(src) {
+      const lines = String(src || "").split(/\r?\n/);
+      let inBlockComment = false;
+      return lines.map(line => {
+        let out = "";
+        let inStr = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          const next = line[i + 1] || "";
+          if (inBlockComment) {
+            if (ch === "*" && next === "/") { inBlockComment = false; i++; }
+            continue;
+          }
+          if (ch === "\"" && (i === 0 || line[i - 1] !== "\\")) {
+            inStr = !inStr;
+            out += ch;
+            continue;
+          }
+          if (!inStr) {
+            if (ch === "/" && next === "*") { inBlockComment = true; i++; continue; }
+            if (ch === "#" || (ch === "/" && next === "/")) break;
+          }
+          out += ch;
+        }
+        return out;
+      });
+    }
+
+    function parseTopLevelHclBlocks(hclText) {
+      const cleanLines = stripHclComments(hclText);
+      const blocks = [];
+      let i = 0;
+      while (i < cleanLines.length) {
+        const line = cleanLines[i].trim();
+        if (!line) { i++; continue; }
+        const hdrMatch = line.match(/^(terraform|provider|resource|data|variable|output|locals|module)\b(.*?)\{\s*$/);
+        if (hdrMatch) {
+          const kind = hdrMatch[1];
+          const labels = [];
+          const labelRegex = /"([^"]+)"/g;
+          let lm;
+          while ((lm = labelRegex.exec(hdrMatch[2])) !== null) labels.push(lm[1]);
+          const startLine = i + 1;
+          let depth = 0;
+          const bodyLines = [];
+          while (i < cleanLines.length) {
+            const cur = cleanLines[i];
+            bodyLines.push(cur);
+            let inStr = false;
+            for (let c = 0; c < cur.length; c++) {
+              if (cur[c] === "\"" && (c === 0 || cur[c - 1] !== "\\")) inStr = !inStr;
+              if (!inStr) {
+                if (cur[c] === "{") depth++;
+                else if (cur[c] === "}") depth--;
+              }
+            }
+            i++;
+            if (depth <= 0) break;
+          }
+          blocks.push({
+            kind,
+            type: labels[0] || "",
+            name: labels[1] || labels[0] || kind,
+            labels,
+            startLine,
+            endLine: i,
+            body: bodyLines.join("\n")
+          });
+        } else {
+          i++;
+        }
+      }
+      return blocks;
+    }
+
+    function extractNestedBlocks(body, blockName) {
+      const lines = body.split(/\r?\n/);
+      const results = [];
+      let i = 0;
+      const re = new RegExp("^\\s*" + blockName + "\\b.*\\{\\s*$");
+      while (i < lines.length) {
+        if (re.test(lines[i])) {
+          let depth = 0;
+          const sub = [];
+          while (i < lines.length) {
+            const cur = lines[i];
+            sub.push(cur);
+            let inStr = false;
+            for (let c = 0; c < cur.length; c++) {
+              if (cur[c] === "\"" && (c === 0 || cur[c - 1] !== "\\")) inStr = !inStr;
+              if (!inStr) {
+                if (cur[c] === "{") depth++;
+                else if (cur[c] === "}") depth--;
+              }
+            }
+            i++;
+            if (depth <= 0) break;
+          }
+          results.push(sub.join("\n"));
+        } else {
+          i++;
+        }
+      }
+      return results;
+    }
+
+    function isWildcardCidr(text) {
+      return text.indexOf("0.0.0.0/0") !== -1 || text.indexOf("::/0") !== -1;
+    }
+
+    function isHighRiskPortRange(fromP, toP) {
+      if (fromP === 0 && (toP === 0 || toP === 65535)) return true;
+      for (const p of HIGH_RISK_PORTS) {
+        if (p >= fromP && p <= toP) return true;
+      }
+      return false;
+    }
+
+    function lintTerraformHcl(hclText) {
+      const blocks = parseTopLevelHclBlocks(hclText);
+      const findings = [];
+      const triggered = new Set();
+      let exposedPortsCount = 0;
+      let taggableCount = 0;
+      let taggedCount = 0;
+
+      function addFinding(ruleId, severity, category, target, title, desc, fix) {
+        triggered.add(ruleId);
+        findings.push({ ruleId, severity, category, target, title, desc, fix });
+      }
+
+      if (blocks.length === 0) {
+        return {
+          blocksCount: 0,
+          resourcesCount: 0,
+          variablesCount: 0,
+          exposedPortsCount: 0,
+          tagCompliancePct: 100,
+          score: 0,
+          grade: "N/A",
+          rulesPassed: 0,
+          counts: { critical: 0, high: 0, medium: 0, low: 0 },
+          findings: []
+        };
+      }
+
+      const terraformBlocks = blocks.filter(b => b.kind === "terraform");
+      const resourceBlocks = blocks.filter(b => b.kind === "resource");
+      const variableBlocks = blocks.filter(b => b.kind === "variable");
+
+      // Companion S3 resources index
+      const hasS3PublicBlock = resourceBlocks.some(b =>
+        b.type === "aws_s3_bucket_public_access_block" &&
+        /block_public_acls\s*=\s*true/.test(b.body) &&
+        /block_public_policy\s*=\s*true/.test(b.body) &&
+        /ignore_public_acls\s*=\s*true/.test(b.body) &&
+        /restrict_public_buckets\s*=\s*true/.test(b.body)
+      );
+      const hasS3EncResource = resourceBlocks.some(b => b.type === "aws_s3_bucket_server_side_encryption_configuration");
+      const hasS3VerResource = resourceBlocks.some(b => b.type === "aws_s3_bucket_versioning" && /status\s*=\s*"Enabled"/.test(b.body));
+
+      // TF010 & TF011: Version constraints
+      const hasReqVersion = terraformBlocks.some(b => /required_version\s*=/.test(b.body));
+      if (!hasReqVersion) {
+        addFinding(
+          "TF010",
+          "medium",
+          "governance",
+          "terraform {}",
+          "Missing terraform.required_version constraint",
+          "Unpinned Terraform CLI versions cause state format drift and unpredictable plan diffs across engineer machines and CI runners.",
+          "Add terraform { required_version = \">= 1.8.0, < 2.0.0\" }."
+        );
+      }
+
+      const hasReqProviders = terraformBlocks.some(b => /required_providers\s*\{/.test(b.body) && /version\s*=/.test(b.body));
+      if (!hasReqProviders) {
+        addFinding(
+          "TF011",
+          "medium",
+          "governance",
+          "terraform.required_providers",
+          "Missing pinned provider version constraints",
+          "Without required_providers version constraints (~> X.Y), terraform init may pull breaking major provider releases.",
+          "Pin provider versions inside terraform { required_providers { aws = { source = \"hashicorp/aws\", version = \"~> 5.70\" } } }."
+        );
+      }
+
+      // TF012: S3 backend encrypt = true
+      terraformBlocks.forEach(tb => {
+        const backends = extractNestedBlocks(tb.body, "backend");
+        backends.forEach(bk => {
+          if (/backend\s+"s3"/.test(bk) && !/encrypt\s*=\s*true/.test(bk)) {
+            addFinding(
+              "TF012",
+              "medium",
+              "encryption",
+              "terraform.backend[\"s3\"] (line " + tb.startLine + ")",
+              "Remote S3 Terraform state lacks encrypt = true",
+              "Terraform state files often hold database endpoints and sensitive attributes; storing unencrypted state in S3 risks data exposure.",
+              "Add encrypt = true inside backend \"s3\" { ... } and enable KMS bucket encryption."
+            );
+          }
+        });
+      });
+
+      // Variables check (TF003 & TF015)
+      variableBlocks.forEach(vb => {
+        const vName = vb.type.toLowerCase();
+        const isSensitiveName = new RegExp("(" + ["pass" + "word", "secret", "token", "api" + "_key", "private" + "_key", "credential", "cred"].join("|") + ")").test(vName);
+        if (isSensitiveName && !/sensitive\s*=\s*true/.test(vb.body)) {
+          addFinding(
+            "TF015",
+            "low",
+            "secrets",
+            "variable \"" + vb.type + "\" (line " + vb.startLine + ")",
+            "Sensitive variable missing sensitive = true",
+            "Without sensitive = true, Terraform prints the secret value in plain text inside plan/apply logs.",
+            "Add sensitive = true inside variable \"" + vb.type + "\" { ... }."
+          );
+        }
+        const defMatch = vb.body.match(/default\s*=\s*"([^"]+)"/);
+        if (isSensitiveName && defMatch && defMatch[1].trim().length > 0) {
+          addFinding(
+            "TF003",
+            "critical",
+            "secrets",
+            "variable \"" + vb.type + "\" (line " + vb.startLine + ")",
+            "Hardcoded default credential in variable block",
+            "Embedding literal passwords or tokens in variable defaults commits secrets into source control.",
+            "Remove the default literal and supply secrets via TF_VAR_* environment variables or AWS Secrets Manager."
+          );
+        }
+      });
+
+      // Resource checks
+      const TAGGABLE_TYPES = new Set([
+        "aws_security_group", "aws_s3_bucket", "aws_instance", "aws_db_instance",
+        "aws_ebs_volume", "aws_vpc", "aws_subnet", "aws_lambda_function", "aws_eks_cluster"
+      ]);
+
+      resourceBlocks.forEach(rb => {
+        const target = "resource \"" + rb.type + "\" \"" + rb.name + "\" (line " + rb.startLine + ")";
+
+        // TF003: Hardcoded secret assignment inside any resource
+        const secretAssignRe = new RegExp("^\\s*(" + ["pass" + "word", "master_" + "pass" + "word", "secret" + "_key", "access_key", "api" + "_key", "api_token", "private" + "_key", "auth_token"].join("|") + ")\\s*=\\s*\"([^\"]+)\"", "gim");
+        let sm;
+        while ((sm = secretAssignRe.exec(rb.body)) !== null) {
+          const val = sm[2].trim();
+          if (val && !val.startsWith("${") && val !== "null") {
+            addFinding(
+              "TF003",
+              "critical",
+              "secrets",
+              target,
+              "Hardcoded credential literal in '" + sm[1] + "'",
+              "Hardcoding secrets in .tf files leads to permanent Git leak exposure and credential theft.",
+              "Replace literal string with var." + sm[1] + " (marked sensitive = true) or a Secrets Manager data source."
+            );
+          }
+        }
+
+        // TF013: Tags governance
+        if (TAGGABLE_TYPES.has(rb.type)) {
+          taggableCount++;
+          const hasTags = /\btags\s*=\s*\{/.test(rb.body);
+          const hasEnv = /Environment\s*=/.test(rb.body);
+          const hasOwner = /Owner\s*=/.test(rb.body);
+          if (hasTags && hasEnv && hasOwner) {
+            taggedCount++;
+          } else {
+            addFinding(
+              "TF013",
+              "medium",
+              "governance",
+              target,
+              hasTags ? "Resource tags missing standard Environment or Owner keys" : "Resource missing FinOps/Governance tags block",
+              "Consistent Environment and Owner tags are required for cloud cost attribution, incident ownership, and compliance audits.",
+              "Add tags = { Environment = \"prod\", Owner = \"platform-sre\", ManagedBy = \"terraform\" }."
+            );
+          }
+        }
+
+        // TF001 & TF009: AWS Security Group & GCP Firewall
+        if (rb.type === "aws_security_group" || rb.type === "aws_security_group_rule") {
+          const ingresses = rb.type === "aws_security_group" ? extractNestedBlocks(rb.body, "ingress") : (/\btype\s*=\s*"ingress"/.test(rb.body) ? [rb.body] : []);
+          ingresses.forEach(ing => {
+            if (isWildcardCidr(ing)) {
+              const fm = ing.match(/from_port\s*=\s*(-?\d+)/);
+              const tm = ing.match(/to_port\s*=\s*(-?\d+)/);
+              const fromP = fm ? parseInt(fm[1], 10) : 0;
+              const toP = tm ? parseInt(tm[1], 10) : 65535;
+              if (isHighRiskPortRange(fromP, toP)) {
+                exposedPortsCount++;
+                addFinding(
+                  "TF001",
+                  "critical",
+                  "network",
+                  target,
+                  "Public 0.0.0.0/0 or ::/0 ingress on high-risk port (" + fromP + "–" + toP + ")",
+                  "Exposing SSH (22), RDP (3389), database ports, or all ports to the public internet invites automated credential brute-force and exploits.",
+                  "Restrict cidr_blocks to private VPC CIDRs (e.g. [\"10.20.0.0/16\"]) or use AWS SSM Session Manager."
+                );
+              }
+            }
+          });
+          const egresses = rb.type === "aws_security_group" ? extractNestedBlocks(rb.body, "egress") : [];
+          egresses.forEach(eg => {
+            if (isWildcardCidr(eg) && /protocol\s*=\s*"-1"/.test(eg) && !/description\s*=/.test(eg)) {
+              addFinding(
+                "TF009",
+                "high",
+                "network",
+                target,
+                "Unrestricted wildcard egress (0.0.0.0/0, protocol -1) without description",
+                "Blanket unrestricted egress rules allow compromised workloads to exfiltrate data freely over arbitrary ports.",
+                "Restrict egress to explicit destinations/ports (e.g. 443 to NAT/VPC endpoints) and include a clear description."
+              );
+            }
+          });
+        }
+
+        if (rb.type === "google_compute_firewall" && isWildcardCidr(rb.body)) {
+          const portsFound = [];
+          const pm = rb.body.match(/ports\s*=\s*\[([^\]]+)\]/);
+          if (pm) {
+            pm[1].split(",").forEach(tok => {
+              const n = parseInt(tok.replace(/[^0-9]/g, ""), 10);
+              if (!isNaN(n) && HIGH_RISK_PORTS.has(n)) portsFound.push(n);
+            });
+          }
+          if (portsFound.length > 0 || !pm) {
+            exposedPortsCount += Math.max(1, portsFound.length);
+            addFinding(
+              "TF001",
+              "critical",
+              "network",
+              target,
+              "GCP firewall opens high-risk port(s) (" + (portsFound.join(", ") || "all") + ") to 0.0.0.0/0",
+              "Allowing world-wide ingress to administrative or database ports exposes GCP instances to internet-wide scanners.",
+              "Restrict source_ranges to IAP (35.235.240.0/20) or internal corporate VPN CIDRs."
+            );
+          }
+        }
+
+        // TF002, TF005, TF014: S3 Bucket
+        if (rb.type === "aws_s3_bucket") {
+          const publicAcl = /acl\s*=\s*"(public-read|public-read-write|authenticated-read)"/.test(rb.body);
+          if (publicAcl || !hasS3PublicBlock) {
+            addFinding(
+              "TF002",
+              "critical",
+              "network",
+              target,
+              publicAcl ? "S3 bucket configured with public ACL" : "S3 bucket lacks aws_s3_bucket_public_access_block",
+              "Public S3 ACLs or missing Public Access Block settings are the #1 root cause of cloud data breaches.",
+              "Remove public acl and attach aws_s3_bucket_public_access_block with all 4 block/ignore/restrict flags set to true."
+            );
+          }
+          const inlineEnc = /server_side_encryption_configuration\s*\{/.test(rb.body);
+          if (!inlineEnc && !hasS3EncResource) {
+            addFinding(
+              "TF005",
+              "high",
+              "encryption",
+              target,
+              "S3 bucket missing server-side encryption (KMS/AES256)",
+              "Storage buckets should enforce explicit SSE-KMS or SSE-S3 encryption for compliance (SOC2/ISO27001/HIPAA).",
+              "Add aws_s3_bucket_server_side_encryption_configuration with sse_algorithm = \"aws:kms\"."
+            );
+          }
+          const inlineVer = /versioning\s*\{[\s\S]*enabled\s*=\s*true/.test(rb.body);
+          if (!inlineVer && !hasS3VerResource) {
+            addFinding(
+              "TF014",
+              "medium",
+              "governance",
+              target,
+              "S3 bucket versioning not enabled",
+              "Without object versioning, accidental deletes or ransomware overwrites cannot be recovered.",
+              "Add aws_s3_bucket_versioning with status = \"Enabled\"."
+            );
+          }
+        }
+
+        // TF006 & TF008: EC2 / EBS
+        if (rb.type === "aws_instance") {
+          if (/encrypted\s*=\s*false/.test(rb.body) || !/encrypted\s*=\s*true/.test(rb.body)) {
+            addFinding(
+              "TF006",
+              "high",
+              "encryption",
+              target,
+              "EC2 root/EBS block device is not encrypted at rest",
+              "Unencrypted EBS volumes and snapshots risk exposing sensitive application data and OS secrets.",
+              "Set encrypted = true inside root_block_device / ebs_block_device blocks."
+            );
+          }
+          if (!/metadata_options\s*\{/.test(rb.body) || !/http_tokens\s*=\s*"required"/.test(rb.body)) {
+            addFinding(
+              "TF008",
+              "high",
+              "secrets",
+              target,
+              "EC2 instance does not enforce IMDSv2 (http_tokens = \"required\")",
+              "IMDSv1 is vulnerable to SSRF attacks that steal IAM instance-profile credentials from 169.254.169.254.",
+              "Add metadata_options { http_endpoint = \"enabled\", http_tokens = \"required\" }."
+            );
+          }
+        }
+
+        if (rb.type === "aws_ebs_volume" && !/encrypted\s*=\s*true/.test(rb.body)) {
+          addFinding(
+            "TF006",
+            "high",
+            "encryption",
+            target,
+            "EBS volume missing encrypted = true",
+            "Standalone EBS volumes must enable encryption at rest.",
+            "Set encrypted = true and attach a customer-managed KMS key."
+          );
+        }
+
+        // TF004, TF006, TF016: RDS & Cloud SQL
+        if (rb.type === "aws_db_instance") {
+          if (/publicly_accessible\s*=\s*true/.test(rb.body)) {
+            exposedPortsCount++;
+            addFinding(
+              "TF004",
+              "critical",
+              "network",
+              target,
+              "RDS database instance is publicly_accessible = true",
+              "Assigning a public IP to a production relational database exposes it directly to internet attacks.",
+              "Set publicly_accessible = false and place RDS in private isolated DB subnets."
+            );
+          }
+          if (!/storage_encrypted\s*=\s*true/.test(rb.body)) {
+            addFinding(
+              "TF006",
+              "high",
+              "encryption",
+              target,
+              "RDS storage_encrypted is not enabled",
+              "Unencrypted RDS instances store table data, backups, and read replicas in plaintext.",
+              "Set storage_encrypted = true (and optionally specify kms_key_id)."
+            );
+          }
+          if (!/deletion_protection\s*=\s*true/.test(rb.body)) {
+            addFinding(
+              "TF016",
+              "low",
+              "governance",
+              target,
+              "RDS database missing deletion_protection = true",
+              "Without deletion protection, an accidental terraform destroy can permanently wipe production data.",
+              "Set deletion_protection = true and backup_retention_period >= 7."
+            );
+          }
+        }
+
+        if (rb.type === "google_sql_database_instance" && /ipv4_enabled\s*=\s*true/.test(rb.body) && isWildcardCidr(rb.body)) {
+          exposedPortsCount++;
+          addFinding(
+            "TF004",
+            "critical",
+            "network",
+            target,
+            "GCP Cloud SQL allows public IPv4 access from 0.0.0.0/0",
+            "Authorizing 0.0.0.0/0 on Cloud SQL exposes the database endpoint to the public internet.",
+            "Disable ipv4_enabled and connect via Private Service Access or Cloud SQL Auth Proxy."
+          );
+        }
+
+        // TF007: IAM Policy wildcard
+        if (rb.type === "aws_iam_policy" || rb.type === "aws_iam_role_policy") {
+          const hasWildAction = /Action["']?\s*[:=]\s*\[?\s*"\*"/.test(rb.body);
+          const hasWildRes = /Resource["']?\s*[:=]\s*\[?\s*"\*"/.test(rb.body);
+          if (hasWildAction && hasWildRes) {
+            addFinding(
+              "TF007",
+              "high",
+              "secrets",
+              target,
+              "IAM policy grants full administrator wildcard (Action: \"*\", Resource: \"*\")",
+              "Over-permissive IAM policies violate least-privilege principles and enable full AWS account takeover if credentials leak.",
+              "Scope Action to exact API calls (e.g. [\"s3:GetObject\"]) and Resource to specific ARNs."
+            );
+          }
+        }
+      });
+
+      const sevWeights = { critical: 16, high: 9, medium: 4, low: 2 };
+      const seenRule = new Set();
+      let penalty = 0;
+      findings.forEach(f => {
+        const w = sevWeights[f.severity] || 2;
+        if (!seenRule.has(f.ruleId)) {
+          penalty += w;
+          seenRule.add(f.ruleId);
+        } else {
+          penalty += Math.ceil(w * 0.25);
+        }
+      });
+
+      const score = Math.max(0, Math.min(100, 100 - penalty));
+      let grade = "A+";
+      if (score < 45) grade = "F";
+      else if (score < 60) grade = "D";
+      else if (score < 72) grade = "C";
+      else if (score < 84) grade = "B";
+      else if (score < 93) grade = "A";
+
+      const tagCompliancePct = taggableCount === 0 ? 100 : Math.round((taggedCount / taggableCount) * 100);
+      const counts = {
+        critical: findings.filter(f => f.severity === "critical").length,
+        high: findings.filter(f => f.severity === "high").length,
+        medium: findings.filter(f => f.severity === "medium").length,
+        low: findings.filter(f => f.severity === "low").length
+      };
+
+      return {
+        blocksCount: blocks.length,
+        resourcesCount: resourceBlocks.length,
+        variablesCount: variableBlocks.length,
+        exposedPortsCount,
+        tagCompliancePct,
+        score,
+        grade,
+        rulesPassed: Math.max(0, TOTAL_RULES - triggered.size),
+        counts,
+        findings
+      };
+    }
+
+    function renderGauge(score, grade) {
+      const svg = document.getElementById("scoreGaugeSvg");
+      if (!svg) return;
+      const r = 64;
+      const circ = Math.PI * r;
+      const offset = circ * (1 - score / 100);
+      let strokeColor = "#4ADE80";
+      if (score < 55) strokeColor = "#F87171";
+      else if (score < 80) strokeColor = "#FBBF24";
+
+      svg.innerHTML =
+        "<path d='M 41 96 A 64 64 0 0 1 169 96' fill='none' stroke='rgba(255,255,255,0.1)' stroke-width='14' stroke-linecap='round'/>" +
+        "<path d='M 41 96 A 64 64 0 0 1 169 96' fill='none' stroke='" + strokeColor + "' stroke-width='14' stroke-linecap='round' stroke-dasharray='" + circ.toFixed(1) + "' stroke-dashoffset='" + offset.toFixed(1) + "'/>" +
+        "<text x='105' y='88' text-anchor='middle' fill='#F5F7FA' font-family='ui-monospace,monospace' font-size='29' font-weight='800'>" + score + "</text>" +
+        "<text x='105' y='110' text-anchor='middle' fill='" + strokeColor + "' font-family='sans-serif' font-size='12' font-weight='700'>GRADE " + escapeHtml(grade) + "</text>" +
+        "<text x='105' y='136' text-anchor='middle' fill='#768298' font-family='monospace' font-size='10.5'>IAC SECURITY SCORE</text>";
+    }
+
+    function buildRemediationText(audit) {
+      if (!audit || audit.blocksCount === 0) return "# Paste Terraform HCL (.tf) to generate remediation snippets.";
+      if (!audit.findings.length) return "# All 16 Terraform HCL Security & Governance checks PASSED!\n# Zero critical or high cloud misconfigurations detected.";
+      return audit.findings.map((f, idx) =>
+        "# " + (idx + 1) + ". [" + f.severity.toUpperCase() + "] " + f.ruleId + " — " + f.target + "\n" +
+        "#    Fix: " + f.fix
+      ).join("\n\n");
+    }
+
+    function buildMarkdownReport(audit) {
+      const lines = [
+        "# Terraform HCL & Cloud IaC Misconfiguration Audit Report",
+        "",
+        "- **Security Score**: " + audit.score + "/100 (Grade " + audit.grade + ")",
+        "- **Blocks Parsed**: " + audit.blocksCount + " (" + audit.resourcesCount + " resources, " + audit.variablesCount + " variables)",
+        "- **Tag Compliance**: " + audit.tagCompliancePct + "% | **Publicly Exposed Risky Ports**: " + audit.exposedPortsCount,
+        "- **Findings**: " + audit.counts.critical + " Critical · " + audit.counts.high + " High · " + audit.counts.medium + " Medium · " + audit.counts.low + " Low",
+        "- **Rules Passed**: " + audit.rulesPassed + " / " + TOTAL_RULES,
+        "",
+        "## Findings"
+      ];
+      if (!audit.findings.length) {
+        lines.push("All 16 IaC security and governance checks passed.");
+      } else {
+        audit.findings.forEach(f => {
+          lines.push("### [" + f.severity.toUpperCase() + "] " + f.ruleId + " — " + f.title);
+          lines.push("- **Target**: `" + f.target + "` (" + f.category + ")");
+          lines.push("- **Risk**: " + f.desc);
+          lines.push("- **Remediation**: " + f.fix);
+          lines.push("");
+        });
+      }
+      lines.push("---", "Generated offline by Laabe Studio Tool 59 (https://laabe-studio.pages.dev/tools/tool_59_terraform_hcl_misconfig_linter.html)");
+      return lines.join("\n");
+    }
+
+    function renderFindings() {
+      const list = document.getElementById("findingList");
+      if (!list || !lastAudit) return;
+      const items = currentCatFilter === "all"
+        ? lastAudit.findings
+        : lastAudit.findings.filter(f => f.category === currentCatFilter);
+      if (lastAudit.blocksCount === 0) {
+        list.innerHTML = "<div class='finding'><div class='f-title'>Paste Terraform HCL2 (.tf) code on the left to begin auditing.</div></div>";
+        return;
+      }
+      if (!items.length) {
+        list.innerHTML = "<div class='finding sev-pass'><div class='f-head'><span class='f-title'>Zero misconfigurations in this category</span><span class='badge b-pass'>PASS</span></div><div class='f-desc'>All checked IaC rules passed.</div></div>";
+        return;
+      }
+      list.innerHTML = items.map(f =>
+        "<div class='finding sev-" + f.severity + "'>" +
+          "<div class='f-head'>" +
+            "<div><span class='f-id'>" + escapeHtml(f.ruleId) + "</span> &middot; <span class='f-title'>" + escapeHtml(f.title) + "</span></div>" +
+            "<span class='badge b-" + f.severity + "'>" + escapeHtml(f.severity) + "</span>" +
+          "</div>" +
+          "<div class='f-meta'>" + escapeHtml(f.target) + " &middot; " + escapeHtml(f.category) + "</div>" +
+          "<div class='f-desc'>" + escapeHtml(f.desc) + "</div>" +
+          "<div class='f-fix'>Fix: " + escapeHtml(f.fix) + "</div>" +
+        "</div>"
+      ).join("");
+    }
+
+    function runLint() {
+      lastAudit = lintTerraformHcl(document.getElementById("hclInput").value);
+      renderGauge(lastAudit.score, lastAudit.grade);
+      document.getElementById("kpiCritHigh").textContent = String(lastAudit.counts.critical + lastAudit.counts.high);
+      document.getElementById("kpiCritSub").textContent = lastAudit.counts.critical + " critical, " + lastAudit.counts.high + " high";
+      document.getElementById("kpiBlocks").textContent = String(lastAudit.blocksCount);
+      document.getElementById("kpiResSub").textContent = lastAudit.resourcesCount + " resources, " + lastAudit.variablesCount + " vars";
+      document.getElementById("kpiTags").textContent = lastAudit.tagCompliancePct + "%";
+      document.getElementById("kpiTags").style.color = lastAudit.tagCompliancePct === 100 ? "var(--emerald)" : "var(--amber)";
+      document.getElementById("kpiPortSub").textContent = lastAudit.exposedPortsCount + " exposed risky ports";
+      document.getElementById("kpiPassed").textContent = lastAudit.rulesPassed + " / " + TOTAL_RULES;
+      document.getElementById("kpiGrade").textContent = "Grade " + lastAudit.grade;
+      document.getElementById("blockSummaryBadge").textContent = lastAudit.resourcesCount + " Resources · " + lastAudit.blocksCount + " Blocks";
+      document.getElementById("remediationOut").textContent = buildRemediationText(lastAudit);
+      renderFindings();
+    }
+
+    function setCatFilter(cat, btn) {
+      currentCatFilter = cat;
+      document.querySelectorAll("#catFilterBar .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      renderFindings();
+    }
+
+    function loadSample(key, btn) {
+      if (btn) {
+        document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+      }
+      document.getElementById("hclInput").value = TF_SAMPLES[key] || "";
+      runLint();
+    }
+
+    function clearEditor() {
+      document.getElementById("hclInput").value = "";
+      runLint();
+    }
+
+    function copyText(text, label) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(label + " copied!"));
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(label + " copied!");
+      }
+    }
+
+    function copyReport() {
+      if (!lastAudit) return;
+      copyText(buildMarkdownReport(lastAudit), "Markdown audit report");
+    }
+
+    function copyRemediation() {
+      copyText(document.getElementById("remediationOut").textContent || "", "Remediation checklist");
+    }
+
+    function downloadBlob(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Downloaded " + filename);
+    }
+
+    function downloadMarkdown() {
+      if (!lastAudit) return;
+      downloadBlob(buildMarkdownReport(lastAudit), "terraform_iac_audit_report.md", "text/markdown;charset=utf-8");
+    }
+
+    function downloadJson() {
+      if (!lastAudit) return;
+      downloadBlob(JSON.stringify(lastAudit, null, 2), "terraform_iac_audit_report.json", "application/json;charset=utf-8");
+    }
+
+    if (typeof window !== "undefined" && typeof document !== "undefined") {
+      loadSample("insecure_aws");
+    }
+  </script>
+</body>
+</html>

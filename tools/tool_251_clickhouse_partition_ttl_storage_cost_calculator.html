@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline ClickHouse MergeTree Partition Cardinality, ZSTD/LZ4 & S3 TTL Cost Calculator — Laabe Studio</title>
+  <meta name="description" content="100% offline ClickHouse MergeTree partition cardinality checker, ZSTD vs LZ4 compression ratio estimator, and NVMe/GP3/S3 cold TTL storage cost calculator with SQL DDL generator.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline ClickHouse MergeTree Partition & S3 TTL Storage Cost Calculator — Laabe Studio">
+  <meta property="og:description" content="Size ClickHouse Hot/Warm/S3 Cold TTL storage costs, detect Too Many Parts partition explosions, and generate ReplicatedMergeTree DDL offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline ClickHouse MergeTree Partition TTL Storage Cost Calculator",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why should tenant_id rarely be placed inside ClickHouse PARTITION BY?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Putting high-cardinality columns like tenant_id or user_id inside PARTITION BY multiplies active partitions across every day, triggering 'Too many parts' insert rejections and ZooKeeper/Keeper metadata overload. Put tenant_id first in ORDER BY instead."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How much does moving cold ClickHouse partitions to S3 TTL save?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Offloading partitions older than 14-30 days from local NVMe ($0.18/GB-mo) to S3 object storage ($0.023/GB-mo) combined with ZSTD(3) compression typically cuts annual OLAP storage bills by 65%-85%."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this ClickHouse cost calculator send schemas or volume metrics to any backend?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All storage sizing math, SVG cost charts, and MergeTree DDL exports execute 100% offline in your browser."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .pill-crown { background: linear-gradient(135deg, rgba(243, 207, 138, 0.3), rgba(217, 167, 90, 0.14)); border-color: rgba(243, 207, 138, 0.85); color: #FDE68A; box-shadow: 0 0 18px rgba(217, 167, 90, 0.25); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 340px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 11.6px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+    .ctrl-select { padding: 4px 6px; font-size: 11px; border-radius: 6px; min-width: 112px; }
+
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 252 Tools</a>
+        <a href="./tool_245_databricks_unity_catalog_cluster_cost_auditor.html">Tool 245: Databricks UC</a>
+        <a href="./tool_242_postgresql_vacuum_bloat_autovacuum_tuner.html">Tool 242: PostgreSQL Bloat</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=clickhouse_ttl_ls115#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 251 &middot; 63&times;4 Matrix (v63.0) &middot; ClickHouse Storage FinOps</span>
+        <span class="pill pill-privacy">MergeTree Partitions &middot; ZSTD/LZ4 Compression &middot; S3 Cold TTL Tiering</span>
+      </div>
+      <h1>Offline ClickHouse <code>MergeTree</code> Partition Cardinality, ZSTD/LZ4 Compression &amp; S3 TTL Storage Cost Calculator</h1>
+      <p>Size <strong>ClickHouse MergeTree storage</strong> across <strong>NVMe Hot</strong>, <strong>EBS Warm</strong>, and <strong>S3 Cold TTL volumes</strong>: benchmark <strong>LZ4 vs ZSTD(1/3/9) compression ratios</strong>, detect dangerous <strong>high-cardinality partition explosion (<code>Too many parts</code>)</strong>, visualize monthly savings on an <strong>SVG Tiered Cost Chart</strong>, and generate copy-ready <code>ReplicatedMergeTree</code> TTL DDL.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud OLAP Privacy:</strong> Your daily ingest volume, retention SLAs, and cloud storage rates stay 100% in local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">PART CARDINALITY GUARD &middot; HOT/WARM/S3 TTL MATH &middot; READY SQL DDL</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">ClickHouse Workloads:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('high_cardinality_nvme_bleed', this)">800 GB/d All-NVMe + High-Card Partition Bleed (Critical)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('balanced_observability_ttl', this)">500 GB/d Observability Logs (14d Hot / 46d Warm / 305d S3)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('petabyte_security_lake_zstd', this)">2.5 TB/d Security Lakehouse (ZSTD-9 + 335d S3 Cold)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Ingest Rate, Partition Key, Codec &amp; TTL Tiers</span>
+            <span id="chPill" class="mono" style="font-size:11px;color:var(--gold-400);">ZSTD(3)</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="rawGbDay">Raw Ingest Volume (GB / Day)</label>
+              <input id="rawGbDay" type="number" min="1" max="100000" step="10" value="800" oninput="calcCh()">
+            </div>
+            <div>
+              <label class="field-lbl" for="codec">Compression Codec (Ratio)</label>
+              <select id="codec" onchange="calcCh()">
+                <option value="lz4">LZ4 (Fast ~3.5x)</option>
+                <option value="zstd1">ZSTD(1) (Balanced ~5.2x)</option>
+                <option value="zstd3" selected>ZSTD(3) (Recommended ~6.5x)</option>
+                <option value="zstd9">ZSTD(9) (Archive Cold ~7.8x)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="partKey">PARTITION BY Granularity</label>
+              <select id="partKey" onchange="calcCh()">
+                <option value="month">toYYYYMM(ts) — Monthly (Recommended)</option>
+                <option value="day">toYYYYMMDD(ts) — Daily</option>
+                <option value="day_tenant" selected>(toYYYYMMDD(ts), tenant_id) — High Cardinality!</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="replicas">Replication Factor</label>
+              <input id="replicas" type="number" min="1" max="5" step="1" value="2" oninput="calcCh()">
+            </div>
+            <div>
+              <label class="field-lbl" for="hotDays">NVMe Hot Tier Days ($0.18/GB-mo)</label>
+              <input id="hotDays" type="number" min="1" max="1825" step="1" value="180" oninput="calcCh()">
+            </div>
+            <div>
+              <label class="field-lbl" for="warmDays">GP3 Warm Tier Days ($0.08/GB-mo)</label>
+              <input id="warmDays" type="number" min="0" max="1825" step="1" value="0" oninput="calcCh()">
+            </div>
+            <div>
+              <label class="field-lbl" for="coldDays">S3 Cold Tier Days ($0.023/GB-mo)</label>
+              <input id="coldDays" type="number" min="0" max="3650" step="5" value="0" oninput="calcCh()">
+            </div>
+            <div>
+              <label class="field-lbl" for="tenants">Active Tenant Count (if composite key)</label>
+              <input id="tenants" type="number" min="1" max="5000" step="5" value="40" oninput="calcCh()">
+            </div>
+          </div>
+          <label class="field-lbl">Generated ClickHouse <code>ReplicatedMergeTree</code> TTL DDL</label>
+          <pre class="code-box" id="chDdl"></pre>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadChMd()">Export Sizing (.md)</button>
+            <button type="button" class="btn" onclick="downloadChCsv()">Export Tier Table (.csv)</button>
+            <button type="button" class="btn" onclick="downloadChSql()">Export DDL (.sql)</button>
+            <button type="button" class="btn" onclick="copyChDdl()">Copy TTL DDL</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Tiered Storage Cost Chart &amp; Partition Health Verdict</span>
+            <span id="chBadge" class="badge b-crit">TOO MANY PARTS RISK</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Tiered Monthly Cost</div>
+              <div class="kpi-val" id="kpiTierMo">$0</div>
+              <div class="kpi-sub" id="kpiSaveSub">0% vs all-NVMe</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">All-NVMe Baseline</div>
+              <div class="kpi-val" id="kpiNvmeMo" style="color:var(--rose);">$0</div>
+              <div class="kpi-sub" id="kpiAnnualSave">$0/yr saved</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Compressed Footprint</div>
+              <div class="kpi-val" id="kpiTb" style="color:var(--sky);">0 TB</div>
+              <div class="kpi-sub" id="kpiRatioSub">0x ratio</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Active Partitions</div>
+              <div class="kpi-val" id="kpiParts" style="color:var(--amber);">0</div>
+              <div class="kpi-sub" id="kpiPartSub">Target <= 1,000</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="chSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Storage Tier / Volume</th>
+                  <th>Retention</th>
+                  <th>Compressed Size</th>
+                  <th>Rate</th>
+                  <th>Monthly Cost</th>
+                </tr>
+              </thead>
+              <tbody id="chBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Audit Snowflake, ClickHouse &amp; Multi-Cloud Data Warehouse Storage Costs Automatically?</h2>
+        <p>Pair this offline ClickHouse TTL calculator with <strong>LS-113 SnowflakeDataCloud &amp; Analytics FinOps Guard ($129)</strong> (zero-dependency CLI auditing warehouse idle burn, RBAC grants, masking policies, and storage tiering) &mdash; or unlock every toolkit for 300 seats in <strong>LS-115 300-Seat Enterprise Master Vault ($799 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=clickhouse_ttl_ls113#products" target="_blank" rel="noopener noreferrer">Explore LS-113 Data Cloud Guard ($129) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=clickhouse_ttl_ls115#products" target="_blank" rel="noopener noreferrer">Unlock LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 251 of 252 &middot; Zero Backend &middot; 100% Offline (63&times;4 Matrix v63.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 252 Free Tools</a> &middot; <a href="./tool_252_dns_spf_dkim_dmarc_bimi_deliverability_auditor.html">Tool 252: SPF/DKIM/DMARC/BIMI Auditor</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    const CODECS = {
+      lz4: { name: "LZ4", ratio: 3.5, sql: "CODEC(LZ4)" },
+      zstd1: { name: "ZSTD(1)", ratio: 5.2, sql: "CODEC(ZSTD(1))" },
+      zstd3: { name: "ZSTD(3)", ratio: 6.5, sql: "CODEC(ZSTD(3))" },
+      zstd9: { name: "ZSTD(9)", ratio: 7.8, sql: "CODEC(ZSTD(9))" }
+    };
+
+    const PRESETS = {
+      high_cardinality_nvme_bleed: { rawGbDay: 800, codec: "lz4", partKey: "day_tenant", replicas: 2, hotDays: 180, warmDays: 0, coldDays: 0, tenants: 40 },
+      balanced_observability_ttl: { rawGbDay: 500, codec: "zstd3", partKey: "month", replicas: 2, hotDays: 14, warmDays: 46, coldDays: 305, tenants: 25 },
+      petabyte_security_lake_zstd: { rawGbDay: 2500, codec: "zstd9", partKey: "month", replicas: 2, hotDays: 7, warmDays: 23, coldDays: 335, tenants: 100 }
+    };
+
+    let lastCh = null;
+
+    function fmtUsd(n) {
+      return "$" + Math.round(n).toLocaleString("en-US");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      Object.keys(p).forEach(k => {
+        const el = document.getElementById(k);
+        if (el) el.value = p[k];
+      });
+      calcCh();
+    }
+
+    function renderChSvg(m) {
+      const maxCost = Math.max(m.allNvmeCost, m.totalTierCost, 50);
+      const wBase = Math.max(18, Math.round((m.allNvmeCost / maxCost) * 350));
+      const wHot = Math.round((m.hotCost / maxCost) * 350);
+      const wWarm = Math.round((m.warmCost / maxCost) * 350);
+      const wCold = Math.round((m.coldCost / maxCost) * 350);
+      const wTierTot = Math.max(18, wHot + wWarm + wCold);
+      const partCol = m.partitions > 1000 ? "#F87171" : m.partitions > 300 ? "#FBBF24" : "#4ADE80";
+
+      return '<svg viewBox="0 0 620 220" width="100%" role="img" aria-label="ClickHouse Tiered TTL Storage Cost Comparison Chart">' +
+        '<rect width="620" height="220" rx="8" fill="#0B1017"/>' +
+        '<text x="14" y="20" fill="#F3CF8A" font-size="11" font-weight="700" font-family="ui-monospace,monospace">CLICKHOUSE STORAGE FINOPS: ALL-NVME BASELINE VS HOT / WARM / S3 COLD TTL</text>' +
+        '<text x="14" y="54" fill="#A6B0C2" font-size="9.5" font-weight="700" font-family="ui-monospace,monospace">All-NVMe (No TTL)</text>' +
+        '<rect x="144" y="42" width="' + wBase + '" height="22" rx="4" fill="#F87171"/>' +
+        '<text x="' + (152 + wBase) + '" y="57" fill="#FECACA" font-size="10" font-weight="700" font-family="ui-monospace,monospace">' + fmtUsd(m.allNvmeCost) + '/mo</text>' +
+        '<text x="14" y="96" fill="#A6B0C2" font-size="9.5" font-weight="700" font-family="ui-monospace,monospace">Tiered TTL Stack</text>' +
+        '<rect x="144" y="84" width="' + Math.max(4, wHot) + '" height="22" rx="3" fill="#FBBF24"/>' +
+        '<rect x="' + (144 + Math.max(4, wHot)) + '" y="84" width="' + wWarm + '" height="22" rx="2" fill="#60A5FA"/>' +
+        '<rect x="' + (144 + Math.max(4, wHot) + wWarm) + '" y="84" width="' + wCold + '" height="22" rx="3" fill="#4ADE80"/>' +
+        '<text x="' + (152 + wTierTot) + '" y="99" fill="#4ADE80" font-size="10" font-weight="700" font-family="ui-monospace,monospace">' + fmtUsd(m.totalTierCost) + '/mo (' + m.savePct.toFixed(1) + '% off)</text>' +
+        '<rect x="14" y="128" width="12" height="10" rx="2" fill="#FBBF24"/><text x="32" y="137" fill="#D9E1EE" font-size="8.8" font-family="ui-monospace,monospace">NVMe Hot (' + m.hotDays + 'd: ' + m.hotTb.toFixed(1) + ' TB)</text>' +
+        '<rect x="210" y="128" width="12" height="10" rx="2" fill="#60A5FA"/><text x="228" y="137" fill="#D9E1EE" font-size="8.8" font-family="ui-monospace,monospace">GP3 Warm (' + m.warmDays + 'd: ' + m.warmTb.toFixed(1) + ' TB)</text>' +
+        '<rect x="408" y="128" width="12" height="10" rx="2" fill="#4ADE80"/><text x="426" y="137" fill="#D9E1EE" font-size="8.8" font-family="ui-monospace,monospace">S3 Cold (' + m.coldDays + 'd: ' + m.coldTb.toFixed(1) + ' TB)</text>' +
+        '<rect x="14" y="156" width="592" height="44" rx="6" fill="#141A24" stroke="' + partCol + '" stroke-width="1.2"/>' +
+        '<text x="26" y="175" fill="' + partCol + '" font-size="9.6" font-weight="700" font-family="ui-monospace,monospace">PARTITION CARDINALITY CHECK: ' + m.partitions.toLocaleString("en-US") + ' ACTIVE PARTITIONS (' + (m.partitions > 1000 ? "DANGER: TOO MANY PARTS RISK!" : m.partitions > 300 ? "MODERATE: MONITOR MERGE QUEUE" : "HEALTHY: LOW MERGE OVERHEAD") + ')</text>' +
+        '<text x="26" y="191" fill="#A6B0C2" font-size="8.8" font-family="ui-monospace,monospace">Annualized Storage Savings vs All-NVMe: ' + fmtUsd(m.annualSave) + '/yr · Codec: ' + m.codecName + ' (' + m.ratio + 'x) · Replicas: ' + m.replicas + 'x</text>' +
+        '</svg>';
+    }
+
+    function calcCh() {
+      const rawGbDay = Math.max(1, parseFloat(document.getElementById("rawGbDay").value) || 800);
+      const codecKey = document.getElementById("codec").value;
+      const codecObj = CODECS[codecKey] || CODECS.zstd3;
+      const partKey = document.getElementById("partKey").value;
+      const replicas = Math.max(1, parseInt(document.getElementById("replicas").value, 10) || 2);
+      const hotDays = Math.max(1, parseInt(document.getElementById("hotDays").value, 10) || 14);
+      const warmDays = Math.max(0, parseInt(document.getElementById("warmDays").value, 10) || 0);
+      const coldDays = Math.max(0, parseInt(document.getElementById("coldDays").value, 10) || 0);
+      const tenants = Math.max(1, parseInt(document.getElementById("tenants").value, 10) || 1);
+
+      const totDays = hotDays + warmDays + coldDays;
+      const compGbDay = (rawGbDay / codecObj.ratio) * replicas;
+      const hotGb = compGbDay * hotDays;
+      const warmGb = compGbDay * warmDays;
+      const coldGb = compGbDay * coldDays;
+      const totGb = hotGb + warmGb + coldGb;
+
+      const hotCost = hotGb * 0.18;
+      const warmCost = warmGb * 0.08;
+      const coldCost = coldGb * 0.023 + (coldGb > 0 ? Math.max(15, (rawGbDay * 30 / 1000) * 1.4) : 0);
+      const totalTierCost = hotCost + warmCost + coldCost;
+      const allNvmeCost = totGb * 0.18;
+      const saveMo = Math.max(0, allNvmeCost - totalTierCost);
+      const annualSave = saveMo * 12;
+      const savePct = allNvmeCost > 0 ? (saveMo / allNvmeCost) * 100 : 0;
+
+      const partitions = partKey === "month" ? Math.ceil(totDays / 30) : partKey === "day" ? totDays : totDays * tenants;
+      const partExpr = partKey === "month" ? "toYYYYMM(event_time)" : partKey === "day" ? "toYYYYMMDD(event_time)" : "(toYYYYMMDD(event_time), tenant_id)";
+
+      const ddlLines = [
+        "CREATE TABLE analytics.events_local (",
+        "  event_time DateTime64(3) " + codecObj.sql + ",",
+        "  tenant_id LowCardinality(String) " + codecObj.sql + ",",
+        "  service LowCardinality(String) " + codecObj.sql + ",",
+        "  payload String " + codecObj.sql,
+        ") ENGINE = ReplicatedMergeTree('/clickhouse/tables/{shard}/events_local', '{replica}')",
+        "PARTITION BY " + (partKey === "day_tenant" ? "toYYYYMM(event_time) -- RECOMMENDED FIX: drop high-cardinality tenant_id from PARTITION BY" : partExpr),
+        "ORDER BY (tenant_id, service, event_time)",
+        "TTL"
+      ];
+      const ttlParts = [];
+      if (warmDays > 0) ttlParts.push("  event_time + INTERVAL " + hotDays + " DAY TO VOLUME 'warm_gp3'");
+      if (coldDays > 0) ttlParts.push("  event_time + INTERVAL " + (hotDays + warmDays) + " DAY TO VOLUME 'cold_s3'");
+      ttlParts.push("  event_time + INTERVAL " + totDays + " DAY DELETE");
+      ddlLines.push(ttlParts.join("," + NL));
+      ddlLines.push("SETTINGS storage_policy = 'hot_warm_s3_tiered', index_granularity = 8192;");
+
+      document.getElementById("chDdl").textContent = ddlLines.join(NL);
+      document.getElementById("chPill").textContent = codecObj.name + " (" + codecObj.ratio + "x) · " + totDays + "d total";
+      document.getElementById("kpiTierMo").textContent = fmtUsd(totalTierCost);
+      document.getElementById("kpiSaveSub").textContent = savePct.toFixed(1) + "% saved vs all-NVMe";
+      document.getElementById("kpiNvmeMo").textContent = fmtUsd(allNvmeCost);
+      document.getElementById("kpiAnnualSave").textContent = fmtUsd(annualSave) + "/yr saved";
+      document.getElementById("kpiTb").textContent = (totGb / 1024).toFixed(2) + " TB";
+      document.getElementById("kpiRatioSub").textContent = codecObj.ratio + "x · " + replicas + "x replicas";
+      document.getElementById("kpiParts").textContent = partitions.toLocaleString("en-US");
+      document.getElementById("kpiParts").style.color = partitions > 1000 ? "var(--rose)" : partitions > 300 ? "var(--amber)" : "var(--emerald)";
+      document.getElementById("kpiPartSub").textContent = partitions > 1000 ? "CRITICAL: >1000 parts" : "Safe MergeTree count";
+
+      const badge = document.getElementById("chBadge");
+      if (partitions > 1000 || (coldDays === 0 && hotDays > 60)) {
+        badge.className = "badge b-crit";
+        badge.textContent = partitions > 1000 ? "TOO MANY PARTS + NVME BLEED" : "ALL-NVME COST BLEED";
+      } else if (savePct < 45) {
+        badge.className = "badge b-med";
+        badge.textContent = "PARTIAL TTL TIERING";
+      } else {
+        badge.className = "badge b-pass";
+        badge.textContent = "OPTIMIZED S3 TTL LAKEHOUSE";
+      }
+
+      const tiers = [
+        { name: "NVMe Hot Volume (Local SSD)", days: hotDays + "d", tb: (hotGb / 1024).toFixed(2) + " TB", rate: "$0.18/GB-mo", cost: hotCost },
+        { name: "EBS GP3 Warm Volume", days: warmDays + "d", tb: (warmGb / 1024).toFixed(2) + " TB", rate: "$0.08/GB-mo", cost: warmCost },
+        { name: "S3 Cold Object Tier (Zero-Copy)", days: coldDays + "d", tb: (coldGb / 1024).toFixed(2) + " TB", rate: "$0.023/GB-mo + req", cost: coldCost }
+      ];
+      document.getElementById("chBody").innerHTML = tiers.map(t =>
+        "<tr><td><strong>" + t.name + "</strong></td><td class='mono'>" + t.days + "</td><td class='mono'>" + t.tb + "</td><td class='mono'>" + t.rate + "</td><td class='mono' style='color:var(--gold-400);font-weight:700;'>" + fmtUsd(t.cost) + "</td></tr>"
+      ).join("") + "<tr style='background:rgba(217,167,90,0.08);'><td><strong>Total Tiered Monthly Cost</strong></td><td class='mono'>" + totDays + "d</td><td class='mono'>" + (totGb / 1024).toFixed(2) + " TB</td><td class='mono'>Blended</td><td class='mono' style='color:var(--emerald);font-weight:800;'>" + fmtUsd(totalTierCost) + "</td></tr>";
+
+      document.getElementById("chSvg").innerHTML = renderChSvg({
+        allNvmeCost, totalTierCost, hotCost, warmCost, coldCost, savePct, annualSave,
+        hotDays, warmDays, coldDays, hotTb: hotGb / 1024, warmTb: warmGb / 1024, coldTb: coldGb / 1024,
+        partitions, codecName: codecObj.name, ratio: codecObj.ratio, replicas
+      });
+
+      lastCh = { rawGbDay, codec: codecObj.name, ratio: codecObj.ratio, replicas, totDays, totTb: +(totGb / 1024).toFixed(2), partitions, allNvmeCost: Math.round(allNvmeCost), totalTierCost: Math.round(totalTierCost), annualSave: Math.round(annualSave), savePct: +savePct.toFixed(1), ddl: ddlLines.join(NL), tiers };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadChMd() {
+      if (!lastCh) return;
+      const lines = [
+        "# ClickHouse MergeTree Partition & S3 TTL Storage Sizing Report",
+        "",
+        "- Ingest: " + lastCh.rawGbDay + " GB/day | Codec: " + lastCh.codec + " (" + lastCh.ratio + "x) | Replicas: " + lastCh.replicas + "x",
+        "- Active Partitions: " + lastCh.partitions + " | Total Compressed Footprint: " + lastCh.totTb + " TB",
+        "- Tiered Monthly Cost: " + fmtUsd(lastCh.totalTierCost) + " vs All-NVMe: " + fmtUsd(lastCh.allNvmeCost) + " (" + lastCh.savePct + "% saved, " + fmtUsd(lastCh.annualSave) + "/yr)",
+        "",
+        "```sql",
+        lastCh.ddl,
+        "```"
+      ];
+      downloadBlob("clickhouse_ttl_storage_sizing.md", lines.join(NL), "text/markdown");
+      showToast("Exported ClickHouse Sizing Report (.md)");
+    }
+
+    function downloadChCsv() {
+      if (!lastCh) return;
+      const rows = ["tier,retention,compressed_tb,rate,monthly_cost_usd"];
+      lastCh.tiers.forEach(t => rows.push(['"' + t.name + '"', t.days, t.tb, '"' + t.rate + '"', Math.round(t.cost)].join(",")));
+      downloadBlob("clickhouse_tier_costs.csv", rows.join(NL), "text/csv");
+      showToast("Exported ClickHouse Tier Table (.csv)");
+    }
+
+    function downloadChSql() {
+      if (!lastCh) return;
+      downloadBlob("clickhouse_mergetree_ttl.sql", lastCh.ddl, "text/sql");
+      showToast("Exported ClickHouse MergeTree DDL (.sql)");
+    }
+
+    function copyChDdl() {
+      if (!lastCh) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastCh.ddl).then(() => showToast("Copied ClickHouse TTL DDL"));
+      } else {
+        showToast("ClickHouse TTL DDL ready");
+      }
+    }
+
+    loadPreset("high_cardinality_nvme_bleed", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Agency Retainer Utilization, Gross Margin &amp; Day-Rate Calculator — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline consulting and agency retainer calculator: model billable utilization, scope-creep drag, gross margin, break-even utilization, and role day-rate cards with a live SVG Capacity & Margin Waterfall.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Agency Retainer Utilization &amp; Margin Calculator — Laabe Studio">
+  <meta property="og:description" content="Calculate agency retainer gross margin, effective vs target day rates, and scope-creep leakage 100% offline with an SVG waterfall chart.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Agency Retainer Utilization, Gross Margin and Day-Rate Calculator",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What is a healthy billable utilization rate and delivery gross margin for agencies?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "High-performing consulting and software agencies typically target 72% to 82% billable utilization across delivery staff and 50% to 60% delivery gross margin after accounting for fully loaded payroll, bench capacity, and unbilled scope creep."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does unbilled scope creep erode monthly retainer profitability?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Because retainer revenue is fixed each month, every extra unbilled hour directly raises delivery labor cost while consuming billable capacity that could serve other retainers, cutting both effective day rate and gross margin disproportionately."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are my agency salaries, retainer contracts, or margin numbers uploaded anywhere?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All utilization waterfalls, role day-rate ladders, and Markdown/CSV client pricing exports run 100% locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .pill-milestone { background: linear-gradient(135deg, rgba(243, 207, 138, 0.28), rgba(217, 167, 90, 0.18)); border-color: #F3CF8A; color: #FFF3D4; box-shadow: 0 0 18px rgba(217, 167, 90, 0.25); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-gold { border-color: rgba(217, 167, 90, 0.55); background: linear-gradient(160deg, rgba(217, 167, 90, 0.11), #141A24 46%); }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 280px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 310px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 210px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .check-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 8px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); margin-bottom: 6px; font-size: 11.8px; cursor: pointer; }
+    .check-row:hover { border-color: var(--border-gold); }
+    .check-row input[type="checkbox"] { accent-color: #D9A75A; width: 15px; height: 15px; flex-shrink: 0; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 11.8px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 180 Tools</a>
+        <a href="./tool_168_saas_b2b_arr_churn_nrr_cohort_calculator.html">Tool 168: B2B SaaS ARR</a>
+        <a href="./tool_177_cks_kubernetes_security_exam_readiness_scorer.html">Tool 177: CKS Radar</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=agency_retainer_margin_ls87#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-87 100-Seat Vault ($599) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 176 &middot; 45&times;4 Matrix (v45.0) &middot; Consulting &amp; Agency FinOps</span>
+        <span class="pill pill-privacy">Utilization &middot; Retainer Gross Margin &middot; Day-Rate Ladder &middot; SVG Waterfall</span>
+      </div>
+      <h1>Offline Agency Retainer Utilization, Delivery Margin &amp; Day-Rate Calculator</h1>
+      <p>Model consulting, dev-shop, and creative studio retainers 100% locally: compute <strong>effective vs target day rates</strong>, <strong>delivery gross margin ($) &amp; (%)</strong>, <strong>unbilled scope-creep leakage</strong>, break-even utilization, and a role-based rate card &mdash; rendered live on an <strong>SVG Capacity &amp; Margin Waterfall Chart</strong>.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Financial Privacy:</strong> Team loaded payroll, client retainer fees, scope-creep percentages, and agency rate cards remain 100% inside local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">CAPACITY WATERFALL SVG &middot; ROLE DAY-RATE LADDER &middot; .MD/.CSV EXPORT</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Agency Benchmarks:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('boutique_dev', this)">Boutique DevSecOps Agency (6 Staff &middot; $68k/mo Retainers)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('creep_squeeze', this)">Over-Serviced Creative Studio (24% Scope Creep Margin Squeeze)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('principal_advisory', this)">High-Margin Principal Advisory (82% Util &middot; 62% Gross Margin)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Delivery Headcount, Retainer Revenue &amp; Cost Drivers</span>
+            <span id="marginBadge" class="badge b-pass">HEALTHY MARGIN</span>
+          </div>
+
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="teamSize">Delivery Team Headcount (FTE)</label>
+              <input type="number" id="teamSize" value="6" min="1" max="500" step="1" oninput="calcAgency()">
+            </div>
+            <div>
+              <label class="field-lbl" for="workDaysMo">Working Days / FTE / Month</label>
+              <input type="number" id="workDaysMo" value="20" min="10" max="24" step="1" oninput="calcAgency()">
+            </div>
+            <div>
+              <label class="field-lbl" for="utilPct">Billable Utilization Rate (%)</label>
+              <input type="number" id="utilPct" value="76" min="20" max="100" step="1" oninput="calcAgency()">
+            </div>
+            <div>
+              <label class="field-lbl" for="creepPct">Unbilled Scope Creep (% of Billable)</label>
+              <input type="number" id="creepPct" value="10" min="0" max="60" step="1" oninput="calcAgency()">
+            </div>
+            <div>
+              <label class="field-lbl" for="retainerRev">Monthly Retainer Revenue ($)</label>
+              <input type="number" id="retainerRev" value="68000" min="1000" max="5000000" step="1000" oninput="calcAgency()">
+            </div>
+            <div>
+              <label class="field-lbl" for="loadedDayCost">Avg Loaded Labor Cost / Day ($)</label>
+              <input type="number" id="loadedDayCost" value="340" min="50" max="3000" step="10" oninput="calcAgency()">
+            </div>
+            <div>
+              <label class="field-lbl" for="overheadPct">Tools, Cloud &amp; Ops Overhead (% Rev)</label>
+              <input type="number" id="overheadPct" value="11" min="0" max="50" step="1" oninput="calcAgency()">
+            </div>
+            <div>
+              <label class="field-lbl" for="targetMarginPct">Target Delivery Gross Margin (%)</label>
+              <input type="number" id="targetMarginPct" value="55" min="10" max="85" step="1" oninput="calcAgency()">
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" onclick="downloadMemoMd()">Export Pricing Memo (.md)</button>
+            <button type="button" class="btn" onclick="downloadRateCsv()">Export Role Rate Card (.csv)</button>
+            <button type="button" class="btn" onclick="copySummary()">Copy Margin Brief</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Monthly Capacity Waterfall &amp; Profitability Verdict</span>
+            <span id="rateBadge" class="mono" style="font-size:11.5px;color:var(--gold-400);">Day Rate: $0</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Gross Margin</div>
+              <div class="kpi-val" id="kpiGmPct">0%</div>
+              <div class="kpi-sub" id="kpiGmUsd">$0 / mo net</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Effective Day Rate</div>
+              <div class="kpi-val" id="kpiEffRate" style="color:var(--sky);">$0</div>
+              <div class="kpi-sub" id="kpiRecRate">Target: $0/day</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Scope Creep Drag</div>
+              <div class="kpi-val" id="kpiCreepUsd" style="color:var(--rose);">$0</div>
+              <div class="kpi-sub" id="kpiCreepDays">0.0 days unbilled</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Break-Even Util</div>
+              <div class="kpi-val" id="kpiBeUtil" style="color:var(--emerald);">0%</div>
+              <div class="kpi-sub" id="kpiAnnualGp">$0/yr gross profit</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="waterfallSvg"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Role Tier</th>
+                  <th>Loaded Cost/Day</th>
+                  <th>Recommended Day Rate</th>
+                  <th>Hourly Rate (8h)</th>
+                  <th>Target Margin</th>
+                </tr>
+              </thead>
+              <tbody id="roleBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Scale Agency Retainers with Ready-to-Deploy Operating Models &amp; DevSecOps Toolkits?</h2>
+        <p>Pair this offline calculator with <strong>ET-146 Agency Retainer Utilization, Margin &amp; Pricing Operating Model</strong> &mdash; or unlock every financial model, certification deck, and 100-seat offline DevSecOps CLI in the flagship <strong>LS-87 100-Seat Enterprise Master Vault ($599 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=agency_retainer_et146#products" target="_blank" rel="noopener noreferrer">Explore ET-146 Agency Model &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=agency_retainer_ls87#products" target="_blank" rel="noopener noreferrer">Unlock LS-87 100-Seat Vault ($599) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 176 of 180 &middot; Zero Backend &middot; 100% Offline (45&times;4 Matrix v45.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 180 Free Tools</a> &middot; <a href="./tool_177_cks_kubernetes_security_exam_readiness_scorer.html">Tool 177: CKS Radar</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      boutique_dev: { teamSize: 6, workDaysMo: 20, utilPct: 76, creepPct: 10, retainerRev: 68000, loadedDayCost: 340, overheadPct: 11, targetMarginPct: 55 },
+      creep_squeeze: { teamSize: 8, workDaysMo: 20, utilPct: 70, creepPct: 24, retainerRev: 64000, loadedDayCost: 310, overheadPct: 14, targetMarginPct: 50 },
+      principal_advisory: { teamSize: 4, workDaysMo: 20, utilPct: 82, creepPct: 5, retainerRev: 78000, loadedDayCost: 460, overheadPct: 8, targetMarginPct: 60 }
+    };
+
+    let lastAgency = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function num(id, minV) {
+      const v = parseFloat(document.getElementById(id).value);
+      return Number.isFinite(v) ? Math.max(minV, v) : minV;
+    }
+
+    function fmtUsd(v) {
+      const sign = v < 0 ? "-" : "";
+      return sign + "$" + Math.round(Math.abs(v)).toLocaleString("en-US");
+    }
+
+    function calcAgency() {
+      const team = num("teamSize", 1);
+      const workDays = num("workDaysMo", 1);
+      const utilPct = Math.min(100, num("utilPct", 1));
+      const creepPct = Math.min(80, num("creepPct", 0));
+      const rev = num("retainerRev", 100);
+      const dayCost = num("loadedDayCost", 10);
+      const ohPct = Math.min(70, num("overheadPct", 0));
+      const targetGm = Math.min(85, num("targetMarginPct", 5));
+
+      const grossDays = team * workDays;
+      const billableDays = grossDays * (utilPct / 100);
+      const benchDays = grossDays - billableDays;
+      const creepDays = billableDays * (creepPct / 100);
+      const effectivePaidDays = Math.max(1, billableDays + creepDays);
+
+      const directLaborCost = billableDays * dayCost;
+      const benchCost = benchDays * dayCost;
+      const creepCost = creepDays * dayCost;
+      const totalPayroll = grossDays * dayCost;
+      const overheadCost = rev * (ohPct / 100);
+      const totalDeliveryCost = totalPayroll + overheadCost + creepCost * 0.35;
+      const grossProfit = rev - totalDeliveryCost;
+      const gmPct = (grossProfit / rev) * 100;
+
+      const effDayRate = rev / effectivePaidDays;
+      const targetDenom = Math.max(0.1, 1 - (targetGm / 100) - (ohPct / 100));
+      const recDayRate = (dayCost / (utilPct / 100)) * (1 + creepPct / 100) / targetDenom;
+      const breakEvenUtil = Math.min(100, (totalPayroll / Math.max(1, rev * (1 - ohPct / 100))) * utilPct);
+
+      document.getElementById("kpiGmPct").textContent = gmPct.toFixed(1) + "%";
+      document.getElementById("kpiGmPct").style.color = gmPct >= targetGm ? "var(--emerald)" : (gmPct >= 35 ? "var(--gold-400)" : "var(--rose)");
+      document.getElementById("kpiGmUsd").textContent = fmtUsd(grossProfit) + " / mo net";
+      document.getElementById("kpiEffRate").textContent = fmtUsd(effDayRate);
+      document.getElementById("kpiRecRate").textContent = "Target: " + fmtUsd(recDayRate) + "/day";
+      document.getElementById("kpiCreepUsd").textContent = fmtUsd(creepDays * effDayRate);
+      document.getElementById("kpiCreepDays").textContent = creepDays.toFixed(1) + " unbilled days/mo";
+      document.getElementById("kpiBeUtil").textContent = breakEvenUtil.toFixed(0) + "%";
+      document.getElementById("kpiAnnualGp").textContent = fmtUsd(grossProfit * 12) + "/yr gross profit";
+      document.getElementById("rateBadge").textContent = "Effective: " + fmtUsd(effDayRate) + "/day · Rec: " + fmtUsd(recDayRate) + "/day";
+
+      const mb = document.getElementById("marginBadge");
+      if (gmPct >= targetGm) { mb.className = "badge b-pass"; mb.textContent = "ON TARGET (" + gmPct.toFixed(1) + "%)"; }
+      else if (gmPct >= 35) { mb.className = "badge b-med"; mb.textContent = "BELOW TARGET (" + gmPct.toFixed(1) + "%)"; }
+      else { mb.className = "badge b-crit"; mb.textContent = "MARGIN SQUEEZE (" + gmPct.toFixed(1) + "%)"; }
+
+      const roles = [
+        { tier: "Principal / Architect", mult: 1.45 },
+        { tier: "Senior Engineer / Lead", mult: 1.15 },
+        { tier: "Mid-Level Specialist", mult: 0.90 },
+        { tier: "QA / Delivery Coordinator", mult: 0.72 }
+      ].map(r => {
+        const c = dayCost * r.mult;
+        const rate = recDayRate * r.mult;
+        return { tier: r.tier, cost: c, dayRate: rate, hrRate: rate / 8, gm: targetGm };
+      });
+
+      document.getElementById("roleBody").innerHTML = roles.map(r =>
+        "<tr><td><strong>" + r.tier + "</strong></td>" +
+        "<td class='mono'>" + fmtUsd(r.cost) + "</td>" +
+        "<td class='mono' style='color:var(--gold-400);font-weight:700;'>" + fmtUsd(r.dayRate) + "</td>" +
+        "<td class='mono' style='color:var(--sky);'>" + fmtUsd(r.hrRate) + "/hr</td>" +
+        "<td class='mono' style='color:var(--emerald);'>" + r.gm + "%</td></tr>"
+      ).join("");
+
+      renderWaterfallSvg(rev, directLaborCost, benchCost, overheadCost, creepCost * 0.35, grossProfit, grossDays, billableDays, creepDays, benchDays);
+      lastAgency = { team, workDays, utilPct, creepPct, rev, dayCost, ohPct, targetGm, grossProfit, gmPct, effDayRate, recDayRate, creepDays, breakEvenUtil, roles };
+    }
+
+    function renderWaterfallSvg(rev, directLabor, benchCost, overhead, creepDrag, grossProfit, grossDays, billDays, creepDays, benchDays) {
+      const W = 680, H = 252;
+      const bars = [
+        { lbl: "Retainer Rev", val: rev, color: "#60A5FA", start: 0, end: rev },
+        { lbl: "Billable Labor", val: -directLabor, color: "#F3CF8A", start: rev - directLabor, end: rev },
+        { lbl: "Bench Idle", val: -benchCost, color: "#FB923C", start: rev - directLabor - benchCost, end: rev - directLabor },
+        { lbl: "Ops Overhead", val: -overhead, color: "#A78BFA", start: rev - directLabor - benchCost - overhead, end: rev - directLabor - benchCost },
+        { lbl: "Creep Drag", val: -creepDrag, color: "#F87171", start: grossProfit, end: rev - directLabor - benchCost - overhead },
+        { lbl: "Net Margin", val: grossProfit, color: grossProfit >= 0 ? "#4ADE80" : "#F87171", start: Math.min(0, grossProfit), end: Math.max(0, grossProfit) }
+      ];
+      const maxV = Math.max(rev, Math.abs(grossProfit), 1000) * 1.15;
+      const minV = Math.min(0, grossProfit) * 1.15;
+      const range = maxV - minV;
+      const padL = 54, padR = 18, padT = 38, padB = 52;
+      const pw = W - padL - padR, ph = H - padT - padB;
+      const yOf = v => padT + ph - ((v - minV) / range) * ph;
+      const zeroY = yOf(0);
+      const colW = pw / bars.length;
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-height:256px;" xmlns="http://www.w3.org/2000/svg">`;
+      svg += `<rect width="${W}" height="${H}" rx="10" fill="#0A0F18"/>`;
+      svg += `<text x="16" y="22" fill="#F3CF8A" font-size="11.2" font-weight="700" font-family="ui-monospace,monospace">AGENCY RETAINER REVENUE-TO-MARGIN WATERFALL (MONTHLY USD)</text>`;
+      svg += `<line x1="${padL}" y1="${zeroY}" x2="${W - padR}" y2="${zeroY}" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>`;
+
+      bars.forEach((b, i) => {
+        const bx = padL + i * colW + 12;
+        const bw = colW - 24;
+        const yTop = yOf(Math.max(b.start, b.end));
+        const yBot = yOf(Math.min(b.start, b.end));
+        const bh = Math.max(4, yBot - yTop);
+        svg += `<rect x="${bx}" y="${yTop}" width="${bw}" height="${bh}" rx="5" fill="${b.color}" fill-opacity="0.82"/>`;
+        svg += `<text x="${bx + bw / 2}" y="${yTop - 5}" text-anchor="middle" fill="${b.color}" font-size="9.4" font-weight="700" font-family="ui-monospace,monospace">${fmtUsd(b.val)}</text>`;
+        svg += `<text x="${bx + bw / 2}" y="${H - 30}" text-anchor="middle" fill="#CBD5E1" font-size="9.4">${b.lbl}</text>`;
+      });
+
+      // Bottom capacity strip
+      const capStr = `Capacity Split (${grossDays.toFixed(0)} d/mo): Billable ${billDays.toFixed(1)}d · Bench ${benchDays.toFixed(1)}d · Unbilled Creep ${creepDays.toFixed(1)}d`;
+      svg += `<text x="16" y="${H - 10}" fill="#94A3B8" font-size="9.4" font-family="ui-monospace,monospace">${capStr}</text>`;
+      svg += `</svg>`;
+      document.getElementById("waterfallSvg").innerHTML = svg;
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const p = PRESETS[key];
+      Object.keys(p).forEach(k => { document.getElementById(k).value = p[k]; });
+      calcAgency();
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadMemoMd() {
+      if (!lastAgency) return;
+      const m = lastAgency;
+      const lines = [
+        "# Agency Retainer Utilization & Margin Memo",
+        "",
+        "- **Team & Capacity**: " + m.team + " FTE x " + m.workDays + " days/mo (" + m.utilPct + "% billable util, " + m.creepPct + "% scope creep)",
+        "- **Monthly Retainer Revenue**: " + fmtUsd(m.rev),
+        "- **Delivery Gross Profit**: " + fmtUsd(m.grossProfit) + "/mo (" + m.gmPct.toFixed(1) + "% vs " + m.targetGm + "% target)",
+        "- **Effective vs Recommended Day Rate**: " + fmtUsd(m.effDayRate) + "/day vs " + fmtUsd(m.recDayRate) + "/day",
+        "- **Break-Even Utilization**: " + m.breakEvenUtil.toFixed(0) + "%",
+        "",
+        "## Recommended Role Day-Rate Card",
+        "| Role Tier | Loaded Cost/Day | Recommended Day Rate | Hourly (8h) |",
+        "|---|---|---|---|"
+      ];
+      m.roles.forEach(r => lines.push("| " + r.tier + " | " + fmtUsd(r.cost) + " | " + fmtUsd(r.dayRate) + " | " + fmtUsd(r.hrRate) + "/hr |"));
+      downloadFile("agency_retainer_margin_memo.md", lines.join("\n"), "text/markdown;charset=utf-8");
+      showToast("Exported Pricing Memo (.md)");
+    }
+
+    function downloadRateCsv() {
+      if (!lastAgency) return;
+      const rows = ["RoleTier,LoadedCostDayUSD,RecommendedDayRateUSD,HourlyRateUSD,TargetMarginPct"];
+      lastAgency.roles.forEach(r => rows.push(`"${r.tier}",${Math.round(r.cost)},${Math.round(r.dayRate)},${Math.round(r.hrRate)},${r.gm}`));
+      downloadFile("agency_role_day_rate_card.csv", rows.join("\n"), "text/csv;charset=utf-8");
+      showToast("Exported Role Rate Card (.csv)");
+    }
+
+    function copySummary() {
+      if (!lastAgency) return;
+      const m = lastAgency;
+      const txt = `Agency Retainer Brief: ${fmtUsd(m.rev)}/mo | Gross Margin ${m.gmPct.toFixed(1)}% (${fmtUsd(m.grossProfit)}/mo) | Effective ${fmtUsd(m.effDayRate)}/day | Recommended ${fmtUsd(m.recDayRate)}/day | Break-Even Util ${m.breakEvenUtil.toFixed(0)}%`;
+      navigator.clipboard.writeText(txt).then(() => showToast("Copied Retainer Margin Brief"));
+    }
+
+    loadPreset("boutique_dev", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

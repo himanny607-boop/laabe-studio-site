@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline LLM JSON Output Validator, Schema Checker &amp; Repair Tool — Laabe Studio</title>
+  <meta name="description" content="Repair broken LLM JSON outputs offline: strip markdown fences, fix trailing commas, single quotes, unquoted keys, Python True/False/None, and truncated brackets. Validate against JSON Schema and inspect interactive tree view.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline LLM JSON Output Validator, Schema Checker &amp; Repair Tool — Laabe Studio">
+  <meta property="og:description" content="100% browser-local JSON repair engine, JSON Schema assertion checker, and collapsible tree viewer for Ollama, OpenAI, and Claude structured outputs.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline LLM JSON Output Validator, Schema Checker and Repair Tool",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --violet: #C084FC;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.14), transparent 70%),
+        radial-gradient(640px 420px at 85% 22%, rgba(74, 222, 128, 0.07), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.1);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .hero { padding: 34px 0 20px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 840px; font-size: 15.2px; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 18px; align-items: center; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-right: 4px; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 22px; align-items: start; }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15.5px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    textarea {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12.6px; line-height: 1.55; padding: 12px; outline: none; resize: vertical;
+    }
+    textarea:focus { border-color: var(--gold-500); }
+    .status-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 14px; border-radius: var(--radius-sm); margin-bottom: 14px;
+      border: 1px solid var(--border-subtle); background: var(--bg-elevated); font-size: 13px;
+    }
+    .status-bar.ok { border-color: rgba(74, 222, 128, 0.45); background: rgba(74, 222, 128, 0.08); }
+    .status-bar.repaired { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.1); }
+    .status-bar.err { border-color: rgba(248, 113, 113, 0.5); background: rgba(248, 113, 113, 0.09); }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; font-family: var(--font-mono); text-transform: uppercase;
+    }
+    .badge-ok { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .badge-gold { background: rgba(217, 167, 90, 0.18); color: var(--gold-400); }
+    .badge-err { background: rgba(248, 113, 113, 0.18); color: var(--rose); }
+    .repair-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .repair-tag {
+      font-family: var(--font-mono); font-size: 11px; padding: 3px 9px; border-radius: 999px;
+      background: rgba(96, 165, 250, 0.12); border: 1px solid rgba(96, 165, 250, 0.3); color: var(--sky);
+    }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; align-items: center; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-xs { padding: 5px 11px; font-size: 11.5px; }
+    .code-view {
+      background: #070A0F; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+      padding: 14px; font-family: var(--font-mono); font-size: 12.4px; line-height: 1.55;
+      overflow: auto; max-height: 410px; white-space: pre; color: #E2E8F0;
+    }
+    .j-key { color: #F3CF8A; }
+    .j-str { color: #4ADE80; }
+    .j-num { color: #60A5FA; }
+    .j-bool { color: #C084FC; font-weight: 700; }
+    .j-null { color: #94A3B8; font-style: italic; }
+    .tree-view {
+      background: #070A0F; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+      padding: 12px 14px; font-family: var(--font-mono); font-size: 12.4px; max-height: 410px; overflow: auto;
+    }
+    .tree-view details { padding-left: 16px; border-left: 1px dashed rgba(255,255,255,0.1); margin: 3px 0; }
+    .tree-view > details { padding-left: 0; border-left: none; }
+    .tree-view summary { cursor: pointer; list-style: none; padding: 2px 0; color: var(--text-primary); }
+    .tree-view summary::-webkit-details-marker { display: none; }
+    .tree-leaf { padding: 2px 0 2px 16px; border-left: 1px dashed rgba(255,255,255,0.08); }
+    .t-badge {
+      font-size: 10px; padding: 1px 6px; border-radius: 4px; margin-left: 6px;
+      background: rgba(255,255,255,0.06); color: var(--text-muted);
+    }
+    .assert-list { display: flex; flex-direction: column; gap: 7px; max-height: 290px; overflow: auto; margin-top: 10px; }
+    .assert-row {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+      padding: 8px 11px; border-radius: 8px; background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle); font-size: 12.3px;
+    }
+    .assert-row.pass { border-left: 3px solid var(--emerald); }
+    .assert-row.fail { border-left: 3px solid var(--rose); background: rgba(248, 113, 113, 0.06); }
+    .assert-path { font-family: var(--font-mono); color: var(--gold-400); font-weight: 700; }
+    .cta-banner {
+      margin: 14px 0 42px; padding: 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.14), rgba(20, 26, 36, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-banner h2 { font-size: 20px; margin-bottom: 6px; color: var(--gold-400); }
+    .cta-banner p { font-size: 14px; color: var(--text-secondary); max-width: 690px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 24px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; padding: 10px 16px; border-radius: 10px;
+      background: #141A24; border: 1px solid var(--gold-500); color: var(--gold-400);
+      font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 90;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 56 Tools</a>
+        <a href="./tool_02_local_llm_vram_quant_calculator.html">LLM VRAM</a>
+        <a href="./tool_05_creator_platform_net_margin_calculator.html">Creator Margin</a>
+        <a href="./tool_07_3d_print_filament_cost_profit_calculator.html">3D Print Profit</a>
+        <a href="./tool_08_paid_newsletter_mrr_growth_simulator.html">Newsletter MRR</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=llm_json_repair#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">12 Pro Toolkits &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <span class="pill">Tool 06 &middot; Local AI Engineering &middot; Zero Server Upload</span>
+      <h1>Offline LLM JSON Output Validator, Schema Checker &amp; Repair Tool</h1>
+      <p>Paste messy Ollama, Claude, or GPT structured outputs and repair them deterministically in your browser — strips Markdown code fences, removes trailing commas and JS comments, converts single quotes and Python <code>True/False/None</code>, closes truncated brackets, and runs recursive <strong>JSON Schema</strong> field &amp; type assertions.</p>
+      <div class="sample-strip">
+        <span class="sample-lbl">Load Sample:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('toolcall', this)">Broken LLM Tool Call</button>
+        <button type="button" class="chip-btn" onclick="loadSample('python_dict', this)">Python Dict + Trailing Commas</button>
+        <button type="button" class="chip-btn" onclick="loadSample('truncated', this)">Truncated Stream Output</button>
+        <button type="button" class="chip-btn" onclick="loadSample('schema_fail', this)">Schema Type Mismatch</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Raw LLM Output (Broken / Markdown / JSONC)</span>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn btn-xs btn-primary" onclick="runRepairAndValidate()">Repair &amp; Validate</button>
+              <button type="button" class="btn btn-xs" onclick="clearRaw()">Clear</button>
+            </div>
+          </div>
+          <textarea id="rawInput" rows="15" spellcheck="false" oninput="runRepairAndValidate()"></textarea>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. JSON Schema Contract (Type / Required / Range Assertions)</span>
+            <span id="schemaBadge" class="badge badge-ok">SCHEMA READY</span>
+          </div>
+          <textarea id="schemaInput" rows="11" spellcheck="false" oninput="runRepairAndValidate()"></textarea>
+          <div id="assertList" class="assert-list"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div id="statusBar" class="status-bar ok">
+            <div><span id="statusBadge" class="badge badge-ok">VALID</span> <span id="statusMsg" style="margin-left:8px;color:var(--text-secondary);">Ready</span></div>
+            <span id="metaStats" style="font-family:var(--font-mono);font-size:11.5px;color:var(--text-muted);">0 keys</span>
+          </div>
+
+          <div id="repairTags" class="repair-tags"></div>
+
+          <div class="toolbar">
+            <button type="button" class="chip-btn active" id="viewFmtBtn" onclick="setView('formatted')">Formatted JSON</button>
+            <button type="button" class="chip-btn" id="viewTreeBtn" onclick="setView('tree')">Interactive Tree</button>
+            <select id="indentSel" onchange="renderOutput()" style="background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:999px;color:var(--text-primary);padding:5px 11px;font-size:12px;font-family:var(--font-mono);">
+              <option value="2" selected>Indent: 2 spaces</option>
+              <option value="4">Indent: 4 spaces</option>
+              <option value="0">Minified</option>
+            </select>
+            <button type="button" class="btn btn-xs btn-primary" onclick="copyRepaired()">Copy JSON</button>
+            <button type="button" class="btn btn-xs" onclick="downloadRepaired()">Download .json</button>
+            <button type="button" class="btn btn-xs" id="expandBtn" style="display:none;" onclick="toggleTree(true)">Expand All</button>
+            <button type="button" class="btn btn-xs" id="collapseBtn" style="display:none;" onclick="toggleTree(false)">Collapse All</button>
+          </div>
+
+          <pre id="codeOutput" class="code-view"></pre>
+          <div id="treeOutput" class="tree-view" style="display:none;"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-banner">
+      <div>
+        <h2>Protect Production Local LLM Pipelines With Deterministic Firewalls</h2>
+        <p>Enforce offline PII redaction, strict JSON output schemas, prompt-injection blocking, and zero-API Ollama RAG retrieval inside your own codebase with <strong>LS-10: AgentGuard Pro — Local LLM Firewall CLI ($79)</strong> and <strong>LS-07: LocalDoc Vault ($69)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=web_tool&utm_campaign=llm_json_repair#products" target="_blank" rel="noopener noreferrer">Explore LS-10 &amp; 12 Toolkits &rarr;</a>
+        <a class="btn" href="https://quantong4.gumroad.com/?utm_source=free_tools&utm_medium=web_tool&utm_campaign=llm_json_repair" target="_blank" rel="noopener noreferrer">Gumroad Free Starters</a>
+        <a class="btn" href="https://laabestudio.substack.com/?utm_source=free_tools&utm_medium=web_tool&utm_campaign=llm_json_repair" target="_blank" rel="noopener noreferrer">Substack Dispatch</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; 100% deterministic client-side JSON repair &amp; schema checker. Never sends payloads off-device.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 56 Free Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const SAMPLES = {
+      toolcall: {
+        raw: [
+          "Sure! Here is the structured extraction payload you requested:",
+          "```json",
+          "{",
+          "  // Model emitted comments and single quotes",
+          "  agent_id: 'ollama-qwen25-14b',",
+          "  status: 'ok',",
+          "  confidence: 0.94,",
+          "  is_verified: True,",
+          "  fallback_reason: None,",
+          "  items: [",
+          "    { sku: 'LS-10', price_usd: 79, tags: ['firewall', 'local-ai',], },",
+          "    { sku: 'LS-07', price_usd: 69, tags: ['rag', 'sqlite',], },",
+          "  ],",
+          "}",
+          "```",
+          "Let me know if you need another schema!"
+        ].join("\n"),
+        schema: JSON.stringify({
+          type: "object",
+          required: ["agent_id", "status", "confidence", "is_verified", "items"],
+          properties: {
+            agent_id: { type: "string", minLength: 3 },
+            status: { type: "string", enum: ["ok", "retry", "blocked"] },
+            confidence: { type: "number", minimum: 0, maximum: 1 },
+            is_verified: { type: "boolean" },
+            items: {
+              type: "array",
+              items: {
+                type: "object",
+                required: ["sku", "price_usd"],
+                properties: {
+                  sku: { type: "string" },
+                  price_usd: { type: "number", minimum: 1 }
+                }
+              }
+            }
+          }
+        }, null, 2)
+      },
+      python_dict: {
+        raw: [
+          "{",
+          "  'model': 'deepseek-r1-distill-32b',",
+          "  'quant': 'Q4_K_M',",
+          "  'fit_24gb_vram': True,",
+          "  'warnings': [],",
+          "  'metrics': {",
+          "    'tok_per_sec': 42.8,",
+          "    'kv_cache_gb': 2.15,",
+          "    'notes': 'Uses q8_0 KV quantization',",
+          "  },",
+          "}"
+        ].join("\n"),
+        schema: JSON.stringify({
+          type: "object",
+          required: ["model", "quant", "fit_24gb_vram", "metrics"],
+          properties: {
+            model: { type: "string" },
+            quant: { type: "string" },
+            fit_24gb_vram: { type: "boolean" },
+            metrics: {
+              type: "object",
+              required: ["tok_per_sec", "kv_cache_gb"],
+              properties: {
+                tok_per_sec: { type: "number", minimum: 1 },
+                kv_cache_gb: { type: "number", minimum: 0 }
+              }
+            }
+          }
+        }, null, 2)
+      },
+      truncated: {
+        raw: [
+          "```json",
+          "{",
+          '  "pipeline": "epub3_qa_preflight",',
+          '  "languages": ["en", "ja", "de", "es", "fr"],',
+          '  "checks": [',
+          '    { "rule": "mimetype_stored", "passed": true },',
+          '    { "rule": "file_size_under_2_5mb", "passed": true'
+        ].join("\n"),
+        schema: JSON.stringify({
+          type: "object",
+          required: ["pipeline", "languages", "checks"],
+          properties: {
+            pipeline: { type: "string" },
+            languages: { type: "array", items: { type: "string", minLength: 2 } },
+            checks: {
+              type: "array",
+              items: {
+                type: "object",
+                required: ["rule", "passed"],
+                properties: {
+                  rule: { type: "string" },
+                  passed: { type: "boolean" }
+                }
+              }
+            }
+          }
+        }, null, 2)
+      },
+      schema_fail: {
+        raw: [
+          "{",
+          '  "agent_id": "x",',
+          '  "status": "unknown_state",',
+          '  "confidence": 1.45,',
+          '  "is_verified": "yes",',
+          '  "items": [{ "sku": "LS-08", "price_usd": -10 }]',
+          "}"
+        ].join("\n"),
+        schema: JSON.stringify({
+          type: "object",
+          required: ["agent_id", "status", "confidence", "is_verified", "items"],
+          properties: {
+            agent_id: { type: "string", minLength: 3 },
+            status: { type: "string", enum: ["ok", "retry", "blocked"] },
+            confidence: { type: "number", minimum: 0, maximum: 1 },
+            is_verified: { type: "boolean" },
+            items: {
+              type: "array",
+              items: {
+                type: "object",
+                required: ["sku", "price_usd"],
+                properties: {
+                  sku: { type: "string" },
+                  price_usd: { type: "number", minimum: 1 }
+                }
+              }
+            }
+          }
+        }, null, 2)
+      }
+    };
+
+    let currentView = "formatted";
+    let lastParsed = null;
+    let lastRepairedText = "";
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2100);
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function loadSample(key, btn) {
+      const s = SAMPLES[key];
+      if (!s) return;
+      document.getElementById("rawInput").value = s.raw;
+      document.getElementById("schemaInput").value = s.schema;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      runRepairAndValidate();
+    }
+
+    function clearRaw() {
+      document.getElementById("rawInput").value = "";
+      runRepairAndValidate();
+    }
+
+    function setView(mode) {
+      currentView = mode;
+      document.getElementById("viewFmtBtn").classList.toggle("active", mode === "formatted");
+      document.getElementById("viewTreeBtn").classList.toggle("active", mode === "tree");
+      document.getElementById("codeOutput").style.display = mode === "formatted" ? "block" : "none";
+      document.getElementById("treeOutput").style.display = mode === "tree" ? "block" : "none";
+      document.getElementById("expandBtn").style.display = mode === "tree" ? "inline-flex" : "none";
+      document.getElementById("collapseBtn").style.display = mode === "tree" ? "inline-flex" : "none";
+      renderOutput();
+    }
+
+    function toggleTree(open) {
+      document.querySelectorAll("#treeOutput details").forEach(d => { d.open = open; });
+    }
+
+    // Deterministic offline LLM JSON repair pipeline (no eval, no Function)
+    function repairLLMJson(input) {
+      const fixes = [];
+      let s = String(input || "").trim();
+      if (!s) return { ok: false, error: "Input is empty.", fixes };
+
+      // Try direct native JSON.parse first
+      try {
+        const direct = JSON.parse(s);
+        return { ok: true, repaired: false, value: direct, fixes };
+      } catch (_) {}
+
+      // 1. Strip markdown code fences (```json ... ```)
+      const fenceMatch = s.match(/```(?:json|jsonc|javascript|js|python)?\s*([\s\S]*?)```/i);
+      if (fenceMatch) {
+        s = fenceMatch[1].trim();
+        fixes.push("Stripped Markdown code fence");
+      } else if (s.indexOf("```") !== -1) {
+        s = s.replace(/```(?:json|jsonc|javascript|js|python)?/gi, "").trim();
+        fixes.push("Stripped unclosed Markdown fence");
+      }
+
+      // 2. Trim conversational prefix/suffix outside outermost { } or [ ]
+      const firstObj = s.indexOf("{");
+      const firstArr = s.indexOf("[");
+      let startIdx = -1;
+      if (firstObj !== -1 && firstArr !== -1) startIdx = Math.min(firstObj, firstArr);
+      else startIdx = Math.max(firstObj, firstArr);
+      if (startIdx > 0) {
+        s = s.slice(startIdx);
+        fixes.push("Trimmed leading LLM prose");
+      }
+
+      // 3. Strip // line comments and /* block comments */ outside strings
+      let noComments = "";
+      let inStr = null;
+      let esc = false;
+      let commentCount = 0;
+      for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        const next = s[i + 1];
+        if (inStr) {
+          noComments += ch;
+          if (esc) { esc = false; }
+          else if (ch === "\\") { esc = true; }
+          else if (ch === inStr) { inStr = null; }
+        } else {
+          if (ch === '"' || ch === "'") {
+            inStr = ch;
+            noComments += ch;
+          } else if (ch === "/" && next === "/") {
+            commentCount++;
+            i += 2;
+            while (i < s.length && s[i] !== "\n") i++;
+            if (i < s.length) noComments += "\n";
+          } else if (ch === "/" && next === "*") {
+            commentCount++;
+            i += 2;
+            while (i < s.length && !(s[i] === "*" && s[i + 1] === "/")) i++;
+            i++;
+          } else {
+            noComments += ch;
+          }
+        }
+      }
+      if (commentCount > 0) {
+        s = noComments;
+        fixes.push("Removed " + commentCount + " comment(s)");
+      }
+
+      // 4. Convert single-quoted strings to valid JSON double-quoted strings
+      let dq = "";
+      let singleCount = 0;
+      inStr = null;
+      esc = false;
+      for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        if (!inStr) {
+          if (ch === '"') {
+            inStr = '"';
+            dq += '"';
+          } else if (ch === "'") {
+            inStr = "'";
+            singleCount++;
+            dq += '"';
+          } else {
+            dq += ch;
+          }
+        } else if (inStr === '"') {
+          dq += ch;
+          if (esc) esc = false;
+          else if (ch === "\\") esc = true;
+          else if (ch === '"') inStr = null;
+        } else if (inStr === "'") {
+          if (esc) {
+            if (ch === "'") dq += "'";
+            else dq += "\\" + ch;
+            esc = false;
+          } else if (ch === "\\") {
+            esc = true;
+          } else if (ch === '"') {
+            dq += '\\"';
+          } else if (ch === "'") {
+            inStr = null;
+            dq += '"';
+          } else {
+            dq += ch;
+          }
+        }
+      }
+      if (inStr) {
+        dq += '"';
+        fixes.push("Closed unterminated string");
+      }
+      if (singleCount > 0) {
+        fixes.push("Converted " + singleCount + " single-quoted string(s)");
+      }
+      s = dq;
+
+      // 5. Quote unquoted object keys & normalize Python True/False/None/NaN outside strings
+      let tokOut = "";
+      let unquotedKeys = 0;
+      let pyLitCount = 0;
+      inStr = false;
+      esc = false;
+      for (let i = 0; i < s.length; ) {
+        const ch = s[i];
+        if (inStr) {
+          tokOut += ch;
+          if (esc) esc = false;
+          else if (ch === "\\") esc = true;
+          else if (ch === '"') inStr = false;
+          i++;
+          continue;
+        }
+        if (ch === '"') {
+          inStr = true;
+          tokOut += ch;
+          i++;
+          continue;
+        }
+        if (/[A-Za-z_$]/.test(ch)) {
+          let j = i + 1;
+          while (j < s.length && /[A-Za-z0-9_$-]/.test(s[j])) j++;
+          const word = s.slice(i, j);
+          let k = j;
+          while (k < s.length && /\s/.test(s[k])) k++;
+          if (s[k] === ":") {
+            tokOut += '"' + word + '"';
+            unquotedKeys++;
+          } else if (word === "True") {
+            tokOut += "true"; pyLitCount++;
+          } else if (word === "False") {
+            tokOut += "false"; pyLitCount++;
+          } else if (word === "None" || word === "NaN" || word === "Infinity" || word === "undefined") {
+            tokOut += "null"; pyLitCount++;
+          } else {
+            tokOut += word;
+          }
+          i = j;
+          continue;
+        }
+        tokOut += ch;
+        i++;
+      }
+      s = tokOut;
+      if (unquotedKeys > 0) fixes.push("Quoted " + unquotedKeys + " unquoted key(s)");
+      if (pyLitCount > 0) fixes.push("Normalized " + pyLitCount + " Python/JS literal(s)");
+
+      // 6. Remove trailing commas before } or ] (outside strings)
+      let noTrail = "";
+      let trailingCount = 0;
+      inStr = false;
+      esc = false;
+      for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        if (inStr) {
+          noTrail += ch;
+          if (esc) esc = false;
+          else if (ch === "\\") esc = true;
+          else if (ch === '"') inStr = false;
+          continue;
+        }
+        if (ch === '"') {
+          inStr = true;
+          noTrail += ch;
+          continue;
+        }
+        if (ch === ",") {
+          let k = i + 1;
+          while (k < s.length && /\s/.test(s[k])) k++;
+          if (k >= s.length || s[k] === "}" || s[k] === "]") {
+            trailingCount++;
+            continue;
+          }
+        }
+        noTrail += ch;
+      }
+      if (trailingCount > 0) {
+        s = noTrail;
+        fixes.push("Removed " + trailingCount + " trailing comma(s)");
+      }
+
+      // 7. Balance truncated brackets/braces and trim trailing prose after root close
+      const stack = [];
+      let rootEnd = -1;
+      inStr = false;
+      esc = false;
+      for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        if (inStr) {
+          if (esc) esc = false;
+          else if (ch === "\\") esc = true;
+          else if (ch === '"') inStr = false;
+          continue;
+        }
+        if (ch === '"') { inStr = true; continue; }
+        if (ch === "{" || ch === "[") {
+          stack.push(ch === "{" ? "}" : "]");
+        } else if (ch === "}" || ch === "]") {
+          if (stack.length > 0 && stack[stack.length - 1] === ch) {
+            stack.pop();
+            if (stack.length === 0) {
+              rootEnd = i;
+              break;
+            }
+          }
+        }
+      }
+      if (rootEnd !== -1 && rootEnd < s.length - 1) {
+        const trailing = s.slice(rootEnd + 1).trim();
+        if (trailing.length > 0) {
+          s = s.slice(0, rootEnd + 1);
+          fixes.push("Trimmed trailing LLM prose");
+        }
+      } else if (stack.length > 0) {
+        // Strip dangling comma at very end before closing
+        s = s.replace(/,\s*$/, "");
+        const closing = stack.reverse().join("");
+        s += closing;
+        fixes.push("Auto-closed " + closing.length + " truncated bracket(s): " + closing);
+      }
+
+      try {
+        const parsed = JSON.parse(s);
+        return { ok: true, repaired: fixes.length > 0, value: parsed, fixes };
+      } catch (err) {
+        return { ok: false, error: err.message, fixes, partial: s };
+      }
+    }
+
+    // Recursive JSON Schema validator (supports type, required, properties, enum, minimum/maximum, minLength/maxLength, items)
+    function validateSchema(data, schema, path, results) {
+      if (!schema || typeof schema !== "object") return;
+      const actualType = data === null ? "null" : (Array.isArray(data) ? "array" : typeof data);
+
+      if (schema.type) {
+        const expected = Array.isArray(schema.type) ? schema.type : [schema.type];
+        const okType = expected.some(t => t === "integer" ? (typeof data === "number" && Number.isInteger(data)) : actualType === t);
+        results.push({
+          pass: okType,
+          path: path,
+          msg: okType ? ("type is " + actualType) : ("expected type [" + expected.join("|") + "], got " + actualType)
+        });
+        if (!okType) return;
+      }
+
+      if (Array.isArray(schema.enum)) {
+        const okEnum = schema.enum.some(v => v === data);
+        results.push({
+          pass: okEnum,
+          path: path,
+          msg: okEnum ? ("enum matches " + JSON.stringify(data)) : ("value " + JSON.stringify(data) + " not in enum [" + schema.enum.join(", ") + "]")
+        });
+      }
+
+      if (typeof data === "number") {
+        if (typeof schema.minimum === "number") {
+          const okMin = data >= schema.minimum;
+          results.push({ pass: okMin, path: path, msg: okMin ? (data + " >= min " + schema.minimum) : (data + " < minimum " + schema.minimum) });
+        }
+        if (typeof schema.maximum === "number") {
+          const okMax = data <= schema.maximum;
+          results.push({ pass: okMax, path: path, msg: okMax ? (data + " <= max " + schema.maximum) : (data + " > maximum " + schema.maximum) });
+        }
+      }
+
+      if (typeof data === "string") {
+        if (typeof schema.minLength === "number") {
+          const okLen = data.length >= schema.minLength;
+          results.push({ pass: okLen, path: path, msg: okLen ? ("length " + data.length + " >= " + schema.minLength) : ("length " + data.length + " < minLength " + schema.minLength) });
+        }
+        if (typeof schema.maxLength === "number") {
+          const okLen = data.length <= schema.maxLength;
+          results.push({ pass: okLen, path: path, msg: okLen ? ("length " + data.length + " <= " + schema.maxLength) : ("length " + data.length + " > maxLength " + schema.maxLength) });
+        }
+      }
+
+      if (actualType === "object") {
+        if (Array.isArray(schema.required)) {
+          schema.required.forEach(reqKey => {
+            const hasKey = Object.prototype.hasOwnProperty.call(data, reqKey);
+            results.push({
+              pass: hasKey,
+              path: path + "." + reqKey,
+              msg: hasKey ? "required property present" : "missing required property"
+            });
+          });
+        }
+        if (schema.properties && typeof schema.properties === "object") {
+          Object.keys(schema.properties).forEach(k => {
+            if (Object.prototype.hasOwnProperty.call(data, k)) {
+              validateSchema(data[k], schema.properties[k], path + "." + k, results);
+            }
+          });
+        }
+      }
+
+      if (actualType === "array" && schema.items) {
+        data.forEach((item, idx) => {
+          validateSchema(item, schema.items, path + "[" + idx + "]", results);
+        });
+      }
+    }
+
+    function countNodes(val) {
+      if (val === null || typeof val !== "object") return 1;
+      if (Array.isArray(val)) return val.reduce((acc, v) => acc + countNodes(v), 1);
+      return Object.keys(val).reduce((acc, k) => acc + countNodes(val[k]), 1);
+    }
+
+    function highlightJson(jsonText) {
+      const escaped = escapeHtml(jsonText);
+      return escaped.replace(/("(?:\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)/g, match => {
+        let cls = "j-num";
+        if (/^"/.test(match)) {
+          cls = /:$/.test(match) ? "j-key" : "j-str";
+        } else if (/true|false/.test(match)) {
+          cls = "j-bool";
+        } else if (/null/.test(match)) {
+          cls = "j-null";
+        }
+        return '<span class="' + cls + '">' + match + '</span>';
+      });
+    }
+
+    function buildTreeHtml(val, label, depth) {
+      const prefix = label !== null ? '<span class="j-key">' + escapeHtml(label) + '</span>: ' : "";
+      if (val === null) return '<div class="tree-leaf">' + prefix + '<span class="j-null">null</span><span class="t-badge">null</span></div>';
+      if (typeof val !== "object") {
+        const cls = typeof val === "string" ? "j-str" : (typeof val === "boolean" ? "j-bool" : "j-num");
+        return '<div class="tree-leaf">' + prefix + '<span class="' + cls + '">' + escapeHtml(JSON.stringify(val)) + '</span><span class="t-badge">' + typeof val + '</span></div>';
+      }
+      const isArr = Array.isArray(val);
+      const keys = isArr ? val.map((_, i) => i) : Object.keys(val);
+      const openAttr = depth < 3 ? " open" : "";
+      const summary = prefix + '<span style="color:var(--text-secondary);">' + (isArr ? "[ Array(" + val.length + ") ]" : "{ Object(" + keys.length + ") }") + '</span>';
+      const children = keys.map(k => buildTreeHtml(val[k], isArr ? "[" + k + "]" : k, depth + 1)).join("");
+      return "<details" + openAttr + "><summary>" + summary + "</summary>" + children + "</details>";
+    }
+
+    function renderOutput() {
+      const codeEl = document.getElementById("codeOutput");
+      const treeEl = document.getElementById("treeOutput");
+      if (lastParsed === null) {
+        codeEl.textContent = "Unable to parse JSON. Check syntax details above.";
+        treeEl.innerHTML = '<div style="color:var(--rose);">No valid JSON tree available.</div>';
+        return;
+      }
+      const indent = Number(document.getElementById("indentSel").value);
+      lastRepairedText = indent === 0 ? JSON.stringify(lastParsed) : JSON.stringify(lastParsed, null, indent);
+      codeEl.innerHTML = highlightJson(lastRepairedText);
+      treeEl.innerHTML = buildTreeHtml(lastParsed, "$", 0);
+    }
+
+    function runRepairAndValidate() {
+      const raw = document.getElementById("rawInput").value;
+      const res = repairLLMJson(raw);
+
+      const bar = document.getElementById("statusBar");
+      const badge = document.getElementById("statusBadge");
+      const msg = document.getElementById("statusMsg");
+      const tagsEl = document.getElementById("repairTags");
+      const statsEl = document.getElementById("metaStats");
+
+      tagsEl.innerHTML = res.fixes.map(f => '<span class="repair-tag">+ ' + escapeHtml(f) + '</span>').join("");
+
+      if (res.ok) {
+        lastParsed = res.value;
+        bar.className = "status-bar " + (res.repaired ? "repaired" : "ok");
+        badge.className = "badge " + (res.repaired ? "badge-gold" : "badge-ok");
+        badge.textContent = res.repaired ? "AUTO-REPAIRED" : "STRICT VALID JSON";
+        msg.textContent = res.repaired
+          ? ("Repaired cleanly with " + res.fixes.length + " deterministic rule(s).")
+          : "Input already conforms to strict RFC 8259 JSON.";
+        const bytes = new Blob([JSON.stringify(res.value)]).size;
+        statsEl.textContent = countNodes(res.value) + " nodes · " + bytes.toLocaleString() + " B";
+      } else {
+        lastParsed = null;
+        lastRepairedText = "";
+        bar.className = "status-bar err";
+        badge.className = "badge badge-err";
+        badge.textContent = "PARSE ERROR";
+        msg.textContent = res.error;
+        statsEl.textContent = "0 nodes";
+      }
+
+      renderOutput();
+      runSchemaAssertions();
+    }
+
+    function runSchemaAssertions() {
+      const listEl = document.getElementById("assertList");
+      const sBadge = document.getElementById("schemaBadge");
+      const schemaText = document.getElementById("schemaInput").value.trim();
+
+      if (!schemaText) {
+        sBadge.className = "badge badge-gold";
+        sBadge.textContent = "NO SCHEMA";
+        listEl.innerHTML = '<div style="font-size:12.5px;color:var(--text-muted);">Paste a JSON Schema object above to assert required keys, types, enums, and numeric ranges.</div>';
+        return;
+      }
+
+      let schemaObj;
+      try {
+        schemaObj = JSON.parse(schemaText);
+      } catch (e) {
+        sBadge.className = "badge badge-err";
+        sBadge.textContent = "SCHEMA SYNTAX ERR";
+        listEl.innerHTML = '<div class="assert-row fail"><span>Invalid JSON Schema: ' + escapeHtml(e.message) + '</span></div>';
+        return;
+      }
+
+      if (lastParsed === null) {
+        sBadge.className = "badge badge-err";
+        sBadge.textContent = "WAITING FOR JSON";
+        listEl.innerHTML = '<div class="assert-row fail"><span>Fix JSON parse error first to run schema assertions.</span></div>';
+        return;
+      }
+
+      const assertions = [];
+      validateSchema(lastParsed, schemaObj, "$", assertions);
+      const passed = assertions.filter(a => a.pass).length;
+      const failed = assertions.length - passed;
+
+      if (failed === 0) {
+        sBadge.className = "badge badge-ok";
+        sBadge.textContent = "PASS " + passed + "/" + assertions.length;
+      } else {
+        sBadge.className = "badge badge-err";
+        sBadge.textContent = failed + " FAILED (" + passed + "/" + assertions.length + ")";
+      }
+
+      listEl.innerHTML = assertions.map(a => {
+        return '<div class="assert-row ' + (a.pass ? "pass" : "fail") + '">' +
+          '<div><span class="assert-path">' + escapeHtml(a.path) + '</span> &mdash; ' + escapeHtml(a.msg) + '</div>' +
+          '<span class="badge ' + (a.pass ? "badge-ok" : "badge-err") + '">' + (a.pass ? "PASS" : "FAIL") + '</span>' +
+        '</div>';
+      }).join("");
+    }
+
+    function copyRepaired() {
+      if (!lastRepairedText) { showToast("No valid repaired JSON to copy."); return; }
+      navigator.clipboard.writeText(lastRepairedText).then(() => showToast("Copied repaired JSON to clipboard."));
+    }
+
+    function downloadRepaired() {
+      if (!lastRepairedText) { showToast("No valid repaired JSON to download."); return; }
+      const blob = new Blob([lastRepairedText], { type: "application/json;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "repaired_llm_output.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Downloaded repaired_llm_output.json.");
+    }
+
+    loadSample("toolcall");
+  </script>
+</body>
+</html>

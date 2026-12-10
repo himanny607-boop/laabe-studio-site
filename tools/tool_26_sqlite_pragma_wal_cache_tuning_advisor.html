@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free SQLite Production PRAGMA, WAL &amp; Cache Tuning Advisor — Laabe Studio</title>
+  <meta name="description" content="Interactive offline SQLite production PRAGMA tuning advisor: calculate optimal journal_mode (WAL), synchronous, cache_size, mmap_size, busy_timeout, and wal_autocheckpoint from database size, read/write ratio, concurrency, RAM, and NVMe/SSD/HDD storage — with SVG RAM budget &amp; throughput charts and 1-click SQL export.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="SQLite Production PRAGMA, WAL &amp; Cache Tuning Advisor — Laabe Studio">
+  <meta property="og:description" content="Generate safe, production-grade SQLite PRAGMA SQL for CLI, Web SaaS, Analytics, and Embedded workloads with memory budget breakdown and throughput estimates.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "SQLite Production PRAGMA WAL and Cache Tuning Advisor",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why does PRAGMA cache_size use a negative integer in SQLite?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "A positive cache_size sets the limit in database pages, whereas a negative number sets the exact budget in kibibytes (KiB). For example, PRAGMA cache_size = -65536 allocates 64 MiB of page cache per connection regardless of page size."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is PRAGMA synchronous = NORMAL safe with journal_mode = WAL?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Per official SQLite documentation, WAL mode with synchronous = NORMAL is completely safe against database corruption on power loss or OS crash; at worst, the most recent un-checkpointed transaction could roll back on sudden power failure while dramatically reducing fsync stalls."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "When should I disable WAL and mmap_size in SQLite?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Disable WAL (use DELETE) and set mmap_size = 0 when storing SQLite files on network filesystems (NFS/SMB) where shared-memory (-shm) locking and memory-mapped I/O can cause database corruption or SIGBUS crashes."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --violet: #C084FC;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.14), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(74, 222, 128, 0.08), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.1);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 920px; font-size: 15.2px; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; align-items: center; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-right: 4px; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.22fr; gap: 20px; margin-bottom: 22px; align-items: start; }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15.5px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-row { grid-template-columns: 1fr; } }
+    .field { margin-bottom: 13px; }
+    .field label { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .field-val { color: var(--gold-400); font-family: var(--font-mono); font-size: 12px; }
+    select, input[type="number"] {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12.6px; padding: 8px 10px; outline: none;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--gold-500); cursor: pointer; }
+    select:focus, input:focus { border-color: var(--gold-500); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 680px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 11px; }
+    .kpi-label { font-size: 10.2px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    .kpi-val { font-family: var(--font-mono); font-size: 16.5px; font-weight: 800; margin-top: 2px; }
+    .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 14px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-xs { padding: 4px 10px; font-size: 11px; }
+    .code-view {
+      background: #070A0F; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+      padding: 13px; font-family: var(--font-mono); font-size: 11.6px; line-height: 1.55;
+      overflow: auto; max-height: 310px; white-space: pre; color: #E2E8F0;
+    }
+    .alert-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .alert-item {
+      padding: 9px 12px; border-radius: var(--radius-sm); font-size: 12.2px;
+      border: 1px solid var(--border-subtle); background: var(--bg-elevated); color: var(--text-secondary);
+    }
+    .alert-ok { border-color: rgba(74, 222, 128, 0.35); color: #BBF7D0; background: rgba(74, 222, 128, 0.08); }
+    .alert-warn { border-color: rgba(251, 191, 36, 0.4); color: #FDE68A; background: rgba(251, 191, 36, 0.08); }
+    .alert-risk { border-color: rgba(248, 113, 113, 0.45); color: #FECACA; background: rgba(248, 113, 113, 0.09); }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+    }
+    .b-ok { background: rgba(74, 222, 128, 0.14); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    .b-warn { background: rgba(251, 191, 36, 0.14); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.35); }
+    .mono { font-family: var(--font-mono); }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.14), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 680px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 56 Tools</a>
+        <a href="./tool_11_csv_to_sqlite_ddl_data_profiler.html">CSV-to-SQLite</a>
+        <a href="./tool_15_sqlite_index_query_plan_cost_estimator.html">Index Cost</a>
+        <a href="./tool_22_zip_sha256_manifest_offline_file_hasher.html">SHA-256 Verifier</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=sqlite_pragma_advisor#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-23 SQLiteVault Pro ($89) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 26 &middot; SQLite Production Engineering</span>
+        <span class="pill pill-privacy">&#9889; 100% Offline Deterministic PRAGMA Calculator</span>
+      </div>
+      <h1>SQLite Production PRAGMA, WAL &amp; Cache Tuning Advisor</h1>
+      <p>Dial in your database size, read/write ratio, concurrent connection pool, available system RAM, and storage media (<strong>NVMe / SSD / HDD</strong>) to generate production-safe <code>PRAGMA</code> initialization scripts — with exact RAM allocation budgets, WAL checkpoint sizing, and inline SVG throughput visualizations.</p>
+      <div class="sample-strip">
+        <span class="sample-lbl">Workload Presets:</span>
+        <button type="button" class="chip-btn" onclick="loadPreset('cli', this)">CLI / Desktop Tool (250 MB)</button>
+        <button type="button" class="chip-btn active" onclick="loadPreset('web', this)">Web / Indie SaaS (4 GB NVMe)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('analytics', this)">Local Analytics / OLAP (32 GB)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('embedded', this)">Embedded / Edge Pi (120 MB)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Workload &amp; Hardware Profile</span>
+            <span class="mono" style="font-size:11px;color:var(--text-muted);">Live PRAGMA Synthesis</span>
+          </div>
+
+          <div class="form-row">
+            <div class="field" style="margin-bottom:0;">
+              <label for="dbSizeMb">Database Size (MB)</label>
+              <input id="dbSizeMb" type="number" min="1" max="500000" step="10" value="4096" oninput="updateAdvisor()">
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="ramMb">Available System RAM (MB)</label>
+              <input id="ramMb" type="number" min="128" max="262144" step="128" value="8192" oninput="updateAdvisor()">
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:12px;">
+            <label for="readPct">Read / Write Workload Split <span class="field-val" id="readPctLabel">85% Read / 15% Write</span></label>
+            <input id="readPct" type="range" min="10" max="99" step="1" value="85" oninput="updateAdvisor()">
+          </div>
+
+          <div class="field">
+            <label for="conns">Concurrent Connections (Pool Size) <span class="field-val" id="connsLabel">24 conns</span></label>
+            <input id="conns" type="range" min="1" max="128" step="1" value="24" oninput="updateAdvisor()">
+          </div>
+
+          <div class="form-row">
+            <div class="field" style="margin-bottom:0;">
+              <label for="storageSelect">Storage Medium</label>
+              <select id="storageSelect" onchange="updateAdvisor()">
+                <option value="nvme">NVMe SSD (High IOPS)</option>
+                <option value="ssd">SATA / Cloud SSD</option>
+                <option value="hdd">Spinning HDD (Seek-Bound)</option>
+                <option value="network_fs">Network FS (NFS / SMB)</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="durabilitySelect">Durability Target</label>
+              <select id="durabilitySelect" onchange="updateAdvisor()">
+                <option value="balanced">Balanced (WAL + NORMAL)</option>
+                <option value="strict">Strict ACID (FULL fsync)</option>
+                <option value="ephemeral">Scratch / Rebuildable (OFF)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row" style="margin-top:12px;">
+            <div class="field" style="margin-bottom:0;">
+              <label for="pageSizeSelect">SQLite Page Size</label>
+              <select id="pageSizeSelect" onchange="updateAdvisor()">
+                <option value="4096" selected>4096 bytes (Default)</option>
+                <option value="8192">8192 bytes (Medium BLOBs)</option>
+                <option value="16384">16384 bytes (Analytical)</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="workloadLabel">Profile Tag</label>
+              <select id="workloadLabel" onchange="updateAdvisor()">
+                <option value="web" selected>Web / SaaS Backend</option>
+                <option value="cli">CLI / Desktop Utility</option>
+                <option value="analytics">Analytics / Batch ETL</option>
+                <option value="embedded">Embedded / IoT Edge</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card-title" style="margin-top:14px;">
+            <span>2. Production Safety &amp; Bottleneck Diagnostics</span>
+          </div>
+          <div class="alert-list" id="alertList"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Memory Budget &amp; Throughput Projection</span>
+            <span id="healthBadge" class="badge b-ok">OPTIMAL WAL PROFILE</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-label">Per-Conn Cache</div>
+              <div class="kpi-val" id="kpiCache" style="color:var(--gold-400);">32 MB</div>
+              <div class="kpi-sub" id="kpiCachePool">Pool est: 192 MB</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Mmap Window</div>
+              <div class="kpi-val" id="kpiMmap" style="color:var(--sky);">2.50 GB</div>
+              <div class="kpi-sub" id="kpiRamShare">38% RAM budget</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Est. Read QPS</div>
+              <div class="kpi-val" id="kpiReadQps" style="color:var(--emerald);">42,000</div>
+              <div class="kpi-sub" id="kpiSpeedup">3.4x vs default</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Est. Write TPS</div>
+              <div class="kpi-val" id="kpiWriteTps" style="color:var(--violet);">4,800</div>
+              <div class="kpi-sub" id="kpiWalPeak">WAL ~8 MB</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap">
+            <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+              <span>RAM Allocation Breakdown &amp; Tuned vs. Default Throughput</span>
+              <span class="mono" id="svgLegend">Page Cache / Mmap / WAL+Temp / OS Headroom</span>
+            </div>
+            <div id="tuningSvgBox"></div>
+          </div>
+
+          <div class="card-title">
+            <span>4. Ready-to-Paste Production PRAGMA SQL</span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-xs" onclick="copySql()">Copy PRAGMA SQL</button>
+              <button type="button" class="btn btn-xs" onclick="downloadSql()">Download .sql</button>
+            </div>
+          </div>
+          <div class="code-view" id="sqlOutput"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate Encrypted WAL Snapshots, Integrity Audits &amp; Point-in-Time Recovery</h2>
+        <p>Take your tuned SQLite production database further with <strong>LS-23 SQLiteVault Pro ($89)</strong> — zero-dependency Python CLI for hot online WAL backup, SHA-256 snapshot manifests, scheduled vacuum/optimize, and instant restore — or grab the free starter <strong>Product18 SQLiteVault Mini</strong> on Gumroad.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool26_sqlitevault_pro#products" target="_blank" rel="noopener noreferrer">Get LS-23 SQLiteVault Pro ($89) &rarr;</a>
+        <a class="btn" href="https://quantong4.gumroad.com/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool26_product18_sqlitevault_mini" target="_blank" rel="noopener noreferrer">Product18 SQLiteVault Mini (Gumroad)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; 100% browser-local SQLite PRAGMA &amp; WAL Advisor. Zero uploads.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 56 Free Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let latestTuning = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatMemMb(mb) {
+      if (mb >= 1024) return `${(mb / 1024).toFixed(2)} GB`;
+      return `${Math.round(mb)} MB`;
+    }
+
+    function computeSqliteTuning(params) {
+      const dbSizeMb = Math.max(1, Number(params.dbSizeMb) || 100);
+      const ramMb = Math.max(128, Number(params.ramMb) || 1024);
+      const readPct = Math.min(99, Math.max(10, Number(params.readPct) || 80));
+      const writePct = 100 - readPct;
+      const conns = Math.max(1, Math.min(256, Math.round(Number(params.conns) || 4)));
+      const storage = params.storage || "nvme";
+      const durability = params.durability || "balanced";
+      const pageSize = Number(params.pageSize) || 4096;
+      const workload = params.workload || "web";
+
+      // 1. Journal mode
+      const isNetworkFs = storage === "network_fs";
+      const journalMode = isNetworkFs ? "DELETE" : "WAL";
+
+      // 2. Synchronous mode
+      let synchronous = "NORMAL";
+      if (durability === "ephemeral") {
+        synchronous = "OFF";
+      } else if (durability === "strict" || isNetworkFs) {
+        synchronous = "FULL";
+      } else {
+        synchronous = journalMode === "WAL" ? "NORMAL" : "FULL";
+      }
+
+      // 3. Per-connection cache_size (in MB -> negative KiB)
+      // Keep active connection page cache within ~22% of system RAM, capped by DB size
+      const effectiveActivePool = Math.min(conns, Math.max(1, Math.ceil(conns * 0.45)));
+      const maxTotalCacheMb = Math.max(16, ramMb * (workload === "analytics" ? 0.30 : 0.22));
+      const rawPerConnCacheMb = Math.min(dbSizeMb * 0.85, maxTotalCacheMb / effectiveActivePool);
+      const clampedPerConnCacheMb = Math.max(4, Math.min(1024, Math.round(rawPerConnCacheMb)));
+      const cacheSizeKiB = -Math.round(clampedPerConnCacheMb * 1024);
+      const totalPoolCacheMb = Math.min(ramMb * 0.65, clampedPerConnCacheMb * effectiveActivePool);
+
+      // 4. mmap_size (bytes)
+      let mmapRatio = 0.35;
+      if (storage === "ssd") mmapRatio = 0.28;
+      if (storage === "hdd") mmapRatio = 0.15;
+      if (isNetworkFs) mmapRatio = 0;
+      if (workload === "embedded") mmapRatio = Math.min(mmapRatio, 0.20);
+      const maxMmapMb = isNetworkFs ? 0 : Math.min(dbSizeMb, ramMb * mmapRatio, 30720);
+      const mmapMb = isNetworkFs ? 0 : Math.max(0, Math.floor(maxMmapMb / 16) * 16);
+      const mmapBytes = mmapMb * 1024 * 1024;
+
+      // 5. busy_timeout (ms)
+      let busyTimeoutMs = 2000;
+      if (conns > 1) {
+        busyTimeoutMs = Math.min(30000, Math.round(3000 + conns * 200 + writePct * 80));
+        busyTimeoutMs = Math.ceil(busyTimeoutMs / 500) * 500;
+      }
+
+      // 6. wal_autocheckpoint (pages) & journal_size_limit (bytes)
+      let walAutoCheckpoint = 1000;
+      if (isNetworkFs) {
+        walAutoCheckpoint = 0;
+      } else if (writePct >= 35) {
+        walAutoCheckpoint = storage === "nvme" ? 2000 : 800;
+      } else if (workload === "analytics") {
+        walAutoCheckpoint = 4000;
+      } else if (workload === "embedded") {
+        walAutoCheckpoint = 500;
+      } else {
+        walAutoCheckpoint = storage === "nvme" ? 1500 : 1000;
+      }
+      const walPeakMb = isNetworkFs ? 0 : Number(((walAutoCheckpoint * pageSize) / (1024 * 1024)).toFixed(2));
+      const journalSizeLimitMb = isNetworkFs ? 0 : Math.max(32, Math.min(512, Math.round(walPeakMb * 4)));
+      const journalSizeLimitBytes = journalSizeLimitMb * 1024 * 1024;
+
+      // 7. RAM budget breakdown
+      const tempAndWalMb = Math.min(ramMb * 0.12, Math.max(8, walPeakMb * 2 + (workload === "analytics" ? 128 : 24)));
+      const totalSqliteRamMb = totalPoolCacheMb + mmapMb + tempAndWalMb;
+      const ramUtilPct = Number(((totalSqliteRamMb / ramMb) * 100).toFixed(1));
+      const osHeadroomMb = Math.max(0, ramMb - totalSqliteRamMb);
+
+      // 8. Throughput estimation (deterministic engineering model)
+      const mediaReadBase = { nvme: 36000, ssd: 18000, hdd: 3500, network_fs: 2200 }[storage] || 18000;
+      const mediaWriteBase = { nvme: 4200, ssd: 1900, hdd: 280, network_fs: 160 }[storage] || 1900;
+      const cacheHitRatio = Math.min(0.98, 0.35 + 0.63 * Math.min(1, (clampedPerConnCacheMb + mmapMb) / Math.max(16, dbSizeMb)));
+      const walReadBoost = journalMode === "WAL" ? (1 + Math.min(1.6, Math.log2(conns + 1) * 0.35)) : 1.0;
+      const syncWriteFactor = synchronous === "OFF" ? 2.1 : (synchronous === "NORMAL" ? 1.45 : 0.72);
+      const walWriteBoost = journalMode === "WAL" ? 1.65 : 0.75;
+
+      const defaultReadQps = Math.round(mediaReadBase * 0.36);
+      const defaultWriteTps = Math.round(mediaWriteBase * 0.34);
+
+      const estReadQps = Math.round(mediaReadBase * (0.55 + cacheHitRatio * 0.85) * walReadBoost * (0.7 + readPct / 250));
+      const estWriteTps = Math.round(mediaWriteBase * walWriteBoost * syncWriteFactor * (1 - Math.min(0.35, conns / 400)));
+      const speedupFactor = Number((estReadQps / Math.max(1, defaultReadQps)).toFixed(2));
+
+      // 9. Alerts & safety notes
+      const alerts = [];
+      if (isNetworkFs) {
+        alerts.push({ level: "risk", text: "Network FS detected: WAL and mmap are disabled to prevent shared-memory lock corruption and SIGBUS faults. Prefer local NVMe/SSD storage for SQLite." });
+      } else {
+        alerts.push({ level: "ok", text: `WAL mode enabled with synchronous=${synchronous}: readers never block writers and crash recovery remains ACID-safe.` });
+      }
+      if (ramUtilPct > 75) {
+        alerts.push({ level: "risk", text: `High RAM pressure (${ramUtilPct}% of ${formatMemMb(ramMb)}): reduce connection pool size or lower mmap_size to keep >=25% headroom for OS page cache.` });
+      } else if (cacheHitRatio >= 0.85) {
+        alerts.push({ level: "ok", text: `Hot working set fits well in memory (est. ${(cacheHitRatio * 100).toFixed(0)}% cache+mmap hit rate, ${formatMemMb(osHeadroomMb)} OS headroom remaining).` });
+      } else {
+        alerts.push({ level: "warn", text: `DB size (${formatMemMb(dbSizeMb)}) exceeds RAM (${formatMemMb(ramMb)}): queries will depend on ${storage.toUpperCase()} random IOPS. Ensure covering indexes on hot predicates.` });
+      }
+      if (conns >= 32 && writePct >= 25) {
+        alerts.push({ level: "warn", text: `High write concurrency (${conns} conns, ${writePct}% writes): use BEGIN IMMEDIATE for write transactions and a single-writer queue to avoid SQLITE_BUSY storms.` });
+      }
+
+      // 10. Generate SQL script
+      const sqlLines = [
+        `-- ==========================================================`,
+        `-- Laabe Studio SQLite Production PRAGMA Profile (${workload.toUpperCase()})`,
+        `-- DB: ${formatMemMb(dbSizeMb)} | RAM: ${formatMemMb(ramMb)} | R/W: ${readPct}/${writePct} | Conns: ${conns} | Media: ${storage.toUpperCase()}`,
+        `-- ==========================================================`,
+        ``,
+        `-- 1. Database-level persistent settings (run once on init):`,
+        `PRAGMA page_size = ${pageSize};`,
+        `PRAGMA journal_mode = ${journalMode};`,
+        `PRAGMA auto_vacuum = INCREMENTAL;`,
+        ``,
+        `-- 2. Per-connection settings (run on every new connection):`,
+        `PRAGMA synchronous = ${synchronous};`,
+        `PRAGMA busy_timeout = ${busyTimeoutMs};`,
+        `PRAGMA cache_size = ${cacheSizeKiB};  -- ${clampedPerConnCacheMb} MiB per connection`,
+        `PRAGMA mmap_size = ${mmapBytes};  -- ${formatMemMb(mmapMb)} memory-mapped I/O`,
+        `PRAGMA temp_store = MEMORY;`,
+        `PRAGMA foreign_keys = ON;`,
+        isNetworkFs
+          ? `-- WAL checkpointing skipped in DELETE journal mode`
+          : `PRAGMA wal_autocheckpoint = ${walAutoCheckpoint};  -- ~${walPeakMb} MB before auto-checkpoint`,
+        isNetworkFs
+          ? `-- journal_size_limit skipped in DELETE journal mode`
+          : `PRAGMA journal_size_limit = ${journalSizeLimitBytes};  -- cap WAL growth at ${journalSizeLimitMb} MB`,
+        ``,
+        `-- 3. Run periodically (e.g., hourly / before closing connection):`,
+        `PRAGMA optimize;`
+      ];
+
+      return {
+        dbSizeMb,
+        ramMb,
+        readPct,
+        writePct,
+        conns,
+        storage,
+        durability,
+        pageSize,
+        workload,
+        journalMode,
+        synchronous,
+        perConnCacheMb: clampedPerConnCacheMb,
+        cacheSizeKiB,
+        totalPoolCacheMb: Number(totalPoolCacheMb.toFixed(1)),
+        mmapMb,
+        mmapBytes,
+        busyTimeoutMs,
+        walAutoCheckpoint,
+        walPeakMb,
+        journalSizeLimitMb,
+        tempAndWalMb: Number(tempAndWalMb.toFixed(1)),
+        osHeadroomMb: Number(osHeadroomMb.toFixed(1)),
+        ramUtilPct,
+        cacheHitRatio: Number((cacheHitRatio * 100).toFixed(1)),
+        defaultReadQps,
+        defaultWriteTps,
+        estReadQps,
+        estWriteTps,
+        speedupFactor,
+        alerts,
+        sql: sqlLines.join("\n")
+      };
+    }
+
+    function renderTuningSvg(t) {
+      const w = 620, h = 210;
+      const barX = 16, barY = 26, barW = 588, barH = 26;
+      const total = Math.max(1, t.totalPoolCacheMb + t.mmapMb + t.tempAndWalMb + t.osHeadroomMb);
+      const segs = [
+        { label: "Page Cache", val: t.totalPoolCacheMb, color: "#F3CF8A" },
+        { label: "Mmap I/O", val: t.mmapMb, color: "#60A5FA" },
+        { label: "WAL+Temp", val: t.tempAndWalMb, color: "#C084FC" },
+        { label: "OS Headroom", val: t.osHeadroomMb, color: "#2A3548" }
+      ];
+
+      let svg = `<text x="16" y="16" fill="#A6B0C2" font-size="11" font-weight="700" font-family="ui-monospace,monospace">RAM Allocation Budget (${escapeHtml(formatMemMb(t.ramMb))} Total)</text>`;
+      let curX = barX;
+      segs.forEach((s, idx) => {
+        const sw = Math.max(0, (s.val / total) * barW);
+        svg += `<rect x="${curX.toFixed(1)}" y="${barY}" width="${sw.toFixed(1)}" height="${barH}" rx="${idx === 0 || idx === segs.length - 1 ? 4 : 0}" fill="${s.color}"/>`;
+        curX += sw;
+      });
+
+      let legX = 16;
+      segs.forEach(s => {
+        svg += `<rect x="${legX}" y="62" width="9" height="9" rx="2" fill="${s.color}"/>`;
+        svg += `<text x="${legX + 13}" y="70" fill="#A6B0C2" font-size="10.2" font-family="ui-monospace,monospace">${s.label}: ${escapeHtml(formatMemMb(s.val))}</text>`;
+        legX += 148;
+      });
+
+      // Throughput comparison bars
+      const maxQps = Math.max(100, t.estReadQps, t.defaultReadQps);
+      const maxTps = Math.max(100, t.estWriteTps, t.defaultWriteTps);
+      const rows = [
+        { label: "Tuned Read QPS", val: t.estReadQps, max: maxQps, color: "#4ADE80", y: 108 },
+        { label: "Default Read QPS", val: t.defaultReadQps, max: maxQps, color: "#475569", y: 132 },
+        { label: "Tuned Write TPS", val: t.estWriteTps, max: maxTps, color: "#D9A75A", y: 162 },
+        { label: "Default Write TPS", val: t.defaultWriteTps, max: maxTps, color: "#475569", y: 186 }
+      ];
+      svg += `<text x="16" y="96" fill="#A6B0C2" font-size="11" font-weight="700" font-family="ui-monospace,monospace">Estimated Throughput: Tuned WAL Profile vs. Unconfigured SQLite Defaults</text>`;
+      rows.forEach(r => {
+        const bw = Math.max(6, (r.val / r.max) * 350);
+        svg += `<text x="16" y="${r.y + 12}" fill="#CBD5E1" font-size="10.8" font-family="ui-monospace,monospace">${r.label}</text>`;
+        svg += `<rect x="155" y="${r.y}" width="350" height="16" rx="4" fill="rgba(255,255,255,0.04)"/>`;
+        svg += `<rect x="155" y="${r.y}" width="${bw.toFixed(1)}" height="16" rx="4" fill="${r.color}"/>`;
+        svg += `<text x="515" y="${r.y + 12}" fill="#F5F7FA" font-size="10.8" font-weight="700" font-family="ui-monospace,monospace">${r.val.toLocaleString()}/s</text>`;
+      });
+
+      return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" role="img" aria-label="SQLite Memory and Throughput Visualization">${svg}</svg>`;
+    }
+
+    function updateAdvisor() {
+      const dbSizeMb = Number(document.getElementById("dbSizeMb").value);
+      const ramMb = Number(document.getElementById("ramMb").value);
+      const readPct = Number(document.getElementById("readPct").value);
+      const conns = Number(document.getElementById("conns").value);
+      const storage = document.getElementById("storageSelect").value;
+      const durability = document.getElementById("durabilitySelect").value;
+      const pageSize = Number(document.getElementById("pageSizeSelect").value);
+      const workload = document.getElementById("workloadLabel").value;
+
+      document.getElementById("readPctLabel").textContent = `${readPct}% Read / ${100 - readPct}% Write`;
+      document.getElementById("connsLabel").textContent = `${conns} conn${conns === 1 ? "" : "s"}`;
+
+      const t = computeSqliteTuning({ dbSizeMb, ramMb, readPct, conns, storage, durability, pageSize, workload });
+      latestTuning = t;
+
+      document.getElementById("kpiCache").textContent = formatMemMb(t.perConnCacheMb);
+      document.getElementById("kpiCachePool").textContent = `Pool est: ${formatMemMb(t.totalPoolCacheMb)}`;
+      document.getElementById("kpiMmap").textContent = t.mmapMb > 0 ? formatMemMb(t.mmapMb) : "Disabled";
+      document.getElementById("kpiRamShare").textContent = `${t.ramUtilPct}% of RAM`;
+      document.getElementById("kpiReadQps").textContent = t.estReadQps.toLocaleString();
+      document.getElementById("kpiSpeedup").textContent = `${t.speedupFactor}x vs default`;
+      document.getElementById("kpiWriteTps").textContent = t.estWriteTps.toLocaleString();
+      document.getElementById("kpiWalPeak").textContent = t.journalMode === "WAL" ? `WAL ~${t.walPeakMb} MB` : "DELETE journal";
+
+      const badge = document.getElementById("healthBadge");
+      const hasRisk = t.alerts.some(a => a.level === "risk");
+      badge.className = hasRisk ? "badge b-warn" : "badge b-ok";
+      badge.textContent = hasRisk ? "CHECK SAFETY ALERTS" : `OPTIMAL ${t.journalMode} PROFILE`;
+
+      document.getElementById("alertList").innerHTML = t.alerts.map(a => {
+        const cls = a.level === "ok" ? "alert-ok" : (a.level === "risk" ? "alert-risk" : "alert-warn");
+        return `<div class="alert-item ${cls}">${escapeHtml(a.text)}</div>`;
+      }).join("");
+
+      document.getElementById("tuningSvgBox").innerHTML = renderTuningSvg(t);
+      document.getElementById("sqlOutput").textContent = t.sql;
+    }
+
+    function loadPreset(key, btn) {
+      if (btn) {
+        document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+      }
+      const presets = {
+        cli: { dbSizeMb: 250, ramMb: 4096, readPct: 80, conns: 2, storage: "nvme", durability: "balanced", pageSize: 4096, workload: "cli" },
+        web: { dbSizeMb: 4096, ramMb: 8192, readPct: 85, conns: 24, storage: "nvme", durability: "balanced", pageSize: 4096, workload: "web" },
+        analytics: { dbSizeMb: 32768, ramMb: 32768, readPct: 95, conns: 8, storage: "nvme", durability: "balanced", pageSize: 16384, workload: "analytics" },
+        embedded: { dbSizeMb: 120, ramMb: 1024, readPct: 65, conns: 4, storage: "ssd", durability: "strict", pageSize: 4096, workload: "embedded" }
+      };
+      const p = presets[key] || presets.web;
+      document.getElementById("dbSizeMb").value = p.dbSizeMb;
+      document.getElementById("ramMb").value = p.ramMb;
+      document.getElementById("readPct").value = p.readPct;
+      document.getElementById("conns").value = p.conns;
+      document.getElementById("storageSelect").value = p.storage;
+      document.getElementById("durabilitySelect").value = p.durability;
+      document.getElementById("pageSizeSelect").value = p.pageSize;
+      document.getElementById("workloadLabel").value = p.workload;
+      updateAdvisor();
+    }
+
+    function copySql() {
+      if (!latestTuning) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(latestTuning.sql).then(() => showToast("PRAGMA SQL copied to clipboard"));
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = latestTuning.sql;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        showToast("PRAGMA SQL copied to clipboard");
+      }
+    }
+
+    function downloadSql() {
+      if (!latestTuning) return;
+      const blob = new Blob([latestTuning.sql + "\n"], { type: "text/sql" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `sqlite_pragma_${latestTuning.workload}_${latestTuning.storage}.sql`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Downloaded PRAGMA .sql file");
+    }
+
+    if (typeof window !== "undefined" && typeof document !== "undefined") {
+      window.addEventListener("DOMContentLoaded", () => {
+        loadPreset("web", document.querySelectorAll(".sample-strip .chip-btn")[1]);
+      });
+    }
+  </script>
+</body>
+</html>

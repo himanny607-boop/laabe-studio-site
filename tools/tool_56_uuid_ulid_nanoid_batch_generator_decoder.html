@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline UUID v4, UUID v7 (RFC 9562), ULID &amp; NanoID Batch Generator &amp; Timestamp Decoder — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline cryptographically secure UUID v4, time-ordered UUID v7 (RFC 9562), Crockford Base32 ULID, and custom-alphabet NanoID batch generator with exact UTC timestamp extraction decoder and 128-bit SVG layout visualizer.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline UUID v4 / UUID v7 / ULID / NanoID Batch Generator &amp; Decoder — Laabe Studio">
+  <meta property="og:description" content="Generate monotonic UUID v7 (RFC 9562), ULID (Crockford Base32), UUID v4, and NanoID batches offline via Web Crypto API, decode exact UTC timestamps, visualize 128-bit layouts in SVG, and export JSON/CSV/SQL — Tool 56 Finale of the 14x4 Matrix v14.0.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline UUID v4, UUID v7 (RFC 9562), ULID and NanoID Batch Generator and Timestamp Decoder",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why is UUID v7 (RFC 9562) preferred over UUID v4 for SQLite and PostgreSQL primary keys?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "UUID v7 prefixes a 48-bit big-endian Unix millisecond timestamp before 74 random bits. This makes keys monotonically time-ordered, preventing random B-tree page splits and write amplification common with UUID v4."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does ULID Crockford Base32 encoding compare to UUID v7?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Both encode a 48-bit millisecond timestamp plus randomness inside 128 bits. ULID renders as a compact 26-character case-insensitive Crockford Base32 string (10 timestamp chars + 16 random chars) with 80 random bits, whereas UUID v7 uses 36 canonical hyphenated hex characters with 74 random bits."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are generated identifiers cryptographically random and offline?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. All random bytes are sourced locally from window.crypto.getRandomValues() with unbiased bitmask sampling for NanoID and zero network requests."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --violet: #C084FC;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(74, 222, 128, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 18px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    select, input[type="number"], input[type="text"], textarea {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12.2px; padding: 8px 10px; outline: none;
+    }
+    select { font-family: var(--font-sans); font-size: 13px; cursor: pointer; }
+    textarea { resize: vertical; line-height: 1.5; min-height: 220px; }
+    select:focus, input:focus, textarea:focus { border-color: var(--gold-500); }
+    .chk-row { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 14px; font-size: 12.2px; color: var(--text-secondary); }
+    .chk-row label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 660px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); padding: 10px 11px;
+    }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 16.5px; font-weight: 800; color: var(--gold-400); margin-top: 3px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 14px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 255px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.4px; font-family: var(--font-mono); }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap;
+    }
+    .b-v7 { background: rgba(74, 222, 128, 0.15); color: var(--emerald); }
+    .b-ulid { background: rgba(217, 167, 90, 0.18); color: var(--gold-400); }
+    .b-v4 { background: rgba(96, 165, 250, 0.16); color: var(--sky); }
+    .b-nano { background: rgba(192, 132, 252, 0.16); color: var(--violet); }
+    .b-err { background: rgba(248, 113, 113, 0.18); color: var(--rose); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-xs { padding: 4px 10px; font-size: 11px; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 680px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 56 Tools</a>
+        <a href="./tool_49_sqlite_explain_query_plan_visualizer.html">SQLite Plan</a>
+        <a href="./tool_51_base64_hex_utf8_bytes_inspector.html">Bytes Inspector</a>
+        <a href="./tool_55_yaml_toml_json_bidirectional_converter.html">YAML/TOML/JSON</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=uuid_ulid_nanoid_generator#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-34 Enterprise Vault ($299) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 56 &middot; 14&times;4 Matrix Finale (v14.0)</span>
+        <span class="pill pill-privacy">Web Crypto CSPRNG &middot; RFC 9562 UUID v7 + Crockford ULID + NanoID</span>
+      </div>
+      <h1>Offline UUID v4, UUID v7 (RFC 9562), ULID &amp; NanoID Batch Generator &amp; Timestamp Decoder</h1>
+      <p>Generate cryptographically random batches of time-ordered <strong>UUID v7 (RFC 9562)</strong>, <strong>ULID (Crockford Base32)</strong>, <strong>UUID v4</strong>, and custom-alphabet <strong>NanoID</strong> identifiers locally via Web Crypto API. Paste any existing IDs into the universal decoder to extract exact millisecond UTC timestamps, inspect 128-bit layouts in SVG, and export JSON, CSV, or SQL inserts.</p>
+
+      <div class="privacy-banner">
+        <span><strong>CSPRNG Zero-Network Guarantee:</strong> Every random byte comes directly from local <code>crypto.getRandomValues()</code>. Generated keys, database IDs, and decoded timestamps never touch any server.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">56-TOOL MATRIX v14.0</span>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Batch Generator Controls</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;" id="idTypeTabs">
+              <button type="button" class="chip-btn active" onclick="setGenType('uuidv7', this)">UUID v7</button>
+              <button type="button" class="chip-btn" onclick="setGenType('ulid', this)">ULID</button>
+              <button type="button" class="chip-btn" onclick="setGenType('uuidv4', this)">UUID v4</button>
+              <button type="button" class="chip-btn" onclick="setGenType('nanoid', this)">NanoID</button>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="batchCount">Batch Count (1–500)</label>
+              <input type="number" id="batchCount" min="1" max="500" value="12" onchange="generateBatch()">
+            </div>
+            <div class="field">
+              <label for="exportFormat">Output Format</label>
+              <select id="exportFormat" onchange="renderBatchOutput()">
+                <option value="lines">Plain Lines</option>
+                <option value="json">JSON Array</option>
+                <option value="csv">CSV (index,id,timestamp_utc)</option>
+                <option value="sql">SQL INSERT VALUES</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="customTsInput">Custom Timestamp (ISO or Epoch ms, optional)</label>
+              <input type="text" id="customTsInput" placeholder="Leave blank for Date.now()" onchange="generateBatch()">
+            </div>
+            <div class="field">
+              <label for="nanoLength">NanoID Length / Alphabet</label>
+              <div style="display:flex;gap:6px;">
+                <input type="number" id="nanoLength" min="8" max="64" value="21" style="width:74px;" onchange="generateBatch()">
+                <select id="nanoAlpha" onchange="generateBatch()">
+                  <option value="url">URL-Safe (64)</option>
+                  <option value="alnum">Alphanumeric (62)</option>
+                  <option value="safe">No-Lookalike (54)</option>
+                  <option value="hex">Lower Hex (16)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="chk-row">
+            <label><input type="checkbox" id="monotonicChk" checked onchange="generateBatch()"> Monotonic Same-ms Increment</label>
+            <label><input type="checkbox" id="uppercaseChk" onchange="renderBatchOutput()"> Uppercase</label>
+            <label><input type="checkbox" id="noHyphensChk" onchange="renderBatchOutput()"> Strip UUID Hyphens</label>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+            <button type="button" class="btn btn-primary" onclick="generateBatch()">Regenerate Batch</button>
+            <button type="button" class="btn" onclick="copyBatch()">Copy Batch</button>
+            <button type="button" class="btn" onclick="sendBatchToDecoder()">Send to Decoder &rarr;</button>
+            <button type="button" class="btn" onclick="downloadBatch()">Download</button>
+          </div>
+
+          <textarea id="batchOut" spellcheck="false" readonly></textarea>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Universal ID &amp; Timestamp Extractor Decoder</span>
+            <button type="button" class="btn btn-xs" onclick="loadMixedDecoderSample()">Load Mixed Sample</button>
+          </div>
+
+          <textarea id="decoderInput" spellcheck="false" style="min-height:112px;margin-bottom:12px;" oninput="runDecoder()" placeholder="Paste UUID v7, ULID, UUID v4, or NanoID strings (one per line)..."></textarea>
+
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">Format / Version</div>
+              <div class="kpi-val" id="kpiDecType" style="color:var(--emerald);">UUID v7</div>
+              <div class="kpi-sub" id="kpiDecSort">Time-Ordered</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Entropy Bits</div>
+              <div class="kpi-val" id="kpiEntropy" style="color:var(--sky);">74 bits</div>
+              <div class="kpi-sub" id="kpiCollision">RFC 9562</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Unix Epoch (ms)</div>
+              <div class="kpi-val" id="kpiEpoch" style="font-size:13.5px;color:var(--gold-400);">--</div>
+              <div class="kpi-sub" id="kpiUtcSub">UTC ISO-8601</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">IDs Decoded</div>
+              <div class="kpi-val" id="kpiDecCount">0</div>
+              <div class="kpi-sub" id="kpiValidSub">0 valid</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap">
+            <svg id="bitLayoutSvg" viewBox="0 0 680 124" width="100%" height="124" role="img" aria-label="128-Bit Identifier Structure SVG Diagram"></svg>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Identifier</th>
+                  <th>Type</th>
+                  <th>Extracted UTC Timestamp</th>
+                  <th>Epoch ms / Details</th>
+                </tr>
+              </thead>
+              <tbody id="decoderTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>56 Free Browser Tools Complete (14&times;4 Matrix v14.0) &mdash; Ready for Local CLI Automation?</h2>
+        <p>Pair time-ordered UUID v7 primary keys with <strong>LS-23 SQLiteVault Pro ($89)</strong> &amp; <strong>LS-35 SQLBench Pro ($89)</strong> for high-throughput SQLite WAL indexing, or unlock the complete zero-dependency developer &amp; studio ecosystem in <strong>LS-34 Enterprise Vault ($299)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=uuid_ulid_nanoid_generator#products" target="_blank" rel="noopener noreferrer">Unlock LS-34 Enterprise Vault ($299) &rarr;</a>
+        <a class="btn" href="./index.html">Browse All 56 Tools</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 56: Offline UUID v4 / UUID v7 / ULID / NanoID Generator &amp; Timestamp Decoder (14&times;4 Matrix v14.0 Finale).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 56 Free Tools</a> &middot; <a href="./tool_49_sqlite_explain_query_plan_visualizer.html">SQLite Plan Visualizer</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+    const CROCKFORD_MAP = (() => {
+      const m = {};
+      for (let i = 0; i < CROCKFORD.length; i++) {
+        m[CROCKFORD[i]] = i;
+        m[CROCKFORD[i].toLowerCase()] = i;
+      }
+      m["o"] = 0; m["O"] = 0;
+      m["i"] = 1; m["I"] = 1; m["l"] = 1; m["L"] = 1;
+      return m;
+    })();
+
+    const NANO_ALPHABETS = {
+      url: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-",
+      alnum: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
+      safe: "23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz",
+      hex: "0123456789abcdef"
+    };
+
+    let currentGenType = "uuidv7";
+    let generatedRecords = [];
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function getRandomBytes(n) {
+      const buf = new Uint8Array(n);
+      if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+        crypto.getRandomValues(buf);
+      } else {
+        for (let i = 0; i < n; i++) buf[i] = Math.floor(Math.random() * 256);
+      }
+      return buf;
+    }
+
+    function bytesToUuidHex(bytes) {
+      let hex = "";
+      for (let i = 0; i < 16; i++) {
+        hex += bytes[i].toString(16).padStart(2, "0");
+      }
+      return (
+        hex.slice(0, 8) + "-" +
+        hex.slice(8, 12) + "-" +
+        hex.slice(12, 16) + "-" +
+        hex.slice(16, 20) + "-" +
+        hex.slice(20, 32)
+      );
+    }
+
+    function generateUuidV4() {
+      const b = getRandomBytes(16);
+      b[6] = (b[6] & 0x0f) | 0x40;
+      b[8] = (b[8] & 0x3f) | 0x80;
+      return bytesToUuidHex(b);
+    }
+
+    function generateUuidV7(msOverride, randAOverride) {
+      const ms = typeof msOverride === "number" && Number.isFinite(msOverride) ? Math.floor(msOverride) : Date.now();
+      const b = getRandomBytes(16);
+      // 48-bit big-endian Unix timestamp in milliseconds
+      const hi16 = Math.floor(ms / 0x100000000) & 0xffff;
+      const lo32 = ms >>> 0;
+      b[0] = (hi16 >>> 8) & 0xff;
+      b[1] = hi16 & 0xff;
+      b[2] = (lo32 >>> 24) & 0xff;
+      b[3] = (lo32 >>> 16) & 0xff;
+      b[4] = (lo32 >>> 8) & 0xff;
+      b[5] = lo32 & 0xff;
+
+      if (typeof randAOverride === "number") {
+        const ra = randAOverride & 0x0fff;
+        b[6] = 0x70 | ((ra >>> 8) & 0x0f);
+        b[7] = ra & 0xff;
+      } else {
+        b[6] = (b[6] & 0x0f) | 0x70;
+      }
+      b[8] = (b[8] & 0x3f) | 0x80;
+      return bytesToUuidHex(b);
+    }
+
+    function encodeUlidTime(ms) {
+      let t = Math.floor(ms);
+      const chars = new Array(10);
+      for (let i = 9; i >= 0; i--) {
+        chars[i] = CROCKFORD[t % 32];
+        t = Math.floor(t / 32);
+      }
+      return chars.join("");
+    }
+
+    function generateUlidRandomChars() {
+      const rnd = getRandomBytes(16);
+      let out = "";
+      for (let i = 0; i < 16; i++) {
+        out += CROCKFORD[rnd[i] & 31];
+      }
+      return out;
+    }
+
+    function incrementCrockford(str) {
+      const arr = str.split("").map(c => CROCKFORD.indexOf(c));
+      for (let i = arr.length - 1; i >= 0; i--) {
+        if (arr[i] < 31) {
+          arr[i]++;
+          return arr.map(v => CROCKFORD[v]).join("");
+        }
+        arr[i] = 0;
+      }
+      return arr.map(v => CROCKFORD[v]).join("");
+    }
+
+    function generateUlid(msOverride, prevRandStr) {
+      const ms = typeof msOverride === "number" && Number.isFinite(msOverride) ? Math.floor(msOverride) : Date.now();
+      const timePart = encodeUlidTime(ms);
+      const randPart = prevRandStr ? incrementCrockford(prevRandStr) : generateUlidRandomChars();
+      return { id: timePart + randPart, timePart, randPart, ms };
+    }
+
+    function generateNanoId(len, alphabetKey) {
+      const size = Math.max(4, Math.min(128, Number(len) || 21));
+      const alpha = NANO_ALPHABETS[alphabetKey] || NANO_ALPHABETS.url;
+      const mask = (2 << (Math.floor(Math.log(alpha.length - 1) / Math.LN2))) - 1;
+      let id = "";
+      while (id.length < size) {
+        const bytes = getRandomBytes(size * 2);
+        for (let i = 0; i < bytes.length && id.length < size; i++) {
+          const idx = bytes[i] & mask;
+          if (idx < alpha.length) id += alpha[idx];
+        }
+      }
+      return id;
+    }
+
+    function decodeIdentifier(rawInput) {
+      const raw = String(rawInput || "").trim();
+      if (!raw) return null;
+
+      // 1. Check UUID (36-char hyphenated or 32-char hex)
+      const uuidNorm = raw.replace(/-/g, "");
+      if (/^[0-9a-fA-F]{32}$/.test(uuidNorm) && (raw.length === 32 || /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(raw))) {
+        const bytes = new Uint8Array(16);
+        for (let i = 0; i < 16; i++) bytes[i] = parseInt(uuidNorm.slice(i * 2, i * 2 + 2), 16);
+        const version = (bytes[6] >>> 4) & 0x0f;
+        const variantBits = (bytes[8] >>> 6) & 0x03;
+        const variantStr = variantBits === 2 ? "RFC 9562 / 4122 (10xx)" : "Non-Standard (" + variantBits.toString(2).padStart(2, "0") + ")";
+        const canonical = bytesToUuidHex(bytes);
+
+        if (version === 7) {
+          const hi16 = (bytes[0] << 8) | bytes[1];
+          const lo32 = ((bytes[2] << 24) >>> 0) + (bytes[3] << 16) + (bytes[4] << 8) + bytes[5];
+          const ms = hi16 * 0x100000000 + lo32;
+          const randA = ((bytes[6] & 0x0f) << 8) | bytes[7];
+          const utc = Number.isFinite(ms) ? new Date(ms).toISOString() : "Invalid";
+          return {
+            raw, valid: true, kind: "UUID v7", badge: "b-v7",
+            canonical, version, variant: variantStr,
+            timestampMs: ms, timestampUtc: utc, randA,
+            entropyBits: 74, sortable: "Time-Ordered (B-Tree Friendly)",
+            detail: "ms=" + ms + " · rand_a=0x" + randA.toString(16).padStart(3, "0") + " · " + variantStr
+          };
+        }
+        if (version === 4) {
+          return {
+            raw, valid: true, kind: "UUID v4", badge: "b-v4",
+            canonical, version, variant: variantStr,
+            timestampMs: null, timestampUtc: "N/A (Random Only)",
+            entropyBits: 122, sortable: "Random (Non-Sequential)",
+            detail: "122 random bits · " + variantStr
+          };
+        }
+        return {
+          raw, valid: true, kind: "UUID v" + version, badge: "b-v4",
+          canonical, version, variant: variantStr,
+          timestampMs: null, timestampUtc: "Version " + version,
+          entropyBits: 122, sortable: version === 1 || version === 6 ? "Time-Based" : "Hashed / Other",
+          detail: "UUID v" + version + " · " + variantStr
+        };
+      }
+
+      // 2. Check ULID (26 chars Crockford Base32, first char <= 7)
+      if (/^[0-7][0-9A-Za-z]{25}$/.test(raw)) {
+        const up = raw.toUpperCase();
+        let allValid = true;
+        for (let i = 0; i < 26; i++) {
+          if (CROCKFORD_MAP[up[i]] === undefined) { allValid = false; break; }
+        }
+        if (allValid) {
+          let ms = 0;
+          for (let i = 0; i < 10; i++) {
+            ms = ms * 32 + CROCKFORD_MAP[up[i]];
+          }
+          const utc = new Date(ms).toISOString();
+          return {
+            raw, valid: true, kind: "ULID", badge: "b-ulid",
+            canonical: up,
+            timestampMs: ms, timestampUtc: utc,
+            timePart: up.slice(0, 10), randPart: up.slice(10),
+            entropyBits: 80, sortable: "Lexicographically Time-Ordered",
+            detail: "ms=" + ms + " · time=" + up.slice(0, 10) + " · rand80=" + up.slice(10)
+          };
+        }
+      }
+
+      // 3. Fallback NanoID / URL-Safe Token
+      if (/^[A-Za-z0-9_-]{8,64}$/.test(raw)) {
+        const hasUpper = /[A-Z]/.test(raw);
+        const hasLower = /[a-z]/.test(raw);
+        const hasSym = /[_-]/.test(raw);
+        const estAlpha = (hasUpper && hasLower && hasSym) ? 64 : ((hasUpper && hasLower) ? 62 : (/^[0-9a-f]+$/i.test(raw) ? 16 : 36));
+        const bits = Math.round(raw.length * Math.log2(estAlpha));
+        return {
+          raw, valid: true, kind: "NanoID (" + raw.length + "c)", badge: "b-nano",
+          canonical: raw,
+          timestampMs: null, timestampUtc: "N/A (No Timestamp)",
+          entropyBits: bits, sortable: "Random (URL-Safe)",
+          detail: "len=" + raw.length + " · est. alphabet=" + estAlpha + " · ~" + bits + " bits entropy"
+        };
+      }
+
+      return {
+        raw, valid: false, kind: "Invalid", badge: "b-err",
+        canonical: raw, timestampMs: null, timestampUtc: "Unrecognized format",
+        entropyBits: 0, sortable: "Unknown",
+        detail: "Does not match UUID (RFC 9562), ULID (26-char Base32), or NanoID"
+      };
+    }
+
+    function parseTimestampOverride(str) {
+      const s = String(str || "").trim();
+      if (!s) return null;
+      if (/^\d{10,15}$/.test(s)) {
+        const n = Number(s);
+        return s.length === 10 ? n * 1000 : n;
+      }
+      const parsed = Date.parse(s);
+      return Number.isNaN(parsed) ? null : parsed;
+    }
+
+    function generateBatch() {
+      const count = Math.max(1, Math.min(500, parseInt(document.getElementById("batchCount").value, 10) || 12));
+      const baseMs = parseTimestampOverride(document.getElementById("customTsInput").value) || Date.now();
+      const monotonic = document.getElementById("monotonicChk").checked;
+      const nanoLen = parseInt(document.getElementById("nanoLength").value, 10) || 21;
+      const nanoAlpha = document.getElementById("nanoAlpha").value;
+
+      const records = [];
+      let ulidRand = null;
+      let v7RandA = (getRandomBytes(2)[0] << 4) | (getRandomBytes(2)[1] & 0x0f);
+
+      for (let i = 0; i < count; i++) {
+        if (currentGenType === "uuidv7") {
+          const id = monotonic ? generateUuidV7(baseMs, (v7RandA + i) & 0x0fff) : generateUuidV7(baseMs + i);
+          records.push({ id, ms: monotonic ? baseMs : (baseMs + i), utc: new Date(monotonic ? baseMs : (baseMs + i)).toISOString() });
+        } else if (currentGenType === "ulid") {
+          const u = generateUlid(monotonic ? baseMs : (baseMs + i), monotonic ? ulidRand : null);
+          ulidRand = u.randPart;
+          records.push({ id: u.id, ms: u.ms, utc: new Date(u.ms).toISOString() });
+        } else if (currentGenType === "uuidv4") {
+          records.push({ id: generateUuidV4(), ms: null, utc: "" });
+        } else {
+          records.push({ id: generateNanoId(nanoLen, nanoAlpha), ms: null, utc: "" });
+        }
+      }
+
+      generatedRecords = records;
+      renderBatchOutput();
+      // Keep decoder synced on initial load if empty
+      const decIn = document.getElementById("decoderInput");
+      if (decIn && !decIn.value.trim()) {
+        decIn.value = records.slice(0, 4).map(r => r.id).join("\n");
+        runDecoder();
+      }
+    }
+
+    function formatIdDisplay(id) {
+      let s = id;
+      if (document.getElementById("noHyphensChk").checked && (currentGenType === "uuidv7" || currentGenType === "uuidv4")) {
+        s = s.replace(/-/g, "");
+      }
+      if (document.getElementById("uppercaseChk").checked) {
+        s = s.toUpperCase();
+      }
+      return s;
+    }
+
+    function renderBatchOutput() {
+      const fmt = document.getElementById("exportFormat").value;
+      const ids = generatedRecords.map(r => ({ id: formatIdDisplay(r.id), utc: r.utc, ms: r.ms }));
+      let out = "";
+      if (fmt === "lines") {
+        out = ids.map(r => r.id).join("\n");
+      } else if (fmt === "json") {
+        out = JSON.stringify(ids.map(r => r.id), null, 2);
+      } else if (fmt === "csv") {
+        out = ["index,id,timestamp_utc"].concat(ids.map((r, i) => (i + 1) + "," + r.id + "," + r.utc)).join("\n");
+      } else if (fmt === "sql") {
+        out = "INSERT INTO records (id) VALUES\n" + ids.map((r, i) => "  ('" + r.id + "')" + (i === ids.length - 1 ? ";" : ",")).join("\n");
+      }
+      document.getElementById("batchOut").value = out;
+    }
+
+    function renderBitLayoutSvg(dec) {
+      const svg = document.getElementById("bitLayoutSvg");
+      if (!svg) return;
+      let out = '<rect x="0" y="0" width="680" height="124" rx="8" fill="#0B1017"/>';
+
+      if (!dec || dec.kind === "UUID v7") {
+        const tsLabel = dec && dec.timestampMs ? String(dec.timestampMs) + " ms" : "48-bit unix_ts_ms";
+        out += '<text x="14" y="22" fill="#A6B0C2" font-size="11" font-family="ui-monospace, monospace" font-weight="700">RFC 9562 UUID v7 · 128-BIT TIME-ORDERED LAYOUT</text>';
+        out += '<rect x="14" y="34" width="244" height="44" rx="6" fill="rgba(74,222,128,0.18)" stroke="#4ADE80"/>';
+        out += '<text x="136" y="53" text-anchor="middle" fill="#4ADE80" font-size="11" font-family="ui-monospace, monospace" font-weight="700">unix_ts_ms (48 bits)</text>';
+        out += '<text x="136" y="69" text-anchor="middle" fill="#DCFCE7" font-size="10" font-family="ui-monospace, monospace">' + escapeHtml(tsLabel) + '</text>';
+
+        out += '<rect x="264" y="34" width="46" height="44" rx="6" fill="rgba(217,167,90,0.2)" stroke="#F3CF8A"/>';
+        out += '<text x="287" y="53" text-anchor="middle" fill="#F3CF8A" font-size="10.5" font-family="ui-monospace, monospace" font-weight="700">ver</text>';
+        out += '<text x="287" y="69" text-anchor="middle" fill="#F3CF8A" font-size="10" font-family="ui-monospace, monospace">0111</text>';
+
+        out += '<rect x="316" y="34" width="84" height="44" rx="6" fill="rgba(96,165,250,0.18)" stroke="#60A5FA"/>';
+        out += '<text x="358" y="53" text-anchor="middle" fill="#60A5FA" font-size="10.5" font-family="ui-monospace, monospace" font-weight="700">rand_a (12b)</text>';
+        out += '<text x="358" y="69" text-anchor="middle" fill="#DBEAFE" font-size="10" font-family="ui-monospace, monospace">' + (dec && dec.randA !== undefined ? "0x" + dec.randA.toString(16).padStart(3, "0") : "monotonic") + '</text>';
+
+        out += '<rect x="406" y="34" width="38" height="44" rx="6" fill="rgba(251,191,36,0.18)" stroke="#FBBF24"/>';
+        out += '<text x="425" y="53" text-anchor="middle" fill="#FBBF24" font-size="10" font-family="ui-monospace, monospace" font-weight="700">var</text>';
+        out += '<text x="425" y="69" text-anchor="middle" fill="#FEF3C7" font-size="10" font-family="ui-monospace, monospace">10</text>';
+
+        out += '<rect x="450" y="34" width="216" height="44" rx="6" fill="rgba(192,132,252,0.18)" stroke="#C084FC"/>';
+        out += '<text x="558" y="53" text-anchor="middle" fill="#C084FC" font-size="11" font-family="ui-monospace, monospace" font-weight="700">rand_b (62 random bits)</text>';
+        out += '<text x="558" y="69" text-anchor="middle" fill="#F3E8FF" font-size="10" font-family="ui-monospace, monospace">CSPRNG entropy</text>';
+
+        out += '<text x="14" y="106" fill="#768298" font-size="10.5" font-family="ui-monospace, monospace">Active ID: ' + escapeHtml(dec ? dec.canonical : "--") + '</text>';
+      } else if (dec.kind === "ULID") {
+        out += '<text x="14" y="22" fill="#A6B0C2" font-size="11" font-family="ui-monospace, monospace" font-weight="700">ULID · 26-CHAR CROCKFORD BASE32 (128-BIT LEXICOGRAPHIC)</text>';
+        out += '<rect x="14" y="34" width="250" height="44" rx="6" fill="rgba(217,167,90,0.18)" stroke="#F3CF8A"/>';
+        out += '<text x="139" y="53" text-anchor="middle" fill="#F3CF8A" font-size="11" font-family="ui-monospace, monospace" font-weight="700">Timestamp · 48 bits (10 chars)</text>';
+        out += '<text x="139" y="69" text-anchor="middle" fill="#FEF3C7" font-size="10.5" font-family="ui-monospace, monospace">' + escapeHtml(dec.timePart || "") + '</text>';
+
+        out += '<rect x="272" y="34" width="394" height="44" rx="6" fill="rgba(74,222,128,0.16)" stroke="#4ADE80"/>';
+        out += '<text x="469" y="53" text-anchor="middle" fill="#4ADE80" font-size="11" font-family="ui-monospace, monospace" font-weight="700">Randomness · 80 bits (16 Crockford Base32 chars)</text>';
+        out += '<text x="469" y="69" text-anchor="middle" fill="#DCFCE7" font-size="10.5" font-family="ui-monospace, monospace">' + escapeHtml(dec.randPart || "") + '</text>';
+
+        out += '<text x="14" y="106" fill="#768298" font-size="10.5" font-family="ui-monospace, monospace">Decoded UTC: ' + escapeHtml(dec.timestampUtc) + ' (' + dec.timestampMs + ' ms)</text>';
+      } else {
+        out += '<text x="14" y="22" fill="#A6B0C2" font-size="11" font-family="ui-monospace, monospace" font-weight="700">' + escapeHtml(dec.kind.toUpperCase()) + ' · ENTROPY &amp; STRUCTURE</text>';
+        out += '<rect x="14" y="34" width="652" height="44" rx="6" fill="rgba(96,165,250,0.16)" stroke="#60A5FA"/>';
+        out += '<text x="340" y="53" text-anchor="middle" fill="#60A5FA" font-size="11.5" font-family="ui-monospace, monospace" font-weight="700">' + escapeHtml(dec.kind) + ' · ~' + dec.entropyBits + ' bits entropy (' + escapeHtml(dec.sortable) + ')</text>';
+        out += '<text x="340" y="69" text-anchor="middle" fill="#DBEAFE" font-size="10.5" font-family="ui-monospace, monospace">' + escapeHtml(dec.canonical.slice(0, 64)) + '</text>';
+        out += '<text x="14" y="106" fill="#768298" font-size="10.5" font-family="ui-monospace, monospace">' + escapeHtml(dec.detail) + '</text>';
+      }
+      svg.innerHTML = out;
+    }
+
+    function runDecoder() {
+      const lines = document.getElementById("decoderInput").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const decoded = lines.map(decodeIdentifier).filter(Boolean);
+      const validCount = decoded.filter(d => d.valid).length;
+
+      document.getElementById("kpiDecCount").textContent = String(decoded.length);
+      document.getElementById("kpiValidSub").textContent = validCount + " valid";
+
+      const first = decoded[0] || null;
+      if (first) {
+        document.getElementById("kpiDecType").textContent = first.kind;
+        document.getElementById("kpiDecSort").textContent = first.sortable;
+        document.getElementById("kpiEntropy").textContent = first.entropyBits + " bits";
+        document.getElementById("kpiCollision").textContent = first.valid ? "Valid format" : "Check syntax";
+        document.getElementById("kpiEpoch").textContent = first.timestampMs !== null ? String(first.timestampMs) : "N/A";
+        document.getElementById("kpiUtcSub").textContent = first.timestampUtc;
+      } else {
+        document.getElementById("kpiDecType").textContent = "--";
+        document.getElementById("kpiDecSort").textContent = "Paste ID above";
+        document.getElementById("kpiEntropy").textContent = "--";
+        document.getElementById("kpiEpoch").textContent = "--";
+        document.getElementById("kpiUtcSub").textContent = "--";
+      }
+
+      renderBitLayoutSvg(first);
+
+      const tbody = document.getElementById("decoderTableBody");
+      if (decoded.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:16px;">Paste one or more UUID v7, ULID, UUID v4, or NanoID strings above to decode timestamps.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = decoded.map(d => (
+        "<tr>" +
+          '<td style="color:var(--text-primary);word-break:break-all;">' + escapeHtml(d.raw) + "</td>" +
+          '<td><span class="badge ' + d.badge + '">' + escapeHtml(d.kind) + "</span></td>" +
+          '<td style="color:var(--emerald);">' + escapeHtml(d.timestampUtc) + "</td>" +
+          '<td style="color:var(--text-secondary);">' + escapeHtml(d.detail) + "</td>" +
+        "</tr>"
+      )).join("");
+    }
+
+    function setGenType(type, btn) {
+      currentGenType = type;
+      document.querySelectorAll("#idTypeTabs .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      generateBatch();
+    }
+
+    function sendBatchToDecoder() {
+      const sample = generatedRecords.slice(0, 12).map(r => formatIdDisplay(r.id)).join("\n");
+      document.getElementById("decoderInput").value = sample;
+      runDecoder();
+      showToast("Sent " + Math.min(12, generatedRecords.length) + " IDs to decoder");
+    }
+
+    function loadMixedDecoderSample() {
+      const now = Date.now();
+      const mix = [
+        generateUuidV7(now),
+        generateUlid(now - 3600000).id,
+        generateUuidV4(),
+        generateNanoId(21, "url")
+      ];
+      document.getElementById("decoderInput").value = mix.join("\n");
+      runDecoder();
+      showToast("Loaded mixed UUID v7 / ULID / UUID v4 / NanoID sample");
+    }
+
+    function copyBatch() {
+      const out = document.getElementById("batchOut").value;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(out).then(() => showToast("Batch copied to clipboard!"));
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = out;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast("Batch copied to clipboard!");
+      }
+    }
+
+    function downloadBatch() {
+      const fmt = document.getElementById("exportFormat").value;
+      const ext = fmt === "json" ? "json" : (fmt === "csv" ? "csv" : (fmt === "sql" ? "sql" : "txt"));
+      const content = document.getElementById("batchOut").value;
+      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = currentGenType + "_batch." + ext;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+      showToast("Downloaded " + currentGenType + "_batch." + ext);
+    }
+
+    if (typeof window !== "undefined" && typeof document !== "undefined") {
+      document.addEventListener("DOMContentLoaded", () => {
+        generateBatch();
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline CSV-to-SQLite CREATE TABLE DDL &amp; Data Quality Profiler — Laabe Studio</title>
+  <meta name="description" content="Paste any CSV sample offline to parse RFC-4180 quotes and escapes, infer INTEGER/REAL/TEXT/ISO_DATE column types, profile null and uniqueness rates, recommend PRIMARY KEY and indexes, and generate SQLite DDL plus a Python sqlite3 importer script.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline CSV-to-SQLite CREATE TABLE DDL &amp; Data Quality Profiler — Laabe Studio">
+  <meta property="og:description" content="100% browser-local CSV parser, SQLite schema profiler, PRIMARY KEY &amp; index recommender, and Python sqlite3 bulk importer generator.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline CSV-to-SQLite CREATE TABLE DDL and Data Quality Profiler",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --violet: #C084FC;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.14), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.08), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.1);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 860px; font-size: 15.2px; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 18px; align-items: center; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-right: 4px; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.26fr; gap: 20px; margin-bottom: 22px; align-items: start; }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15.5px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .controls-row { display: grid; grid-template-columns: 1.2fr 0.9fr 0.9fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 600px) { .controls-row { grid-template-columns: 1fr; } }
+    .field label { display: block; font-size: 11.5px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    input[type="text"], select {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12.8px; padding: 8px 10px; outline: none;
+    }
+    input[type="text"]:focus, select:focus { border-color: var(--gold-500); }
+    textarea {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12.2px; line-height: 1.55; padding: 12px; outline: none; resize: vertical;
+    }
+    textarea:focus { border-color: var(--gold-500); }
+    .toggle-inline {
+      display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0 6px; font-size: 12.2px; color: var(--text-secondary);
+    }
+    .toggle-inline label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .toggle-inline input { accent-color: var(--gold-500); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 680px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px; }
+    .kpi-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    .kpi-val { font-family: var(--font-mono); font-size: 17.5px; font-weight: 800; margin-top: 2px; }
+    .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; align-items: center; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-xs { padding: 5px 11px; font-size: 11.5px; }
+    .code-view {
+      background: #070A0F; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+      padding: 14px; font-family: var(--font-mono); font-size: 12.2px; line-height: 1.55;
+      overflow: auto; max-height: 440px; white-space: pre; color: #E2E8F0;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12.2px; }
+    th, td { text-align: left; padding: 9px 7px; border-bottom: 1px solid var(--border-subtle); }
+    th { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    td.mono { font-family: var(--font-mono); }
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10.2px; font-weight: 700;
+      font-family: var(--font-mono);
+    }
+    .b-int { background: rgba(96, 165, 250, 0.16); color: var(--sky); }
+    .b-real { background: rgba(192, 132, 252, 0.16); color: var(--violet); }
+    .b-date { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-text { background: rgba(255, 255, 255, 0.09); color: #CBD5E1; }
+    .b-pk { background: rgba(217, 167, 90, 0.2); color: var(--gold-400); }
+    .b-idx { background: rgba(251, 191, 36, 0.16); color: var(--amber); }
+    .alert-box {
+      padding: 11px 13px; border-radius: var(--radius-sm); font-size: 12.5px; margin-top: 12px;
+      border: 1px solid var(--border-gold); background: rgba(217, 167, 90, 0.08); color: var(--text-secondary);
+    }
+    .alert-box strong { color: var(--gold-400); }
+    .cta-banner {
+      margin: 14px 0 42px; padding: 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.14), rgba(20, 26, 36, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-banner h2 { font-size: 20px; margin-bottom: 6px; color: var(--gold-400); }
+    .cta-banner p { font-size: 14px; color: var(--text-secondary); max-width: 690px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 24px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; padding: 10px 16px; border-radius: 10px;
+      background: #141A24; border: 1px solid var(--gold-500); color: var(--gold-400);
+      font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 90;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 56 Tools</a>
+        <a href="./tool_06_llm_json_output_validator_repair.html">JSON Repair</a>
+        <a href="./tool_10_indie_saas_pricing_bundle_ltv_simulator.html">SaaS Pricing</a>
+        <a href="./tool_12_offline_pii_secret_redactor_sandbox.html">PII Redactor</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=csv_sqlite_profiler#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">SQLite &amp; Dev Toolkits &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <span class="pill">Tool 11 &middot; Local-First SQLite Engineering &middot; Zero Data Upload</span>
+      <h1>Offline CSV-to-SQLite CREATE TABLE DDL &amp; Data Quality Profiler</h1>
+      <p>Paste any CSV sample to run a deterministic <strong>RFC-4180 parser</strong> (quoted commas, escaped quotes, embedded newlines), infer exact SQLite column types (<code>INTEGER</code>, <code>REAL</code>, <code>ISO_DATE</code>, <code>TEXT</code> with leading-zero SKU protection), audit null &amp; uniqueness rates, auto-recommend <code>PRIMARY KEY</code> and <code>CREATE INDEX</code> statements, and export a ready-to-run <strong>Python <code>sqlite3</code> importer</strong>.</p>
+      <div class="sample-strip">
+        <span class="sample-lbl">Load Sample CSV:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('orders', this)">Storefront Orders (Mixed + Nulls)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('ledger', this)">Multi-Store Tax Ledger (ISO Dates)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('messy', this)">Messy Quoted CSV (Escapes &amp; ZIP Codes)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          <span>1. Paste Raw CSV Sample</span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-xs btn-primary" onclick="runProfiler()">Profile &amp; Generate</button>
+            <button type="button" class="btn btn-xs" onclick="clearCsv()">Clear</button>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <div class="field">
+            <label>SQLite Table Name</label>
+            <input type="text" id="tableName" value="storefront_orders" oninput="runProfiler()">
+          </div>
+          <div class="field">
+            <label>Delimiter</label>
+            <select id="delimSel" onchange="runProfiler()">
+              <option value="auto" selected>Auto-detect</option>
+              <option value=",">Comma (,)</option>
+              <option value=";">Semicolon (;)</option>
+              <option value="\t">Tab (TSV)</option>
+              <option value="|">Pipe (|)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>SQLite Mode</label>
+            <select id="strictMode" onchange="runProfiler()">
+              <option value="wal" selected>Standard + WAL Pragmas</option>
+              <option value="strict">STRICT Table (SQLite 3.37+)</option>
+            </select>
+          </div>
+        </div>
+
+        <textarea id="csvInput" rows="15" spellcheck="false" oninput="runProfiler()"></textarea>
+
+        <div class="toggle-inline">
+          <label><input type="checkbox" id="hasHeader" checked onchange="runProfiler()"> First row is header</label>
+          <label><input type="checkbox" id="treatNaNull" checked onchange="runProfiler()"> Treat NULL/N/A/NaN as null</label>
+          <label><input type="checkbox" id="autoIdx" checked onchange="runProfiler()"> Recommend Indexes</label>
+        </div>
+
+        <div class="alert-box" id="pkSummaryBox">Profiling CSV structure...</div>
+      </div>
+
+      <div class="card">
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Parsed Rows</div>
+            <div id="kpiRows" class="kpi-val" style="color:var(--gold-400);">0</div>
+            <div id="kpiDelim" class="kpi-sub">Delimiter: ,</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Columns</div>
+            <div id="kpiCols" class="kpi-val" style="color:var(--sky);">0</div>
+            <div id="kpiPk" class="kpi-sub">PK: --</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Overall Null Rate</div>
+            <div id="kpiNulls" class="kpi-val" style="color:var(--emerald);">0.0%</div>
+            <div id="kpiIdxCount" class="kpi-sub">0 indexes</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Data Quality Score</div>
+            <div id="kpiQuality" class="kpi-val" style="color:var(--violet);">100</div>
+            <div id="kpiAnom" class="kpi-sub">Clean schema</div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <button type="button" class="chip-btn active" id="tabProfile" onclick="setTab('profile')">Data Quality Profile</button>
+          <button type="button" class="chip-btn" id="tabDdl" onclick="setTab('ddl')">SQLite DDL (.sql)</button>
+          <button type="button" class="chip-btn" id="tabPy" onclick="setTab('py')">Python sqlite3 Script (.py)</button>
+          <button type="button" class="btn btn-xs btn-primary" onclick="copyActive()">Copy Current Output</button>
+          <button type="button" class="btn btn-xs" onclick="downloadActive()">Download File</button>
+        </div>
+
+        <div id="paneProfile" style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Column (SQLite)</th>
+                <th>Inferred Type</th>
+                <th>Null %</th>
+                <th>Unique %</th>
+                <th>Key / Index</th>
+                <th>Sample / Range</th>
+              </tr>
+            </thead>
+            <tbody id="profileBody"></tbody>
+          </table>
+        </div>
+        <pre id="paneDdl" class="code-view" style="display:none;"></pre>
+        <pre id="panePy" class="code-view" style="display:none;"></pre>
+      </div>
+    </section>
+
+    <section class="cta-banner">
+      <div>
+        <h2>Build Production Local-First SQLite + Python Backends Without Cloud Fees</h2>
+        <p>Master WAL tuning, FTS5 search, schema migrations, and zero-dependency Python CLIs in <strong>Book27: Local-First SQLite &amp; Python Production Handbook ($8.99)</strong>, automate DevOps SQLite workflows with <strong>LS-09 ShipCLI Pro ($49)</strong>, or run multi-store financial ledgers in <strong>LS-14 IndieOps CFO ($99)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=web_tool&utm_campaign=csv_sqlite_profiler#products" target="_blank" rel="noopener noreferrer">Explore LS-09, LS-14 &amp; Book27 &rarr;</a>
+        <a class="btn" href="https://quantong4.gumroad.com/?utm_source=free_tools&utm_medium=web_tool&utm_campaign=csv_sqlite_profiler" target="_blank" rel="noopener noreferrer">Get Book27 &amp; Free Starters</a>
+        <a class="btn" href="./tool_06_llm_json_output_validator_repair.html">Open JSON Repair &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; 100% browser-local CSV-to-SQLite DDL &amp; data profiler. Never uploads files.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 56 Free Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const SQLITE_RESERVED = new Set([
+      "select","from","where","table","index","order","group","by","limit","offset","values","insert",
+      "update","delete","create","drop","alter","primary","key","unique","null","default","check","date","time","user"
+    ]);
+
+    const SAMPLES = {
+      orders: {
+        table: "storefront_orders",
+        csv: [
+          'order_id,order_date,store_channel,sku_code,customer_email,units,unit_price_usd,platform_fee_usd,refunded,notes',
+          '1001,2026-11-01,stripe_mor,LS-12,alex@acme.dev,1,149.00,7.75,0,"Master Vault, 5-seat team license"',
+          '1002,2026-11-02,gumroad,Book27,mira@studio.io,2,8.99,2.45,0,"Bundle purchase for ""local SQLite"" team"',
+          '1003,2026-11-02,etsy,ET-19,dana@planner.co,1,14.99,1.87,0,"2027 GoodNotes planner, landscape"',
+          '1004,2026-11-03,stripe_mor,LS-10,dev@ops.org,1,79.00,4.25,0,NULL',
+          '1005,2026-11-04,stripe_mor,LS-14,cfo@indie.app,1,99.00,5.25,0,"Requested invoice PDF"',
+          '1006,2026-11-05,kdp,Book27,reader@mail.net,1,8.99,2.95,1,"Refunded within 24h"',
+          '1007,2026-11-06,stripe_mor,LS-09,sam@cli.dev,3,49.00,7.65,0,""',
+          '1008,2026-11-07,etsy,ET-14,nina@focus.me,1,12.99,1.68,0,"ADHD DeepWork Pack"'
+        ].join("\n")
+      },
+      ledger: {
+        table: "indieops_tax_ledger",
+        csv: [
+          'tx_uuid,posted_at,platform,country_iso,gross_usd,fee_usd,net_usd,tax_collected_usd,status',
+          'TX-9001,2026-10-01T09:15:00Z,stripe_mor,US,149.00,7.75,141.25,12.29,settled',
+          'TX-9002,2026-10-02T14:22:10Z,stripe_mor,DE,79.00,4.25,74.75,15.01,settled',
+          'TX-9003,2026-10-03T18:05:44Z,gumroad,GB,29.99,4.67,25.32,6.00,settled',
+          'TX-9004,2026-10-04T21:30:00Z,etsy,CA,14.99,1.87,13.12,1.95,settled',
+          'TX-9005,2026-10-05T08:11:02Z,stripe_mor,JP,99.00,5.25,93.75,9.90,pending',
+          'TX-9006,2026-10-06T11:45:19Z,kdp,US,8.99,2.95,6.04,0.00,settled'
+        ].join("\n")
+      },
+      messy: {
+        table: "customer_shipments",
+        csv: [
+          'Zip Code;Customer Name;Order Total;Signup Date;Promo Tag;Memo',
+          '02138;"Lin, Wei";49.50;2026-09-14;VIP;"Multi-line note, ""priority"" handle"',
+          '07030;"O\'Connor, Liam";120.00;2026-09-15;VIP;N/A',
+          '94107;"Patel, Priya";0.00;2026-09-15;FREE;"Lead magnet download"',
+          '02139;"Sato, Kenji";79.00;2026-09-16;LAUNCH;""',
+          '10001;"Gomez, Sofia";149.00;2026-09-17;VIP;"Requested ""team"" seat key"'
+        ].join("\n")
+      }
+    };
+
+    let activeTab = "profile";
+    let lastResult = null;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function detectDelimiter(text) {
+      const firstLine = (String(text || "").split(/\r?\n/).find(l => l.trim().length > 0)) || "";
+      const candidates = [",", ";", "\t", "|"];
+      let best = ",", bestCount = -1;
+      candidates.forEach(d => {
+        let count = 0, inQ = false;
+        for (let i = 0; i < firstLine.length; i++) {
+          const ch = firstLine[i];
+          if (ch === '"') inQ = !inQ;
+          else if (!inQ && ch === d) count++;
+        }
+        if (count > bestCount) { bestCount = count; best = d; }
+      });
+      return bestCount > 0 ? best : ",";
+    }
+
+    // RFC-4180 compliant deterministic CSV parser
+    function parseCSV(text, delimiter) {
+      const clean = String(text || "").replace(/^\uFEFF/, "");
+      const delim = (!delimiter || delimiter === "auto") ? detectDelimiter(clean) : (delimiter === "\\t" ? "\t" : delimiter);
+      const rows = [];
+      let row = [];
+      let field = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i];
+        const next = clean[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            field += ch;
+          }
+        } else {
+          if (ch === '"' && field.length === 0) {
+            inQuotes = true;
+          } else if (ch === delim) {
+            row.push(field);
+            field = "";
+          } else if (ch === "\r" && next === "\n") {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = "";
+            i++;
+          } else if (ch === "\n" || ch === "\r") {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = "";
+          } else {
+            field += ch;
+          }
+        }
+      }
+      if (field.length > 0 || row.length > 0) {
+        row.push(field);
+        rows.push(row);
+      }
+      const nonEmpty = rows.filter(r => !(r.length === 1 && r[0].trim() === ""));
+      return { delimiter: delim, rows: nonEmpty };
+    }
+
+    function sanitizeIdentifier(raw, fallback) {
+      let s = String(raw || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+      if (!s) s = fallback || "col";
+      if (/^[0-9]/.test(s)) s = "c_" + s;
+      if (SQLITE_RESERVED.has(s)) s = s + "_col";
+      return s;
+    }
+
+    function isNullValue(val, treatNa) {
+      const t = String(val === undefined || val === null ? "" : val).trim();
+      if (t === "") return true;
+      if (!treatNa) return false;
+      const up = t.toUpperCase();
+      return up === "NULL" || up === "NA" || up === "N/A" || up === "NAN" || up === "NONE" || up === "-";
+    }
+
+    function isIsoDate(val) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.exec(val);
+      if (!m) return false;
+      const mo = Number(m[2]), d = Number(m[3]);
+      return mo >= 1 && mo <= 12 && d >= 1 && d <= 31;
+    }
+
+    function isStrictInteger(val) {
+      if (!/^[+-]?\d+$/.test(val)) return false;
+      // Preserve leading-zero codes (e.g. US ZIP "02138" or SKU "0042") as TEXT!
+      const digits = val.replace(/^[+-]/, "");
+      if (digits.length > 1 && digits[0] === "0") return false;
+      const n = Number(val);
+      return Number.isSafeInteger(n);
+    }
+
+    function isStrictReal(val) {
+      if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(val)) return false;
+      const digits = val.replace(/^[+-]/, "");
+      if (/^0\d+$/.test(digits)) return false;
+      return Number.isFinite(Number(val));
+    }
+
+    function profileDataset(parsed, opts) {
+      const hasHeader = opts.hasHeader !== false;
+      const treatNa = opts.treatNa !== false;
+      const rows = parsed.rows || [];
+      if (rows.length === 0) return null;
+
+      const maxCols = Math.max(...rows.map(r => r.length));
+      const rawHeaders = hasHeader ? rows[0] : Array.from({ length: maxCols }, (_, i) => "col_" + (i + 1));
+      const dataRows = hasHeader ? rows.slice(1) : rows;
+      const rowCount = dataRows.length;
+
+      const seenNames = new Map();
+      const columns = [];
+      let totalCells = 0, totalNulls = 0, anomalyCount = 0;
+
+      for (let c = 0; c < maxCols; c++) {
+        const origName = (rawHeaders[c] !== undefined ? String(rawHeaders[c]).trim() : ("col_" + (c + 1))) || ("col_" + (c + 1));
+        let sqlName = sanitizeIdentifier(origName, "col_" + (c + 1));
+        if (seenNames.has(sqlName)) {
+          const n = seenNames.get(sqlName) + 1;
+          seenNames.set(sqlName, n);
+          sqlName = sqlName + "_" + n;
+        } else {
+          seenNames.set(sqlName, 1);
+        }
+
+        let nonNull = 0, nulls = 0;
+        let intOk = 0, realOk = 0, dateOk = 0;
+        const distinct = new Set();
+        let minNum = Infinity, maxNum = -Infinity;
+        let minLen = Infinity, maxLen = 0;
+        let sampleVal = "";
+
+        for (let r = 0; r < rowCount; r++) {
+          const rawVal = dataRows[r][c] !== undefined ? String(dataRows[r][c]) : "";
+          totalCells++;
+          if (isNullValue(rawVal, treatNa)) {
+            nulls++;
+            totalNulls++;
+            continue;
+          }
+          const v = rawVal.trim();
+          nonNull++;
+          distinct.add(v);
+          if (!sampleVal) sampleVal = v;
+          if (v.length < minLen) minLen = v.length;
+          if (v.length > maxLen) maxLen = v.length;
+
+          if (isIsoDate(v)) dateOk++;
+          if (isStrictInteger(v)) {
+            intOk++;
+            realOk++;
+            const num = Number(v);
+            if (num < minNum) minNum = num;
+            if (num > maxNum) maxNum = num;
+          } else if (isStrictReal(v)) {
+            realOk++;
+            const num = Number(v);
+            if (num < minNum) minNum = num;
+            if (num > maxNum) maxNum = num;
+          }
+        }
+
+        let inferredType = "TEXT";
+        if (nonNull > 0) {
+          if (intOk === nonNull) inferredType = "INTEGER";
+          else if (realOk === nonNull) inferredType = "REAL";
+          else if (dateOk === nonNull) inferredType = "ISO_DATE";
+          else inferredType = "TEXT";
+        }
+        const sqliteType = inferredType === "ISO_DATE" ? "TEXT" : inferredType;
+        const nullRate = rowCount > 0 ? (nulls / rowCount) * 100 : 0;
+        const uniqueRate = nonNull > 0 ? (distinct.size / nonNull) * 100 : 0;
+        const mixedNumeric = inferredType === "TEXT" && realOk > 0 && realOk < nonNull;
+        if (mixedNumeric || nullRate > 35) anomalyCount++;
+
+        columns.push({
+          index: c,
+          origName,
+          sqlName,
+          inferredType,
+          sqliteType,
+          nonNull,
+          nulls,
+          nullRate,
+          distinctCount: distinct.size,
+          uniqueRate,
+          minNum: Number.isFinite(minNum) ? minNum : null,
+          maxNum: Number.isFinite(maxNum) ? maxNum : null,
+          minLen: Number.isFinite(minLen) ? minLen : 0,
+          maxLen,
+          sampleVal,
+          mixedNumeric,
+          isPrimaryKey: false,
+          indexType: null
+        });
+      }
+
+      // Recommend Primary Key
+      let pkCol = null;
+      let bestPkScore = -1;
+      columns.forEach(col => {
+        if (rowCount > 0 && col.nulls === 0 && col.distinctCount === rowCount) {
+          let score = 10;
+          if (col.sqlName === "id") score += 100;
+          else if (/(?:^|_)(?:id|uuid|code|sku|key)$/.test(col.sqlName)) score += 70;
+          if (col.inferredType === "INTEGER") score += 40;
+          else if (col.inferredType === "TEXT" && col.maxLen <= 40) score += 20;
+          else if (col.inferredType === "ISO_DATE" || col.inferredType === "REAL") score -= 30;
+          if (score > bestPkScore) {
+            bestPkScore = score;
+            pkCol = col;
+          }
+        }
+      });
+
+      const syntheticPk = !pkCol || bestPkScore < 20;
+      if (!syntheticPk && pkCol) {
+        pkCol.isPrimaryKey = true;
+      }
+
+      // Recommend Indexes
+      const indexes = [];
+      if (opts.autoIdx !== false) {
+        columns.forEach(col => {
+          if (col.isPrimaryKey) return;
+          if (col.inferredType === "ISO_DATE") {
+            col.indexType = "INDEX";
+            indexes.push({ col: col.sqlName, unique: false, reason: "ISO date range & sorting" });
+          } else if (/(?:^|_)id$/.test(col.sqlName) || col.sqlName.endsWith("_code") || col.sqlName.endsWith("_sku")) {
+            col.indexType = "INDEX";
+            indexes.push({ col: col.sqlName, unique: false, reason: "Foreign key / SKU lookup" });
+          } else if (rowCount >= 4 && col.nulls === 0 && col.distinctCount === rowCount && col.inferredType === "TEXT" && /email|slug|uuid|handle/.test(col.sqlName)) {
+            col.indexType = "UNIQUE";
+            indexes.push({ col: col.sqlName, unique: true, reason: "Unique natural identifier" });
+          } else if (rowCount >= 4 && col.inferredType === "TEXT" && col.distinctCount >= 2 && col.distinctCount <= Math.max(3, Math.floor(rowCount * 0.6))) {
+            col.indexType = "INDEX";
+            indexes.push({ col: col.sqlName, unique: false, reason: "Categorical filter (" + col.distinctCount + " values)" });
+          }
+        });
+      }
+
+      const overallNullRate = totalCells > 0 ? (totalNulls / totalCells) * 100 : 0;
+      const qualityScore = Math.max(0, Math.round(100 - overallNullRate * 0.8 - anomalyCount * 9 - (syntheticPk ? 4 : 0)));
+
+      return {
+        tableName: sanitizeIdentifier(opts.tableName || "imported_data", "imported_data"),
+        delimiter: parsed.delimiter,
+        rowCount,
+        columns,
+        pkCol: syntheticPk ? null : pkCol,
+        syntheticPk,
+        indexes,
+        overallNullRate,
+        qualityScore,
+        anomalyCount,
+        strictMode: opts.strictMode === "strict"
+      };
+    }
+
+    function generateSQLiteDDL(profile) {
+      const lines = [];
+      lines.push("-- Generated offline by Laabe Studio CSV-to-SQLite DDL Profiler");
+      lines.push("PRAGMA journal_mode = WAL;");
+      lines.push("PRAGMA foreign_keys = ON;");
+      lines.push("");
+      lines.push("CREATE TABLE IF NOT EXISTS " + profile.tableName + " (");
+
+      const colDefs = [];
+      if (profile.syntheticPk) {
+        colDefs.push("    id INTEGER PRIMARY KEY AUTOINCREMENT");
+      }
+      profile.columns.forEach(c => {
+        const parts = ["    " + c.sqlName, c.sqliteType];
+        if (c.isPrimaryKey) parts.push("PRIMARY KEY");
+        else if (c.nulls === 0 && profile.rowCount > 0) parts.push("NOT NULL");
+        let comment = "";
+        if (c.inferredType === "ISO_DATE") comment = " -- ISO-8601 date/timestamp";
+        else if (c.mixedNumeric) comment = " -- mixed numeric/text values detected";
+        colDefs.push(parts.join(" ") + comment);
+      });
+
+      for (let i = 0; i < colDefs.length; i++) {
+        const comma = i < colDefs.length - 1 ? "," : "";
+        const commentIdx = colDefs[i].indexOf(" -- ");
+        if (commentIdx !== -1) {
+          lines.push(colDefs[i].slice(0, commentIdx) + comma + colDefs[i].slice(commentIdx));
+        } else {
+          lines.push(colDefs[i] + comma);
+        }
+      }
+      lines.push(profile.strictMode ? ") STRICT;" : ");");
+
+      if (profile.indexes.length > 0) {
+        lines.push("");
+        lines.push("-- Recommended Indexes");
+        profile.indexes.forEach(ix => {
+          const uniq = ix.unique ? "UNIQUE " : "";
+          lines.push("CREATE " + uniq + "INDEX IF NOT EXISTS idx_" + profile.tableName + "_" + ix.col + " ON " + profile.tableName + " (" + ix.col + "); -- " + ix.reason);
+        });
+      }
+      return lines.join("\n");
+    }
+
+    function generatePythonImporter(profile, ddl) {
+      const pyDelim = profile.delimiter === "\t" ? "\\t" : profile.delimiter;
+      const sqlCols = profile.columns.map(c => c.sqlName);
+      const placeholders = sqlCols.map(() => "?").join(", ");
+      const castLines = profile.columns.map(c => {
+        const origEsc = JSON.stringify(c.origName);
+        if (c.inferredType === "INTEGER") return "        parse_int(row.get(" + origEsc + ")),";
+        if (c.inferredType === "REAL") return "        parse_float(row.get(" + origEsc + ")),";
+        return "        parse_text(row.get(" + origEsc + ")),";
+      });
+
+      return [
+        "#!/usr/bin/env python3",
+        '"""Zero-dependency CSV-to-SQLite bulk importer generated by Laabe Studio."""',
+        "import csv",
+        "import sqlite3",
+        "import sys",
+        "from pathlib import Path",
+        "",
+        "DDL = '''",
+        ddl,
+        "'''",
+        "",
+        "NULL_TOKENS = {'', 'NULL', 'NA', 'N/A', 'NAN', 'NONE', '-'}",
+        "",
+        "def parse_text(val):",
+        "    if val is None:",
+        "        return None",
+        "    s = val.strip()",
+        "    return None if s.upper() in NULL_TOKENS else s",
+        "",
+        "def parse_int(val):",
+        "    s = parse_text(val)",
+        "    return int(s) if s is not None else None",
+        "",
+        "def parse_float(val):",
+        "    s = parse_text(val)",
+        "    return float(s) if s is not None else None",
+        "",
+        "def import_csv(csv_path: str, db_path: str = '" + profile.tableName + ".sqlite3') -> int:",
+        "    conn = sqlite3.connect(db_path)",
+        "    conn.executescript(DDL)",
+        "    batch = []",
+        "    with Path(csv_path).open('r', encoding='utf-8-sig', newline='') as f:",
+        "        reader = csv.DictReader(f, delimiter='" + pyDelim + "')",
+        "        for row in reader:",
+        "            batch.append((",
+        ...castLines,
+        "            ))",
+        "    sql = 'INSERT OR REPLACE INTO " + profile.tableName + " (" + sqlCols.join(", ") + ") VALUES (" + placeholders + ")'",
+        "    with conn:",
+        "        conn.executemany(sql, batch)",
+        "    total = conn.execute('SELECT COUNT(*) FROM " + profile.tableName + "').fetchone()[0]",
+        "    conn.close()",
+        "    return total",
+        "",
+        "if __name__ == '__main__':",
+        "    src = sys.argv[1] if len(sys.argv) > 1 else 'input.csv'",
+        "    dst = sys.argv[2] if len(sys.argv) > 2 else '" + profile.tableName + ".sqlite3'",
+        "    count = import_csv(src, dst)",
+        "    print(f'Imported {count} rows into {dst} (" + profile.tableName + ")')"
+      ].join("\n");
+    }
+
+    function loadSample(key, btn) {
+      const s = SAMPLES[key];
+      if (!s) return;
+      document.getElementById("tableName").value = s.table;
+      document.getElementById("csvInput").value = s.csv;
+      document.getElementById("delimSel").value = "auto";
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      runProfiler();
+    }
+
+    function clearCsv() {
+      document.getElementById("csvInput").value = "";
+      runProfiler();
+    }
+
+    function setTab(tab) {
+      activeTab = tab;
+      document.getElementById("tabProfile").classList.toggle("active", tab === "profile");
+      document.getElementById("tabDdl").classList.toggle("active", tab === "ddl");
+      document.getElementById("tabPy").classList.toggle("active", tab === "py");
+      document.getElementById("paneProfile").style.display = tab === "profile" ? "block" : "none";
+      document.getElementById("paneDdl").style.display = tab === "ddl" ? "block" : "none";
+      document.getElementById("panePy").style.display = tab === "py" ? "block" : "none";
+    }
+
+    function runProfiler() {
+      const text = document.getElementById("csvInput").value;
+      const delim = document.getElementById("delimSel").value;
+      const parsed = parseCSV(text, delim);
+      const profile = profileDataset(parsed, {
+        tableName: document.getElementById("tableName").value,
+        hasHeader: document.getElementById("hasHeader").checked,
+        treatNa: document.getElementById("treatNaNull").checked,
+        autoIdx: document.getElementById("autoIdx").checked,
+        strictMode: document.getElementById("strictMode").value
+      });
+
+      if (!profile) {
+        document.getElementById("kpiRows").textContent = "0";
+        document.getElementById("kpiCols").textContent = "0";
+        document.getElementById("profileBody").innerHTML = '<tr><td colspan="6" style="color:var(--text-muted);text-align:center;padding:18px;">Paste CSV data above to profile schema and generate SQLite DDL.</td></tr>';
+        document.getElementById("paneDdl").textContent = "-- Waiting for CSV input...";
+        document.getElementById("panePy").textContent = "# Waiting for CSV input...";
+        lastResult = null;
+        return;
+      }
+
+      const ddl = generateSQLiteDDL(profile);
+      const pyScript = generatePythonImporter(profile, ddl);
+      lastResult = { profile, ddl, pyScript };
+
+      const delimName = profile.delimiter === "\t" ? "TAB" : profile.delimiter;
+      document.getElementById("kpiRows").textContent = profile.rowCount.toLocaleString();
+      document.getElementById("kpiDelim").textContent = "Delimiter: '" + delimName + "'";
+      document.getElementById("kpiCols").textContent = profile.columns.length;
+      document.getElementById("kpiPk").textContent = profile.syntheticPk ? "PK: id (AUTOINC)" : ("PK: " + profile.pkCol.sqlName);
+      document.getElementById("kpiNulls").textContent = profile.overallNullRate.toFixed(1) + "%";
+      document.getElementById("kpiIdxCount").textContent = profile.indexes.length + " index(es)";
+      document.getElementById("kpiQuality").textContent = profile.qualityScore + "/100";
+      document.getElementById("kpiAnom").textContent = profile.anomalyCount === 0 ? "Zero type anomalies" : (profile.anomalyCount + " warning col(s)");
+
+      document.getElementById("pkSummaryBox").innerHTML = profile.syntheticPk
+        ? "<strong>Key Recommendation:</strong> No single natural column had 100% uniqueness with 0% nulls; added synthetic <code>id INTEGER PRIMARY KEY AUTOINCREMENT</code> and recommended <strong>" + profile.indexes.length + "</strong> secondary index(es)."
+        : "<strong>Key Recommendation:</strong> Detected clean natural key <code>" + escapeHtml(profile.pkCol.sqlName) + "</code> (" + profile.pkCol.inferredType + ", 100% unique, 0% null) as <code>PRIMARY KEY</code> + <strong>" + profile.indexes.length + "</strong> secondary index(es).";
+
+      document.getElementById("profileBody").innerHTML = profile.columns.map(c => {
+        const typeCls = c.inferredType === "INTEGER" ? "b-int" : (c.inferredType === "REAL" ? "b-real" : (c.inferredType === "ISO_DATE" ? "b-date" : "b-text"));
+        const keyBadge = c.isPrimaryKey
+          ? '<span class="badge b-pk">PRIMARY KEY</span>'
+          : (c.indexType ? '<span class="badge b-idx">' + c.indexType + '</span>' : '<span style="color:var(--text-muted);">-</span>');
+        const rangeInfo = (c.inferredType === "INTEGER" || c.inferredType === "REAL") && c.minNum !== null
+          ? (c.minNum + " .. " + c.maxNum)
+          : (escapeHtml(c.sampleVal.slice(0, 26)) + (c.sampleVal.length > 26 ? "..." : ""));
+        return "<tr>" +
+          '<td class="mono"><strong>' + escapeHtml(c.sqlName) + '</strong>' + (c.sqlName !== c.origName ? '<div style="font-size:10.5px;color:var(--text-muted);">src: ' + escapeHtml(c.origName) + '</div>' : '') + '</td>' +
+          '<td><span class="badge ' + typeCls + '">' + c.inferredType + '</span></td>' +
+          '<td class="mono" style="color:' + (c.nullRate > 0 ? "var(--amber)" : "var(--emerald)") + ';">' + c.nullRate.toFixed(1) + '%</td>' +
+          '<td class="mono">' + c.uniqueRate.toFixed(1) + '%</td>' +
+          '<td>' + keyBadge + '</td>' +
+          '<td class="mono" style="color:var(--text-secondary);">' + rangeInfo + '</td>' +
+        "</tr>";
+      }).join("");
+
+      document.getElementById("paneDdl").textContent = ddl;
+      document.getElementById("panePy").textContent = pyScript;
+    }
+
+    function copyActive() {
+      if (!lastResult) return;
+      let txt = lastResult.ddl;
+      let label = "SQLite DDL";
+      if (activeTab === "py") { txt = lastResult.pyScript; label = "Python sqlite3 importer"; }
+      else if (activeTab === "profile") {
+        const rows = ["Column,Inferred_Type,SQLite_Type,Null_Pct,Unique_Pct,Role"];
+        lastResult.profile.columns.forEach(c => {
+          rows.push([c.sqlName, c.inferredType, c.sqliteType, c.nullRate.toFixed(2), c.uniqueRate.toFixed(2), c.isPrimaryKey ? "PRIMARY_KEY" : (c.indexType || "NONE")].join(","));
+        });
+        txt = rows.join("\n");
+        label = "CSV Data Profile";
+      }
+      navigator.clipboard.writeText(txt).then(() => showToast("Copied " + label + " to clipboard."));
+    }
+
+    function downloadActive() {
+      if (!lastResult) return;
+      let content = lastResult.ddl, name = lastResult.profile.tableName + "_schema.sql", mime = "text/sql";
+      if (activeTab === "py") { content = lastResult.pyScript; name = "import_" + lastResult.profile.tableName + ".py"; mime = "text/x-python"; }
+      else if (activeTab === "profile") {
+        const rows = ["Column,Original_Header,Inferred_Type,SQLite_Type,Null_Pct,Unique_Pct,Role"];
+        lastResult.profile.columns.forEach(c => {
+          rows.push([c.sqlName, '"' + c.origName.replace(/"/g, '""') + '"', c.inferredType, c.sqliteType, c.nullRate.toFixed(2), c.uniqueRate.toFixed(2), c.isPrimaryKey ? "PRIMARY_KEY" : (c.indexType || "NONE")].join(","));
+        });
+        content = rows.join("\n");
+        name = lastResult.profile.tableName + "_profile.csv";
+        mime = "text/csv";
+      }
+      const blob = new Blob([content], { type: mime + ";charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Downloaded " + name);
+    }
+
+    if (typeof document !== "undefined") {
+      loadSample("orders", document.querySelector(".sample-strip .chip-btn"));
+    }
+  </script>
+</body>
+</html>

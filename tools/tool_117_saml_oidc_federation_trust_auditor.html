@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline SAML 2.0 Metadata &amp; AWS/GitHub OIDC Trust Policy Auditor — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline SAML 2.0 Metadata XML and AWS/GitHub Actions OIDC IAM Trust Policy security auditor. Catch wildcard sub repo takeovers, missing aud claims, StringLike traps, unsigned SAML assertions, SHA-1 algorithms, and HTTP ACS endpoints across 12 federation checks (FED001–FED012) — Tool 117 of the 124-Tool 31x4 Matrix v31.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline SAML 2.0 Metadata &amp; AWS-GitHub OIDC Trust Policy Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit SAML 2.0 XML metadata and AWS/GitHub OIDC IAM trust policies locally in your browser with zero cloud uploads, an SVG federation pipeline diagram, and hardened policy export.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline SAML 2.0 Metadata and AWS-GitHub OIDC Trust Policy Auditor",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why is a wildcard sub claim dangerous in AWS GitHub Actions OIDC trust policies?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "If an AWS IAM trust policy omits the token.actions.githubusercontent.com:sub condition or sets it to repo:* or repo:org/*:*, any repository or untrusted pull request workflow can exchange an OIDC JWT for AWS STS credentials."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What must be signed in a hardened SAML 2.0 SP/IdP metadata descriptor?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Hardened SAML 2.0 deployments set AuthnRequestsSigned and WantAssertionsSigned to true, require SHA-256 or stronger signatures, enforce HTTPS AssertionConsumerService endpoints, and publish a non-expired X.509 signing certificate."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this SAML and OIDC trust auditor upload our AWS ARNs or IdP XML?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All XML metadata parsing, OIDC trust policy evaluation, claim matching simulation, SVG rendering, and hardened template generation execute 100% offline in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 980px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.18fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .form-row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 10px; }
+    @media (max-width: 600px) { .form-row-2 { grid-template-columns: 1fr; } }
+    select, input[type="text"], textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.3px; padding: 8px 10px; outline: none;
+    }
+    textarea { min-height: 280px; resize: vertical; line-height: 1.44; }
+    select:focus, input:focus, textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.44; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 13.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; word-break: break-all; }
+    .kpi-sub { font-size: 10.5px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 240px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.2px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); word-break: break-all; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-info { background: rgba(96, 165, 250, 0.18); color: var(--sky); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 124 Tools</a>
+        <a href="./tool_116_s3_iam_bucket_policy_effective_access_simulator.html">S3 Simulator</a>
+        <a href="./tool_110_github_actions_workflow_supply_chain_auditor.html">Actions Auditor</a>
+        <a href="./tool_105_jwt_jwk_jwks_keyset_auditor.html">JWKS Auditor</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=saml_oidc_federation_trust_auditor#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-67 &amp; LS-57 Vault &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 117 &middot; 31&times;4 Matrix (v31.0) &middot; SAML 2.0 &amp; OIDC Trust Auditor</span>
+        <span class="pill pill-privacy">Dual XML + IAM JSON Engine &middot; Zero-Cloud</span>
+      </div>
+      <h1>Offline SAML 2.0 Metadata &amp; AWS-GitHub OIDC Trust Policy Auditor</h1>
+      <p>Auto-detect and audit <strong>AWS/GCP GitHub Actions OIDC IAM Trust Policies (JSON)</strong> and <strong>SAML 2.0 IdP/SP Metadata (XML)</strong> 100% locally in your browser across <strong>12 identity federation checks (FED001&ndash;FED012)</strong>. Catch wildcard <code>sub</code> repo takeovers, missing <code>aud</code> guards, unsafe <code>StringLike</code> patterns, unsigned SAML assertions, legacy SHA-1 bindings, and plaintext HTTP ACS endpoints.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Identity Audit:</strong> Paste corporate IdP XML, X.509 signing certs, and AWS IAM Role Trust ARNs locally in RAM — zero bytes ever leave your browser.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">OIDC SUB/AUD + SAML XML VERIFIER</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Federation Scenarios:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('oidc_wildcard', this)">CRITICAL GitHub OIDC Wildcard Sub Takeover</button>
+        <button type="button" class="chip-btn" onclick="loadSample('saml_insecure', this)">CRITICAL Unsigned SAML 2.0 Metadata + SHA-1 + HTTP</button>
+        <button type="button" class="chip-btn" onclick="loadSample('oidc_hardened', this)">A+ Zero-Trust GitHub OIDC Env-Pinned Trust Policy</button>
+        <button type="button" class="chip-btn" onclick="loadSample('saml_hardened', this)">A+ Hardened SAML 2.0 Signed HTTPS Metadata</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. SAML 2.0 XML Metadata or OIDC IAM Trust Policy JSON</span>
+            <span id="modeTag" style="font-family:var(--font-mono);font-size:11px;color:var(--sky);">Auto-Detect</span>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field" style="margin-bottom:0;">
+              <label for="simSub">Simulated OIDC Subject Claim (sub)</label>
+              <input type="text" id="simSub" value="repo:untrusted-fork/pwn:ref:refs/heads/main" oninput="runFedAudit()">
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="simAud">Simulated OIDC Audience Claim (aud)</label>
+              <input type="text" id="simAud" value="sts.amazonaws.com" oninput="runFedAudit()">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="fedInput">Paste AWS OIDC Trust Policy JSON or SAML 2.0 Metadata XML</label>
+            <textarea id="fedInput" spellcheck="false" oninput="runFedAudit()"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-primary" onclick="runFedAudit()">Run Federation Audit</button>
+            <button type="button" class="btn" onclick="copyHardened()">Copy Hardened Baseline</button>
+            <button type="button" class="btn" onclick="downloadMd()">Export .md Report</button>
+            <button type="button" class="btn" onclick="downloadJson()">Export .json</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Federation Trust Pipeline &amp; 12-Rule Security Audit</span>
+            <span id="verdictBadge" class="badge b-crit">TAKEOVER RISK</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">Detected Format</div>
+              <div class="kpi-val" id="kpiFormat">-</div>
+              <div class="kpi-sub" id="kpiFormatSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Simulated Claim Verdict</div>
+              <div class="kpi-val" id="kpiSim">-</div>
+              <div class="kpi-sub" id="kpiSimSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Critical / Warn Findings</div>
+              <div class="kpi-val" id="kpiCounts">-</div>
+              <div class="kpi-sub" id="kpiCountsSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Federation Posture Score</div>
+              <div class="kpi-val" id="kpiScore">-</div>
+              <div class="kpi-sub" id="kpiScoreSub">-</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="fedSvgWrap"></div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">12-Rule Federation Trust Audit (FED001&ndash;FED012)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:78px;">Rule</th>
+                  <th style="width:76px;">Status</th>
+                  <th>Federation Finding &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="rulesBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Auto-Generated Zero-Trust Federation Baseline</div>
+          <pre class="code-box" id="hardenedBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate SAML, OIDC &amp; Cloud IAM Federation Audits in Every CI Pipeline</h2>
+        <p>Pair this free offline auditor with <strong>LS-67 Federation &amp; IAM Trust Audit CLI</strong> for multi-account CI/CD checks, or unlock all 60+ offline DevSecOps &amp; AppSec toolkits inside the flagship <strong>LS-57 500-SKU Enterprise Master Vault ($399)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/5kQ8wRan50tJex5c5VfQI0U" target="_blank" rel="noopener noreferrer">Unlock LS-57 Vault ($399) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=saml_oidc_federation_trust_auditor#products" target="_blank" rel="noopener noreferrer">Explore LS-67 &amp; Pro Toolkits &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 117: Offline SAML 2.0 Metadata &amp; AWS/GitHub OIDC Trust Policy Auditor (31&times;4 Matrix v31.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 124 Free Tools</a> &middot; <a href="./tool_116_s3_iam_bucket_policy_effective_access_simulator.html">Tool 116: S3 Policy Simulator</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    function escHtml(s) {
+      return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+    }
+
+    const SAMPLES = {
+      oidc_wildcard: {
+        sub: "repo:untrusted-fork/pwn:ref:refs/heads/main",
+        aud: "sts.amazonaws.com",
+        payload: JSON.stringify({
+          Version: "2012-10-17",
+          Statement: [
+            {
+              Sid: "GitHubActionsBroadWildcard",
+              Effect: "Allow",
+              Principal: { Federated: "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com" },
+              Action: ["sts:AssumeRoleWithWebIdentity", "sts:TagSession"],
+              Condition: {
+                StringLike: {
+                  "token.actions.githubusercontent.com:sub": "repo:*:*"
+                }
+              }
+            },
+            {
+              Sid: "ThirdPartyNoExternalId",
+              Effect: "Allow",
+              Principal: { AWS: "arn:aws:iam::999988887777:root" },
+              Action: "sts:AssumeRole"
+            }
+          ]
+        }, null, 2)
+      },
+      saml_insecure: {
+        sub: "repo:acme/payments-api:environment:production",
+        aud: "sts.amazonaws.com",
+        payload: [
+          '<?xml version="1.0" encoding="UTF-8"?>',
+          '<md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata" entityID="http://sso.acme.example/app" validUntil="2024-01-01T00:00:00Z">',
+          '  <md:SPSSODescriptor AuthnRequestsSigned="false" WantAssertionsSigned="false" protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol">',
+          '    <md:KeyDescriptor use="signing">',
+          '      <ds:SignatureMethod xmlns:ds="http://www.w3.org/2000/09/xmldsig#" Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>',
+          '    </md:KeyDescriptor>',
+          '    <md:AssertionConsumerService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect" Location="http://app.acme.example/saml/acs" index="0"/>',
+          '  </md:SPSSODescriptor>',
+          '</md:EntityDescriptor>'
+        ].join("\n")
+      },
+      oidc_hardened: {
+        sub: "repo:acme/payments-api:environment:production",
+        aud: "sts.amazonaws.com",
+        payload: JSON.stringify({
+          Version: "2012-10-17",
+          Statement: [
+            {
+              Sid: "GitHubActionsProdEnvExactMatch",
+              Effect: "Allow",
+              Principal: { Federated: "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com" },
+              Action: "sts:AssumeRoleWithWebIdentity",
+              Condition: {
+                StringEquals: {
+                  "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+                  "token.actions.githubusercontent.com:sub": "repo:acme/payments-api:environment:production"
+                }
+              }
+            }
+          ]
+        }, null, 2)
+      },
+      saml_hardened: {
+        sub: "repo:acme/payments-api:environment:production",
+        aud: "sts.amazonaws.com",
+        payload: [
+          '<?xml version="1.0" encoding="UTF-8"?>',
+          '<md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" entityID="https://sso.acme.example/sp/prod" validUntil="2027-12-31T23:59:59Z">',
+          '  <md:SPSSODescriptor AuthnRequestsSigned="true" WantAssertionsSigned="true" protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol">',
+          '    <md:KeyDescriptor use="signing">',
+          '      <ds:KeyInfo><ds:X509Data><ds:X509Certificate>MIIDXTCCAkWgAwIBAgIJAJC1HiIAZAiUMA0GCSqGSIb3DQEBCwUAMEUxCzAJBgNV</ds:X509Certificate></ds:X509Data></ds:KeyInfo>',
+          '    </md:KeyDescriptor>',
+          '    <md:SingleLogoutService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST" Location="https://sso.acme.example/saml/slo"/>',
+          '    <md:NameIDFormat>urn:oasis:names:tc:SAML:2.0:nameid-format:persistent</md:NameIDFormat>',
+          '    <md:AssertionConsumerService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST" Location="https://sso.acme.example/saml/acs" index="0" isDefault="true"/>',
+          '  </md:SPSSODescriptor>',
+          '</md:EntityDescriptor>'
+        ].join("\n")
+      }
+    };
+
+    let lastReport = null;
+
+    function loadSample(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const s = SAMPLES[key];
+      document.getElementById("simSub").value = s.sub;
+      document.getElementById("simAud").value = s.aud;
+      document.getElementById("fedInput").value = s.payload;
+      runFedAudit();
+    }
+
+    function asArr(v) { return Array.isArray(v) ? v : (v !== undefined && v !== null ? [v] : []); }
+
+    function wildcardMatch(pattern, value) {
+      const escaped = String(pattern).replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".");
+      return new RegExp("^" + escaped + "$").test(String(value));
+    }
+
+    function auditOidcJson(raw, simSub, simAud) {
+      let doc = null;
+      try { doc = JSON.parse(raw); } catch (e) { return { error: "Invalid JSON: " + e.message }; }
+      const stmts = asArr(doc.Statement);
+      const allows = stmts.filter(s => s.Effect === "Allow");
+
+      let hasWildcardPrincipal = false;
+      let hasOidcStmt = false;
+      let missingAud = false;
+      let missingSub = false;
+      let wildcardSub = false;
+      let broadOrgSub = false;
+      let stringLikeWithoutExact = false;
+      let missingExternalId = false;
+      let tagSessionExposed = false;
+      let rootCrossAccount = false;
+      let simAllowed = false;
+      let simReason = "Blocked by trust policy conditions";
+
+      allows.forEach(st => {
+        const p = st.Principal || {};
+        const acts = asArr(st.Action).map(String);
+        const cond = st.Condition || {};
+        const eq = cond.StringEquals || {};
+        const like = cond.StringLike || {};
+        const allCondText = JSON.stringify(cond);
+
+        if (p === "*" || (p.AWS && asArr(p.AWS).includes("*")) || (p.Federated && asArr(p.Federated).includes("*"))) {
+          hasWildcardPrincipal = true;
+        }
+        if (acts.some(a => /TagSession/i.test(a))) tagSessionExposed = true;
+
+        if (p.AWS && !p.Federated) {
+          const awsList = asArr(p.AWS).map(String);
+          if (awsList.some(a => a.endsWith(":root"))) rootCrossAccount = true;
+          if (!/sts:ExternalId/i.test(allCondText)) missingExternalId = true;
+        }
+
+        const isWebId = Boolean(p.Federated) || acts.some(a => /AssumeRoleWithWebIdentity/i.test(a));
+        if (isWebId) {
+          hasOidcStmt = true;
+          const audKeys = Object.keys(eq).concat(Object.keys(like)).filter(k => k.endsWith(":aud") || k === "aud");
+          const subKeys = Object.keys(eq).concat(Object.keys(like)).filter(k => k.endsWith(":sub") || k === "sub");
+          if (audKeys.length === 0) missingAud = true;
+          if (subKeys.length === 0) missingSub = true;
+
+          let subVals = [];
+          subKeys.forEach(k => {
+            if (eq[k] !== undefined) subVals = subVals.concat(asArr(eq[k]).map(v => ({ op: "eq", val: String(v) })));
+            if (like[k] !== undefined) {
+              stringLikeWithoutExact = true;
+              subVals = subVals.concat(asArr(like[k]).map(v => ({ op: "like", val: String(v) })));
+            }
+          });
+          subVals.forEach(item => {
+            if (item.val === "*" || /^repo:[*]/i.test(item.val) || item.val.indexOf(":*:*") !== -1) wildcardSub = true;
+            else if (item.val.indexOf("*") !== -1 && /repo:[^/]+\/\*/i.test(item.val)) broadOrgSub = true;
+          });
+
+          let audVals = [];
+          audKeys.forEach(k => {
+            if (eq[k] !== undefined) audVals = audVals.concat(asArr(eq[k]).map(v => ({ op: "eq", val: String(v) })));
+            if (like[k] !== undefined) audVals = audVals.concat(asArr(like[k]).map(v => ({ op: "like", val: String(v) })));
+          });
+
+          const audOk = audVals.length === 0 || audVals.some(a => a.op === "eq" ? a.val === simAud : wildcardMatch(a.val, simAud));
+          const subOk = subVals.length === 0 || subVals.some(s => s.op === "eq" ? s.val === simSub : wildcardMatch(s.val, simSub));
+          if (audOk && subOk) {
+            simAllowed = true;
+            simReason = "Matched Allow Sid: " + (st.Sid || "unnamed");
+          }
+        }
+      });
+
+      const rules = [
+        { id: "FED001", sev: hasWildcardPrincipal ? "CRIT" : "PASS", msg: hasWildcardPrincipal ? "Wildcard Principal '*' in trust policy allows arbitrary identities to assume role." : "No wildcard Principal '*' found in trust statements." },
+        { id: "FED002", sev: (hasOidcStmt && missingSub) ? "CRIT" : "PASS", msg: (hasOidcStmt && missingSub) ? "OIDC trust statement lacks ':sub' claim condition — ANY tenant/repo on the IdP can assume this role!" : "OIDC ':sub' claim guard is present." },
+        { id: "FED003", sev: wildcardSub ? "CRIT" : (broadOrgSub ? "WARN" : "PASS"), msg: wildcardSub ? "CRITICAL wildcard sub ('*' or 'repo:*:*') permits any GitHub repo/fork to assume this AWS role!" : broadOrgSub ? "Org-wide repo wildcard ('repo:org/*') allows any repo in org to assume role; pin exact repo and branch/environment." : "Subject ('sub') claim is tightly pinned without global wildcards." },
+        { id: "FED004", sev: (hasOidcStmt && missingAud) ? "CRIT" : "PASS", msg: (hasOidcStmt && missingAud) ? "Missing OIDC ':aud' condition (expected 'sts.amazonaws.com') — vulnerable to cross-audience token replay." : "OIDC ':aud' audience claim is explicitly constrained." },
+        { id: "FED005", sev: stringLikeWithoutExact ? "WARN" : "PASS", msg: stringLikeWithoutExact ? "Uses StringLike for OIDC claims; prefer StringEquals with exact repo:org/repo:environment:prod matching." : "Uses strict StringEquals matching for OIDC claims." },
+        { id: "FED006", sev: missingExternalId ? "CRIT" : "PASS", msg: missingExternalId ? "Cross-account sts:AssumeRole statement lacks sts:ExternalId (Confused Deputy vulnerability)." : "No unguarded cross-account AssumeRole statements without ExternalId." },
+        { id: "FED007", sev: rootCrossAccount ? "WARN" : "PASS", msg: rootCrossAccount ? "Trusts external ':root' principal directly; scope to a dedicated external IAM Role ARN." : "No overly broad external ':root' trust principals detected." },
+        { id: "FED008", sev: tagSessionExposed ? "WARN" : "PASS", msg: tagSessionExposed ? "sts:TagSession allowed; ensure aws:RequestTag keys are constrained to prevent ABAC escalation." : "sts:TagSession not unnecessarily exposed." },
+        { id: "FED009", sev: doc.Version === "2012-10-17" ? "PASS" : "WARN", msg: doc.Version === "2012-10-17" ? "Policy Version is modern '2012-10-17'." : "Policy Version missing or legacy; set Version to '2012-10-17'." },
+        { id: "FED010", sev: stmts.length > 0 ? "PASS" : "WARN", msg: stmts.length > 0 ? ("Parsed " + stmts.length + " IAM trust statement(s).") : "No Statement array entries found." },
+        { id: "FED011", sev: simAllowed && /untrusted|fork|pwn/i.test(simSub) ? "CRIT" : "PASS", msg: simAllowed && /untrusted|fork|pwn/i.test(simSub) ? "SIMULATION BREACH: Untrusted external repo sub matched trust policy!" : "Simulated untrusted claim did not bypass trust guards." },
+        { id: "FED012", sev: (!hasOidcStmt || (stmts.every(s => Boolean(s.Sid)))) ? "PASS" : "WARN", msg: stmts.every(s => Boolean(s.Sid)) ? "All trust statements carry descriptive Sid identifiers for audit traceability." : "One or more trust statements omit Sid labels." }
+      ];
+
+      const hardened = JSON.stringify({
+        Version: "2012-10-17",
+        Statement: [
+          {
+            Sid: "HardenedGitHubOIDCProductionDeploy",
+            Effect: "Allow",
+            Principal: { Federated: "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com" },
+            Action: "sts:AssumeRoleWithWebIdentity",
+            Condition: {
+              StringEquals: {
+                "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+                "token.actions.githubusercontent.com:sub": "repo:acme/payments-api:environment:production"
+              }
+            }
+          }
+        ]
+      }, null, 2);
+
+      return {
+        format: "OIDC IAM JSON",
+        formatSub: stmts.length + " Trust Statement(s)",
+        simVerdict: simAllowed ? "ASSUME ALLOWED" : "ACCESS DENIED",
+        simSubText: simReason,
+        simAllowed,
+        rules,
+        hardened
+      };
+    }
+
+    function auditSamlXml(raw) {
+      const entityMatch = raw.match(/entityID\s*=\s*["']([^"']+)["']/i);
+      const entityId = entityMatch ? entityMatch[1] : "(missing)";
+      const authnSigned = /AuthnRequestsSigned\s*=\s*["']true["']/i.test(raw);
+      const wantSigned = /WantAssertionsSigned\s*=\s*["']true["']/i.test(raw);
+      const hasSha1 = /rsa-sha1|xmldsig#sha1|hmac-sha1/i.test(raw);
+      const hasHttpEndpoint = /Location\s*=\s*["']http:[/][/]/i.test(raw);
+      const hasCert = /X509Certificate>[\s\S]*?[A-Za-z0-9+/=]{24,}[\s\S]*?<\/[a-zA-Z0-9:]*X509Certificate>/i.test(raw);
+      const hasPostBinding = /bindings:HTTP-POST/i.test(raw);
+      const acsRedirect = /AssertionConsumerService[^>]*HTTP-Redirect/i.test(raw);
+      const hasSlo = /SingleLogoutService/i.test(raw);
+      const hasNameId = /NameIDFormat/i.test(raw);
+      const hasEntityHttps = /^https:[/][/]/i.test(entityId);
+      const validMatch = raw.match(/validUntil\s*=\s*["']([^"']+)["']/i);
+      let validExpired = false;
+      let validMissing = !validMatch;
+      if (validMatch) {
+        const dt = Date.parse(validMatch[1]);
+        if (!isNaN(dt) && dt < Date.now()) validExpired = true;
+      }
+
+      const rules = [
+        { id: "FED001", sev: wantSigned ? "PASS" : "CRIT", msg: wantSigned ? "WantAssertionsSigned='true' enforces cryptographic assertion signatures." : "WantAssertionsSigned is false or omitted — attackers can forge unsigned SAML assertions!" },
+        { id: "FED002", sev: authnSigned ? "PASS" : "WARN", msg: authnSigned ? "AuthnRequestsSigned='true' prevents forged SP login initiation." : "AuthnRequestsSigned is not 'true'; enable signed AuthnRequests for enterprise SSO." },
+        { id: "FED003", sev: hasHttpEndpoint ? "CRIT" : "PASS", msg: hasHttpEndpoint ? "Plaintext http:// SAML Location/ACS endpoint detected — assertion interception risk!" : "All SAML SSO/ACS endpoints use HTTPS transport." },
+        { id: "FED004", sev: hasSha1 ? "CRIT" : "PASS", msg: hasSha1 ? "Deprecated SHA-1 XMLDSig algorithm detected (rsa-sha1/sha1). Upgrade immediately to rsa-sha256." : "No deprecated SHA-1 signature or digest algorithms detected." },
+        { id: "FED005", sev: hasCert ? "PASS" : "CRIT", msg: hasCert ? "Embedded X.509 signing certificate detected in KeyDescriptor." : "No X509Certificate block found in KeyDescriptor — cannot verify SAML XML signatures." },
+        { id: "FED006", sev: acsRedirect ? "CRIT" : "PASS", msg: acsRedirect ? "AssertionConsumerService uses HTTP-Redirect binding (exposes assertions in URL/logs); use HTTP-POST." : "AssertionConsumerService avoids insecure HTTP-Redirect binding." },
+        { id: "FED007", sev: validExpired ? "CRIT" : (validMissing ? "WARN" : "PASS"), msg: validExpired ? ("Metadata validUntil ('" + validMatch[1] + "') is EXPIRED!") : validMissing ? "Missing validUntil attribute; set metadata rotation window to enforce cert refresh." : ("Metadata validUntil ('" + validMatch[1] + "') is active.") },
+        { id: "FED008", sev: hasPostBinding ? "PASS" : "WARN", msg: hasPostBinding ? "Uses standard SAML 2.0 HTTP-POST binding." : "HTTP-POST binding not detected in descriptor." },
+        { id: "FED009", sev: hasSlo ? "PASS" : "WARN", msg: hasSlo ? "SingleLogoutService (SLO) endpoint configured for session revocation." : "No SingleLogoutService endpoint configured; sessions may linger after IdP logout." },
+        { id: "FED010", sev: hasNameId ? "PASS" : "WARN", msg: hasNameId ? "Explicit NameIDFormat declared (avoids ambiguous identity mapping)." : "No explicit NameIDFormat declared; pin persistent or emailAddress format." },
+        { id: "FED011", sev: hasEntityHttps ? "PASS" : "WARN", msg: hasEntityHttps ? ("HTTPS entityID configured: " + entityId) : ("entityID ('" + entityId + "') should use a stable HTTPS URI namespace.") },
+        { id: "FED012", sev: /EntityDescriptor/i.test(raw) ? "PASS" : "CRIT", msg: /EntityDescriptor/i.test(raw) ? "Valid SAML 2.0 EntityDescriptor root element detected." : "Missing SAML 2.0 EntityDescriptor root element." }
+      ];
+
+      const hardened = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" entityID="https://sso.acme.example/sp/prod" validUntil="2027-12-31T23:59:59Z">',
+        '  <md:SPSSODescriptor AuthnRequestsSigned="true" WantAssertionsSigned="true" protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol">',
+        '    <md:KeyDescriptor use="signing">',
+        '      <ds:KeyInfo><ds:X509Data><ds:X509Certificate>REPLACE_WITH_SHA256_SIGNING_CERT</ds:X509Certificate></ds:X509Data></ds:KeyInfo>',
+        '    </md:KeyDescriptor>',
+        '    <md:SingleLogoutService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST" Location="https://sso.acme.example/saml/slo"/>',
+        '    <md:NameIDFormat>urn:oasis:names:tc:SAML:2.0:nameid-format:persistent</md:NameIDFormat>',
+        '    <md:AssertionConsumerService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST" Location="https://sso.acme.example/saml/acs" index="0" isDefault="true"/>',
+        '  </md:SPSSODescriptor>',
+        '</md:EntityDescriptor>'
+      ].join("\n");
+
+      return {
+        format: "SAML 2.0 XML",
+        formatSub: entityId,
+        simVerdict: (wantSigned && hasCert && !hasHttpEndpoint && !hasSha1) ? "SIGNED & HARDENED" : "ASSERTION RISK",
+        simSubText: wantSigned ? "WantAssertionsSigned=true" : "Assertions unsigned!",
+        simAllowed: !(wantSigned && hasCert && !hasHttpEndpoint && !hasSha1),
+        rules,
+        hardened
+      };
+    }
+
+    function runFedAudit() {
+      const raw = (document.getElementById("fedInput").value || "").trim();
+      const simSub = document.getElementById("simSub").value.trim();
+      const simAud = document.getElementById("simAud").value.trim();
+      if (!raw) return;
+
+      const isXml = raw.startsWith("<");
+      document.getElementById("modeTag").textContent = isXml ? "SAML 2.0 XML Mode" : "OIDC IAM JSON Mode";
+      const res = isXml ? auditSamlXml(raw) : auditOidcJson(raw, simSub, simAud);
+      if (res.error) {
+        document.getElementById("modeTag").textContent = res.error;
+        return;
+      }
+
+      const crit = res.rules.filter(r => r.sev === "CRIT").length;
+      const warn = res.rules.filter(r => r.sev === "WARN").length;
+      const pass = res.rules.filter(r => r.sev === "PASS").length;
+      const score = Math.max(0, 100 - crit * 18 - warn * 6);
+      const grade = score >= 92 && crit === 0 ? "A+" : score >= 80 && crit === 0 ? "A" : score >= 65 ? "B" : score >= 45 ? "C" : "F";
+
+      document.getElementById("kpiFormat").textContent = res.format;
+      document.getElementById("kpiFormatSub").textContent = res.formatSub;
+      document.getElementById("kpiSim").textContent = res.simVerdict;
+      document.getElementById("kpiSimSub").textContent = res.simSubText;
+      document.getElementById("kpiCounts").textContent = crit + " CRIT / " + warn + " WARN";
+      document.getElementById("kpiCountsSub").textContent = pass + " of 12 controls passing";
+      document.getElementById("kpiScore").textContent = score + " / 100 (" + grade + ")";
+      document.getElementById("kpiScoreSub").textContent = crit === 0 ? "Zero critical federation flaws" : "Remediation required before prod";
+
+      const badge = document.getElementById("verdictBadge");
+      badge.className = "badge " + (crit > 0 ? "b-crit" : warn > 0 ? "b-warn" : "b-pass");
+      badge.textContent = crit > 0 ? ("CRITICAL (" + grade + ")") : warn > 0 ? ("HARDEN (" + grade + ")") : ("ZERO-TRUST (" + grade + ")");
+
+      document.getElementById("rulesBody").innerHTML = res.rules.map(r => {
+        const cls = r.sev === "CRIT" ? "b-crit" : r.sev === "WARN" ? "b-warn" : "b-pass";
+        return "<tr><td class='mono' style='color:var(--gold-400);font-weight:700;'>" + escHtml(r.id) + "</td><td><span class='badge " + cls + "'>" + escHtml(r.sev) + "</span></td><td>" + escHtml(r.msg) + "</td></tr>";
+      }).join("");
+
+      document.getElementById("hardenedBox").textContent = res.hardened;
+      renderFedSvg(res.format, res.simVerdict, crit, warn, score, grade);
+
+      lastReport = {
+        tool: "Laabe Studio Tool 117 - Offline SAML 2.0 & OIDC Trust Policy Auditor",
+        format: res.format,
+        simulatedSub: simSub,
+        simulatedAud: simAud,
+        score, grade, crit, warn, pass,
+        rules: res.rules
+      };
+    }
+
+    function renderFedSvg(format, simVerdict, crit, warn, score, grade) {
+      const stages = [
+        { lbl: "Identity Provider", sub: format, col: "#60A5FA" },
+        { lbl: "Crypto & Claims", sub: crit === 0 ? "Verified" : (crit + " Crit Flaws"), col: crit === 0 ? "#4ADE80" : "#F87171" },
+        { lbl: "Trust Boundary", sub: simVerdict, col: crit > 0 ? "#F87171" : "#4ADE80" },
+        { lbl: "Audit Posture", sub: score + "/100 (" + grade + ")", col: score >= 90 ? "#4ADE80" : score >= 65 ? "#FBBF24" : "#F87171" }
+      ];
+      const w = 640, h = 148;
+      let parts = [];
+      parts.push('<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="148" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SAML and OIDC Federation Trust Boundary Pipeline">');
+      parts.push('<rect x="0" y="0" width="' + w + '" height="' + h + '" rx="10" fill="#0B1017"/>');
+      parts.push('<text x="16" y="22" fill="#F3CF8A" font-size="11.5" font-weight="700" font-family="ui-monospace,monospace">FEDERATION TRUST BOUNDARY &amp; CLAIM GATE</text>');
+      parts.push('<text x="' + (w - 16) + '" y="22" text-anchor="end" fill="' + (crit > 0 ? "#F87171" : "#4ADE80") + '" font-size="11.5" font-weight="800" font-family="ui-monospace,monospace">' + crit + ' CRIT / ' + warn + ' WARN</text>');
+      stages.forEach((st, i) => {
+        const x = 18 + i * 155;
+        if (i < stages.length - 1) {
+          parts.push('<line x1="' + (x + 136) + '" y1="84" x2="' + (x + 155) + '" y2="84" stroke="rgba(217,167,90,0.45)" stroke-width="2" stroke-dasharray="4 3"/>');
+        }
+        parts.push('<rect x="' + x + '" y="46" width="136" height="76" rx="10" fill="#131B28" stroke="' + st.col + '" stroke-width="1.6"/>');
+        parts.push('<text x="' + (x + 68) + '" y="74" text-anchor="middle" fill="#F5F7FA" font-size="11.5" font-weight="700" font-family="sans-serif">' + escHtml(st.lbl) + '</text>');
+        parts.push('<text x="' + (x + 68) + '" y="98" text-anchor="middle" fill="' + st.col + '" font-size="9.5" font-weight="700" font-family="ui-monospace,monospace">' + escHtml(st.sub) + '</text>');
+      });
+      parts.push('</svg>');
+      document.getElementById("fedSvgWrap").innerHTML = parts.join("");
+    }
+
+    function copyHardened() {
+      const txt = document.getElementById("hardenedBox").textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => showToast("Hardened baseline copied"));
+      else showToast("Clipboard unavailable");
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+      showToast("Exported " + name);
+    }
+
+    function downloadMd() {
+      if (!lastReport) return;
+      const lines = [
+        "# SAML 2.0 / OIDC Federation Trust Policy Audit",
+        "",
+        "- **Format:** " + lastReport.format,
+        "- **Posture Score:** " + lastReport.score + "/100 (" + lastReport.grade + ")",
+        "- **Findings:** " + lastReport.crit + " CRIT / " + lastReport.warn + " WARN / " + lastReport.pass + " PASS",
+        "",
+        "## 12-Rule Audit Results",
+        ...lastReport.rules.map(r => "- **[" + r.sev + "] " + r.id + "**: " + r.msg)
+      ];
+      downloadFile("federation-trust-audit.md", lines.join("\n"), "text/markdown");
+    }
+
+    function downloadJson() {
+      if (!lastReport) return;
+      downloadFile("federation-trust-audit.json", JSON.stringify(lastReport, null, 2), "application/json");
+    }
+
+    loadSample("oidc_wildcard", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

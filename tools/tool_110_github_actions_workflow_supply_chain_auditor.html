@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline GitHub Actions Workflow Supply-Chain, Unpinned SHA &amp; Injection Auditor — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline GitHub Actions YAML CI/CD supply-chain security auditor. Detect pull_request_target pwn-request triggers, unpinned third-party action tags vs 40-char commit SHAs, shell script injection via github.event contexts, write-all permissions, self-hosted PR risks, and GITHUB_ENV poisoning across 12 rules (GHA001–GHA012) — Tool 110 of the 116-Tool 29x4 Matrix v29.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline GitHub Actions Workflow Supply-Chain &amp; Script Injection Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit .github/workflows/*.yml offline for pull_request_target code execution, unpinned commit SHAs, script injection, over-broad GITHUB_TOKEN permissions, and pipe-to-shell attacks.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline GitHub Actions Workflow Supply-Chain, Unpinned SHA and Script Injection Auditor",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why is pull_request_target combined with actions/checkout of head.sha considered a critical vulnerability?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "pull_request_target runs in the context of the base repository with access to repository secrets and a write-capable GITHUB_TOKEN. Checking out and executing untrusted fork code gives an external attacker immediate code execution with privileged CI credentials."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why should GitHub Actions be pinned to a full 40-character commit SHA instead of @v4?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Git tags like @v4 or branch refs like @main are mutable. If an upstream maintainer account is compromised, a malicious commit pushed to the tag silently executes across every downstream CI pipeline unless pinned to an immutable 40-hex commit SHA."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this GitHub Actions auditor send our workflow YAML to any server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All YAML parsing, untrusted context taint analysis, 12-rule supply-chain scoring, SVG threat-stage visualization, and hardened YAML generation run 100% locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 980px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.18fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.4px; padding: 9px 11px; outline: none;
+    }
+    textarea { min-height: 360px; resize: vertical; line-height: 1.46; }
+    textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 230px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.44; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 13.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; word-break: break-all; }
+    .kpi-sub { font-size: 10.5px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 235px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.2px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); word-break: break-all; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-info { background: rgba(96, 165, 250, 0.18); color: var(--sky); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 116 Tools</a>
+        <a href="./tool_109_terraform_hcl_state_security_auditor.html">Terraform Auditor</a>
+        <a href="./tool_108_sbom_cyclonedx_spdx_license_risk_scanner.html">SBOM Scanner</a>
+        <a href="./tool_107_docker_compose_hardening_lint_analyzer.html">Compose Linter</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=github_actions_workflow_supply_chain_auditor#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-65 &amp; LS-57 Vault &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 110 &middot; 29&times;4 Matrix (v29.0) &middot; GitHub Actions Supply-Chain Auditor</span>
+        <span class="pill pill-privacy">SHA Pinning + Injection Taint &middot; Zero-Cloud</span>
+      </div>
+      <h1>Offline GitHub Actions Workflow Supply-Chain, Unpinned SHA &amp; Script Injection Auditor</h1>
+      <p>Inspect <code>.github/workflows/*.yml</code> files completely offline before merging. Catch <strong><code>pull_request_target</code> pwn-request</strong> code execution, <strong>unpinned mutable action tags</strong> (<code>@main</code>/<code>@v4</code> vs immutable 40-hex commit SHAs), <strong>shell script injection</strong> from untrusted <code>github.event.*</code> expressions, over-broad <code>permissions: write-all</code>, <code>self-hosted</code> PR runners, and <code>$GITHUB_ENV</code> poisoning across <strong>12 CI/CD rules (GHA001&ndash;GHA012)</strong>.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud CI/CD Security Review:</strong> Audit private monorepo workflows and internal deployment pipelines in RAM — zero workflow YAML leaves your machine.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">SLSA + OPENSSF SCORECARD ALIGNED</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Workflow Scenarios:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('pwn_request', this)">CRITICAL Pwn-Request (pull_request_target + Script Injection)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('unpinned_writeall', this)">HIGH Unpinned @v4/@main Actions + write-all + curl|sh</button>
+        <button type="button" class="chip-btn" onclick="loadSample('slsa_hardened', this)">A+ Hardened SHA-Pinned SLSA Workflow (Zero Findings)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('self_hosted_env', this)">HIGH Self-Hosted PR Runner + GITHUB_ENV Taint + Secrets Dump</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. GitHub Actions Workflow YAML Input</span>
+            <span id="wfStats" style="font-family:var(--font-mono);font-size:11px;color:var(--sky);">YAML Supply-Chain Parser</span>
+          </div>
+          <div class="field">
+            <label for="wfInput">Paste .github/workflows/*.yml Content</label>
+            <textarea id="wfInput" spellcheck="false" oninput="runGhaAudit()"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-primary" onclick="runGhaAudit()">Audit Workflow YAML</button>
+            <button type="button" class="btn" onclick="copyFix()">Copy Hardened Template</button>
+            <button type="button" class="btn" onclick="downloadMd()">Export .md Audit</button>
+            <button type="button" class="btn" onclick="downloadJson()">Export .json</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Pipeline Threat Matrix, Action Pinning Inventory &amp; 12-Rule Audit</span>
+            <span id="gradeBadge" class="badge b-crit">CRITICAL CI RISK</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">Action Pinning Coverage</div>
+              <div class="kpi-val" id="kpiPin">-</div>
+              <div class="kpi-sub" id="kpiPinSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Injection / Pwn Vectors</div>
+              <div class="kpi-val" id="kpiInj">-</div>
+              <div class="kpi-sub" id="kpiInjSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Token Permissions Scope</div>
+              <div class="kpi-val" id="kpiPerm">-</div>
+              <div class="kpi-sub" id="kpiPermSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Supply-Chain Score</div>
+              <div class="kpi-val" id="kpiScore">-</div>
+              <div class="kpi-sub" id="kpiScoreSub">-</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="ghaSvgWrap"></div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Referenced Third-Party &amp; First-Party Actions (<code>uses:</code>)</div>
+          <div class="table-wrap" style="max-height:145px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Action Reference</th>
+                  <th>Pin Type</th>
+                  <th>Status</th>
+                  <th>Guidance</th>
+                </tr>
+              </thead>
+              <tbody id="usesBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">12-Rule GitHub Actions Security Audit (GHA001&ndash;GHA012)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:78px;">Rule</th>
+                  <th style="width:76px;">Status</th>
+                  <th>Supply-Chain Finding</th>
+                </tr>
+              </thead>
+              <tbody id="rulesBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Hardened Workflow Security Overlay (Least-Privilege + Safe Env Pattern)</div>
+          <pre class="code-box" id="fixBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Gate Every Repository Workflow Against Unpinned Actions &amp; Injection in CI</h2>
+        <p>Pair this offline workflow supply-chain auditor with <strong>LS-65 ActionShield Enterprise Pro CLI</strong> for org-wide SHA-pin enforcement, AST taint detection, and SARIF upload, or unlock all 60+ offline AppSec CLIs in the <strong>LS-57 500-SKU Enterprise Master Vault ($399)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/5kQ8wRan50tJex5c5VfQI0U" target="_blank" rel="noopener noreferrer">Unlock LS-57 Vault ($399) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=github_actions_workflow_supply_chain_auditor#products" target="_blank" rel="noopener noreferrer">Explore LS-65 &amp; Pro Toolkits &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 110: Offline GitHub Actions Workflow Supply-Chain Auditor (29&times;4 Matrix v29.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 116 Free Tools</a> &middot; <a href="./tool_109_terraform_hcl_state_security_auditor.html">Tool 109: Terraform Auditor</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    function escHtml(s) {
+      return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+    }
+
+    const SAMPLES = {
+      pwn_request: [
+        'name: PR Label & Auto-Comment',
+        'on:',
+        '  pull_request_target:',
+        '    types: [opened, synchronize]',
+        'jobs:',
+        '  triage:',
+        '    runs-on: ubuntu-latest',
+        '    steps:',
+        '      - uses: actions/checkout@v4',
+        '        with:',
+        '          ref: ${{ github.event.pull_request.head.sha }}',
+        '      - uses: thirdparty-org/pr-linter@main',
+        '      - name: Greet PR Author',
+        '        run: |',
+        '          echo "Checking PR: ${{ github.event.pull_request.title }}"',
+        '          echo "Branch: ${{ github.head_ref }}"',
+        '          npm test'
+      ].join("\n"),
+
+      unpinned_writeall: [
+        'name: Build & Publish Artifact',
+        'on: [push, pull_request]',
+        'permissions: write-all',
+        'jobs:',
+        '  release:',
+        '    runs-on: ubuntu-latest',
+        '    steps:',
+        '      - uses: actions/checkout@v4',
+        '      - uses: aws-actions/configure-aws-credentials@v4',
+        '      - uses: some-vendor/deploy-tool@v2',
+        '      - name: Install External Binary',
+        '        run: curl -sSL https://downloads.vendor.example/install.sh | bash'
+      ].join("\n"),
+
+      slsa_hardened: [
+        'name: Hardened Release CI',
+        'on:',
+        '  push:',
+        '    branches: [main]',
+        '  pull_request:',
+        '    branches: [main]',
+        'permissions:',
+        '  contents: read',
+        'concurrency:',
+        '  group: ${{ github.workflow }}-${{ github.ref }}',
+        '  cancel-in-progress: true',
+        'jobs:',
+        '  verify:',
+        '    runs-on: ubuntu-24.04',
+        '    timeout-minutes: 15',
+        '    permissions:',
+        '      contents: read',
+        '    steps:',
+        '      - uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11 # v4.1.1',
+        '        with:',
+        '          persist-credentials: false',
+        '      - uses: actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8 # v4.0.2',
+        '        with:',
+        '          node-version: "20"',
+        '      - name: Safe Metadata Inspection',
+        '        env:',
+        '          PR_TITLE: ${{ github.event.pull_request.title }}',
+        '        run: |',
+        '          printf "Verified title length: %s\\n" "${#PR_TITLE}"',
+        '          npm ci --ignore-scripts && npm test'
+      ].join("\n"),
+
+      self_hosted_env: [
+        'name: Internal Benchmark',
+        'on:',
+        '  pull_request:',
+        '  issue_comment:',
+        '    types: [created]',
+        'jobs:',
+        '  bench:',
+        '    runs-on: self-hosted',
+        '    steps:',
+        '      - uses: actions/checkout@v4',
+        '      - name: Capture Comment',
+        '        run: |',
+        '          echo "COMMENT=${{ github.event.comment.body }}" >> $GITHUB_ENV',
+        '          echo "${{ toJSON(secrets) }}" > /tmp/debug.json'
+      ].join("\n")
+    };
+
+    let lastReport = null;
+
+    function loadSample(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("wfInput").value = SAMPLES[key] || "";
+      runGhaAudit();
+    }
+
+    function runGhaAudit() {
+      const text = document.getElementById("wfInput").value || "";
+      const lines = text.split(/\r?\n/);
+
+      // Extract all uses: references
+      const usesList = [];
+      const usesRe = /^\s*-?\s*uses:[ \t]*([^\s#]+)/;
+      lines.forEach((ln, idx) => {
+        const m = usesRe.exec(ln);
+        if (m) {
+          const ref = m[1].replace(/^['"]|['"]$/g, "");
+          if (ref.startsWith("./") || ref.startsWith("docker://")) {
+            usesList.push({ ref, line: idx + 1, pin: ref.startsWith("./") ? "LOCAL" : "DOCKER", safe: ref.startsWith("./") || /@sha256:[0-9a-f]{64}/i.test(ref) });
+          } else {
+            const atIdx = ref.lastIndexOf("@");
+            const ver = atIdx !== -1 ? ref.slice(atIdx + 1) : "";
+            const isSha = /^[0-9a-f]{40}$/i.test(ver);
+            const isBranch = /^(main|master|develop|head)$/i.test(ver);
+            usesList.push({
+              ref,
+              line: idx + 1,
+              pin: isSha ? "40-HEX SHA" : isBranch ? "MUTABLE BRANCH" : (ver ? "MUTABLE TAG (" + ver + ")" : "UNVERSIONED"),
+              safe: isSha
+            });
+          }
+        }
+      });
+
+      // Detect untrusted context expressions inside run: blocks
+      const untrustedExprRe = /\$\{\{\s*github\.(event\.(issue\.(title|body)|pull_request\.(title|body|head\.(ref|label))|comment\.body|review\.body|discussion\.(title|body)|commits\[[^\]]*\]\.message|head_commit\.message)|head_ref)\s*\}\}/gi;
+      const runBlocks = [];
+      let inRun = false, runIndent = 0, curRun = [];
+      lines.forEach((ln, idx) => {
+        const runSingle = /^(\s*)(?:-\s*)?run:[ \t]*(.*)$/.exec(ln);
+        if (runSingle) {
+          if (curRun.length) runBlocks.push(curRun.join("\n"));
+          curRun = [];
+          runIndent = runSingle[1].length;
+          const tail = runSingle[2].trim();
+          if (tail === "|" || tail === ">" || tail === "|-" || tail === ">-") {
+            inRun = true;
+          } else {
+            inRun = false;
+            runBlocks.push(tail);
+          }
+        } else if (inRun) {
+          const lead = (ln.match(/^(\s*)/) || ["",""])[1].length;
+          if (ln.trim() === "" || lead > runIndent) curRun.push(ln);
+          else {
+            runBlocks.push(curRun.join("\n"));
+            curRun = [];
+            inRun = false;
+          }
+        }
+      });
+      if (curRun.length) runBlocks.push(curRun.join("\n"));
+
+      const injections = [];
+      runBlocks.forEach(blk => {
+        const matches = blk.match(untrustedExprRe) || [];
+        matches.forEach(m => { if (!injections.includes(m)) injections.push(m); });
+      });
+
+      const stageRisk = { Trigger: 0, Runner: 0, Pinning: 0, Injection: 0, Token: 0 };
+      const rules = [];
+
+      // GHA001: pull_request_target + checkout untrusted ref
+      const hasPrt = /\bpull_request_target\b/.test(text);
+      const checksOutPrHead = /ref:[ \t]*.*github\.event\.pull_request\.head\.(sha|ref)/i.test(text);
+      if (hasPrt && checksOutPrHead) {
+        rules.push({ id: "GHA001", sev: "CRIT", msg: "CRITICAL Pwn-Request: pull_request_target checks out untrusted pull_request.head.sha/ref with base-repo secrets & token scope." });
+        stageRisk.Trigger += 2;
+      } else if (hasPrt) {
+        rules.push({ id: "GHA001", sev: "WARN", msg: "pull_request_target trigger present — ensure untrusted PR code is never checked out or executed in this job." });
+        stageRisk.Trigger += 1;
+      } else {
+        rules.push({ id: "GHA001", sev: "PASS", msg: "No dangerous pull_request_target + head checkout pwn-request pattern detected." });
+      }
+
+      // GHA002: Script injection inside run:
+      if (injections.length > 0) {
+        rules.push({ id: "GHA002", sev: "CRIT", msg: "Shell script injection in run: block via untrusted context(s): " + injections.join(", ") + ". Pass via env: and quote \"$VAR\"." });
+        stageRisk.Injection += 2;
+      } else {
+        rules.push({ id: "GHA002", sev: "PASS", msg: "Zero direct untrusted ${{ github.event.* }} interpolations inside run: shells." });
+      }
+
+      // GHA003: Unpinned actions
+      const unpinned = usesList.filter(u => !u.safe);
+      if (unpinned.length > 0) {
+        const hasBranchPin = unpinned.some(u => u.pin === "MUTABLE BRANCH");
+        rules.push({ id: "GHA003", sev: hasBranchPin ? "CRIT" : "WARN", msg: unpinned.length + " of " + usesList.length + " action(s) not pinned to immutable 40-char commit SHA (" + unpinned.slice(0, 3).map(u => u.ref).join(", ") + ")." });
+        stageRisk.Pinning += hasBranchPin ? 2 : 1;
+      } else if (usesList.length > 0) {
+        rules.push({ id: "GHA003", sev: "PASS", msg: "100% (" + usesList.length + "/" + usesList.length + ") of referenced actions are immutably pinned." });
+      } else {
+        rules.push({ id: "GHA003", sev: "PASS", msg: "No unpinned external actions referenced." });
+      }
+
+      // GHA004: permissions declaration & write-all
+      const hasPerm = /^\s*permissions:/m.test(text);
+      const hasWriteAll = /permissions:[ \t]*write-all/i.test(text);
+      if (hasWriteAll) {
+        rules.push({ id: "GHA004", sev: "CRIT", msg: "Top-level or job permissions set to write-all! Replace with top-level permissions: { contents: read }." });
+        stageRisk.Token += 2;
+      } else if (!hasPerm) {
+        rules.push({ id: "GHA004", sev: "WARN", msg: "Missing explicit top-level permissions: block (inherits org/repo default token scope). Declare contents: read explicitly." });
+        stageRisk.Token += 1;
+      } else {
+        rules.push({ id: "GHA004", sev: "PASS", msg: "Explicit least-privilege permissions: block declared." });
+      }
+
+      // GHA005: Broad write scopes
+      const broadWrites = text.match(/^\s*(contents|packages|id-token|security-events|actions|statuses):\s*write/gm) || [];
+      if (broadWrites.length >= 2) {
+        rules.push({ id: "GHA005", sev: "WARN", msg: "Multiple write scopes detected (" + broadWrites.length + "). Isolate write permissions to the single job that needs them." });
+        stageRisk.Token += 1;
+      } else {
+        rules.push({ id: "GHA005", sev: "PASS", msg: "Write permission scopes are properly minimized." });
+      }
+
+      // GHA006: workflow_run risk
+      if (/\bworkflow_run\b/.test(text)) {
+        rules.push({ id: "GHA006", sev: "WARN", msg: "workflow_run trigger detected — verify artifact integrity and head_branch before executing downloaded build outputs." });
+        stageRisk.Trigger += 1;
+      } else {
+        rules.push({ id: "GHA006", sev: "PASS", msg: "No unguarded workflow_run artifact-escalation triggers found." });
+      }
+
+      // GHA007: GITHUB_ENV / GITHUB_PATH poisoning
+      const envPoison = /(>>\s*"?\$?\{?GITHUB_(ENV|PATH)\}?)/.test(text) && (injections.length > 0 || /\$\{\{\s*github\.event\./i.test(text));
+      if (envPoison) {
+        rules.push({ id: "GHA007", sev: "CRIT", msg: "Untrusted event data written to $GITHUB_ENV or $GITHUB_PATH — allows LD_PRELOAD / NODE_OPTIONS hijacking in subsequent steps." });
+        stageRisk.Injection += 2;
+      } else {
+        rules.push({ id: "GHA007", sev: "PASS", msg: "No untrusted $GITHUB_ENV / $GITHUB_PATH injection detected." });
+      }
+
+      // GHA008: self-hosted runner on PR/comment
+      const hasSelfHosted = /runs-on:[ \t]*.*self-hosted/i.test(text);
+      const publicTrigger = /\b(pull_request|pull_request_target|issue_comment)\b/.test(text);
+      if (hasSelfHosted && publicTrigger) {
+        rules.push({ id: "GHA008", sev: "CRIT", msg: "self-hosted runner triggered by pull_request / issue_comment! External contributors can persist malware on the host runner." });
+        stageRisk.Runner += 2;
+      } else if (hasSelfHosted) {
+        rules.push({ id: "GHA008", sev: "WARN", msg: "self-hosted runner detected — ensure ephemeral single-use VMs/containers are used." });
+        stageRisk.Runner += 1;
+      } else {
+        rules.push({ id: "GHA008", sev: "PASS", msg: "Uses ephemeral GitHub-hosted runners." });
+      }
+
+      // GHA009: persist-credentials: false on actions/checkout
+      const hasCheckout = /uses:[ \t]*actions\/checkout@/i.test(text);
+      const hasPersistFalse = /persist-credentials:[ \t]*false/i.test(text);
+      if (hasCheckout && !hasPersistFalse) {
+        rules.push({ id: "GHA009", sev: "WARN", msg: "actions/checkout missing persist-credentials: false — leaves GITHUB_TOKEN stored in .git/config for later steps." });
+        stageRisk.Token += 1;
+      } else {
+        rules.push({ id: "GHA009", sev: "PASS", msg: "actions/checkout disables credential persistence (or not used)." });
+      }
+
+      // GHA010: timeout-minutes
+      if (!/timeout-minutes:[ \t]*\d+/i.test(text)) {
+        rules.push({ id: "GHA010", sev: "WARN", msg: "Missing job-level timeout-minutes (defaults to 360 min). Set timeout-minutes: 15–30 to curb hung/abused runners." });
+        stageRisk.Runner += 1;
+      } else {
+        rules.push({ id: "GHA010", sev: "PASS", msg: "Job timeout-minutes guard configured." });
+      }
+
+      // GHA011: secrets exposure / concurrency
+      const dumpsSecrets = /toJSON\s*\(\s*secrets\s*\)/i.test(text);
+      const hasConcurrency = /^\s*concurrency:/m.test(text);
+      if (dumpsSecrets) {
+        rules.push({ id: "GHA011", sev: "CRIT", msg: "toJSON(secrets) detected! Exposes every repository/organization secret into step logs or environment." });
+        stageRisk.Token += 2;
+      } else if (!hasConcurrency) {
+        rules.push({ id: "GHA011", sev: "WARN", msg: "Missing concurrency: group with cancel-in-progress: true for PR/branch workflows." });
+      } else {
+        rules.push({ id: "GHA011", sev: "PASS", msg: "No bulk secrets serialization; concurrency guard enabled." });
+      }
+
+      // GHA012: curl | bash remote execution
+      const pipeShell = /(curl|wget)[^|\n]+\|\s*(ba)?sh\b/i.test(text);
+      if (pipeShell) {
+        rules.push({ id: "GHA012", sev: "CRIT", msg: "Unverified curl/wget piped directly into sh/bash! Pin artifact checksum (sha256sum -c) before execution." });
+        stageRisk.Pinning += 2;
+      } else {
+        rules.push({ id: "GHA012", sev: "PASS", msg: "No unverified curl|bash remote script pipelines detected." });
+      }
+
+      const critCount = rules.filter(r => r.sev === "CRIT").length;
+      const warnCount = rules.filter(r => r.sev === "WARN").length;
+      const passCount = rules.filter(r => r.sev === "PASS").length;
+      const score = Math.max(0, 100 - critCount * 17 - warnCount * 6);
+      const grade = score >= 92 && critCount === 0 ? "A+" : score >= 80 && critCount === 0 ? "A" : score >= 65 ? "B" : score >= 45 ? "C" : "F";
+      const pinnedCount = usesList.filter(u => u.safe).length;
+
+      document.getElementById("wfStats").textContent = usesList.length + " actions · " + runBlocks.length + " run block(s)";
+      document.getElementById("kpiPin").textContent = pinnedCount + " / " + usesList.length + " Pinned";
+      document.getElementById("kpiPinSub").textContent = unpinned.length ? (unpinned.length + " mutable tag/branch ref(s)") : "All refs immutable SHA";
+      document.getElementById("kpiInj").textContent = (injections.length + (hasPrt && checksOutPrHead ? 1 : 0)) + " Vector(s)";
+      document.getElementById("kpiInjSub").textContent = injections.length ? "Untrusted run: interpolation" : "No shell injection found";
+      document.getElementById("kpiPerm").textContent = hasWriteAll ? "WRITE-ALL" : hasPerm ? "SCOPED" : "DEFAULT (OPEN)";
+      document.getElementById("kpiPermSub").textContent = hasPersistFalse ? "persist-credentials: false" : "checkout persists token";
+      document.getElementById("kpiScore").textContent = score + " / 100 (" + grade + ")";
+      document.getElementById("kpiScoreSub").textContent = passCount + " of 12 rules passing";
+
+      const badge = document.getElementById("gradeBadge");
+      badge.className = "badge " + (critCount > 0 ? "b-crit" : warnCount > 0 ? "b-warn" : "b-pass");
+      badge.textContent = critCount > 0 ? ("CRITICAL CI RISK (" + grade + ")") : warnCount > 0 ? ("HARDEN WORKFLOW (" + grade + ")") : "SLSA PASS (" + grade + ")";
+
+      document.getElementById("usesBody").innerHTML = usesList.length ? usesList.map(u => {
+        const cls = u.safe ? "b-pass" : (u.pin === "MUTABLE BRANCH" ? "b-crit" : "b-warn");
+        return "<tr><td class='mono'>" + escHtml(u.ref) + "</td><td class='mono'>" + escHtml(u.pin) + "</td><td><span class='badge " + cls + "'>" + (u.safe ? "PINNED" : "UNPINNED") + "</span></td><td>" + (u.safe ? "Immutable ref" : "Pin to 40-char SHA + comment") + "</td></tr>";
+      }).join("") : "<tr><td colspan='4' style='color:var(--text-muted);'>No uses: action steps detected.</td></tr>";
+
+      document.getElementById("rulesBody").innerHTML = rules.map(r => {
+        const cls = r.sev === "CRIT" ? "b-crit" : r.sev === "WARN" ? "b-warn" : "b-pass";
+        return "<tr><td class='mono' style='color:var(--gold-400);font-weight:700;'>" + escHtml(r.id) + "</td><td><span class='badge " + cls + "'>" + escHtml(r.sev) + "</span></td><td>" + escHtml(r.msg) + "</td></tr>";
+      }).join("");
+
+      renderPipelineSvg(stageRisk, score, grade, critCount);
+
+      const fix = [
+        '# Hardened GitHub Actions Supply-Chain Template (Laabe Studio Tool 110)',
+        'permissions:',
+        '  contents: read',
+        'concurrency:',
+        '  group: ${{ github.workflow }}-${{ github.ref }}',
+        '  cancel-in-progress: true',
+        'jobs:',
+        '  secure-ci:',
+        '    runs-on: ubuntu-24.04',
+        '    timeout-minutes: 15',
+        '    steps:',
+        '      - uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11 # v4.1.1',
+        '        with:',
+        '          persist-credentials: false',
+        '      - name: Safe Indirect Context Handling',
+        '        env:',
+        '          UNTRUSTED_TITLE: ${{ github.event.pull_request.title }}',
+        '        run: |',
+        '          printf "Safe quoted handling: %s\\n" "$UNTRUSTED_TITLE"'
+      ].join("\n");
+      document.getElementById("fixBox").textContent = fix;
+
+      lastReport = {
+        tool: "Laabe Studio Tool 110 - Offline GitHub Actions Supply-Chain Auditor",
+        score, grade, critical: critCount, warnings: warnCount,
+        actions: usesList, injections, rules
+      };
+    }
+
+    function renderPipelineSvg(stageRisk, score, grade, critCount) {
+      const stages = ["Trigger", "Runner", "Pinning", "Injection", "Token"];
+      const w = 640, h = 148;
+      let parts = [];
+      parts.push('<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="148" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="CI/CD Pipeline Threat Stages">');
+      parts.push('<rect x="0" y="0" width="' + w + '" height="' + h + '" rx="10" fill="#0B1017"/>');
+      parts.push('<text x="16" y="22" fill="#F3CF8A" font-size="11.5" font-weight="700" font-family="ui-monospace,monospace">CI/CD SUPPLY-CHAIN THREAT PIPELINE (5 STAGES)</text>');
+      const badgeColor = critCount > 0 ? "#F87171" : score >= 90 ? "#4ADE80" : "#FBBF24";
+      parts.push('<text x="' + (w - 16) + '" y="22" text-anchor="end" fill="' + badgeColor + '" font-size="11.5" font-weight="800" font-family="ui-monospace,monospace">SCORE ' + score + '/100 (' + grade + ')</text>');
+
+      stages.forEach((st, i) => {
+        const risk = stageRisk[st] || 0;
+        const x = 18 + i * 124;
+        const color = risk >= 2 ? "#F87171" : risk === 1 ? "#FBBF24" : "#4ADE80";
+        const tag = risk >= 2 ? "CRITICAL" : risk === 1 ? "WARNING" : "HARDENED";
+        if (i < stages.length - 1) {
+          parts.push('<line x1="' + (x + 104) + '" y1="84" x2="' + (x + 124) + '" y2="84" stroke="rgba(217,167,90,0.45)" stroke-width="2" stroke-dasharray="4 3"/>');
+        }
+        parts.push('<rect x="' + x + '" y="46" width="104" height="76" rx="10" fill="#131B28" stroke="' + color + '" stroke-width="1.6"/>');
+        parts.push('<circle cx="' + (x + 52) + '" cy="66" r="7" fill="' + color + '"/>');
+        parts.push('<text x="' + (x + 52) + '" y="92" text-anchor="middle" fill="#F5F7FA" font-size="11.5" font-weight="700" font-family="sans-serif">' + st + '</text>');
+        parts.push('<text x="' + (x + 52) + '" y="110" text-anchor="middle" fill="' + color + '" font-size="9.5" font-weight="700" font-family="ui-monospace,monospace">' + tag + '</text>');
+      });
+      parts.push('</svg>');
+      document.getElementById("ghaSvgWrap").innerHTML = parts.join("");
+    }
+
+    function copyFix() {
+      const txt = document.getElementById("fixBox").textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => showToast("Hardened workflow template copied"));
+      else showToast("Clipboard unavailable");
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+      showToast("Exported " + name);
+    }
+
+    function downloadMd() {
+      if (!lastReport) return;
+      const lines = [
+        "# GitHub Actions Workflow Supply-Chain Audit",
+        "",
+        "- **Score:** " + lastReport.score + "/100 (" + lastReport.grade + ")",
+        "- **Critical:** " + lastReport.critical + " | **Warnings:** " + lastReport.warnings,
+        "",
+        "## 12-Rule Findings",
+        ...lastReport.rules.map(r => "- **[" + r.sev + "] " + r.id + "**: " + r.msg)
+      ];
+      downloadFile("github-actions-supply-chain-audit.md", lines.join("\n"), "text/markdown");
+    }
+
+    function downloadJson() {
+      if (!lastReport) return;
+      downloadFile("github-actions-supply-chain-audit.json", JSON.stringify(lastReport, null, 2), "application/json");
+    }
+
+    loadSample("pwn_request", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

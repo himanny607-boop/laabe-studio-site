@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline HashiCorp Vault HCL Policy Least-Privilege, Wildcard sudo/root &amp; Path Shadowing Auditor — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline HashiCorp Vault HCL ACL Policy Auditor: detect wildcard sudo/root privilege escalations, sys/policies/acl takeover paths, overlapping glob shadowing (+ vs *), overly broad KV v2 secrets access, and generate a least-privilege hardened HCL policy instantly with zero server uploads.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline HashiCorp Vault HCL Policy Least-Privilege &amp; Privilege-Escalation Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit HashiCorp Vault HCL policies completely offline across 12 least-privilege rules (VLT001-VLT012): catch sudo/root escalations, shadowed globs, policy takeover paths, and export hardened HCL.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline HashiCorp Vault HCL Policy Least-Privilege and Path Shadowing Auditor",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why is granting capabilities = [\"create\", \"update\"] on sys/policies/acl/* equivalent to Vault root?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Any principal that can write to sys/policies/acl/* can overwrite or create an ACL policy granting sudo on *, then issue or attach that policy to gain unrestricted root-level control over every secrets engine and auth method in Vault."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does Vault path precedence work between exact paths, + segment wildcards, and * prefix globs?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Vault evaluates the most specific matching path first (longest non-wildcard prefix), with deny overriding all other capabilities within the matched rule. Overlapping globs such as secret/data/* and secret/data/prod/+ can silently shadow stricter rules or widen access unexpectedly."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this Vault HCL policy auditor send my policy rules to any remote server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. All HCL parsing, glob overlap resolution, privilege-escalation detection, and hardened policy synthesis run 100% locally inside your browser with zero external network calls."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.5);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(960px 520px at 50% -110px, rgba(217, 167, 90, 0.2), transparent 72%), radial-gradient(660px 440px at 86% 20%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.16); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #F3CF8A 82%, #D9A75A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1020px; font-size: 15px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.96fr 1.04fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    textarea, input[type="text"] { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 11px 12px; outline: none; line-height: 1.5; }
+    textarea { min-height: 360px; resize: vertical; }
+    textarea:focus, input:focus { border-color: var(--border-gold); }
+    .sim-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 12px; }
+    .sim-out { margin-top: 8px; padding: 10px 12px; border-radius: 9px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); font-family: var(--font-mono); font-size: 11.5px; color: var(--text-secondary); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 290px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    th, td { padding: 8px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-high { background: rgba(251, 146, 60, 0.2); color: #FDBA74; border: 1px solid rgba(251, 146, 60, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.2); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 11.2px; padding: 11px; max-height: 230px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.45; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.28); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 21px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 148 Tools</a>
+        <a href="./tool_134_aws_kms_key_policy_rotation_auditor.html">AWS KMS Auditor</a>
+        <a href="./tool_142_dockerfile_seccomp_runtime_hardener.html">Tool 142: Dockerfile Seccomp</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=vault_hcl_policy_auditor#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-76 &amp; LS-72 Vault ($499) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 141 of 148 &middot; 37&times;4 Matrix (v37.0) &middot; Secrets Governance</span>
+        <span class="pill pill-privacy">100% Air-Gapped &middot; 12 Rules (VLT001&ndash;VLT012) &middot; Path Matcher Simulator</span>
+      </div>
+      <h1>HashiCorp Vault HCL Policy Least-Privilege, <code>sudo</code>/Root &amp; Path Shadowing Auditor</h1>
+      <p>Audit <strong>HashiCorp Vault ACL HCL policies</strong> completely offline across <strong>12 privilege-escalation &amp; governance rules</strong> (<code>VLT001&ndash;VLT012</code>): detect wildcard <code>sudo</code>/<code>root</code> paths, <code>sys/policies/acl/*</code> takeover vectors, unconstrained token minting, KV v2 metadata/data blast radius, overlapping <code>*</code> vs <code>+</code> path shadowing, and simulate exact Vault path resolution locally.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Upload Secrets Policy Audit:</strong> Production Vault namespaces, mount paths, and ACL blocks never leave your browser memory.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">HCL PARSER &middot; GLOB PRECEDENCE ENGINE &middot; 1-CLICK HARDENED .HCL</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Policy Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('root_escalation', this)">Over-Privileged CI Policy (sudo + ACL Escalation)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('shadowed_kv', this)">Overlapping KV v2 Globs &amp; Path Shadowing</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('token_mint', this)">Unconstrained Token &amp; Auth Mount Writer</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('least_priv', this)">Hardened Least-Privilege Production App Policy</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. HashiCorp Vault ACL Policy (HCL)</span>
+            <span id="blockCountLbl" class="mono" style="font-size:11px;color:var(--sky);">0 path blocks</span>
+          </div>
+          <textarea id="hclInput" spellcheck="false" oninput="runAudit()"></textarea>
+
+          <div style="margin-top:12px;">
+            <div style="font-size:11.5px;font-weight:700;color:var(--text-secondary);margin-bottom:4px;">Live Vault Path Precedence &amp; Effective Capability Simulator</div>
+            <div class="sim-row">
+              <input type="text" id="simPath" value="secret/data/prod/payments/stripe" oninput="runAudit()" placeholder="Enter request path e.g. sys/policies/acl/admin">
+              <button type="button" class="btn btn-primary" onclick="runAudit()">Simulate Match</button>
+            </div>
+            <div class="sim-out" id="simResult">Waiting for path evaluation...</div>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+            <button type="button" class="btn btn-primary" onclick="downloadHardened()">Download Hardened Policy (.hcl)</button>
+            <button type="button" class="btn" onclick="copyHardened()">Copy Hardened HCL</button>
+            <button type="button" class="btn" onclick="downloadReport()">Export Audit Report (.md)</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Least-Privilege Scorecard &amp; Escalation Findings</span>
+            <span id="verdictBadge" class="badge b-crit">ROOT ESCALATION RISK</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Security Score</div>
+              <div class="kpi-val" id="kpiScore">-</div>
+              <div class="kpi-sub" id="kpiGrade">Out of 100</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Critical / High</div>
+              <div class="kpi-val" id="kpiCritHigh" style="color:var(--rose);">-</div>
+              <div class="kpi-sub" id="kpiTotalFindings">0 total findings</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Root-Equiv Paths</div>
+              <div class="kpi-val" id="kpiRootEq">-</div>
+              <div class="kpi-sub">sudo / sys-acl / *</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Shadowed Globs</div>
+              <div class="kpi-val" id="kpiShadows">-</div>
+              <div class="kpi-sub">Overlap / precedence</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="chartWrap"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:76px;">Rule</th>
+                  <th style="width:76px;">Severity</th>
+                  <th style="width:170px;">Path Block</th>
+                  <th>Finding &amp; Least-Privilege Fix</th>
+                </tr>
+              </thead>
+              <tbody id="findingsBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Auto-Synthesized Least-Privilege Vault Policy (.hcl)</div>
+          <pre class="code-box" id="hardenedBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Enforce Automated Vault HCL, KMS &amp; Secrets Governance in CI/CD?</h2>
+        <p>Pair this offline Vault HCL policy auditor with <strong>LS-76 Vault &amp; Secrets Governance Pro CLI</strong> or unlock every zero-dependency offline Python security CLI and all 600+ commercial studio assets in the flagship <strong>LS-72 600-SKU 50-Seat Enterprise Master Vault ($499 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/14A4gBbr9gsHagP7PFfQI19" target="_blank" rel="noopener noreferrer">Unlock LS-72 600-SKU Vault ($499) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=vault_hcl_policy_auditor#products" target="_blank" rel="noopener noreferrer">Explore LS-76 &amp; Full Pro Catalog &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 141 of 148 &middot; Zero Backend &middot; 100% Offline (37&times;4 Matrix v37.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 148 Free Tools</a> &middot; <a href="./tool_142_dockerfile_seccomp_runtime_hardener.html">Tool 142: Dockerfile Seccomp Hardener</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      root_escalation: `# Over-privileged CI/CD deployment policy
+path "*" {
+  capabilities = ["read", "list"]
+}
+
+path "sys/policies/acl/*" {
+  capabilities = ["create", "read", "update", "delete", "list", "sudo"]
+}
+
+path "secret/data/*" {
+  capabilities = ["create", "read", "update", "delete", "list"]
+}
+
+path "auth/token/create" {
+  capabilities = ["create", "update"]
+}`,
+      shadowed_kv: `# Overlapping KV v2 paths with glob shadowing conflicts
+path "secret/data/*" {
+  capabilities = ["read", "list", "update", "delete"]
+}
+
+path "secret/data/prod/+" {
+  capabilities = ["read"]
+}
+
+path "secret/data/prod/payments/*" {
+  capabilities = ["deny"]
+}
+
+path "secret/metadata/*" {
+  capabilities = ["list", "read", "delete"]
+}
+
+path "secret/data/prod/+" {
+  capabilities = ["read", "update"]
+}`,
+      token_mint: `# Service role with auth mount & token escalation risk
+path "sys/auth/*" {
+  capabilities = ["create", "update", "delete", "sudo"]
+}
+
+path "sys/mounts/*" {
+  capabilities = ["read", "list", "create", "update"]
+}
+
+path "auth/token/create-orphan" {
+  capabilities = ["create", "update"]
+}
+
+path "database/creds/*" {
+  capabilities = ["read", "list"]
+}`,
+      least_priv: `# Hardened Least-Privilege Production Workload Policy
+path "secret/data/prod/checkout/config" {
+  capabilities = ["read"]
+  min_wrapping_ttl = "60s"
+  max_wrapping_ttl = "300s"
+}
+
+path "secret/metadata/prod/checkout/config" {
+  capabilities = ["read"]
+}
+
+path "database/creds/checkout-readonly" {
+  capabilities = ["read"]
+}
+
+path "auth/token/renew-self" {
+  capabilities = ["update"]
+}
+
+path "auth/token/lookup-self" {
+  capabilities = ["read"]
+}
+
+path "sys/*" {
+  capabilities = ["deny"]
+}`
+    };
+
+    let lastAudit = null;
+
+    function escHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2300);
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("hclInput").value = PRESETS[key] || "";
+      if (key === "root_escalation") document.getElementById("simPath").value = "sys/policies/acl/admin";
+      else if (key === "shadowed_kv") document.getElementById("simPath").value = "secret/data/prod/payments/ledger";
+      else if (key === "token_mint") document.getElementById("simPath").value = "auth/token/create-orphan";
+      else document.getElementById("simPath").value = "secret/data/prod/checkout/config";
+      runAudit();
+    }
+
+    function stripComments(text) {
+      return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)(#|\/\/).*$/gm, "$1");
+    }
+
+    function parseVaultHcl(raw) {
+      const cleaned = stripComments(raw);
+      const blocks = [];
+      let openBraces = 0;
+      for (let i = 0; i < cleaned.length; i++) {
+        if (cleaned[i] === "{") openBraces++;
+        else if (cleaned[i] === "}") openBraces--;
+      }
+      const re = /path\s+"([^"]+)"\s*\{/g;
+      let m;
+      while ((m = re.exec(cleaned)) !== null) {
+        const p = m[1];
+        const start = m.index + m[0].length;
+        let depth = 1;
+        let idx = start;
+        while (idx < cleaned.length && depth > 0) {
+          if (cleaned[idx] === "{") depth++;
+          else if (cleaned[idx] === "}") depth--;
+          idx++;
+        }
+        const body = cleaned.slice(start, Math.max(start, idx - 1));
+        const capMatch = body.match(/capabilities\s*=\s*\[([^\]]*)\]/);
+        const caps = capMatch
+          ? (capMatch[1].match(/"([^"]+)"/g) || []).map(x => x.replace(/"/g, "").trim().toLowerCase())
+          : [];
+        const hasAllowedParams = /allowed_parameters\s*=/.test(body);
+        const hasDeniedParams = /denied_parameters\s*=/.test(body);
+        const hasWrapping = /min_wrapping_ttl|max_wrapping_ttl/.test(body);
+        const hasReqParams = /required_parameters\s*=/.test(body);
+        const lineNum = raw.slice(0, Math.min(raw.length, raw.indexOf('"' + p + '"'))).split("\n").length;
+        blocks.push({
+          path: p,
+          caps,
+          hasAllowedParams,
+          hasDeniedParams,
+          hasWrapping,
+          hasReqParams,
+          line: lineNum,
+          body: body.trim()
+        });
+      }
+      return { blocks, braceBalance: openBraces };
+    }
+
+    function matchVaultGlob(pattern, candidate) {
+      const normP = pattern.replace(/^\/+|\/+$/g, "");
+      const normC = candidate.replace(/^\/+|\/+$/g, "");
+      if (normP === normC) return { matched: true, priority: 10000 + normP.length, kind: "exact" };
+      const pSegs = normP.split("/");
+      const cSegs = normC.split("/");
+      const hasStar = normP.endsWith("*");
+      if (!hasStar) {
+        if (pSegs.length !== cSegs.length) return { matched: false, priority: -1, kind: "none" };
+        let lit = 0;
+        for (let i = 0; i < pSegs.length; i++) {
+          if (pSegs[i] === "+") continue;
+          if (pSegs[i] !== cSegs[i]) return { matched: false, priority: -1, kind: "none" };
+          lit += pSegs[i].length;
+        }
+        return { matched: true, priority: 5000 + lit, kind: "plus-segment" };
+      }
+      const prefix = normP.slice(0, -1);
+      if (prefix.indexOf("+") === -1) {
+        if (normC.startsWith(prefix)) {
+          return { matched: true, priority: 1000 + prefix.length, kind: "prefix-glob" };
+        }
+        return { matched: false, priority: -1, kind: "none" };
+      }
+      const preSegs = prefix.replace(/\/$/, "").split("/").filter(Boolean);
+      if (cSegs.length < preSegs.length) return { matched: false, priority: -1, kind: "none" };
+      let lit = 0;
+      for (let i = 0; i < preSegs.length; i++) {
+        if (preSegs[i] === "+") continue;
+        if (preSegs[i] !== cSegs[i]) return { matched: false, priority: -1, kind: "none" };
+        lit += preSegs[i].length;
+      }
+      return { matched: true, priority: 800 + lit, kind: "mixed-glob" };
+    }
+
+    function globOverlaps(a, b) {
+      if (a === b) return false;
+      const aClean = a.replace(/\*$/, "");
+      const bClean = b.replace(/\*$/, "");
+      if (a.endsWith("*") && b.startsWith(aClean)) return true;
+      if (b.endsWith("*") && a.startsWith(bClean)) return true;
+      const aSegs = a.split("/");
+      const bSegs = b.split("/");
+      if (aSegs.length === bSegs.length) {
+        let same = true;
+        let hasPlus = false;
+        for (let i = 0; i < aSegs.length; i++) {
+          if (aSegs[i] === "+" || bSegs[i] === "+") { hasPlus = true; continue; }
+          if (aSegs[i] !== bSegs[i]) { same = false; break; }
+        }
+        if (same && hasPlus) return true;
+      }
+      return false;
+    }
+
+    function runAudit() {
+      const raw = document.getElementById("hclInput").value;
+      const parsed = parseVaultHcl(raw);
+      const blocks = parsed.blocks;
+      document.getElementById("blockCountLbl").textContent = blocks.length + " path blocks";
+
+      const findings = [];
+      let rootEqCount = 0;
+      let shadowCount = 0;
+
+      if (parsed.braceBalance !== 0) {
+        findings.push({
+          rule: "VLT012", sev: "HIGH", path: "(syntax)",
+          msg: "Unbalanced HCL braces detected (net delta " + parsed.braceBalance + "). Vault CLI will reject malformed policy uploads."
+        });
+      }
+
+      const seenPaths = {};
+      blocks.forEach((b, idx) => {
+        const p = b.path;
+        const caps = b.caps;
+        const isDeny = caps.includes("deny");
+        const hasWrite = caps.some(c => ["create", "update", "patch", "delete"].includes(c));
+        const hasSudo = caps.includes("sudo");
+
+        if (seenPaths[p] !== undefined) {
+          shadowCount++;
+          findings.push({
+            rule: "VLT011", sev: "WARN", path: p,
+            msg: "Duplicate path block detected (first seen at block #" + (seenPaths[p] + 1) + "). Vault merges capabilities across duplicate paths; consolidate into a single explicit rule."
+          });
+        } else {
+          seenPaths[p] = idx;
+        }
+
+        if (p === "*" || p === "/*" || p === "+/*" || p === "+") {
+          if (!isDeny) {
+            rootEqCount++;
+            findings.push({
+              rule: "VLT001", sev: "CRITICAL", path: p,
+              msg: "Global wildcard path \"" + p + "\" grants [" + caps.join(", ") + "] across every secrets engine and sys/* endpoint. Scope strictly to app-owned prefixes."
+            });
+          }
+        }
+
+        if (hasSudo && !isDeny) {
+          rootEqCount++;
+          findings.push({
+            rule: "VLT002", sev: "CRITICAL", path: p,
+            msg: "Root-protected \"sudo\" capability granted on \"" + p + "\". Remove sudo from application/CI policies and require break-glass MFA governance."
+          });
+        }
+
+        if (/^sys\/policies\//.test(p) && hasWrite && !isDeny) {
+          rootEqCount++;
+          findings.push({
+            rule: "VLT003", sev: "CRITICAL", path: p,
+            msg: "Policy takeover escalation: write capability on \"" + p + "\" lets a caller overwrite ACL rules and self-escalate to Vault root."
+          });
+        }
+
+        if (/^sys\/(auth|mounts|audit|plugins|raw|replication|remount)/.test(p) && hasWrite && !isDeny) {
+          rootEqCount++;
+          findings.push({
+            rule: "VLT004", sev: "CRITICAL", path: p,
+            msg: "Control-plane mount/auth mutation on \"" + p + "\". An attacker can mount rogue auth backends or disable audit devices."
+          });
+        }
+
+        if (/^auth\/token\/create/.test(p) && hasWrite && !isDeny) {
+          if (!b.hasAllowedParams && !b.hasDeniedParams) {
+            findings.push({
+              rule: "VLT005", sev: "HIGH", path: p,
+              msg: "Unconstrained token minting on \"" + p + "\" without allowed_parameters/denied_parameters (e.g., policies, ttl, no_parent). Use auth/token/create/<role> instead."
+            });
+          }
+        }
+
+        if (/^(secret|kv)\/(data\/)?\*$/.test(p) && !isDeny) {
+          findings.push({
+            rule: "VLT006", sev: "HIGH", path: p,
+            msg: "Cluster-wide KV secrets wildcard \"" + p + "\" exposes every team's secrets. Scope to secret/data/<env>/<service>/*."
+          });
+        }
+
+        if (/^(secret|kv)\/metadata\/\*/.test(p) && (caps.includes("delete") || caps.includes("list")) && !isDeny) {
+          findings.push({
+            rule: "VLT007", sev: "HIGH", path: p,
+            msg: "Broad KV v2 metadata access (list/delete) on \"" + p + "\" enables secret key enumeration and irreversible version destruction."
+          });
+        }
+
+        if (/^(database|aws|gcp|azure|pki|ssh)\/(creds|sts|issue|sign)\/\*/.test(p) && !isDeny) {
+          findings.push({
+            rule: "VLT008", sev: "HIGH", path: p,
+            msg: "Wildcard dynamic-credential engine path \"" + p + "\" permits requesting high-privilege roles across all mounts. Pin to an exact role name."
+          });
+        }
+
+        if (caps.includes("delete") && !isDeny && p.includes("*")) {
+          findings.push({
+            rule: "VLT009", sev: "WARN", path: p,
+            msg: "Recursive wildcard delete capability on \"" + p + "\". Restrict destructive delete operations to specific resource paths."
+          });
+        }
+
+        if ((caps.includes("read") || caps.includes("update")) && !isDeny && /^(secret|kv)\/data\/prod/.test(p) && !b.hasWrapping) {
+          findings.push({
+            rule: "VLT010", sev: "WARN", path: p,
+            msg: "Production secret path \"" + p + "\" lacks response wrapping constraints (min_wrapping_ttl/max_wrapping_ttl) for zero-trust transit."
+          });
+        }
+      });
+
+      for (let i = 0; i < blocks.length; i++) {
+        for (let j = i + 1; j < blocks.length; j++) {
+          if (globOverlaps(blocks[i].path, blocks[j].path)) {
+            shadowCount++;
+            findings.push({
+              rule: "VLT011", sev: "WARN", path: blocks[i].path + " <> " + blocks[j].path,
+              msg: "Overlapping path globs detected. Vault selects the longest non-wildcard prefix; verify that broader wildcards do not leak sibling paths outside narrower deny/read rules."
+            });
+          }
+        }
+      }
+
+      if (blocks.length === 0) {
+        findings.push({
+          rule: "VLT012", sev: "WARN", path: "(empty)",
+          msg: "No valid Vault path \"...\" { capabilities = [...] } blocks parsed."
+        });
+      }
+
+      const critCount = findings.filter(f => f.sev === "CRITICAL").length;
+      const highCount = findings.filter(f => f.sev === "HIGH").length;
+      const warnCount = findings.filter(f => f.sev === "WARN").length;
+      const score = Math.max(0, Math.min(100, 100 - critCount * 24 - highCount * 12 - warnCount * 4));
+
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiGrade").textContent = score >= 85 ? "Least-Privilege Ready" : (score >= 60 ? "Needs Scoping" : "Escalation Risk");
+      document.getElementById("kpiCritHigh").textContent = critCount + " / " + highCount;
+      document.getElementById("kpiTotalFindings").textContent = findings.length + " total findings";
+      document.getElementById("kpiRootEq").textContent = String(rootEqCount);
+      document.getElementById("kpiShadows").textContent = String(shadowCount);
+
+      const vb = document.getElementById("verdictBadge");
+      if (critCount > 0) { vb.className = "badge b-crit"; vb.textContent = "CRITICAL ESCALATION"; }
+      else if (highCount > 0) { vb.className = "badge b-high"; vb.textContent = "HIGH EXPOSURE"; }
+      else if (warnCount > 0) { vb.className = "badge b-warn"; vb.textContent = "HARDENING ADVISED"; }
+      else { vb.className = "badge b-pass"; vb.textContent = "LEAST PRIVILEGE PASS"; }
+
+      renderFindings(findings);
+      renderChart(blocks, critCount, highCount, warnCount, score);
+      evaluateSim(blocks);
+      const hardened = synthesizeHardenedHcl(blocks);
+      document.getElementById("hardenedBox").textContent = hardened;
+      lastAudit = { score, critCount, highCount, warnCount, rootEqCount, shadowCount, blocks, findings, hardened };
+    }
+
+    function evaluateSim(blocks) {
+      const target = (document.getElementById("simPath").value || "").trim();
+      const out = document.getElementById("simResult");
+      if (!target) { out.textContent = "Enter a Vault path above to resolve effective capabilities."; return; }
+      const matches = [];
+      blocks.forEach(b => {
+        const res = matchVaultGlob(b.path, target);
+        if (res.matched) matches.push({ path: b.path, caps: b.caps, priority: res.priority, kind: res.kind });
+      });
+      if (matches.length === 0) {
+        out.innerHTML = '<span style="color:var(--emerald);font-weight:700;">DEFAULT DENY</span> &middot; No matching rule for <code>' + escHtml(target) + '</code> (Vault denies by default).';
+        return;
+      }
+      matches.sort((a, b) => b.priority - a.priority);
+      const winner = matches[0];
+      const denied = winner.caps.includes("deny");
+      const eff = denied ? ["deny"] : winner.caps;
+      const color = denied ? "var(--emerald)" : (eff.includes("sudo") || eff.includes("delete") || eff.includes("create") ? "var(--rose)" : "var(--gold-400)");
+      out.innerHTML = 'Winner: <code>path "' + escHtml(winner.path) + '"</code> (' + winner.kind + ') &rarr; Effective: <strong style="color:' + color + ';">[' + escHtml(eff.join(", ")) + ']</strong>' +
+        (matches.length > 1 ? '<br><span style="color:var(--amber);">Shadowed lower-priority matches (' + (matches.length - 1) + '): ' + matches.slice(1).map(m => '"' + escHtml(m.path) + '"').join(", ") + '</span>' : '');
+    }
+
+    function renderFindings(findings) {
+      const tb = document.getElementById("findingsBody");
+      if (findings.length === 0) {
+        tb.innerHTML = '<tr><td colspan="4" style="color:var(--emerald);text-align:center;padding:16px;">Zero policy escalation or shadowing violations detected across VLT001&ndash;VLT012.</td></tr>';
+        return;
+      }
+      tb.innerHTML = findings.map(f => {
+        const cls = f.sev === "CRITICAL" ? "b-crit" : (f.sev === "HIGH" ? "b-high" : "b-warn");
+        return '<tr><td class="mono" style="color:var(--gold-400);font-weight:700;">' + escHtml(f.rule) + '</td>' +
+          '<td><span class="badge ' + cls + '">' + escHtml(f.sev) + '</span></td>' +
+          '<td class="mono" style="color:#CBD5E1;word-break:break-all;">' + escHtml(f.path) + '</td>' +
+          '<td style="color:var(--text-secondary);">' + escHtml(f.msg) + '</td></tr>';
+      }).join("");
+    }
+
+    function renderChart(blocks, crit, high, warn, score) {
+      const capCounts = { sudo: 0, create: 0, update: 0, delete: 0, list: 0, read: 0, deny: 0 };
+      blocks.forEach(b => b.caps.forEach(c => { if (capCounts[c] !== undefined) capCounts[c]++; }));
+      const keys = Object.keys(capCounts);
+      const maxVal = Math.max(1, ...keys.map(k => capCounts[k]));
+      const colors = { sudo: "#F87171", delete: "#FB923C", create: "#FBBF24", update: "#F3CF8A", list: "#60A5FA", read: "#34D399", deny: "#4ADE80" };
+      const W = 620, H = 152, left = 64, barW = 54, gap = 22, baseY = 120;
+      let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;font-family:ui-monospace,monospace;">';
+      svg += '<text x="12" y="18" fill="#A6B0C2" font-size="11" font-weight="700">CAPABILITY DISTRIBUTION ACROSS ' + blocks.length + ' PATH BLOCKS (SCORE ' + score + '/100)</text>';
+      svg += '<line x1="' + left + '" y1="' + baseY + '" x2="' + (W - 14) + '" y2="' + baseY + '" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>';
+      keys.forEach((k, i) => {
+        const val = capCounts[k];
+        const h = Math.round((val / maxVal) * 76);
+        const x = left + i * (barW + gap);
+        const y = baseY - h;
+        svg += '<rect x="' + x + '" y="' + y + '" width="' + barW + '" height="' + Math.max(2, h) + '" rx="5" fill="' + colors[k] + '" opacity="0.88"/>';
+        svg += '<text x="' + (x + barW / 2) + '" y="' + (y - 5) + '" fill="#F5F7FA" font-size="11" font-weight="700" text-anchor="middle">' + val + '</text>';
+        svg += '<text x="' + (x + barW / 2) + '" y="' + (baseY + 16) + '" fill="#A6B0C2" font-size="10.5" text-anchor="middle">' + k + '</text>';
+      });
+      svg += '</svg>';
+      document.getElementById("chartWrap").innerHTML = svg;
+    }
+
+    function synthesizeHardenedHcl(blocks) {
+      const lines = [
+        "# Auto-Hardened Least-Privilege HashiCorp Vault ACL Policy",
+        "# Generated offline by Laabe Studio Vault HCL Auditor (Tool 141)",
+        "",
+        'path "sys/*" {',
+        '  capabilities = ["deny"]',
+        "}",
+        ""
+      ];
+      const dedup = new Set(["sys/*"]);
+      blocks.forEach(b => {
+        if (b.path === "*" || b.path === "/*" || /^sys\//.test(b.path)) return;
+        let safePath = b.path;
+        if (safePath === "secret/data/*") safePath = "secret/data/prod/my-service/*";
+        if (safePath === "secret/metadata/*") safePath = "secret/metadata/prod/my-service/*";
+        if (safePath === "auth/token/create" || safePath === "auth/token/create-orphan") safePath = "auth/token/create/app-scoped-role";
+        if (dedup.has(safePath)) return;
+        dedup.add(safePath);
+        const safeCaps = b.caps.filter(c => c !== "sudo" && c !== "delete");
+        const finalCaps = safeCaps.length ? safeCaps : ["read"];
+        lines.push('path "' + safePath + '" {');
+        lines.push('  capabilities = [' + finalCaps.map(c => '"' + c + '"').join(", ") + ']');
+        if (/^secret\/data\/prod/.test(safePath) && !finalCaps.includes("deny")) {
+          lines.push('  min_wrapping_ttl = "60s"');
+          lines.push('  max_wrapping_ttl = "300s"');
+        }
+        lines.push("}", "");
+      });
+      lines.push('path "auth/token/lookup-self" {', '  capabilities = ["read"]', "}", "");
+      lines.push('path "auth/token/renew-self" {', '  capabilities = ["update"]', "}");
+      return lines.join("\n");
+    }
+
+    function copyHardened() {
+      if (!lastAudit) return;
+      navigator.clipboard.writeText(lastAudit.hardened).then(() => showToast("Hardened Vault HCL copied!"));
+    }
+
+    function downloadHardened() {
+      if (!lastAudit) return;
+      const blob = new Blob([lastAudit.hardened + "\n"], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "vault-hardened-policy.hcl";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast("Downloaded vault-hardened-policy.hcl");
+    }
+
+    function downloadReport() {
+      if (!lastAudit) return;
+      const md = [
+        "# HashiCorp Vault HCL Policy Security Audit Report",
+        "",
+        "- **Security Score**: " + lastAudit.score + "/100",
+        "- **Path Blocks Analyzed**: " + lastAudit.blocks.length,
+        "- **Critical / High / Warn**: " + lastAudit.critCount + " / " + lastAudit.highCount + " / " + lastAudit.warnCount,
+        "- **Root-Equivalent Paths**: " + lastAudit.rootEqCount,
+        "",
+        "## Findings",
+        ...(lastAudit.findings.length ? lastAudit.findings.map(f => "- **[" + f.rule + " | " + f.sev + "]** `" + f.path + "`: " + f.msg) : ["- No findings detected."]),
+        "",
+        "## Hardened Least-Privilege Policy",
+        "```hcl",
+        lastAudit.hardened,
+        "```"
+      ].join("\n");
+      const blob = new Blob([md + "\n"], { type: "text/markdown;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "vault-policy-audit-report.md";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast("Exported vault-policy-audit-report.md");
+    }
+
+    loadPreset("root_escalation");
+  </script>
+</body>
+</html>

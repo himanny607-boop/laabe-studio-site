@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Digital Product Launch Checklist &amp; Readiness Scorer (30-Point Gate) — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline 30-point pre-launch readiness gate and S/A/B/C scorer for Stripe Direct, Gumroad, Amazon KDP, Etsy Digital, Substack, and itch.io sellers. Includes channel filtering, LocalStorage persistence, inline SVG radial score gauge &amp; dimension bars, and 1-click Markdown release certificate export.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Digital Product Launch Checklist &amp; Readiness Scorer (30-Point Gate) — Laabe Studio">
+  <meta property="og:description" content="Audit 30 pre-launch release gates across Stripe Direct, Gumroad, KDP, Etsy, Substack, and itch.io with live 0-100 scoring, S/A/B/C grades, LocalStorage auto-save, SVG radial gauge, and Markdown release certificates.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Digital Product Launch Checklist and Readiness Scorer",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How does the S / A / B / C launch readiness grading work?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The 30 release checks are weighted across 5 dimensions totaling 100 points. Grade S (90+) requires zero missed Critical gates; Grade A (75-89) allows at most one missed Critical gate; Grade B (55-74 or 2+ missed Critical gates) flags launch blockers; Grade C (<55) blocks release."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does my checklist progress persist if I close or refresh the browser tab?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Checked items, product title, release version, and active storefront channel filter are automatically saved to your browser's LocalStorage with zero server uploads."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I export a release sign-off certificate for my repository or storefront archive?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Click Copy Markdown Certificate or Download .md Certificate to generate a complete timestamped launch readiness audit report with your 0-100 score, S/A/B/C grade, dimension breakdown, and any remaining blockers."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.14), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.08), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.1);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 920px; font-size: 15.2px; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; align-items: center; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-right: 4px; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-top { display: grid; grid-template-columns: 1.05fr 1.15fr; gap: 20px; margin-bottom: 20px; align-items: stretch; }
+    @media (max-width: 920px) { .grid-top { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15.5px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .meta-row { display: grid; grid-template-columns: 1.5fr 0.7fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 560px) { .meta-row { grid-template-columns: 1fr; } }
+    .field label { display: block; font-size: 10.8px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    input[type="text"] {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12.6px; padding: 8px 10px; outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--gold-500); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; }
+    .kpi-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; margin-top: 2px; }
+    .kpi-sub { font-size: 10.8px; color: var(--text-muted); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-xs { padding: 4px 10px; font-size: 11px; }
+    .dim-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 20px; }
+    @media (max-width: 900px) { .dim-grid { grid-template-columns: 1fr; } }
+    .dim-card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 18px;
+    }
+    .dim-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border-subtle); }
+    .dim-title { font-size: 14.5px; font-weight: 700; color: var(--gold-400); }
+    .dim-score { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); }
+    .check-item {
+      display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px; border-radius: var(--radius-sm);
+      border: 1px solid transparent; transition: background 0.15s ease, border-color 0.15s ease; cursor: pointer;
+    }
+    .check-item:hover { background: rgba(255, 255, 255, 0.03); border-color: var(--border-subtle); }
+    .check-item.checked { background: rgba(74, 222, 128, 0.06); }
+    .check-item input[type="checkbox"] {
+      margin-top: 3px; width: 16px; height: 16px; accent-color: var(--emerald); cursor: pointer; flex-shrink: 0;
+    }
+    .check-main { flex: 1; }
+    .check-lbl { font-size: 13px; font-weight: 600; color: var(--text-primary); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .check-item.checked .check-lbl { color: var(--emerald); }
+    .check-desc { font-size: 11.6px; color: var(--text-muted); margin-top: 2px; }
+    .tag-crit { font-family: var(--font-mono); font-size: 9.8px; padding: 1px 6px; border-radius: 999px; background: rgba(248, 113, 113, 0.15); color: var(--rose); border: 1px solid rgba(248, 113, 113, 0.35); font-weight: 700; }
+    .tag-pts { font-family: var(--font-mono); font-size: 9.8px; padding: 1px 6px; border-radius: 999px; background: rgba(217, 167, 90, 0.12); color: var(--gold-400); }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.14), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 680px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 56 Tools</a>
+        <a href="./tool_22_zip_sha256_manifest_offline_file_hasher.html">SHA-256 Verifier</a>
+        <a href="./tool_04_utm_campaign_link_builder.html">UTM Builder</a>
+        <a href="./tool_32_iso8601_timezone_global_launch_scheduler.html">Global Launch Scheduler</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=launch_readiness_scorer#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-21 ReleaseGate Pro ($79) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 31 &middot; Multi-Platform Release QA</span>
+        <span class="pill pill-privacy">&#9989; 30-Point Pre-Launch Gate &middot; Auto-Saved Locally</span>
+      </div>
+      <h1>Digital Product Launch Checklist &amp; Readiness Scorer</h1>
+      <p>Eliminate broken downloads, missing checksums, and unverified checkout flows before you press Publish. Score your release across <strong>30 weighted pre-launch gates</strong> tailored for <strong>Stripe Direct, Gumroad, Amazon KDP, Etsy Digital, Substack &amp; itch.io</strong> — with live <strong>0–100 S/A/B/C grading</strong>, LocalStorage auto-save, inline SVG radial gauge &amp; dimension bars, and 1-click <strong>Markdown Release Certificate</strong> export.</p>
+      <div class="sample-strip" id="channelBar">
+        <span class="sample-lbl">Channel Filter:</span>
+        <button type="button" class="chip-btn active" onclick="setChannel('all', this)">All 6 Channels (30 Gates)</button>
+        <button type="button" class="chip-btn" onclick="setChannel('stripe', this)">Stripe Direct</button>
+        <button type="button" class="chip-btn" onclick="setChannel('gumroad', this)">Gumroad</button>
+        <button type="button" class="chip-btn" onclick="setChannel('kdp', this)">Amazon KDP</button>
+        <button type="button" class="chip-btn" onclick="setChannel('etsy', this)">Etsy Digital</button>
+        <button type="button" class="chip-btn" onclick="setChannel('substack', this)">Substack</button>
+        <button type="button" class="chip-btn" onclick="setChannel('itch', this)">itch.io</button>
+      </div>
+    </section>
+
+    <section class="grid-top">
+      <div class="card">
+        <div class="card-title">
+          <span>Release Metadata &amp; Quick Controls</span>
+          <span style="font-size:11.5px;color:var(--emerald);font-family:var(--font-mono);" id="saveStatus">LocalStorage Ready</span>
+        </div>
+        <div class="meta-row">
+          <div class="field">
+            <label for="productName">Product / SKU Name</label>
+            <input id="productName" type="text" value="Laabe Studio Digital Toolkit" oninput="onMetaChange()">
+          </div>
+          <div class="field">
+            <label for="releaseVersion">Release Tag</label>
+            <input id="releaseVersion" type="text" value="v1.0.0" oninput="onMetaChange()">
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Readiness Score</div>
+            <div class="kpi-val" id="kpiScore" style="color:var(--gold-400);">0 / 100</div>
+            <div class="kpi-sub" id="kpiWeightSub">0 / 100 pts</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Gate Grade</div>
+            <div class="kpi-val" id="kpiGrade">-</div>
+            <div class="kpi-sub" id="kpiVerdict">Pending</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Critical Gates</div>
+            <div class="kpi-val" id="kpiCrit" style="color:var(--rose);">0 / 0</div>
+            <div class="kpi-sub">Must pass for Grade S</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Checks Passed</div>
+            <div class="kpi-val" id="kpiPassed" style="color:var(--sky);">0 / 30</div>
+            <div class="kpi-sub" id="kpiChanLbl">All channels</div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          <button type="button" class="btn btn-xs btn-primary" onclick="copyCertificate()">Copy Markdown Certificate</button>
+          <button type="button" class="btn btn-xs" onclick="downloadCertificate()">Download .md Certificate</button>
+          <button type="button" class="btn btn-xs" onclick="loadDemoState()">Load Demo (88%)</button>
+          <button type="button" class="btn btn-xs" onclick="checkAllVisible()">Check All Visible</button>
+          <button type="button" class="btn btn-xs" onclick="resetChecklist()">Reset All</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Readiness Gauge &amp; 5-Dimension Coverage</span>
+          <span style="font-size:11.5px;color:var(--text-muted);font-family:var(--font-mono);" id="gateRuleNote">S &ge; 90 (0 crit missed) &middot; A &ge; 75 &middot; B &ge; 55</span>
+        </div>
+        <div class="svg-wrap">
+          <svg id="gaugeSvg" viewBox="0 0 640 215" width="100%" height="215" role="img" aria-label="Launch Readiness Radial Score Gauge and Dimension Progress Bars"></svg>
+        </div>
+      </div>
+    </section>
+
+    <section class="dim-grid" id="checklistGrid"></section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate ZIP Audits, SHA-256 Manifests &amp; Release Gates via CLI</h2>
+        <p>Turn this 30-point launch checklist into a deterministic 1-command terminal gate with <strong>LS-21 ReleaseGate Pro ($79)</strong> — automatically verify archive integrity, scan for forbidden paths/secrets, generate <code>SHA256SUMS.txt</code>, and emit signed release certificates in seconds. Start free with <strong>Product17 ReleaseGate Mini</strong> on Gumroad.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=launch_readiness_scorer#products" target="_blank" rel="noopener noreferrer">Get LS-21 ReleaseGate Pro ($79) &rarr;</a>
+        <a class="btn" href="https://quantong4.gumroad.com/?utm_source=free_tools&utm_medium=cta&utm_campaign=launch_readiness_scorer" target="_blank" rel="noopener noreferrer">Free Product17 on Gumroad</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 31: 30-Point Digital Product Launch Checklist &amp; Readiness Scorer.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 56 Free Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast">Saved</div>
+
+  <script>
+    const STORAGE_KEY = "laabe_tool31_launch_readiness_v1";
+    const DIMENSIONS = [
+      { id: "artifact", name: "1. Package & Artifact Integrity" },
+      { id: "security", name: "2. Security, Privacy & Compliance" },
+      { id: "seo", name: "3. Storefront SEO & Merchandising" },
+      { id: "checkout", name: "4. Checkout, Delivery & Billing" },
+      { id: "launch", name: "5. Launch Distribution & Attribution" }
+    ];
+
+    const CHECKLIST_ITEMS = [
+      // 1. Artifact Integrity (21 pts)
+      { id: "a1", dim: "artifact", weight: 5, critical: true, channels: ["stripe","gumroad","kdp","etsy","itch"], title: "SHA-256 Checksum & Manifest Verified", desc: "Generate and verify SHA-256 digest for the final release ZIP/EPUB/PDF archive." },
+      { id: "a2", dim: "artifact", weight: 4, critical: true, channels: ["stripe","gumroad","etsy","itch"], title: "Clean Lossless Archive (Zero OS Junk)", desc: "Verify archive via testzip; remove hidden OS artifacts, __MACOSX, and temp caches." },
+      { id: "a3", dim: "artifact", weight: 3, critical: false, channels: ["stripe","gumroad","etsy","itch"], title: "Offline Quickstart README & License Included", desc: "Bundle clear installation guide, support email, and personal/commercial license terms." },
+      { id: "a4", dim: "artifact", weight: 4, critical: false, channels: ["kdp","etsy","gumroad","itch"], title: "Platform File-Size Cap Audited", desc: "Verify Etsy <=20 MB cap, KDP $0.15/MB delivery efficiency, or itch.io upload ceiling." },
+      { id: "a5", dim: "artifact", weight: 3, critical: false, channels: ["stripe","gumroad","kdp","etsy","substack","itch"], title: "Zero Broken Links or External CDN Failures", desc: "Test offline assets, internal hyperlinks, EPUB TOC anchors, and download redirects." },
+      { id: "a6", dim: "artifact", weight: 2, critical: false, channels: ["stripe","gumroad","kdp","etsy","substack","itch"], title: "Semantic Version & Changelog Stamped", desc: "Stamp release version consistently across filenames, headers, and listing notes." },
+
+      // 2. Security, Privacy & Compliance (21 pts)
+      { id: "s1", dim: "security", weight: 5, critical: true, channels: ["stripe","gumroad","kdp","etsy","substack","itch"], title: "Zero Sensitive Credentials or Host Paths", desc: "Run static regex scan to confirm zero credentials, local user directories, or debug dumps." },
+      { id: "s2", dim: "security", weight: 4, critical: true, channels: ["stripe","gumroad","kdp","etsy","substack","itch"], title: "100% Cleared IP, Fonts & Trademark Rights", desc: "Confirm all typography, covers, audio samples, and code libraries are commercially cleared." },
+      { id: "s3", dim: "security", weight: 3, critical: false, channels: ["stripe","gumroad","etsy","substack","itch"], title: "Refund Policy, VAT/MoR & Invoice Terms Explicit", desc: "Clarify digital goods refund rules and Merchant of Record / VAT handling on checkout." },
+      { id: "s4", dim: "security", weight: 3, critical: false, channels: ["stripe","gumroad","substack","itch"], title: "Privacy-First Disclosure Verified", desc: "Confirm zero undocumented telemetry, cookies, or third-party tracking beacons." },
+      { id: "s5", dim: "security", weight: 4, critical: false, channels: ["stripe","gumroad","kdp","etsy","itch"], title: "Cross-Device / Reader Smoke Test Passed", desc: "Validate on target reader or OS (Kindle Previewer, GoodNotes iPad, macOS/Windows/Linux)." },
+      { id: "s6", dim: "security", weight: 2, critical: false, channels: ["stripe","gumroad","kdp","etsy","substack","itch"], title: "Dual-Track Cold Backup Archived", desc: "Store immutable master release archive in both primary studio vault and off-machine backup." },
+
+      // 3. Storefront SEO & Merchandising (19 pts)
+      { id: "m1", dim: "seo", weight: 4, critical: true, channels: ["stripe","gumroad","kdp","etsy","substack","itch"], title: "High-Contrast Cover & Mockups Ready", desc: "Export crisp 1280x720 cards, 300 DPI print wrap, or gallery mockups readable at thumbnail size." },
+      { id: "m2", dim: "seo", weight: 4, critical: false, channels: ["kdp","etsy","gumroad","itch"], title: "Marketplace Title & Keyword Slots Audited", desc: "Fill all Etsy 13 tags (<=20 chars), KDP 7 backend keyword slots, or search-indexed titles." },
+      { id: "m3", dim: "seo", weight: 3, critical: false, channels: ["stripe","gumroad","kdp","etsy","substack","itch"], title: "Benefit-First Copy & Visual Proof Included", desc: "Lead with concrete buyer outcomes, feature bullets, and real product screenshots." },
+      { id: "m4", dim: "seo", weight: 3, critical: false, channels: ["stripe","gumroad","etsy","substack"], title: "Tiered Pricing Ladder & Bundle Anchor Set", desc: "Configure Single, Pro, and Bundle/Annual anchor tiers to lift blended AOV." },
+      { id: "m5", dim: "seo", weight: 3, critical: false, channels: ["stripe","gumroad","kdp","substack","itch"], title: "Free Preview, Sample Chapter, or Mini Edition Live", desc: "Link a zero-friction lead magnet or free preview to capture cold organic visitors." },
+      { id: "m6", dim: "seo", weight: 2, critical: false, channels: ["stripe","substack","itch"], title: "OpenGraph & Schema.org JSON-LD Verified", desc: "Verify social share card image, title, description, and structured offer metadata." },
+
+      // 4. Checkout, Delivery & Billing (19 pts)
+      { id: "c1", dim: "checkout", weight: 5, critical: true, channels: ["stripe","gumroad","kdp","etsy","substack","itch"], title: "End-to-End Test Purchase & Delivery Verified", desc: "Complete a live/sandbox checkout and verify instant digital download or access unlock." },
+      { id: "c2", dim: "checkout", weight: 3, critical: false, channels: ["stripe","gumroad","etsy","substack","itch"], title: "Receipt Email & Support Contact Configured", desc: "Customize post-purchase email with quickstart steps and monitored support inbox." },
+      { id: "c3", dim: "checkout", weight: 3, critical: false, channels: ["stripe","gumroad","etsy","substack","itch"], title: "Launch Coupon & Break-Even Margin Audited", desc: "Verify promo codes apply accurately without eroding net take-home margin." },
+      { id: "c4", dim: "checkout", weight: 3, critical: false, channels: ["stripe","gumroad","kdp","etsy"], title: "Multi-Currency Pricing Floors Checked", desc: "Audit USD, EUR, GBP, and JPY pricing tiers (e.g., KDP 70% royalty bands)." },
+      { id: "c5", dim: "checkout", weight: 3, critical: false, channels: ["stripe","gumroad","substack"], title: "Order Webhook & Fulfillment Alerts Active", desc: "Confirm checkout completion events and failure notifications trigger reliably." },
+      { id: "c6", dim: "checkout", weight: 2, critical: false, channels: ["stripe","gumroad","etsy","substack"], title: "Post-Purchase Cross-Sell / Bundle Link Placed", desc: "Include relevant upgrade or companion toolkit link on thank-you page and receipt." },
+
+      // 5. Launch Distribution & Attribution (20 pts)
+      { id: "l1", dim: "launch", weight: 4, critical: false, channels: ["stripe","gumroad","kdp","etsy","substack","itch"], title: "Lowercase UTM Attribution Links Generated", desc: "Create channel-specific UTM links for Substack, Reddit, X, GitHub, and partner mentions." },
+      { id: "l2", dim: "launch", weight: 3, critical: false, channels: ["stripe","gumroad","kdp","etsy","substack","itch"], title: "Global Multi-Timezone Launch Window Locked", desc: "Schedule launch during US/EU overlap peak hours with ISO-8601 / .ics calendar hold." },
+      { id: "l3", dim: "launch", weight: 4, critical: false, channels: ["stripe","gumroad","kdp","etsy","substack","itch"], title: "Substack / Email Launch Dispatch Proofread", desc: "Test newsletter preview text, CTA buttons, and mobile layout before scheduling send." },
+      { id: "l4", dim: "launch", weight: 3, critical: false, channels: ["stripe","gumroad","kdp","etsy","itch"], title: "Organic Community Launch Posts Prepared", desc: "Draft value-first build notes for Hacker News, Reddit, IndieHackers, or Maker communities." },
+      { id: "l5", dim: "launch", weight: 3, critical: false, channels: ["stripe","gumroad","kdp","etsy","substack","itch"], title: "Buyer FAQ & Support Macros Ready", desc: "Prepare instant replies for install questions, license upgrades, and invoice requests." },
+      { id: "l6", dim: "launch", weight: 3, critical: false, channels: ["stripe","gumroad","kdp","etsy","substack","itch"], title: "Day-7 Conversion & Refund Review Scheduled", desc: "Calendar a 7-day post-launch audit to review traffic sources, AOV, and buyer feedback." }
+    ];
+
+    let checkedIds = new Set();
+    let currentChannel = "all";
+    let latestScore = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function escHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function computeReadinessScore(items, checkedSet, channelFilter) {
+      const filtered = channelFilter === "all"
+        ? items
+        : items.filter(it => it.channels.includes(channelFilter));
+
+      let earnedWeight = 0;
+      let maxWeight = 0;
+      let passedCount = 0;
+      let critTotal = 0;
+      let critPassed = 0;
+
+      const dimMap = {};
+      DIMENSIONS.forEach(d => {
+        dimMap[d.id] = { id: d.id, name: d.name, earned: 0, max: 0, passed: 0, total: 0, pct: 0 };
+      });
+
+      const blockers = [];
+      filtered.forEach(it => {
+        const isChecked = checkedSet.has(it.id);
+        maxWeight += it.weight;
+        if (it.critical) critTotal += 1;
+        const d = dimMap[it.dim];
+        d.max += it.weight;
+        d.total += 1;
+
+        if (isChecked) {
+          earnedWeight += it.weight;
+          passedCount += 1;
+          if (it.critical) critPassed += 1;
+          d.earned += it.weight;
+          d.passed += 1;
+        } else if (it.critical) {
+          blockers.push(it);
+        }
+      });
+
+      const score = maxWeight > 0 ? Math.round((earnedWeight / maxWeight) * 100) : 0;
+      const critMissed = critTotal - critPassed;
+
+      let grade = "C";
+      let verdict = "BLOCKED — NOT READY";
+      if (score >= 90 && critMissed === 0) {
+        grade = "S";
+        verdict = "GOLD PASS — READY TO SHIP";
+      } else if (score >= 75 && critMissed <= 1) {
+        grade = "A";
+        verdict = "LAUNCH APPROVED — MINOR POLISH";
+      } else if (score >= 55) {
+        grade = "B";
+        verdict = critMissed > 0 ? `HOLD — ${critMissed} CRITICAL GATE(S) OPEN` : "HOLD — COMPLETE REMAINING GATES";
+      } else {
+        grade = "C";
+        verdict = "BLOCKED — MAJOR GAPS REMAIN";
+      }
+
+      const dimensions = DIMENSIONS.map(d => {
+        const m = dimMap[d.id];
+        m.pct = m.max > 0 ? Math.round((m.earned / m.max) * 100) : 100;
+        return m;
+      });
+
+      return {
+        channel: channelFilter,
+        score,
+        earnedWeight,
+        maxWeight,
+        passedCount,
+        totalCount: filtered.length,
+        critPassed,
+        critTotal,
+        critMissed,
+        grade,
+        verdict,
+        dimensions,
+        blockers,
+        filtered
+      };
+    }
+
+    function gradeColor(grade) {
+      if (grade === "S") return "#4ADE80";
+      if (grade === "A") return "#60A5FA";
+      if (grade === "B") return "#FBBF24";
+      return "#F87171";
+    }
+
+    function renderGaugeSvg(res) {
+      const svg = document.getElementById("gaugeSvg");
+      if (!svg) return;
+      const cx = 104, cy = 108, r = 74;
+      const circ = 2 * Math.PI * r;
+      const dashOffset = circ * (1 - res.score / 100);
+      const col = gradeColor(res.grade);
+
+      let parts = [];
+      parts.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="14"/>`);
+      parts.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${dashOffset.toFixed(1)}" transform="rotate(-90 ${cx} ${cy})"/>`);
+      parts.push(`<text x="${cx}" y="${cy - 8}" text-anchor="middle" fill="${col}" font-size="38" font-weight="800" font-family="ui-monospace,monospace">${res.grade}</text>`);
+      parts.push(`<text x="${cx}" y="${cy + 18}" text-anchor="middle" fill="#F5F7FA" font-size="16" font-weight="700" font-family="ui-monospace,monospace">${res.score} / 100</text>`);
+      parts.push(`<text x="${cx}" y="${cy + 36}" text-anchor="middle" fill="#768298" font-size="10.5" font-family="sans-serif">LAUNCH GATE</text>`);
+
+      const bx = 222, bw = 395;
+      res.dimensions.forEach((d, idx) => {
+        const y = 26 + idx * 37;
+        const fillW = Math.max(0, (d.pct / 100) * bw);
+        const barCol = d.pct >= 85 ? "#4ADE80" : d.pct >= 60 ? "#F3CF8A" : "#F87171";
+        parts.push(`<text x="${bx}" y="${y}" fill="#A6B0C2" font-size="11.2" font-family="sans-serif" font-weight="600">${escHtml(d.name)}</text>`);
+        parts.push(`<text x="${bx + bw}" y="${y}" text-anchor="end" fill="#F5F7FA" font-size="11" font-family="ui-monospace,monospace" font-weight="700">${d.pct}% (${d.passed}/${d.total})</text>`);
+        parts.push(`<rect x="${bx}" y="${y + 6}" width="${bw}" height="10" rx="5" fill="rgba(255,255,255,0.07)"/>`);
+        if (fillW > 0) {
+          parts.push(`<rect x="${bx}" y="${y + 6}" width="${fillW.toFixed(1)}" height="10" rx="5" fill="${barCol}"/>`);
+        }
+      });
+
+      svg.innerHTML = parts.join("");
+    }
+
+    function renderChecklist(res) {
+      const grid = document.getElementById("checklistGrid");
+      if (!grid) return;
+      grid.innerHTML = DIMENSIONS.map(dim => {
+        const dimItems = res.filtered.filter(it => it.dim === dim.id);
+        const dimStat = res.dimensions.find(d => d.id === dim.id);
+        if (dimItems.length === 0) return "";
+        const rowsHtml = dimItems.map(it => {
+          const isChk = checkedIds.has(it.id);
+          return `<label class="check-item ${isChk ? "checked" : ""}">
+            <input type="checkbox" ${isChk ? "checked" : ""} onchange="toggleItem('${it.id}', this.checked)">
+            <div class="check-main">
+              <div class="check-lbl">
+                <span>${escHtml(it.title)}</span>
+                ${it.critical ? `<span class="tag-crit">CRITICAL</span>` : ""}
+                <span class="tag-pts">+${it.weight} pts</span>
+              </div>
+              <div class="check-desc">${escHtml(it.desc)}</div>
+            </div>
+          </label>`;
+        }).join("");
+        return `<div class="dim-card">
+          <div class="dim-head">
+            <span class="dim-title">${escHtml(dim.name)}</span>
+            <span class="dim-score">${dimStat.earned}/${dimStat.max} pts (${dimStat.pct}%)</span>
+          </div>
+          ${rowsHtml}
+        </div>`;
+      }).join("");
+    }
+
+    function persistState() {
+      try {
+        const payload = {
+          checked: Array.from(checkedIds),
+          channel: currentChannel,
+          productName: document.getElementById("productName").value,
+          releaseVersion: document.getElementById("releaseVersion").value
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        const st = document.getElementById("saveStatus");
+        if (st) st.textContent = "Auto-Saved to LocalStorage";
+      } catch (e) {
+        // Ignore storage quota or private mode errors
+      }
+    }
+
+    function restoreState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const data = JSON.parse(raw);
+        if (Array.isArray(data.checked)) checkedIds = new Set(data.checked);
+        if (typeof data.productName === "string") document.getElementById("productName").value = data.productName;
+        if (typeof data.releaseVersion === "string") document.getElementById("releaseVersion").value = data.releaseVersion;
+        if (typeof data.channel === "string") currentChannel = data.channel;
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function refreshUi() {
+      const res = computeReadinessScore(CHECKLIST_ITEMS, checkedIds, currentChannel);
+      latestScore = res;
+
+      document.getElementById("kpiScore").textContent = `${res.score} / 100`;
+      document.getElementById("kpiWeightSub").textContent = `${res.earnedWeight} / ${res.maxWeight} weighted pts`;
+      const gEl = document.getElementById("kpiGrade");
+      gEl.textContent = `Grade ${res.grade}`;
+      gEl.style.color = gradeColor(res.grade);
+      document.getElementById("kpiVerdict").textContent = res.verdict;
+
+      const cEl = document.getElementById("kpiCrit");
+      cEl.textContent = `${res.critPassed} / ${res.critTotal}`;
+      cEl.style.color = res.critMissed === 0 ? "var(--emerald)" : "var(--rose)";
+
+      document.getElementById("kpiPassed").textContent = `${res.passedCount} / ${res.totalCount}`;
+      document.getElementById("kpiChanLbl").textContent = currentChannel === "all" ? "All 6 channels" : `Channel: ${currentChannel.toUpperCase()}`;
+
+      renderGaugeSvg(res);
+      renderChecklist(res);
+      persistState();
+    }
+
+    function toggleItem(id, checked) {
+      if (checked) checkedIds.add(id);
+      else checkedIds.delete(id);
+      refreshUi();
+    }
+
+    function onMetaChange() {
+      persistState();
+    }
+
+    function setChannel(ch, btn) {
+      currentChannel = ch;
+      if (btn) {
+        document.querySelectorAll("#channelBar .chip-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+      }
+      refreshUi();
+    }
+
+    function checkAllVisible() {
+      const res = computeReadinessScore(CHECKLIST_ITEMS, checkedIds, currentChannel);
+      res.filtered.forEach(it => checkedIds.add(it.id));
+      refreshUi();
+      showToast("All visible gates marked passed");
+    }
+
+    function resetChecklist() {
+      checkedIds.clear();
+      refreshUi();
+      showToast("Checklist reset");
+    }
+
+    function loadDemoState() {
+      checkedIds = new Set(CHECKLIST_ITEMS.slice(0, 26).map(it => it.id));
+      refreshUi();
+      showToast("Loaded demo state (26/30 gates)");
+    }
+
+    function buildReleaseCertificateMarkdown(res, productName, releaseVersion) {
+      const nowIso = new Date().toISOString();
+      const lines = [
+        `# Digital Product Release Gate Certificate`,
+        "",
+        `- **Product**: ${productName || "Untitled Product"}`,
+        `- **Release Tag**: \`${releaseVersion || "v1.0.0"}\``,
+        `- **Storefront Scope**: \`${res.channel.toUpperCase()}\``,
+        `- **Timestamp (UTC)**: \`${nowIso}\``,
+        `- **Readiness Score**: **${res.score} / 100** (${res.earnedWeight}/${res.maxWeight} pts)`,
+        `- **Gate Grade**: **Grade ${res.grade}** — ${res.verdict}`,
+        `- **Critical Gates Passed**: ${res.critPassed} / ${res.critTotal}`,
+        "",
+        "## 5-Dimension Coverage",
+        "| Dimension | Checks Passed | Weighted Score | Coverage |",
+        "| :--- | :---: | :---: | :---: |"
+      ];
+      res.dimensions.forEach(d => {
+        lines.push(`| ${d.name} | ${d.passed}/${d.total} | ${d.earned}/${d.max} | ${d.pct}% |`);
+      });
+      lines.push("");
+      if (res.blockers.length > 0) {
+        lines.push("## Open Critical Blockers");
+        res.blockers.forEach(b => lines.push(`- [ ] **[CRITICAL]** ${b.title} (${b.desc})`));
+      } else {
+        lines.push("## Open Critical Blockers", "- None — all critical release gates verified.");
+      }
+      lines.push("", "---", "*Generated 100% offline by Laabe Studio Tool 31 (Launch Readiness Scorer).*");
+      return lines.join("\n") + "\n";
+    }
+
+    function copyCertificate() {
+      if (!latestScore) return;
+      const md = buildReleaseCertificateMarkdown(
+        latestScore,
+        document.getElementById("productName").value,
+        document.getElementById("releaseVersion").value
+      );
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(md).then(() => showToast("Markdown Release Certificate copied"));
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = md;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        showToast("Markdown Release Certificate copied");
+      }
+    }
+
+    function downloadCertificate() {
+      if (!latestScore) return;
+      const name = document.getElementById("productName").value || "release";
+      const ver = document.getElementById("releaseVersion").value || "v1.0.0";
+      const md = buildReleaseCertificateMarkdown(latestScore, name, ver);
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "product";
+      const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${slug}_${ver}_release_certificate.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Downloaded Markdown Release Certificate");
+    }
+
+    if (typeof window !== "undefined" && typeof document !== "undefined") {
+      window.addEventListener("DOMContentLoaded", () => {
+        const restored = restoreState();
+        if (!restored) {
+          // Pre-check 18 realistic baseline items for immediate visual clarity
+          CHECKLIST_ITEMS.slice(0, 18).forEach(it => checkedIds.add(it.id));
+        }
+        const btns = document.querySelectorAll("#channelBar .chip-btn");
+        btns.forEach(b => {
+          const match = (b.getAttribute("onclick") || "").includes(`'${currentChannel}'`);
+          b.classList.toggle("active", match);
+        });
+        refreshUi();
+      });
+    }
+  </script>
+</body>
+</html>

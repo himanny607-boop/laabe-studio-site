@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline GraphQL SDL Schema Security &amp; Breaking-Depth Linter — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline GraphQL SDL static security linter and query-depth analyzer. Detect unbounded list fields missing pagination arguments, circular object reference amplification cycles, dangerous debug or introspection helpers, missing mutation auth directives, arbitrary JSON scalars, and sensitive field exposure with hardening recommendations.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline GraphQL SDL Schema Security &amp; Breaking-Depth Linter — Laabe Studio">
+  <meta property="og:description" content="Statically lint GraphQL SDL schemas offline: flag unbounded list fields, cyclic list amplification DoS vectors, exposed debug helpers, missing scalar constraints, and sensitive object fields with an SVG security gauge.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline GraphQL SDL Schema Security and Breaking-Depth Linter",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why are list-amplified circular references dangerous in GraphQL schemas?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "When type A exposes a list of type B and type B references back to A (e.g., Organization.members -> Member.organizations), a single deeply nested query can trigger exponential O(N^d) database fan-out and exhaust server CPU/memory unless strict query depth and complexity cost limits are enforced."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How should GraphQL list fields prevent unbounded response amplification?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Always require explicit pagination arguments such as first/after (Relay Connections) or limit/offset with a server-enforced hard cap (e.g., max 100 items per page), and pair them with a @cost or complexity estimator."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why should production GraphQL schemas avoid arbitrary JSON scalars and debug fields?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Custom JSON/Any scalars bypass GraphQL's static type validation and cost calculation, while root debug, dump, or raw SQL helper fields expand the attack surface if left enabled in production."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.14fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.5px; padding: 10px; outline: none; line-height: 1.5;
+    }
+    textarea { min-height: 360px; resize: vertical; }
+    textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 170px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; margin-top: 6px; }
+    .gauge-row { display: grid; grid-template-columns: 204px 1fr; gap: 14px; align-items: center; margin-bottom: 14px; }
+    @media (max-width: 660px) { .gauge-row { grid-template-columns: 1fr; } }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px; display: flex; justify-content: center; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 15px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.6px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 245px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.4px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-high { background: rgba(248, 113, 113, 0.16); color: var(--rose); }
+    .b-med { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-low { background: rgba(96, 165, 250, 0.18); color: var(--sky); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 72 Tools</a>
+        <a href="./tool_69_webauthn_passkey_cbor_inspector.html">WebAuthn CBOR</a>
+        <a href="./tool_70_slsa_provenance_intoto_verifier.html">SLSA v1.0 Auditor</a>
+        <a href="./tool_72_sqlite_fts5_query_benchmark_planner.html">SQLite FTS5 Planner</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=graphql_schema_security_linter#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-34 Enterprise Vault ($299) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 71 &middot; GraphQL API Security &amp; Graph Depth (v18.0)</span>
+        <span class="pill pill-privacy">12 Static Rules &middot; Cycle &amp; DoS Amplification Analyzer</span>
+      </div>
+      <h1>Offline GraphQL SDL Schema Security &amp; Breaking-Depth Linter</h1>
+      <p>Statically parse any GraphQL SDL schema 100% locally in your browser: detect <strong>list-amplified circular references</strong> (<code>A &rarr; [B] &rarr; [A]</code> DoS vectors), unbounded list fields missing pagination args, exposed debug/introspection helper fields, missing <code>@auth</code> mutation directives, arbitrary <code>JSON</code> scalars, and sensitive field leaks — plus auto-generated hardening recommendations.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Upload Schema Security Audit:</strong> Inspect proprietary API schemas and federation subgraphs locally without sending a single type definition over the wire.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">12 RULES (GQL001–GQL012)</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">GraphQL SDL Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('vulnerable_cyclic', this)">High Risk: Cyclic List DoS + Unbounded Lists + Sensitive Leaks</button>
+        <button type="button" class="chip-btn" onclick="loadSample('moderate_unpaginated', this)">Moderate: Missing Pagination + Unscoped Mutations</button>
+        <button type="button" class="chip-btn" onclick="loadSample('hardened_relay_gold', this)">A+ Gold: Relay Connections + @auth/@cost + Custom Scalars</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. GraphQL SDL Schema Input</span>
+            <span id="typeCountBadge" style="font-family:var(--font-mono);font-size:11px;color:var(--gold-400);">0 TYPES</span>
+          </div>
+          <div class="field">
+            <label for="sdlInput">Paste schema.graphql (SDL)</label>
+            <textarea id="sdlInput" spellcheck="false" oninput="runAudit()"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="runAudit()">Lint GraphQL SDL</button>
+            <button type="button" class="btn" onclick="copyReport()">Copy Report (.md)</button>
+            <button type="button" class="btn" onclick="downloadMarkdown()">Export .md</button>
+            <button type="button" class="btn" onclick="downloadJson()">Export .json</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Schema Security &amp; Query-Depth Dashboard</span>
+            <span id="postureBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--gold-400);">LINTED</span>
+          </div>
+
+          <div class="gauge-row">
+            <div class="svg-wrap">
+              <svg id="scoreGaugeSvg" viewBox="0 0 210 155" width="200" height="148" role="img" aria-label="GraphQL Schema Security Score 0 to 100 SVG Gauge"></svg>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi">
+                <div class="kpi-lbl">Graph Cycles</div>
+                <div class="kpi-val" id="kpiCycles">0</div>
+                <div class="kpi-sub" id="kpiMaxDepth">Max depth: -</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Unbounded Lists</div>
+                <div class="kpi-val" id="kpiUnbounded">0</div>
+                <div class="kpi-sub" id="kpiTotalFields">0 fields scanned</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Critical / High</div>
+                <div class="kpi-val" id="kpiCritHigh">0</div>
+                <div class="kpi-sub" id="kpiMedLow">0 med, 0 low</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Custom Scalars</div>
+                <div class="kpi-val" id="kpiScalars">0</div>
+                <div class="kpi-sub" id="kpiAuthSub">Mutation @auth: -</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Security &amp; Breaking-Depth Findings</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule</th>
+                  <th>Severity</th>
+                  <th>Location</th>
+                  <th>Finding &amp; Hardening Fix</th>
+                </tr>
+              </thead>
+              <tbody id="findingsBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:4px;">Recommended Hardening Directives &amp; Depth Guard Snippet</div>
+          <pre class="code-box" id="hardeningPatchBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Ship Hardened APIs &amp; Automated DevSecOps Gates Locally</h2>
+        <p>Pair this offline GraphQL SDL linter with our <strong>LS-45</strong> &amp; <strong>LS-46</strong> API/CI security suites, or unlock all zero-dependency Python CLIs inside <strong>LS-34 Enterprise Vault ($299)</strong> — plus weekly API security deep dives on Substack.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=graphql_schema_security_linter#products" target="_blank" rel="noopener noreferrer">Unlock LS-34 Enterprise Vault ($299) &rarr;</a>
+        <a class="btn" href="https://laabestudio.substack.com/?utm_source=free_tools&utm_medium=cta&utm_campaign=graphql_schema_security_linter" target="_blank" rel="noopener noreferrer">Read Substack Dispatch</a>
+        <a class="btn" href="./index.html">Browse All 72 Tools</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 71: Offline GraphQL SDL Schema Security &amp; Breaking-Depth Linter (18&times;4 Matrix v18.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 72 Free Tools</a> &middot; <a href="./tool_72_sqlite_fts5_query_benchmark_planner.html">SQLite FTS5 Planner</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const GQL_SAMPLES = {
+      vulnerable_cyclic: [
+        "scalar JSON",
+        "",
+        "type Query {",
+        "  accounts: [Account!]!",
+        "  organizations: [Organization!]!",
+        "  debugDumpState(filter: JSON): JSON",
+        "  rawSqlReport(query: String!): [[String]]",
+        "}",
+        "",
+        "type Mutation {",
+        "  deleteAccount(id: ID!): Boolean",
+        "  adminResetWorkspace(orgId: ID!, tags: [String!]): Boolean",
+        "}",
+        "",
+        "type Account {",
+        "  id: ID!",
+        "  email: String!",
+        "  credentialHash: String!",
+        "  ssn: String",
+        "  mfaSeed: String",
+        "  createdAt: String",
+        "  organizations: [Organization!]!",
+        "  auditLogs: [AuditEvent!]!",
+        "}",
+        "",
+        "type Organization {",
+        "  id: ID!",
+        "  name: String!",
+        "  members: [Account!]!",
+        "  projects: [Project!]!",
+        "}",
+        "",
+        "type Project {",
+        "  id: ID!",
+        "  owner: Organization!",
+        "  metadata: JSON",
+        "}",
+        "",
+        "type AuditEvent {",
+        "  id: ID!",
+        "  timestamp: String",
+        "  oldField: String @deprecated",
+        "}"
+      ].join("\n"),
+      moderate_unpaginated: [
+        "scalar DateTime",
+        "",
+        "type Query {",
+        "  catalogItems: [CatalogItem!]!",
+        "  orderById(id: ID!): Order",
+        "}",
+        "",
+        "type Mutation {",
+        "  updateItemPrice(id: ID!, cents: Int!): CatalogItem",
+        "}",
+        "",
+        "type CatalogItem {",
+        "  id: ID!",
+        "  sku: String!",
+        "  websiteUrl: String",
+        "  updatedAt: DateTime!",
+        "}",
+        "",
+        "type Order {",
+        "  id: ID!",
+        "  items: [CatalogItem!]!",
+        "  createdAt: DateTime!",
+        "}"
+      ].join("\n"),
+      hardened_relay_gold: [
+        "directive @auth(requires: Role = MEMBER) on FIELD_DEFINITION",
+        "directive @cost(weight: Int!, maxPageSize: Int = 50) on FIELD_DEFINITION",
+        "directive @constraint(maxLength: Int, maxItems: Int) on INPUT_FIELD_DEFINITION | ARGUMENT_DEFINITION",
+        "",
+        "scalar DateTime",
+        "scalar EmailAddress",
+        "scalar URL",
+        "",
+        "enum Role {",
+        "  MEMBER",
+        "  ADMIN",
+        "}",
+        "",
+        "type PageInfo {",
+        "  hasNextPage: Boolean!",
+        "  endCursor: String",
+        "}",
+        "",
+        "type ProductEdge {",
+        "  cursor: String!",
+        "  node: Product!",
+        "}",
+        "",
+        "type ProductConnection {",
+        "  edges: [ProductEdge!]!",
+        "  pageInfo: PageInfo!",
+        "}",
+        "",
+        "type Product {",
+        "  id: ID!",
+        "  title: String!",
+        "  docsUrl: URL",
+        "  publishedAt: DateTime!",
+        "}",
+        "",
+        "input CreateProductInput {",
+        "  title: String! @constraint(maxLength: 140)",
+        "  docsUrl: URL",
+        "}",
+        "",
+        "type Query {",
+        "  products(first: Int = 20, after: String): ProductConnection! @cost(weight: 2, maxPageSize: 50)",
+        "  product(id: ID!): Product @cost(weight: 1)",
+        "}",
+        "",
+        "type Mutation {",
+        "  createProduct(input: CreateProductInput!): Product! @auth(requires: ADMIN) @cost(weight: 5)",
+        "}"
+      ].join("\n")
+    };
+
+    const BUILTIN_SCALARS = { ID: 1, String: 1, Int: 1, Float: 1, Boolean: 1 };
+    const PAGINATION_ARGS = /^(first|last|limit|take|pageSize|perPage|maxResults|after|before|offset|cursor|page)$/i;
+    const DEBUG_FIELD_RE = /^(debug|rawSql|exec|eval|dump|internal|introspect|trace|adminReset|systemShell)/i;
+    const SENSITIVE_FIELD_RE = /^(ssn|taxId|creditCard|cardNumber|bankIban|credentialHash|authSecret|sessionToken|mfaSeed|billingPin|rawCredentials|recoveryCode)$/i;
+    const UNTYPED_SCALAR_FIELD_RE = /(At|Date|Timestamp|Email|Url|Uri|Href)$/i;
+
+    let lastReport = null;
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 2300);
+    }
+
+    function stripSdlCommentsAndBlockStrings(sdl) {
+      let s = String(sdl || "").replace(/"""[\s\S]*?"""/g, " ");
+      s = s.replace(/#[^\n]*/g, "");
+      return s;
+    }
+
+    function parseGraphqlSdl(rawSdl) {
+      const cleaned = stripSdlCommentsAndBlockStrings(rawSdl);
+      const scalars = [];
+      const enums = [];
+      const directives = [];
+      const types = {};
+      const inputs = {};
+
+      let m;
+      const scalarRe = /\bscalar\s+([A-Za-z_][A-Za-z0-9_]*)/g;
+      while ((m = scalarRe.exec(cleaned)) !== null) scalars.push(m[1]);
+
+      const enumRe = /\benum\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{/g;
+      while ((m = enumRe.exec(cleaned)) !== null) enums.push(m[1]);
+
+      const dirRe = /\bdirective\s+@([A-Za-z_][A-Za-z0-9_]*)/g;
+      while ((m = dirRe.exec(cleaned)) !== null) directives.push(m[1]);
+
+      const blockRe = /\b(type|interface|input)\s+([A-Za-z_][A-Za-z0-9_]*)(?:[^{]*)\{([^}]*)\}/g;
+      while ((m = blockRe.exec(cleaned)) !== null) {
+        const kind = m[1];
+        const name = m[2];
+        const body = m[3];
+        const fields = [];
+        const lines = body.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        lines.forEach(line => {
+          const fm = /^([A-Za-z_][A-Za-z0-9_]*)\s*(?:\(([^)]*)\))?\s*:\s*([\[\]!A-Za-z0-9_]+)(.*)$/.exec(line);
+          if (!fm) return;
+          const fieldName = fm[1];
+          const argsRaw = fm[2] || "";
+          const retType = fm[3].trim();
+          const trailing = fm[4] || "";
+          const args = argsRaw.split(",").map(a => a.trim()).filter(Boolean).map(a => {
+            const am = /^([A-Za-z_][A-Za-z0-9_]*)\s*:\s*([\[\]!A-Za-z0-9_]+)/.exec(a);
+            return am ? { name: am[1], type: am[2], raw: a } : { name: a, type: "", raw: a };
+          });
+          const listDepth = (retType.match(/\[/g) || []).length;
+          const baseType = retType.replace(/[\[\]!]/g, "");
+          fields.push({
+            name: fieldName,
+            args,
+            retType,
+            baseType,
+            isList: listDepth > 0,
+            listDepth,
+            directivesText: trailing.trim()
+          });
+        });
+        if (kind === "input") inputs[name] = { kind, name, fields };
+        else types[name] = { kind, name, fields };
+      }
+      return { scalars, enums, directives, types, inputs };
+    }
+
+    function lintGraphqlSchema(rawSdl) {
+      const schema = parseGraphqlSdl(rawSdl);
+      const findings = [];
+      let score = 100;
+      const addFinding = (rule, severity, loc, msg, penalty) => {
+        findings.push({ rule, severity, loc, msg });
+        if (penalty) score -= penalty;
+      };
+
+      const scalarSet = Object.assign({}, BUILTIN_SCALARS);
+      schema.scalars.forEach(s => { scalarSet[s] = 1; });
+      schema.enums.forEach(e => { scalarSet[e] = 1; });
+
+      const typeNames = Object.keys(schema.types);
+      let totalFields = 0;
+      let unboundedLists = 0;
+      let mutationCount = 0;
+      let protectedMutations = 0;
+      let untypedStringHints = 0;
+
+      // Check arbitrary JSON / Any scalars
+      schema.scalars.forEach(sc => {
+        if (/^(JSON|Any|Object|Dynamic|Mixed)$/i.test(sc)) {
+          addFinding("GQL005", "med", "scalar " + sc, "Arbitrary untyped scalar '" + sc + "' bypasses static GraphQL validation & cost bounds. Replace with explicit input/object types.", 8);
+        }
+      });
+
+      // Build directed graph for cycle & depth detection
+      const adj = {};
+      typeNames.forEach(tName => {
+        adj[tName] = [];
+        const t = schema.types[tName];
+        t.fields.forEach(f => {
+          totalFields++;
+          if (schema.types[f.baseType]) {
+            adj[tName].push({ to: f.baseType, field: f.name, isList: f.isList });
+          }
+
+          // GQL002: Unbounded list fields missing pagination
+          const isRelayEdgeList = (tName.endsWith("Connection") && f.name === "edges");
+          if (f.isList && !scalarSet[f.baseType] && !isRelayEdgeList) {
+            const hasPagination = f.args.some(a => PAGINATION_ARGS.test(a.name));
+            if (!hasPagination) {
+              unboundedLists++;
+              addFinding("GQL002", "high", tName + "." + f.name, "Unbounded object list returning " + f.retType + " lacks pagination args (first/after or limit/offset).", 10);
+            }
+          }
+
+          // GQL008: Nested list matrix [[...]]
+          if (f.listDepth >= 2) {
+            addFinding("GQL008", "med", tName + "." + f.name, "Nested multi-dimensional list return (" + f.retType + ") magnifies response size quadratically.", 7);
+          }
+
+          // GQL003: Dangerous debug / admin helpers on root Query/Mutation
+          if ((tName === "Query" || tName === "Mutation") && DEBUG_FIELD_RE.test(f.name)) {
+            addFinding("GQL003", "high", tName + "." + f.name, "Dangerous debug/admin helper field exposed on root " + tName + ". Remove from public schema or isolate behind internal gateway.", 14);
+          }
+
+          // GQL004: Sensitive field exposure
+          if (SENSITIVE_FIELD_RE.test(f.name)) {
+            addFinding("GQL004", "high", tName + "." + f.name, "Sensitive internal/PII field '" + f.name + "' exposed on GraphQL object type. Remove or strictly gate with field-level authorization.", 12);
+          }
+
+          // GQL007: Missing @auth on Mutation
+          if (tName === "Mutation") {
+            mutationCount++;
+            if (/@(auth|requiresAuth|requiresRole|hasScope|protected|authorized)\b/i.test(f.directivesText)) {
+              protectedMutations++;
+            } else {
+              addFinding("GQL007", "med", "Mutation." + f.name, "Mutation field lacks explicit @auth / @requiresRole directive in SDL.", 7);
+            }
+            if (f.args.some(a => a.type.indexOf("[") !== -1) && !/@constraint\b/i.test(f.directivesText)) {
+              addFinding("GQL006", "med", "Mutation." + f.name, "Mutation accepts unconstrained list argument without @constraint maxItems cap.", 5);
+            }
+          }
+
+          // GQL009: Deprecated without reason
+          if (/@deprecated\b/.test(f.directivesText) && !/@deprecated\s*\(\s*reason\s*:/.test(f.directivesText)) {
+            addFinding("GQL009", "low", tName + "." + f.name, "@deprecated directive is missing a reason string guiding client migration.", 3);
+          }
+
+          // GQL010: Domain primitives typed as raw String
+          if (f.baseType === "String" && UNTYPED_SCALAR_FIELD_RE.test(f.name)) {
+            untypedStringHints++;
+          }
+        });
+      });
+
+      if (untypedStringHints >= 2) {
+        addFinding("GQL010", "low", "Schema Scalars", untypedStringHints + " date/email/URL fields use raw String instead of constrained custom scalars (DateTime, EmailAddress, URL).", 4);
+      }
+
+      // Check input types for unconstrained lists
+      Object.keys(schema.inputs).forEach(inName => {
+        schema.inputs[inName].fields.forEach(f => {
+          if (f.isList && !/@constraint\b/i.test(f.directivesText)) {
+            addFinding("GQL006", "med", inName + "." + f.name, "Input list field " + f.retType + " lacks @constraint(maxItems: ...) boundary.", 5);
+          }
+        });
+      });
+
+      // Cycle detection (DFS)
+      const visited = {};
+      const inStack = {};
+      const pathStack = [];
+      const cyclesFound = [];
+      const cycleKeySet = {};
+
+      function dfsCycle(node) {
+        visited[node] = true;
+        inStack[node] = true;
+        const edges = adj[node] || [];
+        for (let i = 0; i < edges.length; i++) {
+          const e = edges[i];
+          pathStack.push({ from: node, to: e.to, field: e.field, isList: e.isList });
+          if (inStack[e.to]) {
+            const idx = pathStack.findIndex(p => p.from === e.to);
+            if (idx >= 0) {
+              const cyc = pathStack.slice(idx);
+              const listAmp = cyc.some(c => c.isList);
+              const label = cyc.map(c => c.from + "." + c.field).join(" -> ") + " -> " + e.to;
+              const canonical = cyc.map(c => c.from).sort().join("|") + ":" + (listAmp ? "L" : "S");
+              if (!cycleKeySet[canonical]) {
+                cycleKeySet[canonical] = true;
+                cyclesFound.push({ label, listAmplified: listAmp, length: cyc.length });
+              }
+            }
+          } else if (!visited[e.to]) {
+            dfsCycle(e.to);
+          }
+          pathStack.pop();
+        }
+        inStack[node] = false;
+      }
+
+      typeNames.forEach(t => { if (!visited[t]) dfsCycle(t); });
+
+      cyclesFound.forEach(c => {
+        if (c.listAmplified) {
+          addFinding("GQL001", "crit", "Cycle (" + c.length + " hops)", "List-amplified circular reference: " + c.label + ". Vulnerable to exponential O(N^d) query depth DoS without max-depth & cost caps.", 18);
+        } else {
+          addFinding("GQL001", "med", "Cycle (" + c.length + " hops)", "1:1 circular object reference: " + c.label + ". Enforce query depth limit (<= 7).", 6);
+        }
+      });
+
+      // Compute acyclic max depth from Query
+      let maxDepthLabel = cyclesFound.length ? "UNBOUNDED (Cycle)" : "0";
+      if (!cyclesFound.length && schema.types.Query) {
+        const memo = {};
+        const depthOf = (n, seen) => {
+          if (seen[n]) return 0;
+          if (memo[n] !== undefined) return memo[n];
+          seen[n] = true;
+          let best = 1;
+          (adj[n] || []).forEach(e => {
+            best = Math.max(best, 1 + depthOf(e.to, seen));
+          });
+          seen[n] = false;
+          memo[n] = best;
+          return best;
+        };
+        const d = depthOf("Query", {});
+        maxDepthLabel = String(d);
+        if (d >= 6) {
+          addFinding("GQL012", "low", "Query Graph", "Deep non-cyclic nesting depth (" + d + " levels). Set gateway maxDepth <= " + (d + 1) + ".", 3);
+        }
+      }
+
+      if (typeNames.length === 0) {
+        addFinding("GQL000", "crit", "SDL Input", "No GraphQL object types parsed. Paste valid GraphQL SDL (e.g., type Query { ... }).", 60);
+      } else if (findings.length === 0) {
+        addFinding("GQL_PASS", "pass", "Schema Wide", "Zero security, pagination, or cyclic amplification issues detected.", 0);
+      }
+
+      score = Math.max(0, Math.min(100, score));
+      const grade = score >= 90 ? "A+" : score >= 80 ? "A" : score >= 70 ? "B" : score >= 55 ? "C" : score >= 35 ? "D" : "F";
+      const critHigh = findings.filter(f => f.severity === "crit" || f.severity === "high").length;
+      const medLow = findings.filter(f => f.severity === "med" || f.severity === "low").length;
+
+      const patchLines = [
+        "# Recommended GraphQL Hardening Directives & Gateway Policy",
+        "directive @auth(requires: Role = MEMBER) on FIELD_DEFINITION",
+        "directive @cost(weight: Int!, maxPageSize: Int = 50) on FIELD_DEFINITION",
+        "directive @constraint(maxLength: Int = 256, maxItems: Int = 50) on INPUT_FIELD_DEFINITION | ARGUMENT_DEFINITION",
+        "",
+        "# Gateway Limits:",
+        "# - maxQueryDepth: " + (cyclesFound.length ? "6 (STRICT: cyclic types detected)" : "8"),
+        "# - maxQueryComplexity: 1000",
+        "# - disableIntrospectionInProd: true",
+        "# - defaultPaginationCap: first <= 50"
+      ];
+
+      return {
+        score,
+        grade,
+        typeCount: typeNames.length,
+        totalFields,
+        customScalars: schema.scalars.length,
+        cyclesCount: cyclesFound.length,
+        cycles: cyclesFound,
+        maxDepthLabel,
+        unboundedLists,
+        mutationCount,
+        protectedMutations,
+        critHigh,
+        medLow,
+        findings,
+        hardeningSnippet: patchLines.join("\n")
+      };
+    }
+
+    function renderGauge(score, grade) {
+      const svg = document.getElementById("scoreGaugeSvg");
+      if (!svg) return;
+      const r = 64;
+      const circ = Math.PI * r;
+      const offset = circ * (1 - score / 100);
+      let strokeColor = "#4ADE80";
+      if (score < 55) strokeColor = "#F87171";
+      else if (score < 80) strokeColor = "#FBBF24";
+      svg.innerHTML =
+        "<path d='M 41 96 A 64 64 0 0 1 169 96' fill='none' stroke='rgba(255,255,255,0.1)' stroke-width='14' stroke-linecap='round'/>" +
+        "<path d='M 41 96 A 64 64 0 0 1 169 96' fill='none' stroke='" + strokeColor + "' stroke-width='14' stroke-linecap='round' stroke-dasharray='" + circ.toFixed(1) + "' stroke-dashoffset='" + offset.toFixed(1) + "'/>" +
+        "<text x='105' y='88' text-anchor='middle' fill='#F5F7FA' font-family='ui-monospace,monospace' font-size='29' font-weight='800'>" + score + "</text>" +
+        "<text x='105' y='110' text-anchor='middle' fill='" + strokeColor + "' font-family='sans-serif' font-size='12' font-weight='700'>GRADE " + escapeHtml(grade) + "</text>" +
+        "<text x='105' y='136' text-anchor='middle' fill='#768298' font-family='monospace' font-size='10.5'>GRAPHQL SECURITY</text>";
+    }
+
+    function runAudit() {
+      const res = lintGraphqlSchema(document.getElementById("sdlInput").value);
+      lastReport = res;
+      renderGauge(res.score, res.grade);
+
+      document.getElementById("typeCountBadge").textContent = res.typeCount + " TYPES · " + res.totalFields + " FIELDS";
+      const pb = document.getElementById("postureBadge");
+      pb.textContent = res.score >= 90 ? "HARDENED A+" : res.score >= 70 ? "NEEDS PAGINATION / AUTH" : "DOS / LEAK RISK";
+      pb.style.color = res.score >= 90 ? "var(--emerald)" : res.score >= 70 ? "var(--amber)" : "var(--rose)";
+
+      const kc = document.getElementById("kpiCycles");
+      kc.textContent = String(res.cyclesCount);
+      kc.style.color = res.cyclesCount > 0 ? "var(--rose)" : "var(--emerald)";
+      document.getElementById("kpiMaxDepth").textContent = "Max depth: " + res.maxDepthLabel;
+
+      const ku = document.getElementById("kpiUnbounded");
+      ku.textContent = String(res.unboundedLists);
+      ku.style.color = res.unboundedLists > 0 ? "var(--amber)" : "var(--emerald)";
+      document.getElementById("kpiTotalFields").textContent = res.totalFields + " fields scanned";
+
+      const kh = document.getElementById("kpiCritHigh");
+      kh.textContent = String(res.critHigh);
+      kh.style.color = res.critHigh > 0 ? "var(--rose)" : "var(--emerald)";
+      document.getElementById("kpiMedLow").textContent = res.medLow + " med/low alerts";
+
+      document.getElementById("kpiScalars").textContent = String(res.customScalars);
+      document.getElementById("kpiAuthSub").textContent = "Mutation @auth: " + res.protectedMutations + "/" + res.mutationCount;
+
+      document.getElementById("findingsBody").innerHTML = res.findings.map(f => {
+        const cls = f.severity === "crit" ? "b-crit" : f.severity === "high" ? "b-high" : f.severity === "med" ? "b-med" : f.severity === "low" ? "b-low" : "b-pass";
+        return "<tr>" +
+          "<td class='mono' style='font-weight:700;'>" + escapeHtml(f.rule) + "</td>" +
+          "<td><span class='badge " + cls + "'>" + escapeHtml(f.severity) + "</span></td>" +
+          "<td class='mono' style='color:var(--gold-400);'>" + escapeHtml(f.loc) + "</td>" +
+          "<td style='color:var(--text-secondary);'>" + escapeHtml(f.msg) + "</td>" +
+        "</tr>";
+      }).join("");
+
+      document.getElementById("hardeningPatchBox").textContent = res.hardeningSnippet;
+    }
+
+    function loadSample(key, btn) {
+      if (btn) {
+        document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+      }
+      if (!GQL_SAMPLES[key]) return;
+      document.getElementById("sdlInput").value = GQL_SAMPLES[key];
+      runAudit();
+    }
+
+    function buildMarkdownReport(res) {
+      const lines = [
+        "# Offline GraphQL SDL Security & Depth Audit Report",
+        "",
+        "- **Security Score**: " + res.score + "/100 (Grade " + res.grade + ")",
+        "- **Schema Scope**: " + res.typeCount + " object types · " + res.totalFields + " fields · " + res.customScalars + " custom scalars",
+        "- **Graph Cycles**: " + res.cyclesCount + " (Max Depth: " + res.maxDepthLabel + ")",
+        "- **Unbounded Lists**: " + res.unboundedLists + " · **Mutation @auth**: " + res.protectedMutations + "/" + res.mutationCount,
+        "",
+        "## Security Findings",
+        "| Rule | Severity | Location | Finding |",
+        "|---|---|---|---|"
+      ];
+      res.findings.forEach(f => {
+        lines.push("| `" + f.rule + "` | **" + f.severity.toUpperCase() + "** | `" + f.loc + "` | " + f.msg + " |");
+      });
+      lines.push("", "```graphql", res.hardeningSnippet, "```", "", "---", "Generated offline by Laabe Studio Tool 71 (https://laabe-studio.pages.dev/tools/tool_71_graphql_schema_security_linter.html)");
+      return lines.join("\n");
+    }
+
+    function copyText(text, label) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(label + " copied!"));
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(label + " copied!");
+      }
+    }
+
+    function copyReport() { if (lastReport) copyText(buildMarkdownReport(lastReport), "Markdown GraphQL report"); }
+
+    function downloadBlob(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Downloaded " + filename);
+    }
+
+    function downloadMarkdown() { if (lastReport) downloadBlob(buildMarkdownReport(lastReport), "graphql_schema_security_audit.md", "text/markdown;charset=utf-8"); }
+    function downloadJson() { if (lastReport) downloadBlob(JSON.stringify(lastReport, null, 2), "graphql_schema_security_audit.json", "application/json;charset=utf-8"); }
+
+    if (typeof window !== "undefined" && typeof document !== "undefined") {
+      loadSample("vulnerable_cyclic", null);
+    }
+  </script>
+</body>
+</html>

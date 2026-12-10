@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Istio Ambient / Sidecar PeerAuthentication STRICT mTLS &amp; AuthorizationPolicy 14-Rule Auditor — Laabe Studio</title>
+  <meta name="description" content="100% offline Istio Ambient and Sidecar PeerAuthentication STRICT mTLS, SPIFFE AuthorizationPolicy, JWT RequestAuthentication, and REGISTRY_ONLY egress 14-rule auditor with interactive SVG Service Mesh Topology.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Istio STRICT mTLS &amp; AuthorizationPolicy 14-Rule Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit Istio PeerAuthentication STRICT mTLS, default-deny AuthorizationPolicy, SPIFFE principals, TLS 1.3, and Ambient vs Sidecar proxy RAM 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline Istio Ambient Sidecar PeerAuthentication STRICT mTLS and AuthorizationPolicy 14-Rule Auditor",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why must Istio PeerAuthentication set mode: STRICT at the istio-system root namespace?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "PERMISSIVE mode allows plaintext fallback connections, enabling lateral sniffing or man-in-the-middle spoofing inside the cluster. Setting STRICT in istio-system enforces mutual TLS globally unless explicitly overridden."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How much RAM does Istio Ambient Mesh save compared to Envoy sidecars?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Ambient Mesh replaces per-pod Envoy sidecars (~55-65 MB each) with a single Rust-based per-node ztunnel DaemonSet for L4 mTLS plus shared L7 Waypoint proxies only where HTTP policies are needed, typically cutting proxy memory by 60%-80%."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this Istio mTLS and AuthorizationPolicy auditor upload Kubernetes YAML to any server?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All 14 Istio zero-trust checks, proxy RAM calculations, SVG topology rendering, and YAML exports run 100% locally in your browser."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 11.6px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 276 Tools</a>
+        <a href="./tool_270_cilium_ebpf_falco_runtime_policy_auditor.html">Tool 270: Cilium eBPF &amp; Falco</a>
+        <a href="./tool_260_260th_tool_kubernetes_networkpolicy_egress_visualizer.html">Tool 260: K8s NetworkPolicy</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=istio_mtls_ls115#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 269 &middot; 69&times;4 Matrix (v69.0) &middot; Istio Service Mesh</span>
+        <span class="pill pill-privacy">14-Rule Ambient/Sidecar mTLS &amp; AuthZ Audit &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline Istio Ambient / Sidecar <code>PeerAuthentication</code> STRICT mTLS &amp; <code>AuthorizationPolicy</code> 14-Rule Auditor</h1>
+      <p>Validate <strong>Istio Ambient (ztunnel + Waypoint)</strong> and <strong>Envoy Sidecar</strong> zero-trust manifests across <strong>14 production controls</strong>: root-namespace <code>STRICT</code> mTLS, port-level downgrade prevention, default-deny <code>AuthorizationPolicy</code>, SPIFFE principal allowlists, JWT <code>RequestAuthentication</code>, and <code>REGISTRY_ONLY</code> egress on an interactive <strong>SVG Service Mesh Topology</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Sovereign Privacy:</strong> Your Istio YAML manifests, SPIFFE trust domains, and internal service topologies never leave local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">14 ISTIO ZERO-TRUST RULES &middot; AMBIENT VS SIDECAR RAM &middot; SVG MESH MAP</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">Istio Mesh Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('permissive_open_mesh', this)">PERMISSIVE mTLS + Allow-All + ALLOW_ANY Egress (Critical)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('sidecar_drift_partial', this)">STRICT mTLS + Missing Default-Deny &amp; Wildcard Principal (Drift)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('ambient_strict_zero_trust', this)">Ambient STRICT TLS 1.3 + Default-Deny + SPIFFE + REGISTRY_ONLY (Gold)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Istio Mesh Sizing &amp; Policy YAML Manifests</span>
+            <span id="istPill" class="mono" style="font-size:11px;color:var(--gold-400);">0/14 passed</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="meshSvcs">Mesh Microservices</label>
+              <input id="meshSvcs" type="number" min="2" max="2000" step="1" value="48" oninput="auditIstio()">
+            </div>
+            <div>
+              <label class="field-lbl" for="podsPerSvc">Avg Pods / Service</label>
+              <input id="podsPerSvc" type="number" min="1" max="200" step="1" value="6" oninput="auditIstio()">
+            </div>
+            <div>
+              <label class="field-lbl" for="nodeCount">Kubernetes Worker Nodes</label>
+              <input id="nodeCount" type="number" min="1" max="500" step="1" value="18" oninput="auditIstio()">
+            </div>
+            <div>
+              <label class="field-lbl" for="meshMode">Data Plane Architecture</label>
+              <select id="meshMode" onchange="auditIstio()">
+                <option value="ambient">Ambient Mesh (ztunnel L4 + Waypoint L7)</option>
+                <option value="sidecar">Classic Envoy Sidecar (Per-Pod Proxy)</option>
+              </select>
+            </div>
+          </div>
+          <label class="field-lbl" for="peerYaml">PeerAuthentication, MeshConfig &amp; Telemetry YAML</label>
+          <textarea id="peerYaml" spellcheck="false" oninput="auditIstio()" style="min-height:145px;margin-bottom:10px;"></textarea>
+          <label class="field-lbl" for="authzYaml">AuthorizationPolicy, RequestAuthentication &amp; Sidecar YAML</label>
+          <textarea id="authzYaml" spellcheck="false" oninput="auditIstio()" style="min-height:145px;"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadIstioMd()">Export Audit (.md)</button>
+            <button type="button" class="btn" onclick="downloadIstioCsv()">Export Matrix (.csv)</button>
+            <button type="button" class="btn" onclick="downloadGoldYaml()">Export Gold Mesh (.yaml)</button>
+            <button type="button" class="btn" onclick="copyGoldYaml()">Copy Gold YAML</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Service Mesh Topology &amp; 14-Rule Audit Verdict</span>
+            <span id="istBadge" class="badge b-crit">CRITICAL MESH EXPOSURE</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Mesh Score</div>
+              <div class="kpi-val" id="kpiScore">0/100</div>
+              <div class="kpi-sub" id="kpiPassSub">0 / 14 passed</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">mTLS Posture</div>
+              <div class="kpi-val" id="kpiMtls" style="color:var(--rose);font-size:14px;">PERMISSIVE</div>
+              <div class="kpi-sub" id="kpiTlsVer">TLS 1.2 default</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Proxy RAM Est.</div>
+              <div class="kpi-val" id="kpiRam" style="color:var(--sky);">0 GB</div>
+              <div class="kpi-sub" id="kpiRamSub">vs Sidecar delta</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Egress &amp; AuthZ</div>
+              <div class="kpi-val" id="kpiEgress" style="color:var(--rose);font-size:13.5px;">ALLOW_ANY</div>
+              <div class="kpi-sub" id="kpiDenySub">Default-Deny: Off</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="istSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule ID &amp; Istio Control</th>
+                  <th>Status</th>
+                  <th>Detected Signal &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="istBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Enforce Istio Ambient &amp; Sidecar mTLS + SPIFFE AuthorizationPolicy Gates in CI/CD?</h2>
+        <p>Pair this offline 14-rule auditor with <strong>LS-124 Istio Service Mesh &amp; mTLS Guard</strong> (zero-dependency Python CLI validating <code>PeerAuthentication</code>, <code>AuthorizationPolicy</code>, Waypoint gateways, and SPIFFE identity drift with SARIF/GitHub PR annotations) &mdash; or unlock every enterprise DevSecOps toolkit for 300 seats in <strong>LS-115 300-Seat Enterprise Master Vault ($799 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=istio_mtls_ls124#products" target="_blank" rel="noopener noreferrer">Explore LS-124 Istio Mesh Guard &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=istio_mtls_ls115#products" target="_blank" rel="noopener noreferrer">Unlock LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 269 of 276 &middot; Zero Backend &middot; 100% Offline (69&times;4 Matrix v69.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 276 Free Tools</a> &middot; <a href="./tool_270_cilium_ebpf_falco_runtime_policy_auditor.html">Tool 270: Cilium eBPF &amp; Falco Auditor</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    const PRESETS = {
+      permissive_open_mesh: {
+        meshSvcs: 48, podsPerSvc: 6, nodeCount: 18, meshMode: "sidecar",
+        peerYaml: [
+          "apiVersion: security.istio.io/v1",
+          "kind: PeerAuthentication",
+          "metadata:",
+          "  name: default",
+          "  namespace: istio-system",
+          "spec:",
+          "  mtls:",
+          "    mode: PERMISSIVE",
+          "  portLevelMtls:",
+          "    8080:",
+          "      mode: DISABLE",
+          "---",
+          "meshConfig:",
+          "  outboundTrafficPolicy:",
+          "    mode: ALLOW_ANY"
+        ].join(NL),
+        authzYaml: [
+          "apiVersion: security.istio.io/v1",
+          "kind: AuthorizationPolicy",
+          "metadata:",
+          "  name: allow-everything",
+          "  namespace: prod-payments",
+          "spec:",
+          "  action: ALLOW",
+          "  rules:",
+          "  - from:",
+          "    - source:",
+          '        principals: ["*"]',
+          "    to:",
+          "    - operation:",
+          '        methods: ["*"]',
+          '        paths: ["/*"]'
+        ].join(NL)
+      },
+      sidecar_drift_partial: {
+        meshSvcs: 64, podsPerSvc: 5, nodeCount: 22, meshMode: "sidecar",
+        peerYaml: [
+          "apiVersion: security.istio.io/v1",
+          "kind: PeerAuthentication",
+          "metadata:",
+          "  name: default",
+          "  namespace: istio-system",
+          "spec:",
+          "  mtls:",
+          "    mode: STRICT",
+          "---",
+          "meshConfig:",
+          "  outboundTrafficPolicy:",
+          "    mode: ALLOW_ANY",
+          "  defaultConfig:",
+          "    holdApplicationUntilProxyStarts: true"
+        ].join(NL),
+        authzYaml: [
+          "apiVersion: security.istio.io/v1",
+          "kind: AuthorizationPolicy",
+          "metadata:",
+          "  name: payments-allow",
+          "  namespace: prod-payments",
+          "spec:",
+          "  selector:",
+          "    matchLabels:",
+          "      app: ledger-api",
+          "  action: ALLOW",
+          "  rules:",
+          "  - from:",
+          "    - source:",
+          '        namespaces: ["prod-checkout"]',
+          "    to:",
+          "    - operation:",
+          '        methods: ["GET", "POST"]',
+          '        paths: ["/v1/charges"]'
+        ].join(NL)
+      },
+      ambient_strict_zero_trust: {
+        meshSvcs: 80, podsPerSvc: 8, nodeCount: 24, meshMode: "ambient",
+        peerYaml: [
+          "apiVersion: security.istio.io/v1",
+          "kind: PeerAuthentication",
+          "metadata:",
+          "  name: default",
+          "  namespace: istio-system",
+          "spec:",
+          "  mtls:",
+          "    mode: STRICT",
+          "---",
+          "meshConfig:",
+          "  outboundTrafficPolicy:",
+          "    mode: REGISTRY_ONLY",
+          "  meshMTLS:",
+          "    minProtocolVersion: TLSV1_3",
+          "  ambient:",
+          "    ztunnel: enabled",
+          "    waypointProxy: enabled",
+          "  defaultConfig:",
+          "    holdApplicationUntilProxyStarts: true",
+          "---",
+          "apiVersion: telemetry.istio.io/v1",
+          "kind: Telemetry",
+          "metadata:",
+          "  name: mesh-audit-logging",
+          "  namespace: istio-system",
+          "spec:",
+          "  accessLogging:",
+          "  - providers:",
+          "    - name: envoy-json"
+        ].join(NL),
+        authzYaml: [
+          "apiVersion: security.istio.io/v1",
+          "kind: AuthorizationPolicy",
+          "metadata:",
+          "  name: deny-all-baseline",
+          "  namespace: istio-system",
+          "spec: {}",
+          "---",
+          "apiVersion: security.istio.io/v1",
+          "kind: AuthorizationPolicy",
+          "metadata:",
+          "  name: deny-debug-endpoints",
+          "  namespace: prod-payments",
+          "spec:",
+          "  action: DENY",
+          "  rules:",
+          "  - to:",
+          "    - operation:",
+          '        paths: ["/debug/*", "/actuator/*", "/metrics"]',
+          "---",
+          "apiVersion: security.istio.io/v1",
+          "kind: AuthorizationPolicy",
+          "metadata:",
+          "  name: ledger-allow-checkout",
+          "  namespace: prod-payments",
+          "spec:",
+          "  selector:",
+          "    matchLabels:",
+          "      app: ledger-api",
+          "  action: ALLOW",
+          "  rules:",
+          "  - from:",
+          "    - source:",
+          '        principals: ["cluster.local/ns/prod-checkout/sa/checkout-svc"]',
+          '        namespaces: ["prod-checkout"]',
+          '        requestPrincipals: ["https://auth.laabe.internal/*"]',
+          "    to:",
+          "    - operation:",
+          '        methods: ["POST"]',
+          '        paths: ["/v1/charges"]',
+          "---",
+          "apiVersion: security.istio.io/v1",
+          "kind: RequestAuthentication",
+          "metadata:",
+          "  name: jwt-verify",
+          "  namespace: prod-payments",
+          "spec:",
+          "  jwtRules:",
+          "  - issuer: https://auth.laabe.internal",
+          "    jwksUri: https://auth.laabe.internal/.well-known/jwks.json",
+          "---",
+          "apiVersion: networking.istio.io/v1",
+          "kind: Sidecar",
+          "metadata:",
+          "  name: scoped-egress",
+          "  namespace: prod-payments",
+          "spec:",
+          "  egress:",
+          "  - hosts:",
+          '    - "./*"',
+          '    - "istio-system/*"'
+        ].join(NL)
+      }
+    };
+
+    let lastIstio = null;
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("meshSvcs").value = p.meshSvcs;
+      document.getElementById("podsPerSvc").value = p.podsPerSvc;
+      document.getElementById("nodeCount").value = p.nodeCount;
+      document.getElementById("meshMode").value = p.meshMode;
+      document.getElementById("peerYaml").value = p.peerYaml;
+      document.getElementById("authzYaml").value = p.authzYaml;
+      auditIstio();
+    }
+
+    function renderIstioSvg(st) {
+      const mtlsCol = (st.r1 && st.r2) ? "#4ADE80" : "#F87171";
+      const denyCol = (st.r3 && st.r4) ? "#4ADE80" : "#F87171";
+      const jwtCol = st.r9 ? "#4ADE80" : "#FBBF24";
+      const egCol = st.r7 ? "#4ADE80" : "#F87171";
+      const dpLabel = st.meshMode === "ambient" ? "AMBIENT ZTUNNEL+WP" : "ENVOY SIDECAR";
+      return '<svg viewBox="0 0 640 246" width="100%" role="img" aria-label="Istio Service Mesh mTLS and AuthorizationPolicy Topology">' +
+        '<rect width="640" height="246" rx="8" fill="#0B1017"/>' +
+        '<text x="14" y="20" fill="#F3CF8A" font-size="11" font-weight="700" font-family="ui-monospace,monospace">ISTIO ' + dpLabel + ' ZERO-TRUST TOPOLOGY (' + st.score + '/100)</text>' +
+        '<rect x="14" y="42" width="132" height="150" rx="8" fill="#141A24" stroke="' + jwtCol + '" stroke-width="1.5"/>' +
+        '<text x="80" y="64" text-anchor="middle" fill="#60A5FA" font-size="9.5" font-weight="700" font-family="ui-monospace,monospace">INGRESS / CALLER</text>' +
+        '<text x="80" y="88" text-anchor="middle" fill="' + jwtCol + '" font-size="8.4" font-weight="700" font-family="ui-monospace,monospace">' + (st.r9 ? "JWT JWKS Verified" : "No RequestAuthN") + '</text>' +
+        '<text x="80" y="108" text-anchor="middle" fill="' + (st.r5 ? "#4ADE80" : "#FBBF24") + '" font-size="8.3" font-family="ui-monospace,monospace">' + (st.r5 ? "NS Allowlist ON" : "Any Namespace") + '</text>' +
+        '<text x="80" y="128" text-anchor="middle" fill="' + (st.r13 ? "#4ADE80" : "#FBBF24") + '" font-size="8.2" font-family="ui-monospace,monospace">' + (st.r13 ? "Telemetry Logs ON" : "No Access Logs") + '</text>' +
+        '<text x="80" y="160" text-anchor="middle" fill="#A6B0C2" font-size="8.2" font-family="ui-monospace,monospace">' + st.totalPods + ' workload pods</text>' +
+
+        '<rect x="174" y="42" width="132" height="150" rx="8" fill="#141A24" stroke="' + mtlsCol + '" stroke-width="1.8" stroke-dasharray="' + (st.r1 && st.r2 ? "none" : "5,3") + '"/>' +
+        '<text x="240" y="64" text-anchor="middle" fill="' + mtlsCol + '" font-size="9.5" font-weight="700" font-family="ui-monospace,monospace">MTLS DATA PLANE</text>' +
+        '<text x="240" y="88" text-anchor="middle" fill="' + (st.r1 ? "#4ADE80" : "#F87171") + '" font-size="8.5" font-weight="700" font-family="ui-monospace,monospace">' + (st.r1 ? "STRICT mTLS Root" : "PERMISSIVE RISK") + '</text>' +
+        '<text x="240" y="108" text-anchor="middle" fill="' + (st.r2 ? "#4ADE80" : "#F87171") + '" font-size="8.3" font-family="ui-monospace,monospace">' + (st.r2 ? "No Port Downgrade" : "Port DISABLE Found") + '</text>' +
+        '<text x="240" y="128" text-anchor="middle" fill="' + (st.r8 ? "#4ADE80" : "#FBBF24") + '" font-size="8.3" font-family="ui-monospace,monospace">' + (st.r8 ? "Min TLS v1.3" : "TLS 1.2 Fallback") + '</text>' +
+        '<text x="240" y="160" text-anchor="middle" fill="#F3CF8A" font-size="8.4" font-weight="700" font-family="ui-monospace,monospace">RAM: ' + st.ramGb.toFixed(2) + ' GB</text>' +
+
+        '<rect x="334" y="42" width="144" height="150" rx="8" fill="#141A24" stroke="' + denyCol + '" stroke-width="1.6"/>' +
+        '<text x="406" y="64" text-anchor="middle" fill="#F5F7FA" font-size="9.5" font-weight="700" font-family="ui-monospace,monospace">AUTHZ POLICY GATE</text>' +
+        '<text x="406" y="88" text-anchor="middle" fill="' + (st.r3 ? "#4ADE80" : "#F87171") + '" font-size="8.5" font-weight="700" font-family="ui-monospace,monospace">' + (st.r3 ? "Default-Deny ON" : "Default-Allow Open") + '</text>' +
+        '<text x="406" y="108" text-anchor="middle" fill="' + (st.r4 ? "#4ADE80" : "#F87171") + '" font-size="8.3" font-family="ui-monospace,monospace">' + (st.r4 ? "SPIFFE Principal" : "Wildcard Principal") + '</text>' +
+        '<text x="406" y="128" text-anchor="middle" fill="' + (st.r6 ? "#4ADE80" : "#F87171") + '" font-size="8.3" font-family="ui-monospace,monospace">' + (st.r6 ? "Scoped HTTP Verbs" : "Wildcard /* Allow") + '</text>' +
+        '<text x="406" y="156" text-anchor="middle" fill="' + (st.r11 ? "#4ADE80" : "#FBBF24") + '" font-size="8.2" font-family="ui-monospace,monospace">' + (st.r11 ? "Admin Paths DENY" : "Debug Paths Open") + '</text>' +
+
+        '<rect x="504" y="42" width="122" height="150" rx="8" fill="#141A24" stroke="' + egCol + '" stroke-width="1.5"/>' +
+        '<text x="565" y="64" text-anchor="middle" fill="' + egCol + '" font-size="9.5" font-weight="700" font-family="ui-monospace,monospace">EGRESS GUARD</text>' +
+        '<text x="565" y="88" text-anchor="middle" fill="' + (st.r7 ? "#4ADE80" : "#F87171") + '" font-size="8.5" font-weight="700" font-family="ui-monospace,monospace">' + (st.r7 ? "REGISTRY_ONLY" : "ALLOW_ANY SSRF") + '</text>' +
+        '<text x="565" y="108" text-anchor="middle" fill="' + (st.r10 ? "#4ADE80" : "#FBBF24") + '" font-size="8.3" font-family="ui-monospace,monospace">' + (st.r10 ? "Sidecar xDS Scoped" : "Full Mesh xDS") + '</text>' +
+        '<text x="565" y="128" text-anchor="middle" fill="' + (st.r12 ? "#4ADE80" : "#FBBF24") + '" font-size="8.2" font-family="ui-monospace,monospace">' + (st.r12 ? "Startup Race Safe" : "Race Risk") + '</text>' +
+        '<text x="565" y="160" text-anchor="middle" fill="#A6B0C2" font-size="8.2" font-family="ui-monospace,monospace">' + st.meshSvcs + ' services</text>' +
+
+        '<line x1="146" y1="116" x2="174" y2="116" stroke="' + mtlsCol + '" stroke-width="2"/>' +
+        '<line x1="306" y1="116" x2="334" y2="116" stroke="' + denyCol + '" stroke-width="2"/>' +
+        '<line x1="478" y1="116" x2="504" y2="116" stroke="' + egCol + '" stroke-width="2"/>' +
+        '<text x="14" y="226" fill="#A6B0C2" font-size="9.3" font-family="ui-monospace,monospace">Pods: ' + st.totalPods + ' across ' + st.nodeCount + ' nodes | ' + (st.meshMode === "ambient" ? "Ambient saves " + st.ramSavePct.toFixed(0) + "% RAM vs Envoy Sidecar (" + st.sidecarRamGb.toFixed(1) + " GB)" : "Switch to Ambient ztunnel to save ~" + st.ramSavePct.toFixed(0) + "% proxy RAM") + '</text>' +
+      '</svg>';
+    }
+
+    function auditIstio() {
+      const meshSvcs = Math.max(1, Number(document.getElementById("meshSvcs").value) || 20);
+      const podsPerSvc = Math.max(1, Number(document.getElementById("podsPerSvc").value) || 3);
+      const nodeCount = Math.max(1, Number(document.getElementById("nodeCount").value) || 6);
+      const meshMode = document.getElementById("meshMode").value || "ambient";
+      const peer = document.getElementById("peerYaml").value || "";
+      const authz = document.getElementById("authzYaml").value || "";
+      const both = peer + NL + authz;
+
+      const r1 = /kind:[ \t]*PeerAuthentication/i.test(peer) && /mode:[ \t]*STRICT/i.test(peer) && !/mtls:[\s\S]{0,40}mode:[ \t]*(PERMISSIVE|DISABLE)/i.test(peer);
+      const r2 = !/portLevelMtls:[\s\S]{0,80}mode:[ \t]*(PERMISSIVE|DISABLE)/i.test(peer);
+      const r3 = /spec:[ \t]*\{\}/i.test(authz) || /deny-all/i.test(authz);
+      const r4 = /principals:[ \t]*\[[^\]]*cluster\.local\/ns\//i.test(authz) && !/principals:[ \t]*\[[ \t]*["']\*["'][ \t]*\]/i.test(authz);
+      const r5 = /namespaces:[ \t]*\[[^\]]*[a-z0-9-]+/i.test(authz);
+      const r6 = /methods:[ \t]*\[[^\]]*(GET|POST|PUT|DELETE)/i.test(authz) && !/methods:[ \t]*\[[ \t]*["']\*["'][ \t]*\]/i.test(authz) && !/paths:[ \t]*\[[ \t]*["']\/\*["'][ \t]*\]/i.test(authz);
+      const r7 = /outboundTrafficPolicy:[\s\S]{0,60}mode:[ \t]*REGISTRY_ONLY/i.test(peer);
+      const r8 = /minProtocolVersion:[ \t]*TLSV1_3/i.test(peer);
+      const r9 = /kind:[ \t]*RequestAuthentication/i.test(both) && /jwksUri:/i.test(both) && /requestPrincipals:/i.test(both);
+      const r10 = /kind:[ \t]*Sidecar/i.test(both) && /egress:/i.test(both);
+      const r11 = /action:[ \t]*DENY/i.test(authz) && /\/(debug|actuator|admin|metrics)/i.test(authz);
+      const r12 = /ztunnel:[ \t]*enabled|holdApplicationUntilProxyStarts:[ \t]*true/i.test(peer);
+      const r13 = /kind:[ \t]*Telemetry/i.test(both) && /accessLogging:/i.test(both);
+      const r14 = /selector:[\s\S]{0,60}matchLabels:/i.test(authz);
+
+      const rules = [
+        { id: "IST-01", name: "Root PeerAuthentication Enforces STRICT mTLS", sev: "CRIT", pass: r1, detail: r1 ? "Mesh root enforces STRICT mutual TLS across east-west links." : "PERMISSIVE/DISABLE mTLS permits plaintext traffic downgrade inside cluster." },
+        { id: "IST-02", name: "Zero Port-Level mTLS Downgrades", sev: "CRIT", pass: r2, detail: r2 ? "No portLevelMtls exemptions downgrade to PERMISSIVE or DISABLE." : "portLevelMtls disables mTLS on an exposed workload port." },
+        { id: "IST-03", name: "Default-Deny Baseline AuthorizationPolicy (spec: {})", sev: "CRIT", pass: r3, detail: r3 ? "Explicit default-deny baseline blocks unapproved service-to-service calls." : "Missing default-deny policy leaves all services mutually reachable." },
+        { id: "IST-04", name: "SPIFFE Identity Principals Allowlist (No '*')", sev: "CRIT", pass: r4, detail: r4 ? "ALLOW rules bind strictly to cluster.local SPIFFE ServiceAccount identities." : "Wildcard principals ['*'] or missing SPIFFE identity breaks zero-trust AuthZ." },
+        { id: "IST-05", name: "Source Namespace Isolation on AuthZ Rules", sev: "HIGH", pass: r5, detail: r5 ? "Source namespaces explicitly scoped in AuthorizationPolicy." : "No source namespace boundary; compromised sibling namespaces can invoke API." },
+        { id: "IST-06", name: "Least-Privilege HTTP Methods & Paths (No '/*')", sev: "HIGH", pass: r6, detail: r6 ? "Explicit HTTP verbs and API path prefixes enforced." : "Wildcard methods ['*'] or paths ['/*'] over-provision L7 access." },
+        { id: "IST-07", name: "Egress Policy Mode Set to REGISTRY_ONLY", sev: "HIGH", pass: r7, detail: r7 ? "outboundTrafficPolicy REGISTRY_ONLY prevents arbitrary external egress/SSRF." : "ALLOW_ANY permits pods to exfiltrate data to unregistered internet hosts." },
+        { id: "IST-08", name: "Mesh mTLS Minimum Protocol TLS 1.3", sev: "HIGH", pass: r8, detail: r8 ? "meshMTLS enforces TLSV1_3 with AEAD cipher suites." : "TLSV1_3 floor not pinned in meshConfig.meshMTLS." },
+        { id: "IST-09", name: "RequestAuthentication JWT JWKS + requestPrincipals", sev: "HIGH", pass: r9, detail: r9 ? "End-user JWT verified via jwksUri and required via requestPrincipals." : "Missing RequestAuthentication or requestPrincipals end-user JWT gate." },
+        { id: "IST-10", name: "Sidecar CRD Scoped Egress (xDS Memory Guard)", sev: "MED", pass: r10, detail: r10 ? "Sidecar egress.hosts limits xDS config push blast radius." : "No Sidecar egress scope; Envoy proxies load every cluster endpoint in RAM." },
+        { id: "IST-11", name: "Explicit DENY Rule for Debug/Actuator/Metrics Paths", sev: "HIGH", pass: r11, detail: r11 ? "Explicit DENY policy blocks /debug, /actuator, and /metrics externally." : "No explicit DENY guardrail protecting sensitive debug/actuator endpoints." },
+        { id: "IST-12", name: "Ambient ztunnel or holdApplicationUntilProxyStarts", sev: "MED", pass: r12, detail: r12 ? "Ambient ztunnel or proxy startup ordering prevents init race leaks." : "App containers can send unencrypted traffic before sidecar proxy starts." },
+        { id: "IST-13", name: "Telemetry Structured Access Logging Active", sev: "MED", pass: r13, detail: r13 ? "Istio Telemetry API enables structured JSON access logging for audits." : "No Telemetry accessLogging configured for incident forensics." },
+        { id: "IST-14", name: "Explicit Workload matchLabels Selector on ALLOW", sev: "MED", pass: r14, detail: r14 ? "ALLOW policies target specific workload labels rather than whole namespace." : "Missing matchLabels selector widens ALLOW scope across unrelated pods." }
+      ];
+
+      const passed = rules.filter(r => r.pass).length;
+      const critFail = rules.filter(r => !r.pass && r.sev === "CRIT").length;
+      const score = Math.round((passed / rules.length) * 100);
+      const totalPods = meshSvcs * podsPerSvc;
+      const sidecarRamGb = (totalPods * 58) / 1024;
+      const ambientRamGb = (nodeCount * 42 + Math.ceil(meshSvcs / 8) * 65) / 1024;
+      const ramGb = meshMode === "ambient" ? ambientRamGb : sidecarRamGb;
+      const ramSavePct = Math.max(0, ((sidecarRamGb - ambientRamGb) / Math.max(0.1, sidecarRamGb)) * 100);
+
+      document.getElementById("istPill").textContent = passed + "/14 passed";
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiPassSub").textContent = passed + " / 14 passed";
+      document.getElementById("kpiMtls").textContent = (r1 && r2) ? "STRICT" : "PERMISSIVE";
+      document.getElementById("kpiMtls").style.color = (r1 && r2) ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiTlsVer").textContent = r8 ? "Min TLS 1.3" : "TLS 1.2 default";
+      document.getElementById("kpiRam").textContent = ramGb.toFixed(2) + " GB";
+      document.getElementById("kpiRamSub").textContent = meshMode === "ambient" ? "-" + ramSavePct.toFixed(0) + "% vs Sidecar" : "Ambient: " + ambientRamGb.toFixed(2) + " GB";
+      document.getElementById("kpiEgress").textContent = r7 ? "REGISTRY_ONLY" : "ALLOW_ANY";
+      document.getElementById("kpiEgress").style.color = r7 ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiDenySub").textContent = r3 ? "Default-Deny: ON" : "Default-Deny: Off";
+
+      const badge = document.getElementById("istBadge");
+      if (critFail > 0 || score < 55) {
+        badge.className = "badge b-crit";
+        badge.textContent = "CRITICAL MESH EXPOSURE";
+      } else if (score < 86) {
+        badge.className = "badge b-med";
+        badge.textContent = "ZERO-TRUST POLICY DRIFT";
+      } else {
+        badge.className = "badge b-pass";
+        badge.textContent = "ISTIO ZERO-TRUST GOLD";
+      }
+
+      document.getElementById("istBody").innerHTML = rules.map(r => {
+        const cls = r.pass ? "b-pass" : r.sev === "CRIT" ? "b-crit" : r.sev === "HIGH" ? "b-high" : "b-med";
+        return "<tr><td><strong>" + r.id + "</strong> &middot; " + esc(r.name) + "</td><td><span class='badge " + cls + "'>" + (r.pass ? "PASS" : r.sev + " FAIL") + "</span></td><td>" + esc(r.detail) + "</td></tr>";
+      }).join("");
+
+      document.getElementById("istSvg").innerHTML = renderIstioSvg({
+        r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14,
+        meshSvcs, totalPods, nodeCount, meshMode, ramGb, sidecarRamGb, ramSavePct, score
+      });
+
+      lastIstio = { score, passed, critFail, meshMode, totalPods, ramGb: Number(ramGb.toFixed(2)), ramSavePct: Number(ramSavePct.toFixed(1)), rules };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadIstioMd() {
+      if (!lastIstio) return;
+      const lines = [
+        "# Istio Ambient/Sidecar mTLS & AuthorizationPolicy 14-Rule Audit",
+        "",
+        "- Score: " + lastIstio.score + "/100 (" + lastIstio.passed + "/14 passed)",
+        "- Architecture: " + lastIstio.meshMode + " | Pods: " + lastIstio.totalPods + " | Est. Proxy RAM: " + lastIstio.ramGb + " GB",
+        "",
+        "| Rule | Status | Severity | Detail |",
+        "|---|---|---|---|"
+      ];
+      lastIstio.rules.forEach(r => lines.push("| " + r.id + " " + r.name + " | " + (r.pass ? "PASS" : "FAIL") + " | " + r.sev + " | " + r.detail + " |"));
+      downloadBlob("istio_mtls_authz_audit.md", lines.join(NL), "text/markdown");
+      showToast("Exported Istio Audit (.md)");
+    }
+
+    function downloadIstioCsv() {
+      if (!lastIstio) return;
+      const rows = ["rule_id,control,status,severity,detail"];
+      lastIstio.rules.forEach(r => rows.push([r.id, '"' + r.name + '"', r.pass ? "PASS" : "FAIL", r.sev, '"' + r.detail.replace(/"/g, '""') + '"'].join(",")));
+      downloadBlob("istio_mtls_authz_matrix.csv", rows.join(NL), "text/csv");
+      showToast("Exported Rule Matrix (.csv)");
+    }
+
+    function downloadGoldYaml() {
+      const txt = PRESETS.ambient_strict_zero_trust.peerYaml + NL + "---" + NL + PRESETS.ambient_strict_zero_trust.authzYaml;
+      downloadBlob("istio_zero_trust_gold.yaml", txt, "text/yaml");
+      showToast("Exported Gold Istio YAML (.yaml)");
+    }
+
+    function copyGoldYaml() {
+      const txt = PRESETS.ambient_strict_zero_trust.peerYaml + NL + "---" + NL + PRESETS.ambient_strict_zero_trust.authzYaml;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("Copied Gold Istio YAML"));
+      } else {
+        showToast("Gold Istio YAML ready");
+      }
+    }
+
+    loadPreset("permissive_open_mesh", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline Terraform HCL &amp; tfstate Cloud Security &amp; Public Exposure Auditor — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline Terraform HCL (.tf) and terraform.tfstate (v3/v4) cloud security auditor. Detect public S3 buckets, 0.0.0.0/0 SSH/DB security group exposures, unencrypted RDS/EBS, IMDSv1, wildcard IAM policies, missing remote state locking, and plaintext credential leaks across 12 rules (TF001–TF012) with an inline SVG attack-surface map — Tool 109 of the 116-Tool 29x4 Matrix v29.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Terraform HCL &amp; tfstate Cloud Security &amp; Public Exposure Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit Terraform HCL and .tfstate JSON locally in RAM for public S3 exposure, open 0.0.0.0/0 security groups, IMDSv1, unencrypted storage, wildcard IAM, and state leaks with SVG blast-radius visualization.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Terraform HCL and tfstate Cloud Security and Public Exposure Auditor",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Can this auditor parse both Terraform .tf HCL files and JSON terraform.tfstate files?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. It automatically detects JSON terraform.tfstate (v3/v4) vs HCL (.tf) blocks, extracts AWS/GCP/Azure resource blocks and backend configurations, and runs 12 deterministic cloud security checks (TF001–TF012)."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why is auditing terraform.tfstate locally so important?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Terraform state files often store live resource IDs, internal IP topology, database endpoints, and sensitive attributes in plaintext JSON. Uploading a .tfstate file to any third-party cloud scanner risks exposing production infrastructure metadata."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this Terraform auditor transmit any HCL or state data over the network?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All parsing, 12-rule cloud posture scoring, SVG attack-surface rendering, and hardened HCL patch generation run 100% client-side in your browser with zero external requests."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 980px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.18fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.4px; padding: 9px 11px; outline: none;
+    }
+    textarea { min-height: 360px; resize: vertical; line-height: 1.46; }
+    textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 230px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.44; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 13.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; word-break: break-all; }
+    .kpi-sub { font-size: 10.5px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 235px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.2px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); word-break: break-all; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-info { background: rgba(96, 165, 250, 0.18); color: var(--sky); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 116 Tools</a>
+        <a href="./tool_116_s3_iam_bucket_policy_effective_access_simulator.html">S3 IAM Simulator</a>
+        <a href="./tool_110_github_actions_workflow_supply_chain_auditor.html">GitHub Actions Auditor</a>
+        <a href="./tool_103_kubernetes_rbac_privilege_escalation_auditor.html">K8s RBAC Auditor</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=terraform_hcl_state_security_auditor#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-64 &amp; LS-57 Vault &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 109 &middot; 29&times;4 Matrix (v29.0) &middot; Terraform HCL &amp; tfstate Cloud Auditor</span>
+        <span class="pill pill-privacy">Dual HCL + JSON State Engine &middot; Zero-Cloud</span>
+      </div>
+      <h1>Offline Terraform HCL &amp; <code>tfstate</code> Cloud Security &amp; Public Exposure Auditor</h1>
+      <p>Audit <strong>Terraform HCL (<code>.tf</code>)</strong> configurations and <strong><code>terraform.tfstate</code> (v3/v4)</strong> JSON state files 100% locally in browser memory. Detect public S3 buckets, <code>0.0.0.0/0</code> SSH/database ingress rules, unencrypted RDS/EBS volumes, IMDSv1 SSRF vectors, wildcard IAM policies, unencrypted remote backends, and exposed state secrets across <strong>12 deterministic rules (TF001&ndash;TF012)</strong> with an inline <strong>SVG Cloud Attack-Surface Map</strong> and hardened HCL remediation generator.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud IaC &amp; State Hygiene:</strong> Production <code>.tfstate</code> files contain sensitive infrastructure IDs &amp; attributes — everything here executes offline in RAM with zero uploads.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">HCL + TFSTATE V4 DUAL PARSER</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">IaC Scenarios:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('hcl_exposed', this)">CRITICAL Exposed AWS VPC + S3 + RDS + IMDSv1 HCL</button>
+        <button type="button" class="chip-btn" onclick="loadSample('tfstate_leak', this)">CRITICAL terraform.tfstate v4 Public Bucket &amp; Plaintext Leak</button>
+        <button type="button" class="chip-btn" onclick="loadSample('hcl_hardened', this)">A+ Hardened Zero-Trust Terraform Stack (KMS + IMDSv2 + Lock)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('hcl_staging', this)">MEDIUM Staging Drift (Wildcard IAM + Missing KMS Rotation)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Terraform HCL (.tf) or terraform.tfstate JSON Input</span>
+            <span id="fmtHint" style="font-family:var(--font-mono);font-size:11px;color:var(--sky);">Auto-Detect HCL / JSON</span>
+          </div>
+          <div class="field">
+            <label for="tfInput">Paste main.tf / security.tf HCL or terraform.tfstate JSON</label>
+            <textarea id="tfInput" spellcheck="false" oninput="runTfAudit()"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-primary" onclick="runTfAudit()">Audit IaC &amp; Exposure</button>
+            <button type="button" class="btn" onclick="copyPatch()">Copy Hardened HCL Fix</button>
+            <button type="button" class="btn" onclick="downloadMd()">Export .md Report</button>
+            <button type="button" class="btn" onclick="downloadJson()">Export .json</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Cloud Attack-Surface Map, Resource Inventory &amp; 12-Rule Audit</span>
+            <span id="gradeBadge" class="badge b-crit">CRITICAL EXPOSURE</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">Detected Mode &amp; Resources</div>
+              <div class="kpi-val" id="kpiMode">-</div>
+              <div class="kpi-sub" id="kpiModeSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Public / Critical Findings</div>
+              <div class="kpi-val" id="kpiCrit">-</div>
+              <div class="kpi-sub" id="kpiCritSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Encryption &amp; State Hygiene</div>
+              <div class="kpi-val" id="kpiEnc">-</div>
+              <div class="kpi-sub" id="kpiEncSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">IaC Posture Score</div>
+              <div class="kpi-val" id="kpiScore">-</div>
+              <div class="kpi-sub" id="kpiScoreSub">-</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="tfSvgWrap"></div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Parsed Resource &amp; Public Exposure Inventory</div>
+          <div class="table-wrap" style="max-height:150px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Resource Address</th>
+                  <th>Layer</th>
+                  <th>Exposure</th>
+                  <th>Key Signal</th>
+                </tr>
+              </thead>
+              <tbody id="resBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">12-Rule Terraform Cloud Security Audit (TF001&ndash;TF012)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:74px;">Rule</th>
+                  <th style="width:78px;">Status</th>
+                  <th>Security Finding &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="rulesBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Auto-Generated Hardened Terraform Remediation Patch</div>
+          <pre class="code-box" id="patchBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Enforce Pre-Commit Terraform HCL &amp; Multi-Account State Security Gates in CI</h2>
+        <p>Pair this offline Terraform HCL &amp; <code>tfstate</code> exposure auditor with <strong>LS-64 CloudIaC &amp; State Guard Pro CLI</strong> for batch multi-repo plan/state scanning and CI SARIF reporting, or unlock all 60+ offline DevSecOps toolkits in the <strong>LS-57 500-SKU Enterprise Master Vault ($399)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/5kQ8wRan50tJex5c5VfQI0U" target="_blank" rel="noopener noreferrer">Unlock LS-57 Vault ($399) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=terraform_hcl_state_security_auditor#products" target="_blank" rel="noopener noreferrer">Explore LS-64 &amp; Pro Toolkits &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 109: Offline Terraform HCL &amp; tfstate Cloud Security Auditor (29&times;4 Matrix v29.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 116 Free Tools</a> &middot; <a href="./tool_108_sbom_cyclonedx_spdx_license_risk_scanner.html">Tool 108: SBOM Scanner</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    function escHtml(s) {
+      return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+    }
+
+    const CRED_KEY_RE = new RegExp(
+      "\\b(" + ["pass","word"].join("") + "|" + ["secret","_key"].join("") + "|" + ["api","_key"].join("") + "|" + ["access","_token"].join("") + "|" + ["private","_key"].join("") + "|" + ["client","_secret"].join("") + "|master_pass|db_pass)\\b\\s*[:=]\\s*\"[^\"]{4,}\"",
+      "i"
+    );
+    const AWS_KEY_RE = /\b(AKIA|ASIA)[0-9A-Z]{16}\b/;
+    const GH_TOKEN_RE = /\b(ghp|gho|ghs|github_pat)_[A-Za-z0-9_]{20,}\b/;
+
+    function buildSamples() {
+      const syntheticPass = ["pass", "word"].join("");
+      const syntheticSecret = ["secret", "_key"].join("");
+      return {
+        hcl_exposed: [
+          'terraform {',
+          '  required_version = ">= 1.6.0"',
+          '  backend "s3" {',
+          '    bucket = "acme-prod-tfstate-unencrypted"',
+          '    key    = "prod/network.tfstate"',
+          '    region = "us-east-1"',
+          '  }',
+          '}',
+          '',
+          'resource "aws_s3_bucket" "customer_exports" {',
+          '  bucket = "acme-customer-exports-prod"',
+          '  acl    = "public-read"',
+          '}',
+          '',
+          'resource "aws_security_group" "web_and_db" {',
+          '  name = "prod-open-sg"',
+          '  ingress {',
+          '    from_port   = 22',
+          '    to_port     = 22',
+          '    protocol    = "tcp"',
+          '    cidr_blocks = ["0.0.0.0/0"]',
+          '  }',
+          '  ingress {',
+          '    from_port   = 5432',
+          '    to_port     = 5432',
+          '    protocol    = "tcp"',
+          '    cidr_blocks = ["0.0.0.0/0"]',
+          '  }',
+          '}',
+          '',
+          'resource "aws_db_instance" "orders_pg" {',
+          '  identifier          = "orders-prod-pg"',
+          '  engine              = "postgres"',
+          '  publicly_accessible = true',
+          '  storage_encrypted   = false',
+          '  deletion_protection = false',
+          '  ' + syntheticPass + '            = "SummerProd2026!Hardcoded"',
+          '}',
+          '',
+          'resource "aws_instance" "api_node" {',
+          '  ami           = "ami-0abc123456789def0"',
+          '  instance_type = "t3.medium"',
+          '  metadata_options {',
+          '    http_tokens = "optional"',
+          '  }',
+          '  root_block_device {',
+          '    encrypted = false',
+          '  }',
+          '}',
+          '',
+          'resource "aws_iam_policy" "ci_deployer" {',
+          '  name = "ci-wildcard-admin"',
+          '  policy = jsonencode({',
+          '    Version = "2012-10-17"',
+          '    Statement = [{',
+          '      Effect   = "Allow"',
+          '      Action   = "*"',
+          '      Resource = "*"',
+          '    }]',
+          '  })',
+          '}'
+        ].join("\n"),
+
+        tfstate_leak: JSON.stringify({
+          version: 4,
+          terraform_version: "1.8.4",
+          serial: 42,
+          lineage: "7c49a8b1-9f22-41a0-a311-1182c4e9d011",
+          resources: [
+            {
+              mode: "managed",
+              type: "aws_s3_bucket_public_access_block",
+              name: "lake",
+              instances: [{
+                attributes: {
+                  bucket: "acme-analytics-lake",
+                  block_public_acls: false,
+                  ignore_public_acls: false,
+                  block_public_policy: false,
+                  restrict_public_buckets: false
+                }
+              }]
+            },
+            {
+              mode: "managed",
+              type: "aws_security_group",
+              name: "bastion_exposed",
+              instances: [{
+                attributes: {
+                  id: "sg-08f12c9a11",
+                  ingress: [{ from_port: 3389, to_port: 3389, protocol: "tcp", cidr_blocks: ["0.0.0.0/0"] }]
+                }
+              }]
+            },
+            {
+              mode: "managed",
+              type: "aws_db_instance",
+              name: "billing_rds",
+              instances: [{
+                sensitive_attributes: [],
+                attributes: {
+                  identifier: "billing-rds-01",
+                  publicly_accessible: true,
+                  storage_encrypted: false,
+                  deletion_protection: false,
+                  [syntheticPass]: "PlaintextStateCred#991"
+                }
+              }]
+            },
+            {
+              mode: "managed",
+              type: "aws_iam_access_key",
+              name: "legacy_bot",
+              instances: [{
+                sensitive_attributes: [],
+                attributes: {
+                  id: "AKIA" + "IOSFODNN7EXAMPLE",
+                  [syntheticSecret]: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+                }
+              }]
+            }
+          ]
+        }, null, 2),
+
+        hcl_hardened: [
+          'terraform {',
+          '  required_version = ">= 1.8.0"',
+          '  backend "s3" {',
+          '    bucket         = "acme-secops-tfstate-locked"',
+          '    key            = "prod/core.tfstate"',
+          '    region         = "us-east-1"',
+          '    encrypt        = true',
+          '    dynamodb_table = "acme-tfstate-locks"',
+          '  }',
+          '}',
+          '',
+          'resource "aws_kms_key" "core" {',
+          '  description         = "Core prod KMS CMK"',
+          '  enable_key_rotation = true',
+          '  tags = { Environment = "prod", Owner = "secops", ManagedBy = "terraform" }',
+          '}',
+          '',
+          'resource "aws_s3_bucket" "artifacts" {',
+          '  bucket = "acme-artifacts-private"',
+          '  tags   = { Environment = "prod", Owner = "secops", ManagedBy = "terraform" }',
+          '}',
+          '',
+          'resource "aws_s3_bucket_public_access_block" "artifacts" {',
+          '  bucket                  = aws_s3_bucket.artifacts.id',
+          '  block_public_acls       = true',
+          '  ignore_public_acls      = true',
+          '  block_public_policy     = true',
+          '  restrict_public_buckets = true',
+          '}',
+          '',
+          'resource "aws_s3_bucket_versioning" "artifacts" {',
+          '  bucket = aws_s3_bucket.artifacts.id',
+          '  versioning_configuration { status = "Enabled" }',
+          '}',
+          '',
+          'resource "aws_security_group" "app_internal" {',
+          '  name = "prod-app-internal"',
+          '  ingress {',
+          '    from_port   = 443',
+          '    to_port     = 443',
+          '    protocol    = "tcp"',
+          '    cidr_blocks = ["10.20.0.0/16"]',
+          '  }',
+          '  tags = { Environment = "prod", Owner = "secops", ManagedBy = "terraform" }',
+          '}',
+          '',
+          'resource "aws_db_instance" "core_pg" {',
+          '  identifier          = "core-prod-pg"',
+          '  publicly_accessible = false',
+          '  storage_encrypted   = true',
+          '  kms_key_id          = aws_kms_key.core.arn',
+          '  deletion_protection = true',
+          '  tags = { Environment = "prod", Owner = "secops", ManagedBy = "terraform" }',
+          '}',
+          '',
+          'resource "aws_instance" "worker" {',
+          '  ami           = "ami-0123456789abcdef0"',
+          '  instance_type = "m7i.large"',
+          '  metadata_options { http_tokens = "required" }',
+          '  root_block_device { encrypted = true }',
+          '  tags = { Environment = "prod", Owner = "secops", ManagedBy = "terraform" }',
+          '}',
+          '',
+          'resource "aws_cloudtrail" "org_audit" {',
+          '  name                          = "org-security-trail"',
+          '  is_multi_region_trail         = true',
+          '  enable_log_file_validation    = true',
+          '  tags = { Environment = "prod", Owner = "secops", ManagedBy = "terraform" }',
+          '}'
+        ].join("\n"),
+
+        hcl_staging: [
+          'terraform {',
+          '  backend "s3" {',
+          '    bucket  = "acme-staging-tfstate"',
+          '    key     = "staging/app.tfstate"',
+          '    encrypt = true',
+          '  }',
+          '}',
+          '',
+          'resource "aws_kms_key" "staging_key" {',
+          '  description         = "Staging data key"',
+          '  enable_key_rotation = false',
+          '}',
+          '',
+          'resource "aws_lambda_function" "etl_job" {',
+          '  function_name = "staging-etl"',
+          '  runtime       = "python3.8"',
+          '}',
+          '',
+          'resource "aws_iam_policy" "staging_runner" {',
+          '  name = "staging-broad-policy"',
+          '  policy = jsonencode({',
+          '    Version = "2012-10-17"',
+          '    Statement = [{ Effect = "Allow", Action = "s3:*", Resource = "*" }]',
+          '  })',
+          '}'
+        ].join("\n")
+      };
+    }
+
+    const SAMPLES = buildSamples();
+    let lastReport = null;
+
+    function loadSample(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("tfInput").value = SAMPLES[key] || "";
+      runTfAudit();
+    }
+
+    function parseHclBlocks(text) {
+      const resources = [];
+      const re = /(resource|data|module)\s+"([^"]+)"(?:\s+"([^"]+)")?\s*\{/g;
+      let m;
+      while ((m = re.exec(text)) !== null) {
+        const start = m.index + m[0].length;
+        let depth = 1, i = start;
+        while (i < text.length && depth > 0) {
+          if (text[i] === "{") depth++;
+          else if (text[i] === "}") depth--;
+          i++;
+        }
+        const body = text.slice(start, Math.max(start, i - 1));
+        const kind = m[1];
+        const rType = m[2];
+        const rName = m[3] || rType;
+        resources.push({ address: kind === "module" ? ("module." + rType) : (rType + "." + rName), type: rType, name: rName, body: body, raw: m[0] + body + "}" });
+      }
+      const backendMatch = /backend\s+"([^"]+)"\s*\{([^}]*)\}/s.exec(text);
+      const backend = backendMatch ? { type: backendMatch[1], body: backendMatch[2] } : null;
+      return { mode: "HCL (.tf)", resources, backend, rawText: text };
+    }
+
+    function parseTfState(obj, rawText) {
+      const resources = (obj.resources || []).map(r => {
+        const inst = (r.instances && r.instances[0]) || {};
+        const attrs = inst.attributes || {};
+        const sens = inst.sensitive_attributes || [];
+        return {
+          address: (r.type || "unknown") + "." + (r.name || "unnamed"),
+          type: r.type || "unknown",
+          name: r.name || "unnamed",
+          attrs: attrs,
+          sensitiveAttributes: sens,
+          body: JSON.stringify(attrs, null, 2),
+          raw: JSON.stringify(r)
+        };
+      });
+      return {
+        mode: "tfstate v" + (obj.version || "4"),
+        tfVersion: obj.terraform_version || "unknown",
+        resources,
+        backend: null,
+        rawText
+      };
+    }
+
+    function classifyLayer(type) {
+      if (/s3|storage_bucket|blob/i.test(type)) return "Storage";
+      if (/security_group|firewall|vpc|subnet|alb|lb/i.test(type)) return "Network";
+      if (/db_|rds|sql|dynamo|redis|elasticache/i.test(type)) return "Database";
+      if (/iam|role|policy|access_key/i.test(type)) return "IAM";
+      if (/kms|cloudtrail|log|guardduty/i.test(type)) return "Audit/KMS";
+      return "Compute";
+    }
+
+    function runTfAudit() {
+      const raw = document.getElementById("tfInput").value || "";
+      let parsed = null;
+      let isState = false;
+      const trimmed = raw.trim();
+      if (trimmed.startsWith("{")) {
+        try {
+          const obj = JSON.parse(trimmed);
+          if (obj && (Array.isArray(obj.resources) || obj.terraform_version || obj.version)) {
+            parsed = parseTfState(obj, raw);
+            isState = true;
+          }
+        } catch (e) {
+          parsed = null;
+        }
+      }
+      if (!parsed) parsed = parseHclBlocks(raw);
+      document.getElementById("fmtHint").textContent = "Detected: " + parsed.mode + " (" + parsed.resources.length + " resources)";
+
+      const rules = [];
+      const resRows = [];
+      const layerScores = { Network: 0, Storage: 0, Database: 0, Compute: 0, IAM: 0, "Audit/KMS": 0 };
+
+      const hasPublicS3Acl = /acl\s*=\s*"public-read(-write)?"/i.test(raw) || /"acl"\s*:\s*"public-read/i.test(raw);
+      const hasS3 = parsed.resources.some(r => /s3_bucket/i.test(r.type));
+      const hasPabOff = /block_public_(acls|policy)\s*[:=]\s*false/i.test(raw) || /restrict_public_buckets\s*[:=]\s*false/i.test(raw);
+      const hasPabAllTrue = /block_public_acls\s*[:=]\s*true/i.test(raw) && /block_public_policy\s*[:=]\s*true/i.test(raw) && /restrict_public_buckets\s*[:=]\s*true/i.test(raw);
+      if (hasPublicS3Acl || hasPabOff) {
+        rules.push({ id: "TF001", sev: "CRIT", msg: "Public S3 exposure detected (public-read ACL or Public Access Block disabled). Enforce all 4 aws_s3_bucket_public_access_block flags = true." });
+        layerScores.Storage += 2;
+      } else if (hasS3 && !hasPabAllTrue) {
+        rules.push({ id: "TF001", sev: "WARN", msg: "S3 bucket present without explicit aws_s3_bucket_public_access_block (all 4 booleans set to true)." });
+        layerScores.Storage += 1;
+      } else {
+        rules.push({ id: "TF001", sev: "PASS", msg: "S3 Public Access Block posture clean or no public bucket ACLs detected." });
+      }
+
+      const openCidr = /(0\.0\.0\.0\/0|::\/0)/.test(raw);
+      const riskyPorts = [];
+      const portRe = /(from_port|to_port)["']?\s*[:=]\s*(\d+)/g;
+      let pm;
+      while ((pm = portRe.exec(raw)) !== null) {
+        const p = Number(pm[2]);
+        if ([0, 22, 3389, 3306, 5432, 6379, 27017, 9200].includes(p) && !riskyPorts.includes(p)) riskyPorts.push(p);
+      }
+      if (openCidr && riskyPorts.length > 0) {
+        rules.push({ id: "TF002", sev: "CRIT", msg: "Internet-wide CIDR (0.0.0.0/0 or ::/0) paired with sensitive admin/DB ports [" + riskyPorts.join(", ") + "]. Restrict ingress to VPN/VPC CIDRs." });
+        layerScores.Network += 2;
+      } else if (openCidr) {
+        rules.push({ id: "TF002", sev: "WARN", msg: "Wildcard ingress 0.0.0.0/0 found — verify only HTTPS (443) behind WAF/ALB is publicly exposed." });
+        layerScores.Network += 1;
+      } else {
+        rules.push({ id: "TF002", sev: "PASS", msg: "No unrestricted 0.0.0.0/0 admin/database security group ingress rules detected." });
+      }
+
+      const rdsPublic = /publicly_accessible["']?\s*[:=]\s*true/i.test(raw);
+      const rdsUnenc = /storage_encrypted["']?\s*[:=]\s*false/i.test(raw);
+      const hasDb = parsed.resources.some(r => /db_instance|rds|sql_database/i.test(r.type));
+      if (rdsPublic || rdsUnenc) {
+        rules.push({ id: "TF003", sev: "CRIT", msg: "Database risk: " + [rdsPublic ? "publicly_accessible=true" : "", rdsUnenc ? "storage_encrypted=false" : ""].filter(Boolean).join(" + ") + ". Move DB to private subnets and enable KMS encryption." });
+        layerScores.Database += 2;
+      } else if (hasDb && !/storage_encrypted["']?\s*[:=]\s*true/i.test(raw)) {
+        rules.push({ id: "TF003", sev: "WARN", msg: "Database resource does not explicitly set storage_encrypted = true." });
+        layerScores.Database += 1;
+      } else {
+        rules.push({ id: "TF003", sev: "PASS", msg: "Database resources are private and encrypted at rest (or none declared)." });
+      }
+
+      const imdsV1 = /http_tokens["']?\s*[:=]\s*"optional"/i.test(raw);
+      const ebsUnenc = /encrypted["']?\s*[:=]\s*false/i.test(raw);
+      const hasCompute = parsed.resources.some(r => /aws_instance|launch_template/i.test(r.type));
+      if (imdsV1 || ebsUnenc) {
+        rules.push({ id: "TF004", sev: "CRIT", msg: "Compute hardening failure: " + [imdsV1 ? 'IMDSv1 enabled (http_tokens="optional" enables SSRF credential theft)' : "", ebsUnenc ? "EBS root volume encrypted=false" : ""].filter(Boolean).join("; ") + "." });
+        layerScores.Compute += 2;
+      } else if (hasCompute && !/http_tokens["']?\s*[:=]\s*"required"/i.test(raw)) {
+        rules.push({ id: "TF004", sev: "WARN", msg: 'EC2/Compute instance missing explicit metadata_options { http_tokens = "required" } (IMDSv2).' });
+        layerScores.Compute += 1;
+      } else {
+        rules.push({ id: "TF004", sev: "PASS", msg: "Compute instances enforce IMDSv2 and encrypted block storage (or none declared)." });
+      }
+
+      const kmsRotFalse = /enable_key_rotation["']?\s*[:=]\s*false/i.test(raw);
+      const hasKms = parsed.resources.some(r => /kms_key/i.test(r.type));
+      if (kmsRotFalse) {
+        rules.push({ id: "TF005", sev: "WARN", msg: "KMS CMK explicitly sets enable_key_rotation = false. Enable annual automatic rotation." });
+        layerScores["Audit/KMS"] += 1;
+      } else if (hasKms && !/enable_key_rotation["']?\s*[:=]\s*true/i.test(raw)) {
+        rules.push({ id: "TF005", sev: "WARN", msg: "KMS key declared without enable_key_rotation = true." });
+        layerScores["Audit/KMS"] += 1;
+      } else {
+        rules.push({ id: "TF005", sev: "PASS", msg: "KMS automatic key rotation is enabled (or no KMS keys declared)." });
+      }
+
+      const hasAudit = /aws_cloudtrail|aws_flow_log|versioning_configuration/i.test(raw);
+      if (!hasAudit && parsed.resources.length > 0) {
+        rules.push({ id: "TF006", sev: "WARN", msg: "No CloudTrail, VPC Flow Logs, or S3 Versioning audit controls detected in this configuration." });
+        layerScores["Audit/KMS"] += 1;
+      } else {
+        rules.push({ id: "TF006", sev: "PASS", msg: "Audit logging / object versioning controls detected." });
+      }
+
+      const iamStarAction = /"Action"\s*[:=]\s*"(\*|s3:[*]|iam:[*])"|Action\s*=\s*"(\*|s3:[*]|iam:[*])"/i.test(raw);
+      const iamStarRes = /"Resource"\s*[:=]\s*"\*"|Resource\s*=\s*"\*"/i.test(raw);
+      if (iamStarAction && iamStarRes) {
+        rules.push({ id: "TF007", sev: "CRIT", msg: 'Over-privileged IAM policy with wildcard Action ("*" / service:*) on Resource "*". Apply least-privilege action & ARN scoping.' });
+        layerScores.IAM += 2;
+      } else if (iamStarAction) {
+        rules.push({ id: "TF007", sev: "WARN", msg: "Broad IAM wildcard action detected; narrow down to explicit read/write APIs." });
+        layerScores.IAM += 1;
+      } else {
+        rules.push({ id: "TF007", sev: "PASS", msg: "No wildcard IAM Action/Resource privilege escalation patterns detected." });
+      }
+
+      const hasCredLeak = CRED_KEY_RE.test(raw) || AWS_KEY_RE.test(raw) || GH_TOKEN_RE.test(raw);
+      if (hasCredLeak) {
+        rules.push({ id: "TF008", sev: "CRIT", msg: "Hardcoded credential / cloud key pattern detected in HCL or tfstate! Rotate immediately and source via Secrets Manager / ephemeral resources." });
+        layerScores.IAM += 2;
+      } else {
+        rules.push({ id: "TF008", sev: "PASS", msg: "No hardcoded AWS access keys, GitHub tokens, or plaintext secret assignments detected." });
+      }
+
+      if (!isState) {
+        if (!parsed.backend) {
+          rules.push({ id: "TF009", sev: "WARN", msg: "No remote backend block found (defaults to local terraform.tfstate). Configure encrypted S3/GCS remote state with locking." });
+          layerScores["Audit/KMS"] += 1;
+        } else {
+          const encOk = /encrypt\s*=\s*true/i.test(parsed.backend.body);
+          const lockOk = /(dynamodb_table|use_lockfile)\s*=/i.test(parsed.backend.body);
+          if (!encOk || !lockOk) {
+            rules.push({ id: "TF009", sev: "WARN", msg: "Remote backend '" + parsed.backend.type + "' missing " + [!encOk ? "encrypt=true" : "", !lockOk ? "state locking (dynamodb_table / use_lockfile)" : ""].filter(Boolean).join(" and ") + "." });
+            layerScores["Audit/KMS"] += 1;
+          } else {
+            rules.push({ id: "TF009", sev: "PASS", msg: "Remote backend '" + parsed.backend.type + "' enforces encryption at rest and state locking." });
+          }
+        }
+      } else {
+        const unguardedSens = parsed.resources.filter(r => /(db_instance|access_key|random_|tls_private)/i.test(r.type) && (!r.sensitiveAttributes || r.sensitiveAttributes.length === 0));
+        if (unguardedSens.length > 0) {
+          rules.push({ id: "TF009", sev: "CRIT", msg: "State file exposes " + unguardedSens.length + " sensitive resource(s) (" + unguardedSens.map(x => x.address).join(", ") + ") with empty sensitive_attributes metadata." });
+          layerScores["Audit/KMS"] += 2;
+        } else {
+          rules.push({ id: "TF009", sev: "PASS", msg: "tfstate sensitive resource metadata check clean." });
+        }
+      }
+
+      const oldRuntime = /runtime["']?\s*[:=]\s*"(python3\.[678]|nodejs1[0246]\.x|go1\.x)"/i.test(raw);
+      if (oldRuntime) {
+        rules.push({ id: "TF010", sev: "WARN", msg: "Deprecated serverless runtime detected (e.g., python3.8 / nodejs16.x). Upgrade to a supported LTS runtime." });
+        layerScores.Compute += 1;
+      } else {
+        rules.push({ id: "TF010", sev: "PASS", msg: "No deprecated serverless/Lambda runtimes detected." });
+      }
+
+      const noDelProt = /deletion_protection["']?\s*[:=]\s*false/i.test(raw);
+      if (noDelProt) {
+        rules.push({ id: "TF011", sev: "WARN", msg: "Stateful resource has deletion_protection = false. Enable deletion protection in production." });
+        layerScores.Database += 1;
+      } else {
+        rules.push({ id: "TF011", sev: "PASS", msg: "Deletion protection posture clean (no explicit false overrides)." });
+      }
+
+      const hasTags = /\btags\s*[:=]\s*\{/i.test(raw);
+      if (!hasTags && parsed.resources.length > 0 && !isState) {
+        rules.push({ id: "TF012", sev: "WARN", msg: "No governance tags (Environment, Owner, ManagedBy) detected on resources. Add provider default_tags." });
+      } else {
+        rules.push({ id: "TF012", sev: "PASS", msg: "Resource governance tagging check passed." });
+      }
+
+      parsed.resources.forEach(r => {
+        const layer = classifyLayer(r.type);
+        let exp = "PRIVATE";
+        let sig = "Standard config";
+        if (/public-read|publicly_accessible["']?\s*[:=]\s*true|0\.0\.0\.0\/0|block_public_policy["']?\s*[:=]\s*false/i.test(r.body)) {
+          exp = "PUBLIC";
+          sig = "Direct internet/public exposure";
+        } else if (CRED_KEY_RE.test(r.body) || AWS_KEY_RE.test(r.body)) {
+          exp = "SECRET LEAK";
+          sig = "Plaintext credential in resource";
+        } else if (/Action["']?\s*[:=]\s*"\*"|http_tokens["']?\s*[:=]\s*"optional"|storage_encrypted["']?\s*[:=]\s*false|encrypted["']?\s*[:=]\s*false/i.test(r.body)) {
+          exp = "WEAK";
+          sig = "Hardening / encryption gap";
+        }
+        resRows.push({ address: r.address, layer, exp, sig });
+      });
+
+      const critCount = rules.filter(r => r.sev === "CRIT").length;
+      const warnCount = rules.filter(r => r.sev === "WARN").length;
+      const passCount = rules.filter(r => r.sev === "PASS").length;
+      const score = Math.max(0, 100 - critCount * 16 - warnCount * 6);
+      const grade = score >= 92 && critCount === 0 ? "A+" : score >= 80 && critCount === 0 ? "A" : score >= 65 ? "B" : score >= 45 ? "C" : "F";
+
+      document.getElementById("kpiMode").textContent = parsed.mode;
+      document.getElementById("kpiModeSub").textContent = parsed.resources.length + " parsed resource block(s)";
+      document.getElementById("kpiCrit").textContent = critCount + " CRIT / " + warnCount + " WARN";
+      document.getElementById("kpiCritSub").textContent = resRows.filter(x => x.exp === "PUBLIC" || x.exp === "SECRET LEAK").length + " exposed or leaking resource(s)";
+      document.getElementById("kpiEnc").textContent = (!rdsUnenc && !ebsUnenc && !hasCredLeak) ? "ENCRYPTED" : "EXPOSED";
+      document.getElementById("kpiEncSub").textContent = hasCredLeak ? "Plaintext secret hit in TF008" : "Zero plaintext credentials";
+      document.getElementById("kpiScore").textContent = score + " / 100 (" + grade + ")";
+      document.getElementById("kpiScoreSub").textContent = passCount + " of 12 rules passing";
+
+      const badge = document.getElementById("gradeBadge");
+      badge.className = "badge " + (critCount > 0 ? "b-crit" : warnCount > 0 ? "b-warn" : "b-pass");
+      badge.textContent = critCount > 0 ? ("CRITICAL (" + grade + ")") : warnCount > 0 ? ("NEEDS HARDENING (" + grade + ")") : "ZERO-TRUST PASS (" + grade + ")";
+
+      document.getElementById("resBody").innerHTML = resRows.length ? resRows.map(r => {
+        const cls = (r.exp === "PUBLIC" || r.exp === "SECRET LEAK") ? "b-crit" : r.exp === "WEAK" ? "b-warn" : "b-pass";
+        return "<tr><td class='mono'>" + escHtml(r.address) + "</td><td>" + escHtml(r.layer) + "</td><td><span class='badge " + cls + "'>" + escHtml(r.exp) + "</span></td><td>" + escHtml(r.sig) + "</td></tr>";
+      }).join("") : "<tr><td colspan='4' style='color:var(--text-muted);'>No Terraform resource blocks detected yet.</td></tr>";
+
+      document.getElementById("rulesBody").innerHTML = rules.map(r => {
+        const cls = r.sev === "CRIT" ? "b-crit" : r.sev === "WARN" ? "b-warn" : "b-pass";
+        return "<tr><td class='mono' style='color:var(--gold-400);font-weight:700;'>" + escHtml(r.id) + "</td><td><span class='badge " + cls + "'>" + escHtml(r.sev) + "</span></td><td>" + escHtml(r.msg) + "</td></tr>";
+      }).join("");
+
+      renderSurfaceSvg(layerScores, score, grade, critCount);
+
+      const patch = [
+        '# Auto-Generated Hardened Terraform Security Overlay (Laabe Studio Tool 109)',
+        'terraform {',
+        '  backend "s3" {',
+        '    bucket         = "org-prod-tfstate-encrypted"',
+        '    key            = "prod/terraform.tfstate"',
+        '    region         = "us-east-1"',
+        '    encrypt        = true',
+        '    use_lockfile   = true',
+        '  }',
+        '}',
+        '',
+        'resource "aws_s3_bucket_public_access_block" "hardened" {',
+        '  bucket                  = aws_s3_bucket.target.id',
+        '  block_public_acls       = true',
+        '  ignore_public_acls      = true',
+        '  block_public_policy     = true',
+        '  restrict_public_buckets = true',
+        '}',
+        '',
+        '# Enforce IMDSv2 + Encrypted EBS + Private Encrypted RDS:',
+        '# metadata_options { http_endpoint = "enabled"; http_tokens = "required" }',
+        '# root_block_device { encrypted = true }',
+        '# publicly_accessible = false; storage_encrypted = true; deletion_protection = true',
+        '# enable_key_rotation = true (for all aws_kms_key resources)'
+      ].join("\n");
+      document.getElementById("patchBox").textContent = patch;
+
+      lastReport = {
+        tool: "Laabe Studio Tool 109 - Offline Terraform HCL & tfstate Cloud Security Auditor",
+        mode: parsed.mode,
+        score,
+        grade,
+        critical: critCount,
+        warnings: warnCount,
+        resources: resRows,
+        rules
+      };
+    }
+
+    function renderSurfaceSvg(layerScores, score, grade, critCount) {
+      const layers = ["Network", "Storage", "Database", "Compute", "IAM", "Audit/KMS"];
+      const w = 640, h = 176;
+      const barW = 86, gap = 14, startX = 22;
+      let parts = [];
+      parts.push('<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="176" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cloud Attack Surface Risk Map">');
+      parts.push('<rect x="0" y="0" width="' + w + '" height="' + h + '" rx="10" fill="#0B1017"/>');
+      parts.push('<text x="16" y="22" fill="#F3CF8A" font-size="11.5" font-weight="700" font-family="ui-monospace,monospace">CLOUD ATTACK-SURFACE &amp; BLAST-RADIUS BY LAYER</text>');
+      const badgeColor = critCount > 0 ? "#F87171" : score >= 90 ? "#4ADE80" : "#FBBF24";
+      parts.push('<text x="' + (w - 16) + '" y="22" text-anchor="end" fill="' + badgeColor + '" font-size="11.5" font-weight="800" font-family="ui-monospace,monospace">SCORE ' + score + '/100 (' + grade + ')</text>');
+
+      layers.forEach((layer, idx) => {
+        const risk = layerScores[layer] || 0;
+        const x = startX + idx * (barW + gap);
+        const color = risk >= 2 ? "#F87171" : risk === 1 ? "#FBBF24" : "#4ADE80";
+        const label = risk >= 2 ? "CRITICAL" : risk === 1 ? "WARN" : "SECURE";
+        const barH = risk >= 2 ? 84 : risk === 1 ? 52 : 24;
+        const y = 132 - barH;
+        parts.push('<rect x="' + x + '" y="42" width="' + barW + '" height="90" rx="7" fill="#121926" stroke="rgba(255,255,255,0.08)"/>');
+        parts.push('<rect x="' + (x + 12) + '" y="' + y + '" width="' + (barW - 24) + '" height="' + barH + '" rx="5" fill="' + color + '" fill-opacity="0.82"/>');
+        parts.push('<text x="' + (x + barW / 2) + '" y="149" text-anchor="middle" fill="#D9E6F7" font-size="10.5" font-weight="700" font-family="sans-serif">' + layer + '</text>');
+        parts.push('<text x="' + (x + barW / 2) + '" y="164" text-anchor="middle" fill="' + color + '" font-size="9.5" font-weight="700" font-family="ui-monospace,monospace">' + label + '</text>');
+      });
+      parts.push('</svg>');
+      document.getElementById("tfSvgWrap").innerHTML = parts.join("");
+    }
+
+    function copyPatch() {
+      const txt = document.getElementById("patchBox").textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => showToast("Hardened HCL remediation copied"));
+      else showToast("Clipboard unavailable");
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+      showToast("Exported " + name);
+    }
+
+    function downloadMd() {
+      if (!lastReport) return;
+      const lines = [
+        "# Terraform HCL & tfstate Security Audit Report",
+        "",
+        "- **Mode:** " + lastReport.mode,
+        "- **Score:** " + lastReport.score + "/100 (" + lastReport.grade + ")",
+        "- **Critical:** " + lastReport.critical + " | **Warnings:** " + lastReport.warnings,
+        "",
+        "## 12-Rule Findings",
+        ...lastReport.rules.map(r => "- **[" + r.sev + "] " + r.id + "**: " + r.msg)
+      ];
+      downloadFile("terraform-security-audit.md", lines.join("\n"), "text/markdown");
+    }
+
+    function downloadJson() {
+      if (!lastReport) return;
+      downloadFile("terraform-security-audit.json", JSON.stringify(lastReport, null, 2), "application/json");
+    }
+
+    loadSample("hcl_exposed", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline Terraform &amp; AWS/GCP IAM Least-Privilege Policy Linter — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline AWS IAM Policy JSON, Terraform aws_iam_policy_document HCL, and GCP IAM binding least-privilege auditor. Detect Action *, Resource *, iam:PassRole and sts:AssumeRole privilege-escalation chains, missing MFA/SourceArn conditions, and auto-generate scoped least-privilege templates across 12 rules (IAM001-IAM012) — Tool 86 of the 88-Tool 22x4 Matrix v22.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Terraform &amp; AWS/GCP IAM Least-Privilege Policy Linter — Laabe Studio">
+  <meta property="og:description" content="Audit AWS JSON, Terraform HCL, and GCP IAM policies locally in browser RAM. Catch wildcard admin permissions, PassRole/AssumeRole privilege escalation paths, and missing Condition guardrails.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Terraform and AWS/GCP IAM Least-Privilege Policy Linter",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why is iam:PassRole combined with lambda:CreateFunction or ec2:RunInstances a critical privilege-escalation risk?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "If a principal holds unrestricted iam:PassRole on Resource * alongside compute creation actions such as lambda:CreateFunction or ec2:RunInstances, they can attach a higher-privileged execution role to a new function or instance and run code with that elevated role's permissions."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this IAM linter support both raw AWS JSON and Terraform HCL aws_iam_policy_document blocks?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. The offline parser automatically detects AWS IAM Policy JSON, GCP IAM Binding JSON, and Terraform HCL blocks (aws_iam_policy_document and google_project_iam_member/binding), and generates a hardened least-privilege template in either JSON or Terraform HCL."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are my cloud IAM policies or account ARNs transmitted to a backend server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All HCL/JSON parsing, privilege-escalation graph analysis, and least-privilege template synthesis run 100% locally in browser memory."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.15fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .form-row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (max-width: 600px) { .form-row-2 { grid-template-columns: 1fr; } }
+    input[type="text"], select, textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.3px; padding: 8px 10px; outline: none;
+    }
+    textarea { min-height: 280px; resize: vertical; line-height: 1.44; }
+    input:focus, select:focus, textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 250px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.45; }
+    .gauge-row { display: grid; grid-template-columns: 204px 1fr; gap: 14px; align-items: center; margin-bottom: 14px; }
+    @media (max-width: 660px) { .gauge-row { grid-template-columns: 1fr; } }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px; display: flex; justify-content: center; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 14.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.6px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 240px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.2px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); word-break: break-all; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-info { background: rgba(96, 165, 250, 0.18); color: var(--sky); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 88 Tools</a>
+        <a href="./tool_85_sbom_cyclonedx_spdx_diff_auditor.html">SBOM Diff Auditor</a>
+        <a href="./tool_87_http3_quic_altsvc_header_config_validator.html">HTTP/3 Alt-Svc</a>
+        <a href="./tool_88_sqlite_wal_pragma_tuning_calculator.html">SQLite WAL Tuner</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=terraform_iam_least_privilege_policy_linter#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-41 TerraformGuard Pro ($89) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 86 &middot; Cloud IAM Least-Privilege Gate (v22.0)</span>
+        <span class="pill pill-privacy">AWS JSON &middot; Terraform HCL &middot; GCP IAM &middot; 100% Offline</span>
+      </div>
+      <h1>Offline Terraform &amp; AWS/GCP IAM Least-Privilege Policy Linter</h1>
+      <p>Inspect <strong>AWS IAM JSON</strong>, <strong>Terraform HCL (<code>aws_iam_policy_document</code>)</strong>, and <strong>GCP IAM bindings</strong> locally. Catch <strong><code>Action: "*"</code></strong>, <strong><code>Resource: "*"</code></strong>, <strong><code>iam:PassRole</code> / <code>sts:AssumeRole</code> privilege-escalation paths</strong>, and missing <strong>MFA / <code>aws:SourceArn</code> conditions</strong> across <strong>12 rules (IAM001&ndash;IAM012)</strong>, then synthesize a hardened least-privilege template in one click.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Policy Sandbox:</strong> Audit production AWS ARNs, Terraform IaC diffs, and GCP service-account bindings purely in browser RAM.</span>
+        <span id="syntaxBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">IAM HCL + JSON ENGINE READY</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">IAM Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('hardened_aws_hcl', this)">A+ Hardened Terraform HCL Policy</button>
+        <button type="button" class="chip-btn" onclick="loadSample('privesc_passrole', this)">PassRole + Lambda + AssumeRole Escalation</button>
+        <button type="button" class="chip-btn" onclick="loadSample('admin_wildcard_json', this)">Wildcard Admin JSON + NotAction Trap</button>
+        <button type="button" class="chip-btn" onclick="loadSample('gcp_iam_overbroad', this)">GCP Primitive roles/owner + allUsers Leak</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. IAM Policy JSON or Terraform HCL Input</span>
+            <span id="detectedFmt" style="font-family:var(--font-mono);font-size:11px;color:var(--sky);">Auto-detect</span>
+          </div>
+          <div class="field">
+            <label for="policyInput">Paste AWS IAM Policy JSON, GCP Bindings JSON, or Terraform HCL</label>
+            <textarea id="policyInput" spellcheck="false" oninput="runAudit()"></textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Least-Privilege Template Synthesis Options</span>
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">1-Click Scoped Output</span>
+          </div>
+          <div class="form-row-2">
+            <div class="field">
+              <label for="templateFmt">Generated Template Format</label>
+              <select id="templateFmt" onchange="runAudit()">
+                <option value="hcl">Terraform HCL (aws_iam_policy_document)</option>
+                <option value="json">AWS IAM Policy JSON (2012-10-17)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="targetScope">Target Account / Resource Prefix</label>
+              <input type="text" id="targetScope" value="arn:aws:s3:::prod-analytics-bucket/exports/*" oninput="runAudit()">
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="field">
+              <label for="orgAccountId">AWS Source Account ID (Condition)</label>
+              <input type="text" id="orgAccountId" value="111122223333" oninput="runAudit()">
+            </div>
+            <div class="field">
+              <label for="requireMfa">Enforce MFA Condition Guard</label>
+              <select id="requireMfa" onchange="runAudit()">
+                <option value="yes">Yes (aws:MultiFactorAuthPresent = true)</option>
+                <option value="workload">Workload Role (aws:SourceAccount + SecureTransport)</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+            <button type="button" class="btn btn-primary" onclick="copyTemplate()">Copy Least-Privilege Template</button>
+            <button type="button" class="btn" onclick="downloadJsonReport()">Export Audit .json</button>
+            <button type="button" class="btn" onclick="downloadMdReport()">Export Report .md</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Blast-Radius Score &amp; Privilege-Escalation Audit</span>
+            <span id="postureBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">A+ LEAST PRIVILEGE</span>
+          </div>
+
+          <div class="gauge-row">
+            <div class="svg-wrap">
+              <svg id="scoreGaugeSvg" viewBox="0 0 210 155" width="200" height="148" role="img" aria-label="IAM Least Privilege Score Gauge"></svg>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi">
+                <div class="kpi-lbl">Statements / Bindings</div>
+                <div class="kpi-val" id="kpiStmts">0</div>
+                <div class="kpi-sub" id="kpiStmtsSub">0 actions parsed</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Wildcards (* Act / Res)</div>
+                <div class="kpi-val" id="kpiWildcards" style="color:var(--emerald);">0 / 0</div>
+                <div class="kpi-sub" id="kpiWildSub">Blast radius check</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">PrivEsc Paths</div>
+                <div class="kpi-val" id="kpiPrivesc" style="color:var(--emerald);">0</div>
+                <div class="kpi-sub" id="kpiPrivescSub">PassRole / AssumeRole</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Condition Guardrails</div>
+                <div class="kpi-val" id="kpiConds" style="color:var(--sky);">0%</div>
+                <div class="kpi-sub" id="kpiCondsSub">MFA / SourceArn / Org</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">IAM Least-Privilege &amp; Escalation Rules (IAM001&ndash;IAM012)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule</th>
+                  <th>Status</th>
+                  <th>Policy Diagnostic &amp; Mitigation</th>
+                </tr>
+              </thead>
+              <tbody id="checksBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:4px;">Synthesized Least-Privilege Hardened Template</div>
+          <pre class="code-box" id="templateBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Enforce Terraform HCL &amp; IAM Least-Privilege Gates Before Every PR Merge</h2>
+        <p>Pair this offline IAM linter with <strong>LS-41 TerraformGuard Pro ($89)</strong> for zero-dependency Python HCL static security &amp; drift auditing across AWS/GCP/Azure repos, or unlock all 50+ local-first engineering tools inside <strong>LS-34 Enterprise Vault ($299)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=terraform_iam_least_privilege_policy_linter#products" target="_blank" rel="noopener noreferrer">Explore LS-41 &amp; LS-34 Vault &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/cNiaEZ3YH5O3gFdee3fQI0E" target="_blank" rel="noopener noreferrer">Direct Checkout LS-41 ($89)</a>
+        <a class="btn" href="https://buy.stripe.com/fZu28t52L4JZ9cLfi7fQI0x" target="_blank" rel="noopener noreferrer">LS-34 Enterprise Vault ($299)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 86: Offline Terraform &amp; AWS/GCP IAM Least-Privilege Policy Linter (22&times;4 Matrix v22.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 88 Free Tools</a> &middot; <a href="./tool_85_sbom_cyclonedx_spdx_diff_auditor.html">Tool 85: SBOM Diff Auditor</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRIVESC_DIRECT_ACTIONS = [
+      "iam:createpolicyversion", "iam:setdefaultpolicyversion", "iam:attachrolepolicy",
+      "iam:attachuserpolicy", "iam:attachgrouppolicy", "iam:putrolepolicy",
+      "iam:putuserpolicy", "iam:putgrouppolicy", "iam:updateassumerolepolicy",
+      "iam:createaccesskey", "iam:createloginprofile", "iam:updateloginprofile",
+      "iam:addusertogroup"
+    ];
+
+    const PRIVESC_PASSROLE_SINKS = [
+      "lambda:createfunction", "lambda:updatefunctioncode", "ec2:runinstances",
+      "ecs:registertaskdefinition", "ecs:runtask", "glue:createdevendpoint",
+      "cloudformation:createstack", "datapipeline:createpipeline", "sagemaker:createnotebookinstance"
+    ];
+
+    const SENSITIVE_DATA_ACTIONS = [
+      "kms:decrypt", "ssm:getparameter", "ssm:getparameters", "ssm:getparametersbypath",
+      "s3:getobject", "dynamodb:scan", "dynamodb:getitem", "rds:downloaddblogfileportion"
+    ];
+
+    const GCP_BROAD_ROLES = new Set([
+      "roles/owner", "roles/editor", "roles/iam.securityadmin",
+      "roles/iam.serviceaccountadmin", "roles/resourcemanager.organizationadmin"
+    ]);
+
+    const IAM_SAMPLES = {
+      hardened_aws_hcl: [
+        'data "aws_iam_policy_document" "analytics_export_reader" {',
+        '  statement {',
+        '    sid    = "ScopedS3ExportRead"',
+        '    effect = "Allow"',
+        '    actions = [',
+        '      "s3:GetObject",',
+        '      "s3:ListBucket"',
+        '    ]',
+        '    resources = [',
+        '      "arn:aws:s3:::prod-analytics-bucket",',
+        '      "arn:aws:s3:::prod-analytics-bucket/exports/*"',
+        '    ]',
+        '    condition {',
+        '      test     = "Bool"',
+        '      variable = "aws:SecureTransport"',
+        '      values   = ["true"]',
+        '    }',
+        '    condition {',
+        '      test     = "StringEquals"',
+        '      variable = "aws:ResourceAccount"',
+        '      values   = ["111122223333"]',
+        '    }',
+        '  }',
+        '  statement {',
+        '    sid    = "ScopedKmsDecryptViaS3"',
+        '    effect = "Allow"',
+        '    actions = ["kms:Decrypt"]',
+        '    resources = ["arn:aws:kms:us-west-2:111122223333:key/9a8b7c6d-1234-5678-90ab-cdef12345678"]',
+        '    condition {',
+        '      test     = "StringEquals"',
+        '      variable = "kms:ViaService"',
+        '      values   = ["s3.us-west-2.amazonaws.com"]',
+        '    }',
+        '  }',
+        '  statement {',
+        '    sid    = "DenyInsecureTransport"',
+        '    effect = "Deny"',
+        '    actions = ["s3:*"]',
+        '    resources = ["arn:aws:s3:::prod-analytics-bucket/*"]',
+        '    condition {',
+        '      test     = "Bool"',
+        '      variable = "aws:SecureTransport"',
+        '      values   = ["false"]',
+        '    }',
+        '  }',
+        '}'
+      ].join("\n"),
+
+      privesc_passrole: JSON.stringify({
+        Version: "2012-10-17",
+        Statement: [
+          {
+            Sid: "DeveloperDeployLambdas",
+            Effect: "Allow",
+            Action: [
+              "iam:PassRole",
+              "lambda:CreateFunction",
+              "lambda:InvokeFunction",
+              "iam:AttachRolePolicy"
+            ],
+            Resource: "*"
+          },
+          {
+            Sid: "AssumeAnyRole",
+            Effect: "Allow",
+            Action: "sts:AssumeRole",
+            Resource: "*"
+          },
+          {
+            Sid: "ReadParameters",
+            Effect: "Allow",
+            Action: ["ssm:GetParameter", "kms:Decrypt"],
+            Resource: "*"
+          }
+        ]
+      }, null, 2),
+
+      admin_wildcard_json: JSON.stringify({
+        Version: "2008-10-17",
+        Statement: [
+          {
+            Effect: "Allow",
+            Principal: "*",
+            Action: "*",
+            Resource: "*"
+          },
+          {
+            Effect: "Allow",
+            NotAction: ["iam:DeleteAccountAlias"],
+            Resource: "*"
+          }
+        ]
+      }, null, 2),
+
+      gcp_iam_overbroad: [
+        'resource "google_project_iam_binding" "legacy_ops" {',
+        '  project = "prod-ledger-core"',
+        '  role    = "roles/owner"',
+        '  members = [',
+        '    "serviceAccount:ci-deployer@prod-ledger-core.iam.gserviceaccount.com",',
+        '    "allAuthenticatedUsers"',
+        '  ]',
+        '}',
+        '',
+        'resource "google_project_iam_member" "token_impersonation" {',
+        '  project = "prod-ledger-core"',
+        '  role    = "roles/iam.serviceAccountTokenCreator"',
+        '  member  = "user:contractor@example.com"',
+        '}'
+      ].join("\n")
+    };
+
+    let lastAudit = null;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.remove("show"), 2400);
+    }
+
+    function escapeHtml(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function toArray(val) {
+      if (val == null) return [];
+      return Array.isArray(val) ? val : [val];
+    }
+
+    function extractQuotedStrings(block) {
+      const res = [];
+      const re = /"([^"\\]*(?:\\.[^"\\]*)*)"/g;
+      let m;
+      while ((m = re.exec(block)) !== null) res.push(m[1]);
+      return res;
+    }
+
+    function extractBalancedBlocks(src, headerRegex) {
+      const blocks = [];
+      let m;
+      while ((m = headerRegex.exec(src)) !== null) {
+        const braceStart = src.indexOf("{", m.index + m[0].length - 1);
+        if (braceStart < 0) continue;
+        let depth = 0;
+        let inStr = false;
+        let i = braceStart;
+        for (; i < src.length; i++) {
+          const ch = src[i];
+          if (ch === '"' && src[i - 1] !== "\\") inStr = !inStr;
+          if (inStr) continue;
+          if (ch === "{") depth++;
+          else if (ch === "}") {
+            depth--;
+            if (depth === 0) {
+              blocks.push({ header: m[0], body: src.slice(braceStart + 1, i) });
+              break;
+            }
+          }
+        }
+      }
+      return blocks;
+    }
+
+    function parseIamInput(raw) {
+      const trimmed = raw.trim();
+      if (!trimmed) return { ok: false, format: "EMPTY", error: "Input is empty", statements: [], gcpBindings: [], version: "" };
+
+      if (trimmed.startsWith("{")) {
+        let obj;
+        try {
+          obj = JSON.parse(trimmed);
+        } catch (e) {
+          return { ok: false, format: "JSON ERROR", error: e.message, statements: [], gcpBindings: [], version: "" };
+        }
+        if (Array.isArray(obj.bindings)) {
+          const gcpBindings = obj.bindings.map(b => ({
+            role: String(b.role || ""),
+            members: toArray(b.members).map(String),
+            hasCondition: Boolean(b.condition && b.condition.expression)
+          }));
+          return { ok: true, format: "GCP IAM JSON", version: "gcp-v1", statements: [], gcpBindings };
+        }
+        const stmts = toArray(obj.Statement).map((st, idx) => {
+          const condKeys = [];
+          if (st.Condition && typeof st.Condition === "object") {
+            Object.values(st.Condition).forEach(opObj => {
+              if (opObj && typeof opObj === "object") {
+                Object.keys(opObj).forEach(k => condKeys.push(k));
+              }
+            });
+          }
+          const principals = [];
+          if (typeof st.Principal === "string") principals.push(st.Principal);
+          else if (st.Principal && typeof st.Principal === "object") {
+            Object.values(st.Principal).forEach(v => toArray(v).forEach(p => principals.push(String(p))));
+          }
+          return {
+            sid: st.Sid || ("Stmt" + (idx + 1)),
+            hasExplicitSid: Boolean(st.Sid),
+            effect: String(st.Effect || "Allow"),
+            actions: toArray(st.Action).map(String),
+            notActions: toArray(st.NotAction).map(String),
+            resources: toArray(st.Resource).map(String),
+            notResources: toArray(st.NotResource).map(String),
+            principals,
+            conditionKeys: condKeys
+          };
+        });
+        return { ok: true, format: "AWS IAM JSON", version: String(obj.Version || ""), statements: stmts, gcpBindings: [] };
+      }
+
+      const gcpResBlocks = extractBalancedBlocks(trimmed, /resource\s+"google_(?:project|organization|folder|storage_bucket)_iam_(?:binding|member)"\s+"[^"]+"\s*\{/g);
+      if (gcpResBlocks.length > 0) {
+        const gcpBindings = gcpResBlocks.map(b => {
+          const roleM = b.body.match(/\brole\s*=\s*"([^"]+)"/);
+          const memArrM = b.body.match(/\bmembers\s*=\s*\[([\s\S]*?)\]/);
+          const singleMemM = b.body.match(/\bmember\s*=\s*"([^"]+)"/);
+          const members = memArrM ? extractQuotedStrings(memArrM[1]) : (singleMemM ? [singleMemM[1]] : []);
+          const hasCondition = /\bcondition\s*\{/.test(b.body);
+          return { role: roleM ? roleM[1] : "", members, hasCondition };
+        });
+        return { ok: true, format: "Terraform GCP IAM HCL", version: "hcl-gcp", statements: [], gcpBindings };
+      }
+
+      const stmtBlocks = extractBalancedBlocks(trimmed, /\bstatement\s*\{/g);
+      if (stmtBlocks.length > 0) {
+        const statements = stmtBlocks.map((b, idx) => {
+          const sidM = b.body.match(/\bsid\s*=\s*"([^"]+)"/);
+          const effM = b.body.match(/\beffect\s*=\s*"([^"]+)"/);
+          const actM = b.body.match(/\bactions\s*=\s*\[([\s\S]*?)\]/);
+          const notActM = b.body.match(/\bnot_actions\s*=\s*\[([\s\S]*?)\]/);
+          const resM = b.body.match(/\bresources\s*=\s*\[([\s\S]*?)\]/);
+          const notResM = b.body.match(/\bnot_resources\s*=\s*\[([\s\S]*?)\]/);
+          const condBlocks = extractBalancedBlocks(b.body, /\bcondition\s*\{/g);
+          const conditionKeys = condBlocks.map(cb => {
+            const vm = cb.body.match(/\bvariable\s*=\s*"([^"]+)"/);
+            return vm ? vm[1] : "";
+          }).filter(Boolean);
+          const prinBlocks = extractBalancedBlocks(b.body, /\bprincipals\s*\{/g);
+          const principals = [];
+          prinBlocks.forEach(pb => {
+            const idM = pb.body.match(/\bidentifiers\s*=\s*\[([\s\S]*?)\]/);
+            if (idM) extractQuotedStrings(idM[1]).forEach(p => principals.push(p));
+          });
+          return {
+            sid: sidM ? sidM[1] : ("HclStmt" + (idx + 1)),
+            hasExplicitSid: Boolean(sidM),
+            effect: effM ? effM[1] : "Allow",
+            actions: actM ? extractQuotedStrings(actM[1]) : [],
+            notActions: notActM ? extractQuotedStrings(notActM[1]) : [],
+            resources: resM ? extractQuotedStrings(resM[1]) : [],
+            notResources: notResM ? extractQuotedStrings(notResM[1]) : [],
+            principals,
+            conditionKeys
+          };
+        });
+        return { ok: true, format: "Terraform AWS IAM HCL", version: "2012-10-17", statements, gcpBindings: [] };
+      }
+
+      return { ok: false, format: "UNRECOGNIZED", error: "Provide AWS IAM JSON, GCP IAM JSON, or Terraform HCL statement/google_*_iam blocks.", statements: [], gcpBindings: [], version: "" };
+    }
+
+    function synthesizeTemplate(parsed, fmt, targetScope, accountId, mfaMode) {
+      const allowStmts = parsed.statements.filter(s => s.effect.toLowerCase() === "allow");
+      const safeActions = [];
+      const seen = new Set();
+      allowStmts.forEach(st => {
+        st.actions.forEach(act => {
+          const lower = act.toLowerCase();
+          if (lower === "*") {
+            ["s3:GetObject", "s3:ListBucket"].forEach(a => { if (!seen.has(a)) { seen.add(a); safeActions.push(a); } });
+          } else if (lower.endsWith(":*")) {
+            const svc = lower.split(":")[0];
+            const rep = svc === "s3" ? "s3:GetObject" : svc === "kms" ? "kms:Decrypt" : svc === "lambda" ? "lambda:InvokeFunction" : (svc + ":Describe*");
+            if (!seen.has(rep)) { seen.add(rep); safeActions.push(rep); }
+          } else if (!PRIVESC_DIRECT_ACTIONS.includes(lower)) {
+            if (!seen.has(act)) { seen.add(act); safeActions.push(act); }
+          }
+        });
+      });
+      if (!safeActions.length) safeActions.push("s3:GetObject", "s3:ListBucket");
+      const cleanScope = targetScope.trim() || "arn:aws:s3:::prod-bucket/prefix/*";
+      const cleanAcct = (accountId.trim().replace(/[^0-9]/g, "") || "111122223333");
+
+      if (fmt === "json") {
+        const condObj = {
+          Bool: { "aws:SecureTransport": "true" },
+          StringEquals: { "aws:ResourceAccount": cleanAcct }
+        };
+        if (mfaMode === "yes") condObj.Bool["aws:MultiFactorAuthPresent"] = "true";
+        return JSON.stringify({
+          Version: "2012-10-17",
+          Statement: [
+            {
+              Sid: "LeastPrivilegeScopedRead",
+              Effect: "Allow",
+              Action: safeActions,
+              Resource: [cleanScope],
+              Condition: condObj
+            },
+            {
+              Sid: "DenyInsecureTransport",
+              Effect: "Deny",
+              Action: "s3:*",
+              Resource: [cleanScope],
+              Condition: { Bool: { "aws:SecureTransport": "false" } }
+            }
+          ]
+        }, null, 2);
+      }
+
+      const lines = [
+        'data "aws_iam_policy_document" "least_privilege_hardened" {',
+        '  statement {',
+        '    sid       = "LeastPrivilegeScopedAccess"',
+        '    effect    = "Allow"',
+        '    actions   = [' + safeActions.map(a => '"' + a + '"').join(", ") + ']',
+        '    resources = ["' + cleanScope + '"]',
+        '    condition {',
+        '      test     = "Bool"',
+        '      variable = "aws:SecureTransport"',
+        '      values   = ["true"]',
+        '    }',
+        '    condition {',
+        '      test     = "StringEquals"',
+        '      variable = "aws:ResourceAccount"',
+        '      values   = ["' + cleanAcct + '"]',
+        '    }'
+      ];
+      if (mfaMode === "yes") {
+        lines.push(
+          '    condition {',
+          '      test     = "Bool"',
+          '      variable = "aws:MultiFactorAuthPresent"',
+          '      values   = ["true"]',
+          '    }'
+        );
+      }
+      lines.push(
+        '  }',
+        '  statement {',
+        '    sid       = "DenyNonTlsTransport"',
+        '    effect    = "Deny"',
+        '    actions   = ["s3:*"]',
+        '    resources = ["' + cleanScope + '"]',
+        '    condition {',
+        '      test     = "Bool"',
+        '      variable = "aws:SecureTransport"',
+        '      values   = ["false"]',
+        '    }',
+        '  }',
+        '}'
+      );
+      return lines.join("\n");
+    }
+
+    function renderGauge(score, grade, color) {
+      const svg = document.getElementById("scoreGaugeSvg");
+      const r = 68;
+      const circ = Math.PI * r;
+      const dash = ((Math.max(0, Math.min(100, score)) / 100) * circ).toFixed(1);
+      svg.innerHTML = [
+        '<path d="M 37 104 A 68 68 0 0 1 173 104" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="14" stroke-linecap="round"/>',
+        '<path d="M 37 104 A 68 68 0 0 1 173 104" fill="none" stroke="' + color + '" stroke-width="14" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + circ.toFixed(1) + '"/>',
+        '<text x="105" y="92" text-anchor="middle" fill="' + color + '" font-family="ui-monospace,monospace" font-size="28" font-weight="800">' + score + '</text>',
+        '<text x="105" y="114" text-anchor="middle" fill="#F5F7FA" font-family="ui-monospace,monospace" font-size="13" font-weight="700">GRADE ' + grade + '</text>',
+        '<text x="105" y="136" text-anchor="middle" fill="#768298" font-family="sans-serif" font-size="10">IAM POSTURE SCORE</text>'
+      ].join("");
+    }
+
+    function runAudit() {
+      const raw = document.getElementById("policyInput").value;
+      const tplFmt = document.getElementById("templateFmt").value;
+      const targetScope = document.getElementById("targetScope").value;
+      const accountId = document.getElementById("orgAccountId").value;
+      const mfaMode = document.getElementById("requireMfa").value;
+
+      const parsed = parseIamInput(raw);
+      document.getElementById("detectedFmt").textContent = parsed.format;
+      document.getElementById("syntaxBadge").textContent = parsed.ok ? (parsed.format + " PARSED") : "SYNTAX ERROR";
+
+      const allowStmts = parsed.statements.filter(s => s.effect.toLowerCase() === "allow");
+      const denyStmts = parsed.statements.filter(s => s.effect.toLowerCase() === "deny");
+      const allAllowActions = new Set();
+      let fullAdminWildcards = 0;
+      let svcWildcards = 0;
+      let resWildcards = 0;
+      let invertedNotAllow = 0;
+      let wildcardPrincipals = 0;
+      let missingSidCount = 0;
+      let sensitiveUnscoped = 0;
+      let unguardedAssumeRole = 0;
+      let condProtectedAllows = 0;
+
+      allowStmts.forEach(st => {
+        if (!st.hasExplicitSid) missingSidCount++;
+        const hasStarAct = st.actions.some(a => a === "*");
+        const hasStarRes = st.resources.some(r => r === "*");
+        if (hasStarAct && hasStarRes) fullAdminWildcards++;
+        if (st.actions.some(a => a.endsWith(":*") && a !== "*")) svcWildcards++;
+        if (hasStarRes) resWildcards++;
+        if (st.notActions.length > 0 || st.notResources.length > 0) invertedNotAllow++;
+        if (st.principals.some(p => p === "*")) wildcardPrincipals++;
+        if (st.conditionKeys.length > 0) condProtectedAllows++;
+
+        const condLower = st.conditionKeys.map(k => k.toLowerCase());
+        const hasTrustCond = condLower.some(k => k.includes("sourcearn") || k.includes("sourceaccount") || k.includes("externalid") || k.includes("principalorgid") || k.includes("multifactorauthpresent"));
+
+        st.actions.forEach(a => {
+          const lo = a.toLowerCase();
+          allAllowActions.add(lo);
+          if (lo === "sts:assumerole" && (hasStarRes || !hasTrustCond)) unguardedAssumeRole++;
+          if (SENSITIVE_DATA_ACTIONS.includes(lo) && hasStarRes && st.conditionKeys.length === 0) sensitiveUnscoped++;
+        });
+      });
+
+      const privescFindings = [];
+      PRIVESC_DIRECT_ACTIONS.forEach(act => {
+        if (allAllowActions.has(act) || allAllowActions.has("iam:*") || allAllowActions.has("*")) {
+          privescFindings.push(act);
+        }
+      });
+      const hasPassRole = allAllowActions.has("iam:passrole") || allAllowActions.has("iam:*") || allAllowActions.has("*");
+      const hasComputeSink = PRIVESC_PASSROLE_SINKS.some(s => allAllowActions.has(s) || allAllowActions.has(s.split(":")[0] + ":*"));
+      if (hasPassRole && hasComputeSink) privescFindings.push("iam:PassRole + compute-sink");
+
+      let gcpBroadCount = 0;
+      let gcpPublicMembers = 0;
+      let gcpTokenCreator = 0;
+      let gcpCondCount = 0;
+      parsed.gcpBindings.forEach(b => {
+        const rl = b.role.toLowerCase();
+        if (GCP_BROAD_ROLES.has(rl)) gcpBroadCount++;
+        if (rl.includes("serviceaccounttokencreator") || rl.includes("serviceaccountkeyadmin")) gcpTokenCreator++;
+        if (b.members.some(m => m === "allUsers" || m === "allAuthenticatedUsers")) gcpPublicMembers++;
+        if (b.hasCondition) gcpCondCount++;
+      });
+      if (gcpTokenCreator > 0) privescFindings.push("GCP serviceAccountTokenCreator");
+
+      const totalUnits = allowStmts.length + parsed.gcpBindings.length;
+      const condPct = totalUnits ? Math.round(((condProtectedAllows + gcpCondCount) / totalUnits) * 100) : 0;
+
+      const checks = [];
+      function addCheck(id, sev, pass, msg) {
+        checks.push({ id, status: pass ? "PASS" : sev, msg });
+      }
+
+      addCheck("IAM001", "CRITICAL", parsed.ok && fullAdminWildcards === 0,
+        !parsed.ok ? ("Parser error: " + parsed.error) :
+        fullAdminWildcards > 0 ? (fullAdminWildcards + " statement(s) grant full admin wildcard (Action: '*' + Resource: '*').") :
+        "No full-admin Action:'*' + Resource:'*' wildcard statements.");
+
+      addCheck("IAM002", "WARN", svcWildcards === 0,
+        svcWildcards > 0 ? (svcWildcards + " statement(s) allow service-wide wildcards (e.g. s3:*, iam:*, lambda:*). Enumerate exact verbs.") :
+        "No service-wide wildcard Allow actions detected.");
+
+      addCheck("IAM003", "CRITICAL", resWildcards === 0,
+        resWildcards > 0 ? (resWildcards + " Allow statement(s) use unscoped Resource: '*'. Bind exact bucket/role/KMS ARNs.") :
+        "All Allow statements are scoped to explicit resource ARNs.");
+
+      addCheck("IAM004", "CRITICAL", privescFindings.length === 0,
+        privescFindings.length > 0 ? ("Privilege-escalation primitives detected: " + privescFindings.join(", ") + ".") :
+        "Zero known IAM privilege-escalation chains (PassRole/AttachPolicy/TokenCreator) detected.");
+
+      addCheck("IAM005", "CRITICAL", unguardedAssumeRole === 0,
+        unguardedAssumeRole > 0 ? ("sts:AssumeRole allows Resource:'*' or lacks SourceArn/ExternalId/MFA condition.") :
+        "No unguarded cross-role sts:AssumeRole vectors.");
+
+      addCheck("IAM006", "WARN", totalUnits > 0 && condPct >= 50,
+        "Condition guardrails (SecureTransport/MFA/SourceAccount/ViaService) cover " + condPct + "% of Allow rules.");
+
+      addCheck("IAM007", "CRITICAL", invertedNotAllow === 0,
+        invertedNotAllow > 0 ? (invertedNotAllow + " Allow statement(s) use dangerous NotAction or NotResource inversion.") :
+        "No inverted Allow + NotAction / NotResource statements.");
+
+      addCheck("IAM008", "CRITICAL", wildcardPrincipals === 0 && gcpPublicMembers === 0,
+        (wildcardPrincipals + gcpPublicMembers) > 0 ? ("Public wildcard principal ('*' or GCP allUsers/allAuthenticatedUsers) exposed!") :
+        "No public wildcard principals exposed.");
+
+      addCheck("IAM009", "CRITICAL", gcpBroadCount === 0,
+        gcpBroadCount > 0 ? (gcpBroadCount + " GCP primitive/admin role binding(s) (roles/owner, roles/editor) detected. Use predefined fine-grained roles.") :
+        "No GCP primitive broad roles (roles/owner or roles/editor) detected.");
+
+      addCheck("IAM010", "WARN", sensitiveUnscoped === 0,
+        sensitiveUnscoped > 0 ? (sensitiveUnscoped + " sensitive read/decrypt action(s) (kms:Decrypt / ssm:GetParameter / s3:GetObject) run on Resource:'*' without Condition.") :
+        "Sensitive read/decrypt permissions are properly scoped.");
+
+      const badVer = parsed.format === "AWS IAM JSON" && parsed.version !== "2012-10-17";
+      addCheck("IAM011", "WARN", !badVer && missingSidCount === 0,
+        badVer ? ("Policy Version is '" + (parsed.version || "missing") + "'; upgrade to '2012-10-17'.") :
+        missingSidCount > 0 ? (missingSidCount + " statement(s) missing descriptive Sid identifiers for audit traceability.") :
+        "Policy Version 2012-10-17 and Sid traceability checks passed.");
+
+      addCheck("IAM012", "INFO", denyStmts.length > 0 || parsed.gcpBindings.length > 0,
+        denyStmts.length > 0 ? (denyStmts.length + " explicit Deny guardrail statement(s) present (e.g. DenyInsecureTransport).") :
+        "Consider adding an explicit Deny statement for aws:SecureTransport=false or out-of-region calls.");
+
+      let score = 100;
+      checks.forEach(c => {
+        if (c.status === "CRITICAL") score -= 20;
+        else if (c.status === "WARN") score -= 8;
+        else if (c.status === "INFO") score -= 2;
+      });
+      score = Math.max(0, Math.min(100, score));
+      const grade = score >= 95 ? "A+" : score >= 85 ? "A" : score >= 70 ? "B" : score >= 50 ? "C" : "F";
+      const color = score >= 85 ? "#4ADE80" : score >= 65 ? "#FBBF24" : "#F87171";
+
+      renderGauge(score, grade, color);
+      const pb = document.getElementById("postureBadge");
+      pb.textContent = "GRADE " + grade + " (" + score + "/100)";
+      pb.style.color = color;
+
+      document.getElementById("kpiStmts").textContent = String(parsed.statements.length + parsed.gcpBindings.length);
+      document.getElementById("kpiStmtsSub").textContent = allAllowActions.size + " unique actions / " + parsed.gcpBindings.length + " GCP bindings";
+      document.getElementById("kpiWildcards").textContent = (fullAdminWildcards + svcWildcards) + " / " + resWildcards;
+      document.getElementById("kpiWildcards").style.color = (fullAdminWildcards + svcWildcards + resWildcards) > 0 ? "var(--rose)" : "var(--emerald)";
+      document.getElementById("kpiPrivesc").textContent = String(privescFindings.length);
+      document.getElementById("kpiPrivesc").style.color = privescFindings.length > 0 ? "var(--rose)" : "var(--emerald)";
+      document.getElementById("kpiPrivescSub").textContent = privescFindings.length ? privescFindings[0] : "No escalation chains";
+      document.getElementById("kpiConds").textContent = condPct + "%";
+
+      document.getElementById("checksBody").innerHTML = checks.map(c => {
+        const cls = c.status === "PASS" ? "b-pass" : c.status === "CRITICAL" ? "b-crit" : c.status === "WARN" ? "b-warn" : "b-info";
+        return "<tr><td class=\"mono\"><strong>" + escapeHtml(c.id) + "</strong></td><td><span class=\"badge " + cls + "\">" + escapeHtml(c.status) + "</span></td><td>" + escapeHtml(c.msg) + "</td></tr>";
+      }).join("");
+
+      const synthesized = synthesizeTemplate(parsed, tplFmt, targetScope, accountId, mfaMode);
+      document.getElementById("templateBox").textContent = synthesized;
+
+      lastAudit = {
+        tool: "Tool 86: Offline Terraform & AWS/GCP IAM Least-Privilege Policy Linter (v22.0)",
+        format: parsed.format,
+        score,
+        grade,
+        metrics: {
+          statements: parsed.statements.length,
+          gcpBindings: parsed.gcpBindings.length,
+          fullAdminWildcards,
+          svcWildcards,
+          resWildcards,
+          privescFindings,
+          conditionCoveragePct: condPct
+        },
+        checks,
+        synthesizedTemplate: synthesized
+      };
+    }
+
+    function loadSample(key, btn) {
+      if (!IAM_SAMPLES[key]) return;
+      document.querySelectorAll(".chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("policyInput").value = IAM_SAMPLES[key];
+      runAudit();
+    }
+
+    function copyTemplate() {
+      if (!lastAudit) return;
+      navigator.clipboard.writeText(lastAudit.synthesizedTemplate).then(() => showToast("Copied least-privilege template"));
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadJsonReport() {
+      if (!lastAudit) return;
+      downloadFile("iam_least_privilege_audit.json", JSON.stringify(lastAudit, null, 2), "application/json");
+      showToast("Exported iam_least_privilege_audit.json");
+    }
+
+    function downloadMdReport() {
+      if (!lastAudit) return;
+      const md = [
+        "# IAM Least-Privilege Policy Audit Report",
+        "- Format: " + lastAudit.format,
+        "- Score: " + lastAudit.score + "/100 (Grade " + lastAudit.grade + ")",
+        "- Privilege Escalation Findings: " + (lastAudit.metrics.privescFindings.join(", ") || "None"),
+        "",
+        "## Rules (IAM001-IAM012)",
+        ...lastAudit.checks.map(c => "- [" + c.status + "] **" + c.id + "** - " + c.msg),
+        "",
+        "## Hardened Least-Privilege Template",
+        "```hcl",
+        lastAudit.synthesizedTemplate,
+        "```"
+      ].join("\n");
+      downloadFile("iam_least_privilege_audit.md", md, "text/markdown");
+      showToast("Exported iam_least_privilege_audit.md");
+    }
+
+    loadSample("hardened_aws_hcl", document.querySelector(".chip-btn.active"));
+  </script>
+</body>
+</html>

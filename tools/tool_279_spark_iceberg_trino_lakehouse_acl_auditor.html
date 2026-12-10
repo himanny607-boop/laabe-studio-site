@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Apache Spark, Iceberg &amp; Trino (rules.json) Data Lakehouse 14-Rule ACL &amp; Encryption Auditor — Laabe Studio</title>
+  <meta name="description" content="100% offline Apache Spark, Iceberg REST Catalog, and Trino rules.json 14-rule ACL, row-level security, PII column masking, shuffle encryption, and SSE-KMS lakehouse auditor with SVG Governance Map.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Spark, Iceberg &amp; Trino Lakehouse 14-Rule ACL Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit Trino rules.json RLS/PII masking, Iceberg credential vending, and Spark shuffle encryption 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline Apache Spark Iceberg and Trino Data Lakehouse 14-Rule ACL and Encryption Auditor",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why is Iceberg snapshot expiration critical for GDPR and FinOps?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Iceberg time-travel retains historical data files until snapshots expire and orphan files are cleaned. Without max-snapshot-age-ms and orphan cleanup, deleted customer PII persists in object storage and inflates S3 costs."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why should Trino enforce both column masking and row-level filters in rules.json?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Catalog-level read-only permissions still allow analysts to view raw emails, phone numbers, or other tenants' records. Column masks and row filters enforce least-privilege access at query planning time."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this Lakehouse ACL auditor transmit schemas or Trino configs to any server?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All 14 governance rules, ZSTD savings estimates, SVG maps, and exports run 100% locally in your browser."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 11.6px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 284 Tools</a>
+        <a href="./tool_278_post_quantum_pqc_cbom_tls13_migration_auditor.html">Tool 278: PQC CBOM Auditor</a>
+        <a href="./tool_280_ma_accretion_dilution_synergy_goodwill_cfo_calculator.html">Tool 280: M&A Accretion CFO</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=lakehouse_acl_ls129_ls115#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 279 &middot; 71&times;4 Matrix (v71.0) &middot; Spark / Iceberg / Trino</span>
+        <span class="pill pill-privacy">14-Rule Lakehouse ACL &amp; Encryption Audit &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline Apache Spark, Iceberg &amp; Trino (<code>rules.json</code>) Data Lakehouse 14-Rule ACL &amp; Encryption Auditor</h1>
+      <p>Validate <strong>Trino file-based access control (<code>rules.json</code>)</strong> (default-deny catalogs, column-level PII masking, row-level tenant filters, UDF restrictions, internal TLS) alongside <strong>Apache Spark &amp; Iceberg Catalog</strong> hardening (RPC/shuffle encryption, SSE-KMS object storage, short-lived credential vending, snapshot expiry, format v2 ZSTD) across <strong>14 governance controls</strong> on an interactive <strong>SVG Lakehouse Governance Map</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Data Governance Privacy:</strong> Your Trino <code>rules.json</code> ACLs, Spark cluster properties, and Iceberg catalog policies run 100% in local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">14 LAKEHOUSE RULES &middot; RLS + PII MASKING &middot; SVG GOVERNANCE MAP</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">Lakehouse Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('open_lakehouse_wildcard_crit', this)">Wildcard Trino Admin + Plaintext Spark Shuffle + No KMS (Critical)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('partial_iceberg_trino_drift', this)">Iceberg v2 + KMS Only + Missing RLS/PII Mask &amp; Shuffle Crypto (Drift)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('lakehouse_zero_trust_gold', this)">Trino RLS+Masking + Spark Crypto + Iceberg Credential Vending (Gold)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Lakehouse Sizing, Spark/Iceberg Config &amp; Trino <code>rules.json</code></span>
+            <span id="lkhPill" class="mono" style="font-size:11px;color:var(--gold-400);">0/14 passed</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="lkhTb">Lakehouse Parquet Storage (TB)</label>
+              <input id="lkhTb" type="number" min="1" max="50000" step="10" value="180" oninput="auditLkh()">
+            </div>
+            <div>
+              <label class="field-lbl" for="lkhQpd">Daily SQL/Spark Queries (k)</label>
+              <input id="lkhQpd" type="number" min="1" max="10000" step="5" value="85" oninput="auditLkh()">
+            </div>
+            <div>
+              <label class="field-lbl" for="lkhTables">Active Iceberg Tables</label>
+              <input id="lkhTables" type="number" min="1" max="100000" step="50" value="1250" oninput="auditLkh()">
+            </div>
+            <div>
+              <label class="field-lbl" for="lkhCat">Iceberg Catalog Engine</label>
+              <select id="lkhCat" onchange="auditLkh()">
+                <option value="polaris">Apache Polaris / Iceberg REST Catalog</option>
+                <option value="glue">AWS Glue Data Catalog</option>
+                <option value="hive">Legacy Hive Metastore (HMS)</option>
+              </select>
+            </div>
+          </div>
+          <label class="field-lbl" for="sparkCfg">Spark &amp; Iceberg Properties (spark-defaults.conf)</label>
+          <textarea id="sparkCfg" spellcheck="false" oninput="auditLkh()" style="min-height:145px;margin-bottom:10px;"></textarea>
+          <label class="field-lbl" for="trinoRules">Trino Access Control (rules.json) &amp; Coordinator Config</label>
+          <textarea id="trinoRules" spellcheck="false" oninput="auditLkh()" style="min-height:145px;"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadLkhMd()">Export Audit (.md)</button>
+            <button type="button" class="btn" onclick="downloadLkhCsv()">Export Matrix (.csv)</button>
+            <button type="button" class="btn" onclick="downloadLkhGold()">Export Gold rules.json</button>
+            <button type="button" class="btn" onclick="copyLkhGold()">Copy Gold Config</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Lakehouse Governance Shield &amp; 14-Rule Audit Verdict</span>
+            <span id="lkhBadge" class="badge b-crit">CRITICAL LAKEHOUSE EXPOSURE</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Governance Score</div>
+              <div class="kpi-val" id="kpiScore">0/100</div>
+              <div class="kpi-sub" id="kpiPassSub">0 / 14 passed</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Trino RLS &amp; PII</div>
+              <div class="kpi-val" id="kpiAcl" style="color:var(--rose);font-size:13.5px;">OPEN</div>
+              <div class="kpi-sub" id="kpiTlsSub">Internal TLS: Off</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Spark &amp; KMS</div>
+              <div class="kpi-val" id="kpiCry" style="color:var(--rose);font-size:13.5px;">PLAINTEXT</div>
+              <div class="kpi-sub" id="kpiVendSub">Vending: Static</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Est. ZSTD Savings</div>
+              <div class="kpi-val" id="kpiSave" style="color:var(--emerald);">$0/mo</div>
+              <div class="kpi-sub" id="kpiTbSub">0 TB governed</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="lkhSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule ID &amp; Spark / Iceberg / Trino Control</th>
+                  <th>Status</th>
+                  <th>Detected Signal &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="lkhBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Enforce Automated Spark, Iceberg &amp; Trino Lakehouse ACL Gates in CI?</h2>
+        <p>Upgrade to <strong>LS-129 Spark, Iceberg &amp; Trino Data Lakehouse Security Guard</strong> (zero-dependency offline Python CLI validating Trino <code>rules.json</code>, Iceberg catalog policies, Spark shuffle encryption, and PII masking compliance) &mdash; or unlock every toolkit in <strong>LS-115 300-Seat Enterprise Master Vault ($799 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=lakehouse_acl_ls129#products" target="_blank" rel="noopener noreferrer">Explore LS-129 Lakehouse Security Guard &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=lakehouse_acl_ls115#products" target="_blank" rel="noopener noreferrer">Unlock LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 279 of 284 &middot; Zero Backend &middot; 100% Offline (71&times;4 Matrix v71.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 284 Free Tools</a> &middot; <a href="./tool_280_ma_accretion_dilution_synergy_goodwill_cfo_calculator.html">Tool 280: M&A Accretion/Dilution CFO</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    const PRESETS = {
+      open_lakehouse_wildcard_crit: {
+        lkhTb: 180, lkhQpd: 90, lkhTables: 1400, lkhCat: "hive",
+        sparkCfg: [
+          "spark.authenticate=false",
+          "spark.network.crypto.enabled=false",
+          "spark.io.encryption.enabled=false",
+          "spark.sql.catalog.lake.format-version=1",
+          "spark.sql.catalog.lake.write.parquet.compression-codec=snappy",
+          "spark.hadoop.fs.s3a.aws.credentials.provider=SimpleAWSCredentialsProvider"
+        ].join(NL),
+        trinoRules: [
+          "{",
+          '  "catalogs": [{ "user": ".*", "catalog": ".*", "allow": "all" }],',
+          '  "tables": [{ "user": ".*", "table": ".*", "privileges": ["SELECT", "INSERT", "DELETE", "OWNERSHIP"] }],',
+          '  "functions": [{ "user": ".*", "allow": true }],',
+          '  "http-server.https.enabled": false',
+          "}"
+        ].join(NL)
+      },
+      partial_iceberg_trino_drift: {
+        lkhTb: 320, lkhQpd: 160, lkhTables: 2200, lkhCat: "glue",
+        sparkCfg: [
+          "spark.authenticate=true",
+          "spark.network.crypto.enabled=false",
+          "spark.sql.adaptive.enabled=true",
+          "spark.driver.maxResultSize=2g",
+          "spark.sql.catalog.lake.s3.sse.type=kms",
+          "spark.sql.catalog.lake.format-version=2",
+          "spark.sql.catalog.lake.write.parquet.compression-codec=zstd",
+          "spark.sql.catalog.lake.history.expire.max-snapshot-age-ms=604800000"
+        ].join(NL),
+        trinoRules: [
+          "{",
+          '  "catalogs": [{ "group": "analysts", "catalog": "iceberg_prod", "allow": "read-only" }, { "catalog": ".*", "allow": "none" }],',
+          '  "tables": [{ "group": "analysts", "schema": "mart", "table": "orders", "privileges": ["SELECT"] }],',
+          '  "http-server.https.enabled": true,',
+          '  "internal-communication.https.required": true,',
+          '  "query.max-execution-time": "15m",',
+          '  "query.max-memory-per-node": "16GB"',
+          "}"
+        ].join(NL)
+      },
+      lakehouse_zero_trust_gold: {
+        lkhTb: 480, lkhQpd: 240, lkhTables: 3600, lkhCat: "polaris",
+        sparkCfg: [
+          "spark.authenticate=true",
+          "spark.network.crypto.enabled=true",
+          "spark.io.encryption.enabled=true",
+          "spark.acls.enable=true",
+          "spark.ui.filters=org.apache.spark.ui.OIDCAuthFilter",
+          "spark.sql.adaptive.enabled=true",
+          "spark.driver.maxResultSize=2g",
+          "spark.sql.catalog.lake.s3.sse.type=kms",
+          "spark.sql.catalog.lake.header.X-Iceberg-Access-Delegation=vended-credentials",
+          "spark.sql.catalog.lake.credential-vending=true",
+          "spark.sql.catalog.lake.format-version=2",
+          "spark.sql.catalog.lake.write.parquet.compression-codec=zstd",
+          "spark.sql.catalog.lake.history.expire.max-snapshot-age-ms=604800000",
+          "spark.sql.catalog.lake.remove-orphan-files=enabled"
+        ].join(NL),
+        trinoRules: [
+          "{",
+          '  "catalogs": [{ "group": "data_eng", "catalog": "iceberg_prod", "allow": "all" }, { "group": "analysts", "catalog": "iceberg_prod", "allow": "read-only" }, { "catalog": ".*", "allow": "none" }],',
+          '  "tables": [{',
+          '    "group": "analysts", "schema": "core", "table": "customers", "privileges": ["SELECT"],',
+          '    "columns": [{ "name": "email", "mask": "SHA256(email)" }, { "name": "phone", "allow": false }],',
+          '    "filter": "tenant_id = current_user_tenant()"',
+          "  }],",
+          '  "functions": [{ "group": "analysts", "allow_create_function": false }],',
+          '  "http-server.https.enabled": true,',
+          '  "internal-communication.https.required": true,',
+          '  "event-listener.name": "audit-json-openlineage",',
+          '  "query.max-execution-time": "10m",',
+          '  "query.max-memory-per-node": "12GB"',
+          "}"
+        ].join(NL)
+      }
+    };
+
+    let lastLkh = null;
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("lkhTb").value = p.lkhTb;
+      document.getElementById("lkhQpd").value = p.lkhQpd;
+      document.getElementById("lkhTables").value = p.lkhTables;
+      document.getElementById("lkhCat").value = p.lkhCat;
+      document.getElementById("sparkCfg").value = p.sparkCfg;
+      document.getElementById("trinoRules").value = p.trinoRules;
+      auditLkh();
+    }
+
+    function renderLkhSvg(s) {
+      const box = (x, y, w, h, title, sub, ok) => {
+        const stroke = ok ? "#4ADE80" : "#F87171";
+        const fill = ok ? "rgba(74,222,128,0.12)" : "rgba(248,113,113,0.14)";
+        const tc = ok ? "#86EFAC" : "#FECACA";
+        return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="8" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.5"/>' +
+          '<text x="' + (x + w / 2) + '" y="' + (y + 20) + '" text-anchor="middle" fill="' + tc + '" font-size="9.5" font-weight="700" font-family="ui-monospace,monospace">' + esc(title) + '</text>' +
+          '<text x="' + (x + w / 2) + '" y="' + (y + 35) + '" text-anchor="middle" fill="#A6B0C2" font-size="8.3" font-family="ui-monospace,monospace">' + esc(sub) + '</text>';
+      };
+      const arr = (x1, y1, x2, y2, ok) => '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + (ok ? "#4ADE80" : "#F87171") + '" stroke-width="1.8" stroke-dasharray="' + (ok ? "none" : "4,3") + '"/>';
+      return '<svg viewBox="0 0 640 212" width="100%" role="img" aria-label="Spark Iceberg Trino Lakehouse Governance Map">' +
+        '<rect width="640" height="212" rx="8" fill="#0B1017"/>' +
+        '<text x="14" y="19" fill="#F3CF8A" font-size="10.6" font-weight="700" font-family="ui-monospace,monospace">LAKEHOUSE ZERO-TRUST GOVERNANCE MAP (' + s.passed + '/14 CONTROLS)</text>' +
+        box(16, 38, 136, 52, "TRINO ACL GATE", s.r1 && s.r7 ? "Default-Deny + TLS" : "Wildcard / Plain", s.r1 && s.r7) +
+        arr(152, 64, 174, 64, s.r2 && s.r3) +
+        box(174, 38, 140, 52, "RLS + PII MASK", s.r2 && s.r3 ? "Row + Col Masking" : "Raw PII Exposed", s.r2 && s.r3) +
+        arr(314, 64, 336, 64, s.r6 && s.r8) +
+        box(336, 38, 140, 52, "ICEBERG CATALOG", s.r6 && s.r8 ? "Vended STS + Expire" : "Static Keys / Bloat", s.r6 && s.r8) +
+        arr(476, 64, 498, 64, s.r5 && s.r12) +
+        box(498, 38, 126, 52, "S3 PARQUET V2", s.r5 && s.r12 ? "SSE-KMS + ZSTD" : "No KMS / V1", s.r5 && s.r12) +
+        box(16, 114, 192, 46, "SPARK RPC & SHUFFLE", s.r4 ? "AES Shuffle + Auth ON" : "Plaintext Shuffle Risk", s.r4) +
+        box(224, 114, 192, 46, "UDF & RESOURCE CAPS", s.r10 && s.r13 ? "UDF Locked + Limits" : "Open UDF / OOM Risk", s.r10 && s.r13) +
+        box(432, 114, 192, 46, "AUDIT & SPARK UI ACL", s.r11 && s.r14 ? "OpenLineage + UI Auth" : "No Audit Trail", s.r11 && s.r14) +
+        '<rect x="16" y="174" width="608" height="26" rx="6" fill="#11161F" stroke="rgba(255,255,255,0.08)"/>' +
+        '<text x="28" y="191" fill="#D9E1EE" font-size="9.3" font-family="ui-monospace,monospace">Storage: ' + s.lkhTb + ' TB | ' + s.lkhTables + ' Iceberg Tables | ' + s.lkhQpd + 'k queries/day | Catalog: ' + esc(s.lkhCat.toUpperCase()) + ' | Score: ' + s.score + '/100</text>' +
+      '</svg>';
+    }
+
+    function auditLkh() {
+      const lkhTb = Math.max(1, Number(document.getElementById("lkhTb").value) || 10);
+      const lkhQpd = Math.max(1, Number(document.getElementById("lkhQpd").value) || 10);
+      const lkhTables = Math.max(1, Number(document.getElementById("lkhTables").value) || 10);
+      const lkhCat = document.getElementById("lkhCat").value;
+      const spk = document.getElementById("sparkCfg").value || "";
+      const trn = document.getElementById("trinoRules").value || "";
+
+      const r1 = /"allow"[ \t]*:[ \t]*"none"/i.test(trn) && !/"user"[ \t]*:[ \t]*"\.\*"[^}]*"allow"[ \t]*:[ \t]*"all"/i.test(trn);
+      const r2 = /"columns"[ \t]*:/i.test(trn) && /("mask"|SHA256|"allow"[ \t]*:[ \t]*false)/i.test(trn);
+      const r3 = /"filter"[ \t]*:[ \t]*"[^"]*tenant|row_filter/i.test(trn);
+      const r4 = /spark\.authenticate[ \t]*=[ \t]*true/i.test(spk) && /spark\.network\.crypto\.enabled[ \t]*=[ \t]*true/i.test(spk) && /spark\.io\.encryption\.enabled[ \t]*=[ \t]*true/i.test(spk);
+      const r5 = /(s3\.sse\.type[ \t]*=[ \t]*kms|SSE-KMS)/i.test(spk);
+      const r6 = /(credential-vending[ \t]*=[ \t]*true|vended-credentials|WebIdentityToken)/i.test(spk) && !/SimpleAWSCredentialsProvider/i.test(spk);
+      const r7 = /http-server\.https\.enabled["']?[ \t]*[:=][ \t]*true/i.test(trn) && /internal-communication\.https\.required["']?[ \t]*[:=][ \t]*true/i.test(trn);
+      const r8 = /max-snapshot-age-ms/i.test(spk) && /remove-orphan-files/i.test(spk);
+      const r9 = /spark\.sql\.adaptive\.enabled[ \t]*=[ \t]*true/i.test(spk) && /maxResultSize/i.test(spk);
+      const r10 = /allow_create_function["']?[ \t]*:[ \t]*false/i.test(trn);
+      const r11 = /event-listener\.name["']?[ \t]*:[ \t]*"[^"]*(audit|openlineage)/i.test(trn);
+      const r12 = /format-version[ \t]*=[ \t]*2/i.test(spk) && /compression-codec[ \t]*=[ \t]*zstd/i.test(spk);
+      const r13 = /query\.max-execution-time/i.test(trn) && /query\.max-memory-per-node/i.test(trn);
+      const r14 = /spark\.acls\.enable[ \t]*=[ \t]*true/i.test(spk) && /spark\.ui\.filters/i.test(spk);
+
+      const rules = [
+        { id: "LKH-01", name: "Trino Default-Deny Catalog Rule (No Wildcard All)", sev: "CRIT", pass: r1, detail: r1 ? "Explicit fallback allow:none blocks unauthorized catalog traversal." : "Wildcard allow:all or missing fallback deny grants broad catalog access." },
+        { id: "LKH-02", name: "Column-Level PII Masking / Denial in rules.json", sev: "CRIT", pass: r2, detail: r2 ? "Sensitive PII columns enforce SHA256 masking or explicit column deny." : "No column masking or denial rules; analysts read raw PII fields." },
+        { id: "LKH-03", name: "Row-Level Security (RLS) Tenant Isolation Filter", sev: "CRIT", pass: r3, detail: r3 ? "Row filter predicates isolate tenant records dynamically per caller." : "Missing row-level filter; cross-tenant query leakage possible." },
+        { id: "LKH-04", name: "Spark RPC Auth + Network & Local Shuffle Encryption", sev: "CRIT", pass: r4, detail: r4 ? "Spark authenticates executors and encrypts network + disk shuffle spills." : "Unencrypted Spark shuffle spills expose raw intermediate Parquet rows." },
+        { id: "LKH-05", name: "Object Store Server-Side KMS Encryption (SSE-KMS)", sev: "CRIT", pass: r5, detail: r5 ? "Iceberg data files write with customer-managed SSE-KMS keys." : "Missing s3.sse.type=kms; lakehouse objects lack KMS key policy control." },
+        { id: "LKH-06", name: "Short-Lived Credential Vending / STS (No Static Keys)", sev: "HIGH", pass: r6, detail: r6 ? "Iceberg REST/Polaris vends scoped temporary credentials per table." : "Static cloud credentials or missing credential vending widens blast radius." },
+        { id: "LKH-07", name: "Trino Coordinator-to-Worker Internal HTTPS/TLS", sev: "HIGH", pass: r7, detail: r7 ? "External and internal coordinator-worker exchanges require HTTPS." : "Plaintext HTTP between Trino coordinator and workers leaks query data." },
+        { id: "LKH-08", name: "Iceberg Snapshot Expiration & Orphan File Cleanup", sev: "HIGH", pass: r8, detail: r8 ? "Bounded snapshot retention and orphan cleanup enforce GDPR deletion." : "Unbounded time-travel snapshots retain deleted PII and inflate S3 bills." },
+        { id: "LKH-09", name: "Spark Adaptive Query Execution & Result Size Cap", sev: "HIGH", pass: r9, detail: r9 ? "AQE and maxResultSize guard drivers against OOM crashes." : "Missing AQE or driver result cap risks cluster-wide OOM instability." },
+        { id: "LKH-10", name: "Restrict Arbitrary SQL UDF Creation", sev: "HIGH", pass: r10, detail: r10 ? "allow_create_function=false blocks untrusted code injection via UDFs." : "Arbitrary UDF creation allowed for non-admin Trino roles." },
+        { id: "LKH-11", name: "Trino Audit Event Listener & OpenLineage Telemetry", sev: "MED", pass: r11, detail: r11 ? "Query access logs stream to JSON audit / OpenLineage collector." : "No audit event listener; table access forensics unavailable." },
+        { id: "LKH-12", name: "Iceberg Format v2 + Parquet ZSTD Compression", sev: "MED", pass: r12, detail: r12 ? "Iceberg v2 row-level deletes + ZSTD cut S3 footprint ~24-30%." : "Format v1 or Snappy misses row-level delete efficiency and ZSTD savings." },
+        { id: "LKH-13", name: "Trino Query Execution Time & Memory-Per-Node Caps", sev: "MED", pass: r13, detail: r13 ? "Execution time and per-node RAM limits stop runaway full scans." : "Unbounded queries can starve shared Trino worker pools." },
+        { id: "LKH-14", name: "Spark UI Authentication Filter & ACLs Enabled", sev: "MED", pass: r14, detail: r14 ? "Spark UI enforces ACLs and OIDC filter on job/env tabs." : "Spark Web UI exposed without ACL/authentication filter." }
+      ];
+
+      const passed = rules.filter(r => r.pass).length;
+      const critFail = rules.filter(r => !r.pass && r.sev === "CRIT").length;
+      const score = Math.round((passed / rules.length) * 100);
+      const zstdMonthlySave = Math.round(lkhTb * 23 * 0.26);
+
+      document.getElementById("lkhPill").textContent = passed + "/14 passed";
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiPassSub").textContent = passed + " / 14 passed";
+      document.getElementById("kpiAcl").textContent = (r1 && r2 && r3) ? "ENFORCED" : "OPEN";
+      document.getElementById("kpiAcl").style.color = (r1 && r2 && r3) ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiTlsSub").textContent = r7 ? "Internal TLS: ON" : "Internal TLS: Off";
+      document.getElementById("kpiCry").textContent = (r4 && r5) ? "KMS+AES" : "EXPOSED";
+      document.getElementById("kpiCry").style.color = (r4 && r5) ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiVendSub").textContent = r6 ? "Vending: STS" : "Vending: Static";
+      document.getElementById("kpiSave").textContent = "$" + zstdMonthlySave.toLocaleString() + "/mo";
+      document.getElementById("kpiTbSub").textContent = lkhTb + " TB (" + (r12 ? "ZSTD Active" : "ZSTD Potential") + ")";
+
+      const badge = document.getElementById("lkhBadge");
+      if (critFail > 0 || score < 55) {
+        badge.className = "badge b-crit";
+        badge.textContent = "CRITICAL LAKEHOUSE EXPOSURE";
+      } else if (score < 86) {
+        badge.className = "badge b-med";
+        badge.textContent = "LAKEHOUSE GOVERNANCE DRIFT";
+      } else {
+        badge.className = "badge b-pass";
+        badge.textContent = "ZERO-TRUST LAKEHOUSE GOLD";
+      }
+
+      document.getElementById("lkhBody").innerHTML = rules.map(r => {
+        const cls = r.pass ? "b-pass" : r.sev === "CRIT" ? "b-crit" : r.sev === "HIGH" ? "b-high" : "b-med";
+        return "<tr><td><strong>" + r.id + "</strong> &middot; " + esc(r.name) + "</td><td><span class='badge " + cls + "'>" + (r.pass ? "PASS" : r.sev + " FAIL") + "</span></td><td>" + esc(r.detail) + "</td></tr>";
+      }).join("");
+
+      document.getElementById("lkhSvg").innerHTML = renderLkhSvg({
+        r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14,
+        lkhTb, lkhQpd, lkhTables, lkhCat, passed, score
+      });
+
+      lastLkh = { score, passed, critFail, lkhTb, lkhQpd, lkhTables, lkhCat, zstdMonthlySave, rules };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadLkhMd() {
+      if (!lastLkh) return;
+      const lines = [
+        "# Spark / Iceberg / Trino Data Lakehouse 14-Rule Security Audit",
+        "",
+        "- Score: " + lastLkh.score + "/100 (" + lastLkh.passed + "/14 passed) | Storage: " + lastLkh.lkhTb + " TB | Catalog: " + lastLkh.lkhCat,
+        "- Estimated ZSTD Compression Savings: $" + lastLkh.zstdMonthlySave + "/month",
+        "",
+        "| Rule | Status | Severity | Detail |",
+        "|---|---|---|---|"
+      ];
+      lastLkh.rules.forEach(r => lines.push("| " + r.id + " " + r.name + " | " + (r.pass ? "PASS" : "FAIL") + " | " + r.sev + " | " + r.detail + " |"));
+      downloadBlob("spark_iceberg_trino_lakehouse_audit.md", lines.join(NL), "text/markdown");
+      showToast("Exported Lakehouse Audit (.md)");
+    }
+
+    function downloadLkhCsv() {
+      if (!lastLkh) return;
+      const rows = ["rule_id,control,status,severity,detail"];
+      lastLkh.rules.forEach(r => rows.push([r.id, '"' + r.name + '"', r.pass ? "PASS" : "FAIL", r.sev, '"' + r.detail.replace(/"/g, '""') + '"'].join(",")));
+      downloadBlob("lakehouse_acl_matrix.csv", rows.join(NL), "text/csv");
+      showToast("Exported Rule Matrix (.csv)");
+    }
+
+    function downloadLkhGold() {
+      downloadBlob("trino_zero_trust_rules.json", PRESETS.lakehouse_zero_trust_gold.trinoRules, "application/json");
+      showToast("Exported Gold Trino rules.json");
+    }
+
+    function copyLkhGold() {
+      const txt = "# SPARK + ICEBERG GOLD" + NL + PRESETS.lakehouse_zero_trust_gold.sparkCfg + NL + NL + "# TRINO GOLD rules.json" + NL + PRESETS.lakehouse_zero_trust_gold.trinoRules;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("Copied Gold Lakehouse Config"));
+      } else {
+        showToast("Gold Lakehouse Config ready");
+      }
+    }
+
+    loadPreset("open_lakehouse_wildcard_crit", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

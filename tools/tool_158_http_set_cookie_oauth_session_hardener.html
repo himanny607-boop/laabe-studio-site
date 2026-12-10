@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline HTTP Set-Cookie &amp; OAuth 2.1 Session Hardener (SameSite / __Host-) — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline HTTP Set-Cookie and OAuth 2.1 session security auditor: detect missing HttpOnly, Secure, SameSite, __Host- prefix violations, URL token leaks, CDN Cache-Control leaks, and generate hardened headers.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline HTTP Set-Cookie &amp; OAuth 2.1 Session Hardener — Laabe Studio">
+  <meta property="og:description" content="Audit HTTP Set-Cookie attributes, __Host-/__Secure- prefix compliance, SameSite CSRF defense, OAuth 2.1 redirect leaks, and Cache-Control: no-store 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline HTTP Set-Cookie and OAuth 2.1 Session Hardener Auditor",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why should session cookies use the __Host- prefix instead of a plain name?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Browsers strictly enforce that any cookie prefixed with __Host- must be set over HTTPS with the Secure flag, Path=/, and NO Domain attribute. This prevents compromised sibling subdomains from planting or overwriting your root application's session cookie (cookie tossing)."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why is Cache-Control: no-store critical on responses that emit Set-Cookie?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Without Cache-Control: no-store (or private), misconfigured reverse proxies or CDNs can cache a response containing a user's Set-Cookie header and replay that session identifier to subsequent visitors."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are my pasted HTTP headers or session cookies transmitted anywhere?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All Set-Cookie parsing, entropy checks, OAuth 2.1 token leak scanning, SVG posture diagrams, and hardened snippet generation execute 100% locally inside your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(74, 222, 128, 0.08), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1020px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    textarea { width: 100%; min-height: 290px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.5; padding: 12px; resize: vertical; outline: none; }
+    textarea:focus { border-color: var(--border-gold); }
+    .check-row { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; font-size: 12px; color: var(--text-secondary); }
+    .check-row label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 18px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 270px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 185px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 164 Tools</a>
+        <a href="./tool_129_oauth2_pkce_scope_flow_verifier.html">Tool 129: OAuth 2.1 PKCE</a>
+        <a href="./tool_160_cissp_domain_readiness_gap_analyzer.html">Tool 160 Milestone</a>
+        <a href="https://buy.stripe.com/14A4gBbr9gsHagP7PFfQI19" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-72 600-SKU Vault ($499) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 158 &middot; 41&times;4 Matrix (v41.0) &middot; HTTP Session &amp; OAuth 2.1 Hardener</span>
+        <span class="pill pill-privacy">__Host- Prefix &middot; SameSite CSRF &middot; Token Leak Scan</span>
+      </div>
+      <h1>Offline HTTP <code>Set-Cookie</code> &amp; OAuth 2.1 Session Hardener</h1>
+      <p>Paste raw HTTP response headers (<code>Set-Cookie</code>, <code>Location</code>, <code>Cache-Control</code>, <code>Referrer-Policy</code>, <code>Strict-Transport-Security</code>) to audit <strong>14 browser session &amp; OAuth 2.1 controls</strong> (<code>CKS001&ndash;CKS014</code>) offline: catch missing <code>HttpOnly</code>/<code>Secure</code>/<code>SameSite</code>, broken <code>__Host-</code> prefixes, low-entropy IDs, URL bearer token leaks, and CDN cookie caching.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Session Inspection:</strong> Raw HTTP response headers and OAuth callback redirects are parsed strictly in local browser memory.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">RFC 6265BIS &middot; OAUTH 2.1 BFF CHECKS &middot; 1-CLICK HARDENED HEADERS</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Header Scenarios:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('leaky_legacy', this)">Leaky Legacy Session (No HttpOnly + URL Token Leak + Public Cache)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('broken_host_prefix', this)">Broken __Host- Prefix + SameSite=None without Secure</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('hardened_bff', this)">Hardened OAuth 2.1 BFF (__Host- + Strict + no-store + HSTS)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Paste HTTP Response Headers &amp; Set-Cookie Lines</span>
+            <span id="cookieCountLbl" class="mono" style="font-size:11px;color:var(--sky);">0 cookies parsed</span>
+          </div>
+          <textarea id="headersInput" spellcheck="false" oninput="runAudit()"></textarea>
+
+          <div class="check-row">
+            <label><input type="checkbox" id="chkPkce" checked onchange="runAudit()"> OAuth 2.1 PKCE (S256) enforced</label>
+            <label><input type="checkbox" id="chkRotate" checked onchange="runAudit()"> Refresh token rotation active</label>
+            <label><input type="checkbox" id="chkBff" onchange="runAudit()"> Backend-for-Frontend (BFF) cookie session</label>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-primary" onclick="downloadReportMd()">Export Session Audit (.md)</button>
+            <button type="button" class="btn" onclick="copyHardenedHeaders()">Copy Hardened Headers</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Cookie Security Matrix &amp; OAuth 2.1 Leak Audit</span>
+            <span id="gradeBadge" class="badge b-crit">GRADE F · 0/100</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Session Score</div>
+              <div class="kpi-val" id="kpiScore">0/100</div>
+              <div class="kpi-sub" id="kpiGradeSub">Grade F</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Cookies Found</div>
+              <div class="kpi-val" id="kpiCookies" style="color:var(--sky);">0</div>
+              <div class="kpi-sub" id="kpiHostSub">0 __Host- hardened</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Critical / High</div>
+              <div class="kpi-val" id="kpiCrit" style="color:var(--rose);">0</div>
+              <div class="kpi-sub" id="kpiLeakSub">Token leak scan</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Controls Passed</div>
+              <div class="kpi-val" id="kpiPassed" style="color:var(--emerald);">0/14</div>
+              <div class="kpi-sub">CKS001–CKS014</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="matrixSvg"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:68px;">Rule</th>
+                  <th style="width:76px;">Status</th>
+                  <th>Session Finding &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="findingsBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--gold-400);margin-bottom:6px;">Hardened HTTP Response &amp; Cookie Drop-In Snippet</div>
+          <pre class="code-box" id="patchBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Continuously Audit OAuth 2.1, Session Cookies &amp; Auth Headers in CI/CD?</h2>
+        <p>Pair this offline session hardener with <strong>LS-83 SessionGuard Pro (HTTP Cookie &amp; OAuth 2.1 Zero-Dep Audit CLI)</strong> &mdash; or unlock every offline AppSec Python CLI and all 600+ commercial assets in the flagship <strong>LS-72 600-SKU 50-Seat Enterprise Master Vault ($499 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/14A4gBbr9gsHagP7PFfQI19" target="_blank" rel="noopener noreferrer">Unlock LS-72 600-SKU Vault ($499) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=http_set_cookie_oauth_session_hardener#products" target="_blank" rel="noopener noreferrer">Explore LS-83 &amp; Full Catalog &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 158 of 164 &middot; Zero Backend &middot; 100% Offline (41&times;4 Matrix v41.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 164 Free Tools</a> &middot; <a href="./tool_160_cissp_domain_readiness_gap_analyzer.html">Tool 160 Milestone</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      leaky_legacy: `HTTP/1.1 302 Found
+Location: https://app.example.com/callback#oauth_tok=eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.samplePayloadData123456.sigXYZ&state=99812
+Set-Cookie: session_id=1048576; Domain=.example.com; Path=/; Max-Age=31536000
+Set-Cookie: auth_state=abc123; Path=/app
+Cache-Control: public, max-age=600
+Referrer-Policy: unsafe-url`,
+      broken_host_prefix: `HTTP/2 200 OK
+Set-Cookie: __Host-sid=q9vK2mN8pR4xT7wZ1bC5fH0jL3sV6yA9; Domain=app.example.com; Path=/api; HttpOnly; SameSite=None
+Set-Cookie: __Secure-sso=short123; Path=/; HttpOnly; SameSite=None
+Strict-Transport-Security: max-age=300`,
+      hardened_bff: `HTTP/2 200 OK
+Set-Cookie: __Host-session=v8N2xQ9mL4pR7wZ1cB5fH0jK3sT6yA9eD2gM5uP8rW; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=3600
+Set-Cookie: __Host-csrf=K4mP9zR2xV7wL1nB5qT8jH3sC6yF0dA4; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=3600
+Cache-Control: no-store, private
+Pragma: no-cache
+Vary: Cookie
+Referrer-Policy: strict-origin-when-cross-origin
+Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`
+    };
+
+    let lastAudit = null;
+
+    function escHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function parseCookies(raw) {
+      const cookies = [];
+      const lines = raw.split(/\r?\n/);
+      lines.forEach(line => {
+        const m = line.match(/^\s*set-cookie\s*:\s*(.+)$/i);
+        if (!m) return;
+        const parts = m[1].split(";").map(p => p.trim()).filter(Boolean);
+        if (!parts.length) return;
+        const eqIdx = parts[0].indexOf("=");
+        const name = eqIdx >= 0 ? parts[0].slice(0, eqIdx).trim() : parts[0];
+        const value = eqIdx >= 0 ? parts[0].slice(eqIdx + 1).trim() : "";
+        const attrs = {};
+        for (let i = 1; i < parts.length; i++) {
+          const kv = parts[i].split("=");
+          const k = kv[0].trim().toLowerCase();
+          const v = kv.length > 1 ? kv.slice(1).join("=").trim() : true;
+          attrs[k] = v;
+        }
+        cookies.push({ name, value, attrs, raw: m[1] });
+      });
+      return cookies;
+    }
+
+    function estimateEntropyBits(val) {
+      if (!val) return 0;
+      const clean = val.replace(/^"|"$/g, "");
+      if (/^\d+$/.test(clean)) return Math.round(clean.length * 3.32);
+      let pool = 0;
+      if (/[a-z]/.test(clean)) pool += 26;
+      if (/[A-Z]/.test(clean)) pool += 26;
+      if (/[0-9]/.test(clean)) pool += 10;
+      if (/[^A-Za-z0-9]/.test(clean)) pool += 16;
+      return pool > 1 ? Math.round(clean.length * Math.log2(pool)) : 0;
+    }
+
+    function runAudit() {
+      const raw = document.getElementById("headersInput").value || "";
+      const cookies = parseCookies(raw);
+      document.getElementById("cookieCountLbl").textContent = cookies.length + " cookie(s) parsed";
+
+      const pkceOn = document.getElementById("chkPkce").checked;
+      const rotOn = document.getElementById("chkRotate").checked;
+      const bffOn = document.getElementById("chkBff").checked;
+
+      const findings = [];
+      const add = (id, sev, passed, title, detail) => findings.push({ id, sev, passed, title, detail });
+
+      const missingHttpOnly = cookies.filter(c => !c.attrs["httponly"]);
+      add("CKS001", "CRITICAL", cookies.length > 0 && missingHttpOnly.length === 0,
+        "HttpOnly Flag Enforcement",
+        cookies.length === 0 ? "No Set-Cookie headers detected to audit." :
+          missingHttpOnly.length ? "Cookie(s) missing HttpOnly (" + missingHttpOnly.map(c => c.name).join(", ") + "), allowing XSS document.cookie theft." : "All Set-Cookie directives set HttpOnly.");
+
+      const missingSecure = cookies.filter(c => !c.attrs["secure"]);
+      add("CKS002", "CRITICAL", cookies.length > 0 && missingSecure.length === 0,
+        "Secure Transport Flag",
+        cookies.length === 0 ? "No Set-Cookie headers present." :
+          missingSecure.length ? "Cookie(s) missing Secure (" + missingSecure.map(c => c.name).join(", ") + "), risking cleartext HTTP downgrade interception." : "All cookies enforce HTTPS-only Secure flag.");
+
+      const badSameSite = cookies.filter(c => {
+        const ss = String(c.attrs["samesite"] || "").toLowerCase();
+        return !ss || (ss === "none" && !c.attrs["secure"]);
+      });
+      add("CKS003", "HIGH", cookies.length > 0 && badSameSite.length === 0,
+        "SameSite CSRF Protection",
+        badSameSite.length ? "Missing SameSite or SameSite=None without Secure on: " + badSameSite.map(c => c.name).join(", ") + ". Prefer SameSite=Lax or Strict." : "Valid SameSite posture across all cookies.");
+
+      const hostPrefixed = cookies.filter(c => c.name.startsWith("__Host-"));
+      add("CKS004", "HIGH", cookies.length > 0 && hostPrefixed.length === cookies.length,
+        "__Host- Prefix Subdomain Anti-Tossing",
+        hostPrefixed.length < cookies.length ? "Use the __Host- cookie prefix on all auth/session cookies to prevent compromised subdomains from planting colliding cookies." : "All session cookies leverage the __Host- prefix.");
+
+      const hostViolations = cookies.filter(c => c.name.startsWith("__Host-") && (!c.attrs["secure"] || c.attrs["domain"] || c.attrs["path"] !== "/"));
+      add("CKS005", "HIGH", hostViolations.length === 0,
+        "__Host- Prefix Spec Compliance",
+        hostViolations.length ? "Browser will REJECT malformed __Host- cookie(s): " + hostViolations.map(c => c.name).join(", ") + " (must have Secure, Path=/, and NO Domain attribute)." : "No __Host- specification violations.");
+
+      const securePrefixBad = cookies.filter(c => c.name.startsWith("__Secure-") && !c.attrs["secure"]);
+      add("CKS006", "MEDIUM", securePrefixBad.length === 0,
+        "__Secure- Prefix Spec Compliance",
+        securePrefixBad.length ? "__Secure- cookie(s) missing mandatory Secure flag: " + securePrefixBad.map(c => c.name).join(", ") + "." : "All __Secure- prefixes comply with RFC 6265bis.");
+
+      const broadDomain = cookies.filter(c => c.attrs["domain"] && /^\.?[a-z0-9-]+\.[a-z]{2,}$/i.test(String(c.attrs["domain"])));
+      add("CKS007", "HIGH", broadDomain.length === 0,
+        "Wildcard Subdomain Scope Restriction",
+        broadDomain.length ? "Domain attribute set on " + broadDomain.map(c => c.name + " (" + c.attrs["domain"] + ")").join(", ") + " — leaks session to all sibling subdomains. Omit Domain." : "Cookies are host-only (no broad Domain attribute).");
+
+      const longLived = cookies.filter(c => {
+        const ma = Number(c.attrs["max-age"]);
+        return Number.isFinite(ma) && ma > 2592000;
+      });
+      add("CKS008", "MEDIUM", longLived.length === 0,
+        "Session Lifetime Bound (Max-Age <= 30d)",
+        longLived.length ? "Excessive Max-Age (>30 days) on: " + longLived.map(c => c.name).join(", ") + ". Shorten session lifetime (e.g., 3600s–86400s) with sliding rotation." : "Cookie Max-Age lifetimes are safely bounded.");
+
+      const urlTokenLeak = /location\s*:[^\n]*(?:[#?&](?:oauth_tok|token|id_token|jwt|session_id)=|eyJ[A-Za-z0-9_-]{10,}\.)/i.test(raw);
+      add("CKS009", "CRITICAL", !urlTokenLeak,
+        "OAuth 2.1 URL Redirect / Fragment Token Leak",
+        urlTokenLeak ? "Detected bearer/JWT or session token inside Location redirect URL! OAuth 2.1 forbids implicit/fragment token delivery — use Authorization Code + PKCE S256." : "No bearer or JWT tokens leaked in redirect URLs.");
+
+      const hasNoStore = /cache-control\s*:[^\n]*no-store/i.test(raw);
+      add("CKS010", "HIGH", hasNoStore,
+        "Cache-Control: no-store Proxy Isolation",
+        hasNoStore ? "Cache-Control: no-store blocks CDN/proxy caching of Set-Cookie responses." : "Missing Cache-Control: no-store on session-issuing response! Shared caches could replay Set-Cookie headers to other users.");
+
+      const hasHsts = /strict-transport-security\s*:[^\n]*max-age=(\d+)/i.test(raw);
+      const hstsMatch = raw.match(/strict-transport-security\s*:[^\n]*max-age=(\d+)/i);
+      const hstsOk = hasHsts && Number(hstsMatch[1]) >= 31536000;
+      add("CKS011", "MEDIUM", hstsOk,
+        "HSTS & Vary: Cookie Transport Lock",
+        hstsOk ? "Strict-Transport-Security max-age >= 1 year reinforces HTTPS cookie transport." : "Add Strict-Transport-Security: max-age=63072000; includeSubDomains; preload and Vary: Cookie.");
+
+      const weakEntropy = cookies.filter(c => estimateEntropyBits(c.value) < 128);
+      add("CKS012", "HIGH", cookies.length > 0 && weakEntropy.length === 0,
+        "Session Identifier Entropy (>= 128 bits)",
+        weakEntropy.length ? "Low-entropy cookie value detected on: " + weakEntropy.map(c => c.name + " (~" + estimateEntropyBits(c.value) + " bits)").join(", ") + ". Generate >=128-bit CSPRNG opaque tokens." : "All parsed session values meet >=128-bit entropy.");
+
+      const unpartitionedCross = cookies.filter(c => String(c.attrs["samesite"] || "").toLowerCase() === "none" && !c.attrs["partitioned"]);
+      add("CKS013", "MEDIUM", unpartitionedCross.length === 0,
+        "CHIPS Partitioned Flag for Cross-Site Cookies",
+        unpartitionedCross.length ? "SameSite=None cookie(s) lack Partitioned attribute (" + unpartitionedCross.map(c => c.name).join(", ") + "); browsers phasing out third-party cookies may block them." : "No unpartitioned cross-site cookie risks.");
+
+      const refLeak = /referrer-policy\s*:\s*(unsafe-url|no-referrer-when-downgrade)/i.test(raw);
+      const oauthOk = pkceOn && rotOn && !refLeak;
+      add("CKS014", "HIGH", oauthOk,
+        "OAuth 2.1 PKCE S256, Rotation & Referrer-Policy",
+        oauthOk ? "OAuth 2.1 PKCE S256, refresh rotation, and safe Referrer-Policy verified." : "Enforce OAuth 2.1 PKCE (S256), refresh-token rotation with reuse detection, and Referrer-Policy: strict-origin-when-cross-origin.");
+
+      const weights = { CRITICAL: 18, HIGH: 10, MEDIUM: 5 };
+      let penalty = 0;
+      let passedCount = 0;
+      let critHigh = 0;
+      findings.forEach(f => {
+        if (f.passed) passedCount++;
+        else {
+          penalty += (weights[f.sev] || 5);
+          if (f.sev === "CRITICAL" || f.sev === "HIGH") critHigh++;
+        }
+      });
+      const score = Math.max(0, 100 - penalty);
+      const grade = score >= 90 ? "A" : score >= 78 ? "B" : score >= 62 ? "C" : score >= 45 ? "D" : "F";
+
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiGradeSub").textContent = "Grade " + grade;
+      document.getElementById("kpiCookies").textContent = String(cookies.length);
+      document.getElementById("kpiHostSub").textContent = hostPrefixed.length + " __Host- hardened";
+      document.getElementById("kpiCrit").textContent = String(critHigh);
+      document.getElementById("kpiLeakSub").textContent = urlTokenLeak ? "URL TOKEN LEAK!" : "No URL token leak";
+      document.getElementById("kpiPassed").textContent = passedCount + "/" + findings.length;
+
+      const gBadge = document.getElementById("gradeBadge");
+      gBadge.textContent = "GRADE " + grade + " · " + score + "/100";
+      gBadge.className = "badge " + (score >= 85 ? "b-pass" : score >= 62 ? "b-med" : score >= 45 ? "b-high" : "b-crit");
+
+      const sevRank = { CRITICAL: 0, HIGH: 1, MEDIUM: 2 };
+      const sorted = [...findings].sort((a, b) => (a.passed !== b.passed ? (a.passed ? 1 : -1) : sevRank[a.sev] - sevRank[b.sev]));
+      document.getElementById("findingsBody").innerHTML = sorted.map(f => {
+        const cls = f.passed ? "b-pass" : (f.sev === "CRITICAL" ? "b-crit" : f.sev === "HIGH" ? "b-high" : "b-med");
+        return `<tr>
+          <td class="mono" style="color:var(--gold-400);font-weight:700;">${f.id}</td>
+          <td><span class="badge ${cls}">${f.passed ? "PASS" : f.sev}</span></td>
+          <td><strong>${escHtml(f.title)}</strong><div style="color:var(--text-secondary);font-size:10.8px;margin-top:2px;">${escHtml(f.detail)}</div></td>
+        </tr>`;
+      }).join("");
+
+      renderMatrixSvg(cookies);
+
+      const hardenedLines = [
+        "# Hardened HTTP Session & OAuth 2.1 BFF Response Headers",
+        ...(cookies.length ? cookies.map(c => {
+          const cleanName = c.name.replace(/^__(Host|Secure)-/, "");
+          return `Set-Cookie: __Host-${cleanName}=<256BIT_CSPRNG_OPAQUE_SESSION>; Path=/; Secure; HttpOnly; SameSite=${bffOn ? "Strict" : "Lax"}; Max-Age=3600`;
+        }) : ["Set-Cookie: __Host-session=<256BIT_CSPRNG_OPAQUE_SESSION>; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=3600"]),
+        "Cache-Control: no-store, private",
+        "Pragma: no-cache",
+        "Vary: Cookie",
+        "Referrer-Policy: strict-origin-when-cross-origin",
+        "Strict-Transport-Security: max-age=63072000; includeSubDomains; preload"
+      ].join("\n");
+      document.getElementById("patchBox").textContent = hardenedLines;
+
+      lastAudit = { score, grade, cookies, findings, hardenedLines };
+    }
+
+    function renderMatrixSvg(cookies) {
+      const list = cookies.slice(0, 4);
+      const cols = ["HttpOnly", "Secure", "SameSite", "__Host-", "128b+"];
+      const rowH = 26;
+      const h = Math.max(88, 42 + list.length * rowH);
+      let svg = `<svg viewBox="0 0 600 ${h}" width="100%" height="${h}" xmlns="http://www.w3.org/2000/svg">`;
+      svg += `<text x="12" y="18" fill="#A6B0C2" font-size="10" font-family="ui-monospace,monospace">COOKIE ATTRIBUTE DEFENSE MATRIX</text>`;
+      cols.forEach((c, i) => {
+        svg += `<text x="${205 + i * 78}" y="18" text-anchor="middle" fill="#D9A75A" font-size="10" font-family="ui-monospace,monospace" font-weight="700">${c}</text>`;
+      });
+      if (!list.length) {
+        svg += `<text x="300" y="56" text-anchor="middle" fill="#768298" font-size="12">Paste one or more Set-Cookie headers to visualize protection matrix</text>`;
+      } else {
+        list.forEach((ck, r) => {
+          const y = 32 + r * rowH;
+          const checks = [
+            Boolean(ck.attrs["httponly"]),
+            Boolean(ck.attrs["secure"]),
+            Boolean(ck.attrs["samesite"]) && !(String(ck.attrs["samesite"]).toLowerCase() === "none" && !ck.attrs["secure"]),
+            ck.name.startsWith("__Host-") && Boolean(ck.attrs["secure"]) && !ck.attrs["domain"] && ck.attrs["path"] === "/",
+            estimateEntropyBits(ck.value) >= 128
+          ];
+          svg += `<text x="12" y="${y + 13}" fill="#F5F7FA" font-size="10.8" font-family="ui-monospace,monospace">${escHtml(ck.name.slice(0, 22))}</text>`;
+          checks.forEach((ok, i) => {
+            const cx = 205 + i * 78;
+            svg += `<rect x="${cx - 28}" y="${y}" width="56" height="19" rx="9" fill="${ok ? "rgba(74,222,128,0.18)" : "rgba(248,113,113,0.2)"}" stroke="${ok ? "#4ADE80" : "#F87171"}"/>`;
+            svg += `<text x="${cx}" y="${y + 13}" text-anchor="middle" fill="${ok ? "#4ADE80" : "#FECACA"}" font-size="9.5" font-weight="700">${ok ? "OK" : "FAIL"}</text>`;
+          });
+        });
+      }
+      svg += `</svg>`;
+      document.getElementById("matrixSvg").innerHTML = svg;
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("headersInput").value = PRESETS[key] || PRESETS.leaky_legacy;
+      runAudit();
+    }
+
+    function downloadReportMd() {
+      if (!lastAudit) return;
+      const lines = [
+        "# HTTP Set-Cookie & OAuth 2.1 Session Hardening Audit",
+        "",
+        `- **Score**: ${lastAudit.score}/100 (Grade ${lastAudit.grade})`,
+        `- **Cookies Inspected**: ${lastAudit.cookies.length}`,
+        "",
+        "| Rule | Status | Control | Details |",
+        "|---|---|---|---|",
+        ...lastAudit.findings.map(f => `| ${f.id} | ${f.passed ? "PASS" : f.sev} | ${f.title} | ${f.detail} |`),
+        "",
+        "## Hardened Headers",
+        "```http",
+        lastAudit.hardenedLines,
+        "```"
+      ];
+      const blob = new Blob([lines.join("\n")], { type: "text/markdown" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "http_cookie_oauth_session_audit.md";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      showToast("Exported http_cookie_oauth_session_audit.md");
+    }
+
+    function copyHardenedHeaders() {
+      if (!lastAudit) return;
+      navigator.clipboard.writeText(lastAudit.hardenedLines).then(() => showToast("Copied hardened HTTP headers"));
+    }
+
+    loadPreset("leaky_legacy", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline CORS Policy &amp; Preflight Matrix Debugger — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline CORS policy and HTTP OPTIONS preflight simulator. Test Origin, Method, Request Headers, and Credentials behavior, detect fatal Access-Control-Allow-Origin: * + Allow-Credentials: true conflicts, reflected Origin risks, and missing Vary: Origin, and export Nginx, Cloudflare Workers, or Express CORS configs.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline CORS Policy &amp; Preflight Matrix Debugger — Laabe Studio">
+  <meta property="og:description" content="Simulate browser CORS preflight checks offline, catch wildcard + credentials conflicts and reflected origin flaws, and export production Nginx, Cloudflare, and Express CORS configs — Tool 62 of the 16x4 Matrix v16.0.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline CORS Policy and Preflight Matrix Debugger",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why do browsers block Access-Control-Allow-Origin: * when credentials are included?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The Fetch Standard explicitly forbids wildcard '*' for Access-Control-Allow-Origin, Access-Control-Allow-Methods, and Access-Control-Allow-Headers when Access-Control-Allow-Credentials is true. You must validate the Origin against a strict server-side allowlist, echo that exact origin, and send Vary: Origin."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "When does a browser trigger an HTTP OPTIONS CORS preflight request?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Any request using a method other than GET, HEAD, or POST, sending non-safelisted headers like Authorization or X-Request-ID, or using a Content-Type outside application/x-www-form-urlencoded, multipart/form-data, or text/plain (such as application/json) triggers an OPTIONS preflight."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Which server platforms can this CORS debugger export configs for?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "It generates production-ready allowlist configurations for Nginx (using map $http_origin and 204 preflight handling), Cloudflare Workers/Pages middleware, and zero-dependency Express.js middleware."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(74, 222, 128, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.08fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    @media (max-width: 580px) { .form-grid { grid-template-columns: 1fr; } }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    select, input[type="text"], input[type="number"], textarea {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12px; padding: 8px 10px; outline: none;
+    }
+    select { font-family: var(--font-sans); font-size: 12.6px; cursor: pointer; }
+    select:focus, input:focus, textarea:focus { border-color: var(--gold-500); }
+    .chk-row { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0 6px; font-size: 12px; color: var(--text-secondary); }
+    .chk-row label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+    .gauge-row { display: grid; grid-template-columns: 204px 1fr; gap: 14px; align-items: center; margin-bottom: 14px; }
+    @media (max-width: 660px) { .gauge-row { grid-template-columns: 1fr; } }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px; display: flex; justify-content: center; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 16px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.6px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 290px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.4px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-critical { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-high { background: rgba(248, 113, 113, 0.16); color: var(--rose); }
+    .b-medium { background: rgba(251, 191, 36, 0.18); color: var(--amber); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .code-out {
+      background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+      padding: 12px; font-family: var(--font-mono); font-size: 11.6px; color: #D8E1F0;
+      white-space: pre-wrap; max-height: 280px; overflow-y: auto; line-height: 1.5;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 64 Tools</a>
+        <a href="./tool_61_jwt_jose_offline_inspector.html">JWT Auditor</a>
+        <a href="./tool_63_github_actions_workflow_linter.html">GHA Linter</a>
+        <a href="./tool_64_robots_txt_llms_txt_seo_auditor.html">robots &amp; llms.txt</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=cors_policy_preflight_debugger#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-34 Enterprise Vault ($299) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 62 &middot; 16&times;4 Matrix (v16.0)</span>
+        <span class="pill pill-privacy">Fetch Preflight Simulator &middot; Nginx / Cloudflare / Express Export</span>
+      </div>
+      <h1>Offline CORS Policy &amp; Preflight Matrix Debugger</h1>
+      <p>Simulate browser cross-origin Fetch/XHR preflight decisions locally across <strong>Origin</strong>, <strong>HTTP Method</strong>, <strong>Request Headers</strong>, and <strong>Credentials</strong>. Instantly catch fatal <code>Access-Control-Allow-Origin: *</code> + <code>Allow-Credentials: true</code> conflicts, arbitrary reflected-Origin vulnerabilities, and missing <code>Vary: Origin</code> cache poisoning risks — then export hardened <strong>Nginx</strong>, <strong>Cloudflare Workers</strong>, or <strong>Express.js</strong> middleware.</p>
+
+      <div class="privacy-banner">
+        <span><strong>100% Client-Side CORS Lab:</strong> Test internal API domains, custom auth headers, and edge policies offline with zero outbound probes or telemetry.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">64-TOOL MATRIX v16.0</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">CORS Scenario Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('fatal_wildcard_creds', this)">Fatal: * + Allow-Credentials Conflict</button>
+        <button type="button" class="chip-btn" onclick="loadSample('reflected_origin_vuln', this)">Critical: Arbitrary Reflected Origin + No Vary</button>
+        <button type="button" class="chip-btn" onclick="loadSample('strict_allowlist_pass', this)">Hardened: Strict Allowlist + Preflight Pass (A+)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Simulated Browser Request</span>
+            <span id="reqModeBadge" style="font-family:var(--font-mono);font-size:11px;color:var(--sky);">PREFLIGHT</span>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="reqOrigin">Request Origin</label>
+              <input type="text" id="reqOrigin" value="https://app.laabe-example.dev" oninput="runSimulation()">
+            </div>
+            <div class="field">
+              <label for="reqMethod">HTTP Method</label>
+              <select id="reqMethod" onchange="runSimulation()">
+                <option value="GET">GET</option>
+                <option value="POST" selected>POST</option>
+                <option value="PUT">PUT</option>
+                <option value="PATCH">PATCH</option>
+                <option value="DELETE">DELETE</option>
+                <option value="HEAD">HEAD</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="reqContentType">Content-Type</label>
+              <select id="reqContentType" onchange="runSimulation()">
+                <option value="application/json" selected>application/json (Triggers Preflight)</option>
+                <option value="text/plain">text/plain (Safelisted)</option>
+                <option value="application/x-www-form-urlencoded">application/x-www-form-urlencoded (Safelisted)</option>
+                <option value="multipart/form-data">multipart/form-data (Safelisted)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="reqCredentials">Fetch credentials mode</label>
+              <select id="reqCredentials" onchange="runSimulation()">
+                <option value="include" selected>include (Send Cookies / Auth)</option>
+                <option value="same-origin">same-origin</option>
+                <option value="omit">omit (Anonymous)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="reqHeaders">Custom Request Headers (comma-separated)</label>
+            <input type="text" id="reqHeaders" value="Authorization, X-Request-ID, Content-Type" oninput="runSimulation()">
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Server CORS Response Policy</span>
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">API Endpoint Headers</span>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="resAcao">Access-Control-Allow-Origin</label>
+              <input type="text" id="resAcao" value="*" oninput="runSimulation()">
+            </div>
+            <div class="field">
+              <label for="resOriginMode">Origin Evaluation Strategy</label>
+              <select id="resOriginMode" onchange="runSimulation()">
+                <option value="static" selected>Static Header / Exact Match</option>
+                <option value="allowlist">Strict Server-Side Allowlist</option>
+                <option value="reflect_any">Blindly Reflect Request Origin (Dangerous)</option>
+                <option value="regex_loose">Loose Subdomain Suffix Match (Bypassable)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="resMethods">Access-Control-Allow-Methods</label>
+              <input type="text" id="resMethods" value="GET, POST, PUT, PATCH, DELETE, OPTIONS" oninput="runSimulation()">
+            </div>
+            <div class="field">
+              <label for="resHeaders">Access-Control-Allow-Headers</label>
+              <input type="text" id="resHeaders" value="Authorization, Content-Type, X-Request-ID" oninput="runSimulation()">
+            </div>
+            <div class="field">
+              <label for="resExpose">Access-Control-Expose-Headers</label>
+              <input type="text" id="resExpose" value="X-Request-ID, X-RateLimit-Remaining" oninput="runSimulation()">
+            </div>
+            <div class="field">
+              <label for="resMaxAge">Access-Control-Max-Age (seconds)</label>
+              <input type="number" id="resMaxAge" value="600" min="0" max="604800" oninput="runSimulation()">
+            </div>
+          </div>
+          <div class="field" style="margin-bottom:8px;">
+            <label for="resAllowlist">Trusted Allowlist Origins (comma-separated, used for Config Export &amp; Allowlist Mode)</label>
+            <input type="text" id="resAllowlist" value="https://app.laabe-example.dev, https://console.laabe-example.dev" oninput="runSimulation()">
+          </div>
+          <div class="chk-row">
+            <label><input type="checkbox" id="chkCreds" checked onchange="runSimulation()"> Access-Control-Allow-Credentials: true</label>
+            <label><input type="checkbox" id="chkVary" onchange="runSimulation()"> Send Vary: Origin</label>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="runSimulation()">Simulate &amp; Audit</button>
+            <button type="button" class="btn" onclick="copyReport()">Copy Audit (.md)</button>
+            <button type="button" class="btn" onclick="downloadMarkdown()">Export .md</button>
+            <button type="button" class="btn" onclick="downloadJson()">Export .json</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Browser Verdict &amp; CORS Security Scoreboard</span>
+            <span id="verdictBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--rose);">BLOCKED</span>
+          </div>
+
+          <div class="gauge-row">
+            <div class="svg-wrap">
+              <svg id="scoreGaugeSvg" viewBox="0 0 210 155" width="200" height="148" role="img" aria-label="CORS Security Score 0 to 100 SVG Gauge"></svg>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi">
+                <div class="kpi-lbl">Browser Decision</div>
+                <div class="kpi-val" id="kpiVerdict">BLOCKED</div>
+                <div class="kpi-sub" id="kpiVerdictSub">Preflight check</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Request Class</div>
+                <div class="kpi-val" id="kpiPreflight" style="color:var(--sky);">PREFLIGHT</div>
+                <div class="kpi-sub" id="kpiPreflightReason">Custom headers</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Security Findings</div>
+                <div class="kpi-val" id="kpiFindings" style="color:var(--rose);">0</div>
+                <div class="kpi-sub" id="kpiSevSub">0 crit, 0 high</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Preflight Cache</div>
+                <div class="kpi-val" id="kpiMaxAge" style="color:var(--emerald);">600s</div>
+                <div class="kpi-sub" id="kpiVarySub">Vary: Origin</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule</th>
+                  <th>Severity</th>
+                  <th>Browser / Security Diagnostic</th>
+                </tr>
+              </thead>
+              <tbody id="findingsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>4. Production CORS Config Exporter</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;" id="targetTabs">
+              <button type="button" class="chip-btn active" onclick="setExportTarget('nginx', this)">Nginx</button>
+              <button type="button" class="chip-btn" onclick="setExportTarget('cloudflare', this)">Cloudflare Workers</button>
+              <button type="button" class="chip-btn" onclick="setExportTarget('express', this)">Express.js</button>
+            </div>
+          </div>
+          <pre class="code-out" id="configOut"></pre>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+            <button type="button" class="btn btn-primary" onclick="copyConfig()">Copy Config</button>
+            <button type="button" class="btn" onclick="downloadConfig()">Download Config</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate API Contracts, CORS Policies &amp; Security Gates Locally</h2>
+        <p>Pair this offline CORS debugger with our upcoming <strong>LS-41</strong> &amp; <strong>LS-42</strong> developer kits, or unlock 40+ zero-dependency Python CLIs in <strong>LS-34 Enterprise Vault ($299)</strong> — plus weekly API security notes on Substack.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=cors_policy_preflight_debugger#products" target="_blank" rel="noopener noreferrer">Unlock LS-34 Enterprise Vault ($299) &rarr;</a>
+        <a class="btn" href="https://laabestudio.substack.com/?utm_source=free_tools&utm_medium=cta&utm_campaign=cors_policy_preflight_debugger" target="_blank" rel="noopener noreferrer">Read Substack Dispatch</a>
+        <a class="btn" href="./index.html">Browse All 64 Tools</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 62: Offline CORS Policy &amp; Preflight Matrix Debugger (16&times;4 Matrix v16.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 64 Free Tools</a> &middot; <a href="./tool_61_jwt_jose_offline_inspector.html">JWT Auditor</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const SIMPLE_METHODS = ["GET", "HEAD", "POST"];
+    const SIMPLE_CONTENT_TYPES = ["text/plain", "application/x-www-form-urlencoded", "multipart/form-data"];
+    const SAFELISTED_HEADERS = ["accept", "accept-language", "content-language", "content-type", "range"];
+
+    const CORS_SAMPLES = {
+      fatal_wildcard_creds: {
+        reqOrigin: "https://app.laabe-example.dev",
+        reqMethod: "POST",
+        reqContentType: "application/json",
+        reqCredentials: "include",
+        reqHeaders: "Authorization, Content-Type, X-Request-ID",
+        resAcao: "*",
+        resOriginMode: "static",
+        resMethods: "GET, POST, PUT, DELETE, OPTIONS",
+        resHeaders: "*",
+        resExpose: "X-Request-ID",
+        resMaxAge: 0,
+        resAllowlist: "https://app.laabe-example.dev, https://console.laabe-example.dev",
+        allowCreds: true,
+        sendVary: false
+      },
+      reflected_origin_vuln: {
+        reqOrigin: "https://attacker-portal.example",
+        reqMethod: "PUT",
+        reqContentType: "application/json",
+        reqCredentials: "include",
+        reqHeaders: "Authorization, Content-Type",
+        resAcao: "https://attacker-portal.example",
+        resOriginMode: "reflect_any",
+        resMethods: "GET, POST, PUT, DELETE, TRACE, OPTIONS",
+        resHeaders: "Authorization, Content-Type",
+        resExpose: "",
+        resMaxAge: 172800,
+        resAllowlist: "https://app.laabe-example.dev",
+        allowCreds: true,
+        sendVary: false
+      },
+      strict_allowlist_pass: {
+        reqOrigin: "https://app.laabe-example.dev",
+        reqMethod: "POST",
+        reqContentType: "application/json",
+        reqCredentials: "include",
+        reqHeaders: "Authorization, Content-Type, X-Request-ID",
+        resAcao: "https://app.laabe-example.dev",
+        resOriginMode: "allowlist",
+        resMethods: "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+        resHeaders: "Authorization, Content-Type, X-Request-ID",
+        resExpose: "X-Request-ID, X-RateLimit-Remaining",
+        resMaxAge: 600,
+        resAllowlist: "https://app.laabe-example.dev, https://console.laabe-example.dev",
+        allowCreds: true,
+        sendVary: true
+      }
+    };
+
+    let currentExportTarget = "nginx";
+    let lastSim = null;
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function splitCsvList(str) {
+      return String(str || "").split(",").map(s => s.trim()).filter(Boolean);
+    }
+
+    function simulateCorsPolicy(cfg) {
+      const reqOrigin = String(cfg.reqOrigin || "").trim();
+      const reqMethod = String(cfg.reqMethod || "GET").trim().toUpperCase();
+      const reqContentType = String(cfg.reqContentType || "text/plain").trim().toLowerCase();
+      const reqCredentials = String(cfg.reqCredentials || "omit").trim().toLowerCase();
+      const reqHeaders = splitCsvList(cfg.reqHeaders).map(h => h.toLowerCase());
+      const allowlist = splitCsvList(cfg.resAllowlist);
+      const allowMethods = splitCsvList(cfg.resMethods).map(m => m.toUpperCase());
+      const allowHeaders = splitCsvList(cfg.resHeaders).map(h => h.toLowerCase());
+      const allowCreds = Boolean(cfg.allowCreds);
+      const sendVary = Boolean(cfg.sendVary);
+      const maxAge = Number.isFinite(Number(cfg.resMaxAge)) ? Number(cfg.resMaxAge) : 0;
+      const mode = String(cfg.resOriginMode || "static");
+
+      // Effective ACAO
+      let effectiveAcao = String(cfg.resAcao || "").trim();
+      if (mode === "allowlist") {
+        effectiveAcao = allowlist.includes(reqOrigin) ? reqOrigin : "";
+      } else if (mode === "reflect_any") {
+        effectiveAcao = reqOrigin;
+      }
+
+      // Preflight trigger analysis
+      const preflightReasons = [];
+      if (!SIMPLE_METHODS.includes(reqMethod)) preflightReasons.push("Non-simple method (" + reqMethod + ")");
+      if (!SIMPLE_CONTENT_TYPES.includes(reqContentType)) preflightReasons.push("Content-Type: " + reqContentType);
+      const nonSafeHeaders = reqHeaders.filter(h => !SAFELISTED_HEADERS.includes(h));
+      if (nonSafeHeaders.length) preflightReasons.push("Custom header(s): " + nonSafeHeaders.join(", "));
+      const requiresPreflight = preflightReasons.length > 0;
+
+      const findings = [];
+      let browserAllowed = true;
+      const blockReasons = [];
+
+      // CORS001: Fatal wildcard + credentials conflict
+      if (effectiveAcao === "*" && allowCreds) {
+        findings.push({
+          id: "CORS001",
+          severity: "critical",
+          title: "Fatal Wildcard Origin + Credentials Conflict",
+          detail: "Access-Control-Allow-Origin: '*' cannot be combined with Access-Control-Allow-Credentials: true. Browsers reject the response per Fetch Standard."
+        });
+        if (reqCredentials === "include") {
+          browserAllowed = false;
+          blockReasons.push("ACAO '*' incompatible with credentials: include");
+        }
+      }
+
+      // CORS002: Arbitrary reflected Origin or null Origin with credentials
+      if (mode === "reflect_any") {
+        findings.push({
+          id: "CORS002",
+          severity: "critical",
+          title: "Arbitrary Origin Reflection Vulnerability",
+          detail: "Blindly echoing the incoming Origin header (" + (reqOrigin || "any") + ") allows any malicious site to read authenticated API responses" + (allowCreds ? " with user cookies!" : ".")
+        });
+      } else if (effectiveAcao.toLowerCase() === "null") {
+        findings.push({
+          id: "CORS002B",
+          severity: "critical",
+          title: "Dangerous 'null' Origin Allowed",
+          detail: "Allowing Origin: null permits sandboxed iframes and local file redirects to forge trusted cross-origin calls."
+        });
+      }
+
+      // CORS003: Loose regex subdomain bypass or insecure http:// origin
+      if (mode === "regex_loose") {
+        findings.push({
+          id: "CORS003",
+          severity: "high",
+          title: "Bypassable Subdomain Suffix Matching",
+          detail: "Unanchored suffix checks (e.g. ending in 'example.com') can be bypassed by domains like 'evil-example.com'. Use exact origin Set membership."
+        });
+      }
+      if (effectiveAcao && effectiveAcao !== "*" && effectiveAcao.toLowerCase().startsWith("http://") && effectiveAcao.indexOf("localhost") === -1 && effectiveAcao.indexOf("127.0.0.1") === -1) {
+        findings.push({
+          id: "CORS003B",
+          severity: "high",
+          title: "Insecure Plaintext HTTP Origin Allowed",
+          detail: "Origin '" + effectiveAcao + "' uses http:// instead of https://, exposing cross-origin tokens to active MITM injection."
+        });
+      }
+
+      // Origin match check for browser verdict
+      if (!effectiveAcao) {
+        browserAllowed = false;
+        blockReasons.push("No Access-Control-Allow-Origin returned for " + reqOrigin);
+        findings.push({
+          id: "CORS004",
+          severity: "medium",
+          title: "Request Origin Rejected by Policy",
+          detail: "Origin '" + reqOrigin + "' is not authorized by the configured allowlist (" + (allowlist.join(", ") || "empty") + ")."
+        });
+      } else if (effectiveAcao !== "*" && effectiveAcao !== reqOrigin) {
+        browserAllowed = false;
+        blockReasons.push("ACAO '" + effectiveAcao + "' does not match Origin '" + reqOrigin + "'");
+        findings.push({
+          id: "CORS004",
+          severity: "medium",
+          title: "Origin Mismatch Blocks Request",
+          detail: "Browser Origin '" + reqOrigin + "' does not exactly match Access-Control-Allow-Origin '" + effectiveAcao + "'."
+        });
+      }
+
+      // Credentials required by fetch but server omitted Allow-Credentials
+      if (reqCredentials === "include" && !allowCreds) {
+        browserAllowed = false;
+        blockReasons.push("Request uses credentials: include but server omitted Allow-Credentials: true");
+        findings.push({
+          id: "CORS005",
+          severity: "high",
+          title: "Missing Access-Control-Allow-Credentials",
+          detail: "Browser sent credentials='include', which requires Access-Control-Allow-Credentials: true (with an exact Origin, not '*')."
+        });
+      }
+
+      // Preflight method & header verification
+      if (requiresPreflight) {
+        const wildcardMethodBlocked = allowMethods.includes("*") && reqCredentials === "include";
+        if (wildcardMethodBlocked) {
+          browserAllowed = false;
+          blockReasons.push("Allow-Methods '*' fails when credentials are included");
+          findings.push({
+            id: "CORS006",
+            severity: "high",
+            title: "Wildcard Allow-Methods Fails With Credentials",
+            detail: "Access-Control-Allow-Methods: '*' does not act as a wildcard for credentialed requests. List explicit methods (GET, POST, PUT, DELETE)."
+          });
+        } else if (!allowMethods.includes("*") && !allowMethods.includes(reqMethod)) {
+          browserAllowed = false;
+          blockReasons.push("Method " + reqMethod + " missing from Allow-Methods");
+          findings.push({
+            id: "CORS006",
+            severity: "high",
+            title: "Preflight Method Denied (" + reqMethod + ")",
+            detail: "Method " + reqMethod + " is not listed in Access-Control-Allow-Methods (" + (allowMethods.join(", ") || "none") + ")."
+          });
+        }
+
+        const wildcardHeaderBlocked = allowHeaders.includes("*") && (reqCredentials === "include" || nonSafeHeaders.includes("authorization"));
+        if (wildcardHeaderBlocked) {
+          browserAllowed = false;
+          blockReasons.push("Allow-Headers '*' does not authorize Authorization or credentialed headers");
+          findings.push({
+            id: "CORS007",
+            severity: "critical",
+            title: "Wildcard Allow-Headers Fails for Authorization / Credentials",
+            detail: "Fetch Standard requires explicit header names (especially 'Authorization') in Access-Control-Allow-Headers; '*' is ignored."
+          });
+        } else {
+          const missingHdrs = nonSafeHeaders.filter(h => !allowHeaders.includes("*") && !allowHeaders.includes(h));
+          if (missingHdrs.length) {
+            browserAllowed = false;
+            blockReasons.push("Header(s) missing from Allow-Headers: " + missingHdrs.join(", "));
+            findings.push({
+              id: "CORS007",
+              severity: "high",
+              title: "Preflight Request Headers Rejected",
+              detail: "Header(s) " + missingHdrs.join(", ") + " are absent from Access-Control-Allow-Headers."
+            });
+          }
+        }
+      }
+
+      // CORS008: Missing Vary: Origin on dynamic origin responses
+      if (effectiveAcao && effectiveAcao !== "*" && !sendVary) {
+        findings.push({
+          id: "CORS008",
+          severity: "high",
+          title: "Missing 'Vary: Origin' Cache Guard",
+          detail: "Returning a specific Access-Control-Allow-Origin without 'Vary: Origin' causes CDN/proxy caches to serve one origin's CORS header to another."
+        });
+      }
+
+      // CORS009: Max-Age hygiene
+      if (requiresPreflight && maxAge <= 0) {
+        findings.push({
+          id: "CORS009",
+          severity: "medium",
+          title: "Missing Preflight Cache (Access-Control-Max-Age)",
+          detail: "Setting Access-Control-Max-Age (e.g. 600s) avoids sending an extra OPTIONS round-trip before every API call."
+        });
+      } else if (maxAge > 86400) {
+        findings.push({
+          id: "CORS009",
+          severity: "medium",
+          title: "Excessive Max-Age (" + maxAge + "s) Capped by Browsers",
+          detail: "Chromium caps preflight caching at 7200s and Firefox at 86400s. Use 600–7200s for predictable revocation."
+        });
+      }
+
+      // CORS010: Dangerous HTTP methods exposed
+      const riskyMethods = allowMethods.filter(m => m === "TRACE" || m === "CONNECT");
+      if (riskyMethods.length) {
+        findings.push({
+          id: "CORS010",
+          severity: "high",
+          title: "Dangerous Methods Exposed (" + riskyMethods.join(", ") + ")",
+          detail: "Remove TRACE and CONNECT from Access-Control-Allow-Methods immediately."
+        });
+      }
+
+      const penaltyMap = { critical: 30, high: 16, medium: 9 };
+      let score = 100;
+      findings.forEach(f => { score -= (penaltyMap[f.severity] || 6); });
+      score = Math.max(0, Math.min(100, score));
+
+      let grade = "A+";
+      if (score < 40) grade = "F";
+      else if (score < 58) grade = "D";
+      else if (score < 74) grade = "C";
+      else if (score < 86) grade = "B";
+      else if (score < 95) grade = "A";
+
+      return {
+        score,
+        grade,
+        browserAllowed,
+        blockReasons,
+        requiresPreflight,
+        preflightReasons,
+        effectiveAcao,
+        allowCreds,
+        sendVary,
+        maxAge,
+        allowlist,
+        allowMethods,
+        allowHeaders,
+        exposeHeaders: splitCsvList(cfg.resExpose),
+        counts: {
+          critical: findings.filter(f => f.severity === "critical").length,
+          high: findings.filter(f => f.severity === "high").length,
+          medium: findings.filter(f => f.severity === "medium").length
+        },
+        findings
+      };
+    }
+
+    function formatCorsConfig(sim, target) {
+      const origins = sim.allowlist.length ? sim.allowlist : ["https://app.laabe-example.dev"];
+      const methods = (sim.allowMethods.filter(m => m !== "TRACE" && m !== "CONNECT" && m !== "*").join(", ")) || "GET, POST, PUT, PATCH, DELETE, OPTIONS";
+      const headers = (sim.allowHeaders.filter(h => h !== "*").map(h => h.replace(/\b\w/g, c => c.toUpperCase())).join(", ")) || "Authorization, Content-Type, X-Request-ID";
+      const expose = sim.exposeHeaders.join(", ");
+      const maxAge = Math.min(7200, Math.max(600, sim.maxAge || 600));
+
+      if (target === "nginx") {
+        const mapLines = origins.map(o => "  \"" + o + "\" $http_origin;");
+        const lines = [
+          "# Nginx Hardened CORS Allowlist (place map {} inside http {} block)",
+          "map $http_origin $cors_allow_origin {",
+          "  default \"\";",
+          mapLines.join("\n"),
+          "}",
+          "",
+          "# Inside server {} or location /api/ {}",
+          "add_header Access-Control-Allow-Origin $cors_allow_origin always;",
+          "add_header Vary \"Origin\" always;",
+          "add_header Access-Control-Allow-Methods \"" + methods + "\" always;",
+          "add_header Access-Control-Allow-Headers \"" + headers + "\" always;",
+          "add_header Access-Control-Max-Age \"" + maxAge + "\" always;"
+        ];
+        if (sim.allowCreds) lines.push("add_header Access-Control-Allow-Credentials \"true\" always;");
+        if (expose) lines.push("add_header Access-Control-Expose-Headers \"" + expose + "\" always;");
+        lines.push("if ($request_method = OPTIONS) { return 204; }");
+        return lines.join("\n");
+      }
+
+      if (target === "cloudflare") {
+        const lines = [
+          "// Cloudflare Workers / Pages Functions Strict CORS Middleware",
+          "const ALLOWED_ORIGINS = new Set(" + JSON.stringify(origins) + ");",
+          "",
+          "export function buildCorsHeaders(request) {",
+          "  const origin = request.headers.get('Origin') || '';",
+          "  const headers = new Headers({ 'Vary': 'Origin' });",
+          "  if (ALLOWED_ORIGINS.has(origin)) {",
+          "    headers.set('Access-Control-Allow-Origin', origin);",
+          "    headers.set('Access-Control-Allow-Methods', " + JSON.stringify(methods) + ");",
+          "    headers.set('Access-Control-Allow-Headers', " + JSON.stringify(headers) + ");",
+          "    headers.set('Access-Control-Max-Age', '" + maxAge + "');"
+        ];
+        if (sim.allowCreds) lines.push("    headers.set('Access-Control-Allow-Credentials', 'true');");
+        if (expose) lines.push("    headers.set('Access-Control-Expose-Headers', " + JSON.stringify(expose) + ");");
+        lines.push("  }", "  return headers;", "}");
+        return lines.join("\n");
+      }
+
+      const lines = [
+        "// Express.js Zero-Dependency Strict Allowlist CORS Middleware",
+        "const ALLOWED_ORIGINS = new Set(" + JSON.stringify(origins) + ");",
+        "",
+        "app.use((req, res, next) => {",
+        "  const origin = req.headers.origin;",
+        "  res.setHeader('Vary', 'Origin');",
+        "  if (origin && ALLOWED_ORIGINS.has(origin)) {",
+        "    res.setHeader('Access-Control-Allow-Origin', origin);",
+        "    res.setHeader('Access-Control-Allow-Methods', " + JSON.stringify(methods) + ");",
+        "    res.setHeader('Access-Control-Allow-Headers', " + JSON.stringify(headers) + ");",
+        "    res.setHeader('Access-Control-Max-Age', '" + maxAge + "');"
+      ];
+      if (sim.allowCreds) lines.push("    res.setHeader('Access-Control-Allow-Credentials', 'true');");
+      if (expose) lines.push("    res.setHeader('Access-Control-Expose-Headers', " + JSON.stringify(expose) + ");");
+      lines.push("  }", "  if (req.method === 'OPTIONS') return res.sendStatus(204);", "  next();", "});");
+      return lines.join("\n");
+    }
+
+    function readConfigFromUi() {
+      return {
+        reqOrigin: document.getElementById("reqOrigin").value,
+        reqMethod: document.getElementById("reqMethod").value,
+        reqContentType: document.getElementById("reqContentType").value,
+        reqCredentials: document.getElementById("reqCredentials").value,
+        reqHeaders: document.getElementById("reqHeaders").value,
+        resAcao: document.getElementById("resAcao").value,
+        resOriginMode: document.getElementById("resOriginMode").value,
+        resMethods: document.getElementById("resMethods").value,
+        resHeaders: document.getElementById("resHeaders").value,
+        resExpose: document.getElementById("resExpose").value,
+        resMaxAge: document.getElementById("resMaxAge").value,
+        resAllowlist: document.getElementById("resAllowlist").value,
+        allowCreds: document.getElementById("chkCreds").checked,
+        sendVary: document.getElementById("chkVary").checked
+      };
+    }
+
+    function renderGauge(score, grade) {
+      const svg = document.getElementById("scoreGaugeSvg");
+      if (!svg) return;
+      const r = 64;
+      const circ = Math.PI * r;
+      const offset = circ * (1 - score / 100);
+      let strokeColor = "#4ADE80";
+      if (score < 55) strokeColor = "#F87171";
+      else if (score < 80) strokeColor = "#FBBF24";
+
+      svg.innerHTML =
+        "<path d='M 41 96 A 64 64 0 0 1 169 96' fill='none' stroke='rgba(255,255,255,0.1)' stroke-width='14' stroke-linecap='round'/>" +
+        "<path d='M 41 96 A 64 64 0 0 1 169 96' fill='none' stroke='" + strokeColor + "' stroke-width='14' stroke-linecap='round' stroke-dasharray='" + circ.toFixed(1) + "' stroke-dashoffset='" + offset.toFixed(1) + "'/>" +
+        "<text x='105' y='88' text-anchor='middle' fill='#F5F7FA' font-family='ui-monospace,monospace' font-size='29' font-weight='800'>" + score + "</text>" +
+        "<text x='105' y='110' text-anchor='middle' fill='" + strokeColor + "' font-family='sans-serif' font-size='12' font-weight='700'>GRADE " + escapeHtml(grade) + "</text>" +
+        "<text x='105' y='136' text-anchor='middle' fill='#768298' font-family='monospace' font-size='10.5'>CORS HARDENING</text>";
+    }
+
+    function runSimulation() {
+      const sim = simulateCorsPolicy(readConfigFromUi());
+      lastSim = sim;
+
+      renderGauge(sim.score, sim.grade);
+      const verdictText = sim.browserAllowed ? "ALLOWED" : "BLOCKED";
+      document.getElementById("verdictBadge").textContent = verdictText;
+      document.getElementById("verdictBadge").style.color = sim.browserAllowed ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiVerdict").textContent = verdictText;
+      document.getElementById("kpiVerdict").style.color = sim.browserAllowed ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiVerdictSub").textContent = sim.browserAllowed ? "CORS checks satisfied" : (sim.blockReasons[0] || "Rejected");
+
+      document.getElementById("reqModeBadge").textContent = sim.requiresPreflight ? "OPTIONS PREFLIGHT" : "SIMPLE REQUEST";
+      document.getElementById("kpiPreflight").textContent = sim.requiresPreflight ? "PREFLIGHT" : "SIMPLE";
+      document.getElementById("kpiPreflightReason").textContent = sim.requiresPreflight ? sim.preflightReasons[0] : "No OPTIONS needed";
+
+      document.getElementById("kpiFindings").textContent = String(sim.findings.length);
+      document.getElementById("kpiFindings").style.color = sim.findings.length === 0 ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiSevSub").textContent = sim.counts.critical + " crit, " + sim.counts.high + " high, " + sim.counts.medium + " med";
+
+      document.getElementById("kpiMaxAge").textContent = sim.maxAge + "s";
+      document.getElementById("kpiVarySub").textContent = sim.sendVary ? "Vary: Origin active" : "Vary: Origin missing";
+
+      const tbody = document.getElementById("findingsBody");
+      if (!sim.findings.length) {
+        tbody.innerHTML = "<tr><td class='mono' style='color:var(--emerald);font-weight:700;'>ALL CLEAR</td><td><span class='badge b-pass'>pass</span></td><td style='color:var(--text-secondary);'>Strict allowlist CORS policy passes browser preflight with Vary: Origin cache protection and zero credential conflicts.</td></tr>";
+      } else {
+        tbody.innerHTML = sim.findings.map(f =>
+          "<tr>" +
+            "<td class='mono' style='color:var(--text-primary);font-weight:700;'>" + escapeHtml(f.id) + "</td>" +
+            "<td><span class='badge b-" + escapeHtml(f.severity) + "'>" + escapeHtml(f.severity) + "</span></td>" +
+            "<td><div style='color:var(--text-primary);font-weight:600;margin-bottom:2px;'>" + escapeHtml(f.title) + "</div><div style='color:var(--text-secondary);'>" + escapeHtml(f.detail) + "</div></td>" +
+          "</tr>"
+        ).join("");
+      }
+
+      document.getElementById("configOut").textContent = formatCorsConfig(sim, currentExportTarget);
+    }
+
+    function setExportTarget(target, btn) {
+      currentExportTarget = target;
+      document.querySelectorAll("#targetTabs .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      if (lastSim) document.getElementById("configOut").textContent = formatCorsConfig(lastSim, currentExportTarget);
+    }
+
+    function loadSample(key, btn) {
+      if (btn) {
+        document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+      }
+      const s = CORS_SAMPLES[key];
+      if (!s) return;
+      document.getElementById("reqOrigin").value = s.reqOrigin;
+      document.getElementById("reqMethod").value = s.reqMethod;
+      document.getElementById("reqContentType").value = s.reqContentType;
+      document.getElementById("reqCredentials").value = s.reqCredentials;
+      document.getElementById("reqHeaders").value = s.reqHeaders;
+      document.getElementById("resAcao").value = s.resAcao;
+      document.getElementById("resOriginMode").value = s.resOriginMode;
+      document.getElementById("resMethods").value = s.resMethods;
+      document.getElementById("resHeaders").value = s.resHeaders;
+      document.getElementById("resExpose").value = s.resExpose;
+      document.getElementById("resMaxAge").value = s.resMaxAge;
+      document.getElementById("resAllowlist").value = s.resAllowlist;
+      document.getElementById("chkCreds").checked = s.allowCreds;
+      document.getElementById("chkVary").checked = s.sendVary;
+      runSimulation();
+    }
+
+    function buildMarkdownReport(sim) {
+      const lines = [
+        "# Offline CORS Policy & Preflight Audit Report",
+        "",
+        "- **Security Score**: " + sim.score + "/100 (Grade " + sim.grade + ")",
+        "- **Browser Decision**: " + (sim.browserAllowed ? "ALLOWED" : "BLOCKED"),
+        "- **Preflight Mode**: " + (sim.requiresPreflight ? "OPTIONS Preflight Required" : "Simple Request"),
+        "- **Effective ACAO**: `" + (sim.effectiveAcao || "none") + "`",
+        "",
+        "## Diagnostic Findings"
+      ];
+      if (!sim.findings.length) {
+        lines.push("- **[PASS]** Strict CORS allowlist verified with zero security or browser-spec conflicts.");
+      } else {
+        sim.findings.forEach(f => {
+          lines.push("- **[" + f.severity.toUpperCase() + "] `" + f.id + "` " + f.title + "** — " + f.detail);
+        });
+      }
+      lines.push("", "## Hardened Config (" + currentExportTarget + ")", "```", formatCorsConfig(sim, currentExportTarget), "```");
+      lines.push("", "---", "Generated offline by Laabe Studio Tool 62 (https://laabe-studio.pages.dev/tools/tool_62_cors_policy_preflight_debugger.html)");
+      return lines.join("\n");
+    }
+
+    function copyText(text, label) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(label + " copied!"));
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(label + " copied!");
+      }
+    }
+
+    function copyReport() {
+      if (!lastSim) return;
+      copyText(buildMarkdownReport(lastSim), "Markdown report");
+    }
+
+    function copyConfig() {
+      copyText(document.getElementById("configOut").textContent || "", currentExportTarget + " CORS config");
+    }
+
+    function downloadBlob(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Downloaded " + filename);
+    }
+
+    function downloadMarkdown() {
+      if (!lastSim) return;
+      downloadBlob(buildMarkdownReport(lastSim), "cors_preflight_audit.md", "text/markdown;charset=utf-8");
+    }
+
+    function downloadJson() {
+      if (!lastSim) return;
+      downloadBlob(JSON.stringify(lastSim, null, 2), "cors_preflight_audit.json", "application/json;charset=utf-8");
+    }
+
+    function downloadConfig() {
+      const extMap = { nginx: "cors_allowlist.conf", cloudflare: "cors_worker_middleware.js", express: "cors_express_middleware.js" };
+      downloadBlob(document.getElementById("configOut").textContent || "", extMap[currentExportTarget] || "cors.txt", "text/plain;charset=utf-8");
+    }
+
+    if (typeof window !== "undefined" && typeof document !== "undefined") {
+      loadSample("fatal_wildcard_creds");
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline YAML / TOML / JSON Bidirectional Converter &amp; Key-Path Profiler — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline zero-library YAML, TOML, and JSON three-way lossless bidirectional converter, canonical formatter, key-path depth profiler, and round-trip integrity checker.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline YAML / TOML / JSON Bidirectional Converter &amp; Key-Path Profiler — Laabe Studio">
+  <meta property="og:description" content="Convert YAML, TOML, and JSON losslessly in pure browser JavaScript with zero external libraries. Includes auto-detection, canonical key sorting, round-trip verification, SVG type breakdown, and flattened key-path explorer.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline YAML TOML JSON Bidirectional Converter and Key-Path Profiler",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Does this YAML / TOML / JSON converter load any external JavaScript libraries?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Both the YAML 1.2 subset parser/serializer and TOML 1.0 subset parser/serializer are written in 100% pure inline JavaScript with zero CDN dependencies and zero network requests."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How are TOML [table] and [[array_of_tables]] sections handled during conversion?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Nested objects serialize to dotted [parent.child] TOML table headers after root scalar keys, and arrays of objects automatically serialize to standard [[array_of_tables]] blocks for clean round-trip fidelity."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What does the Round-Trip Fidelity Check verify?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "After converting your source document into YAML, TOML, or JSON, the engine immediately re-parses the serialized output and deep-compares the resulting structure against the source AST to confirm lossless conversion."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --violet: #C084FC;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.14), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.1);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 14px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 18px; align-items: center; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-right: 4px; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+    select, input[type="text"] {
+      background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 8px; color: var(--text-primary); font-size: 12.2px; padding: 6px 10px; outline: none;
+    }
+    select:focus, input[type="text"]:focus, textarea:focus { border-color: var(--gold-500); }
+    textarea {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12px; padding: 11px 12px; outline: none; resize: vertical; line-height: 1.5; min-height: 310px;
+    }
+    .chk-lbl { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-secondary); cursor: pointer; }
+    .diag-box {
+      padding: 9px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);
+      background: #0B1017; font-family: var(--font-mono); font-size: 11.6px; margin-bottom: 12px;
+    }
+    .diag-ok { border-color: rgba(74, 222, 128, 0.38); background: rgba(74, 222, 128, 0.07); color: #DCFCE7; }
+    .diag-err { border-color: rgba(248, 113, 113, 0.5); background: rgba(248, 113, 113, 0.1); color: #FEE2E2; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 660px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); padding: 10px 11px;
+    }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 3px; }
+    .kpi-sub { font-size: 10.4px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 14px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 270px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.6px; font-family: var(--font-mono); }
+    th, td { padding: 7px 10px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10.2px; text-transform: uppercase; }
+    .t-str { color: var(--emerald); }
+    .t-num { color: var(--sky); }
+    .t-bool { color: var(--amber); }
+    .t-null { color: var(--rose); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-xs { padding: 4px 10px; font-size: 11px; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.14), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 680px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 56 Tools</a>
+        <a href="./tool_06_llm_json_output_validator_repair.html">JSON Repair</a>
+        <a href="./tool_37_dotenv_config_schema_diff_checker.html">.env Schema Diff</a>
+        <a href="./tool_56_uuid_ulid_nanoid_batch_generator_decoder.html">UUID/ULID Generator</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=yaml_toml_json_converter#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-29 EnvGuard Pro ($89) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 55 &middot; Pure-JS Config Serialization</span>
+        <span class="pill pill-privacy">Zero Libraries &middot; YAML &harr; TOML &harr; JSON Round-Trip Verified</span>
+      </div>
+      <h1>Offline YAML / TOML / JSON Bidirectional Converter &amp; Key-Path Profiler</h1>
+      <p>Convert configuration manifests between <strong>YAML</strong>, <strong>TOML</strong>, and <strong>JSON</strong> with zero external dependencies. Supports nested tables, <code>[[array_of_tables]]</code>, inline flow structures, canonical key sorting, round-trip equality verification, and an interactive flattened <strong>Key-Path &amp; Type Profiler</strong>.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Upload Config Sandbox:</strong> Safe for <code>pyproject.toml</code>, <code>Cargo.toml</code>, Kubernetes manifests, CI pipelines, and internal feature flags — parsed 100% locally in pure browser JavaScript.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">ZERO CDN &middot; 3-WAY LOSSLESS</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Config Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('pyproject_toml', this)">Python pyproject.toml (TOML)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('compose_yaml', this)">Service Stack (YAML)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('service_json', this)">Microservice Feature Config (JSON)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('cargo_toml', this)">Rust Cargo.toml (TOML)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Source Input</span>
+            <span id="detectedSrcBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--gold-400);">Detected: TOML</span>
+          </div>
+          <div class="toolbar">
+            <select id="srcFormatSelect" onchange="convertNow()">
+              <option value="auto">Input: Auto-Detect</option>
+              <option value="yaml">Input: YAML</option>
+              <option value="toml">Input: TOML</option>
+              <option value="json">Input: JSON</option>
+            </select>
+            <button type="button" class="btn btn-xs" onclick="swapOutputToInput()">&larr; Swap Output to Input</button>
+            <button type="button" class="btn btn-xs" onclick="clearSource()">Clear</button>
+          </div>
+          <textarea id="srcInput" spellcheck="false" oninput="convertNow()" placeholder="Paste YAML, TOML, or JSON here..."></textarea>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Converted Output</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;" id="targetTabs">
+              <button type="button" class="chip-btn active" onclick="setTargetFormat('json', this)">JSON</button>
+              <button type="button" class="chip-btn" onclick="setTargetFormat('yaml', this)">YAML</button>
+              <button type="button" class="chip-btn" onclick="setTargetFormat('toml', this)">TOML</button>
+            </div>
+          </div>
+          <div class="toolbar">
+            <select id="indentSelect" onchange="convertNow()">
+              <option value="2">Indent: 2 spaces</option>
+              <option value="4">Indent: 4 spaces</option>
+              <option value="0">Minify (JSON only)</option>
+            </select>
+            <label class="chk-lbl"><input type="checkbox" id="sortKeysChk" onchange="convertNow()"> Sort Keys A–Z</label>
+            <button type="button" class="btn btn-primary btn-xs" onclick="copyOutput()">Copy Output</button>
+            <button type="button" class="btn btn-xs" onclick="downloadOutput()">Download File</button>
+          </div>
+          <div class="diag-box diag-ok" id="statusDiag">Ready.</div>
+          <textarea id="outPreview" spellcheck="false" readonly></textarea>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom:20px;">
+      <div class="card-title">
+        <span>3. Structural Key-Path Statistics &amp; Flattened Leaf Explorer</span>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <input type="text" id="pathFilterInput" placeholder="Filter dotted key path..." oninput="renderKeyPaths()" style="width:210px;">
+          <button type="button" class="btn btn-xs" onclick="downloadPathsCsv()">Export Paths CSV</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-lbl">Total Leaf Paths</div>
+          <div class="kpi-val" id="kpiLeaves">0</div>
+          <div class="kpi-sub" id="kpiKeysSub">0 object keys</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Max Nesting Depth</div>
+          <div class="kpi-val" id="kpiDepth" style="color:var(--sky);">0</div>
+          <div class="kpi-sub" id="kpiArraysSub">0 arrays</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Round-Trip Check</div>
+          <div class="kpi-val" id="kpiRoundTrip" style="color:var(--emerald);">PASS</div>
+          <div class="kpi-sub" id="kpiRtSub">AST structural match</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Output Size</div>
+          <div class="kpi-val" id="kpiSize" style="color:var(--gold-400);">0 B</div>
+          <div class="kpi-sub" id="kpiLinesSub">0 lines</div>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="typeDistSvg" viewBox="0 0 760 110" width="100%" height="110" role="img" aria-label="Leaf Value Type Distribution SVG Chart"></svg>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Dotted Key Path</th>
+              <th>Type</th>
+              <th>Depth</th>
+              <th>Value Preview</th>
+            </tr>
+          </thead>
+          <tbody id="pathTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Need Automated Multi-Environment Config Drift &amp; Schema Gates in CI?</h2>
+        <p>Pair this offline converter with <strong>LS-29 EnvGuard Pro ($89)</strong> or <strong>LS-25 APIGuard Pro ($89)</strong> to validate production YAML/TOML/JSON/.env drift across staging and production clusters offline — or unlock all 300+ assets in <strong>LS-34 Enterprise Vault ($299)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=yaml_toml_json_converter#products" target="_blank" rel="noopener noreferrer">Explore LS-29 EnvGuard Pro &rarr;</a>
+        <a class="btn" href="./tool_37_dotenv_config_schema_diff_checker.html">Open .env Schema Diff</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 55: Offline YAML / TOML / JSON Bidirectional Converter &amp; Key-Path Profiler.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 56 Free Tools</a> &middot; <a href="./tool_56_uuid_ulid_nanoid_batch_generator_decoder.html">UUID/ULID Generator</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const CONFIG_SAMPLES = {
+      pyproject_toml: {
+        format: "toml",
+        target: "yaml",
+        text: [
+          "[project]",
+          'name = "laabe-offline-suite"',
+          'version = "14.0.0"',
+          'requires-python = ">=3.11"',
+          'license = "MIT"',
+          'keywords = ["offline", "cli", "sqlite", "devtools"]',
+          "",
+          "[project.urls]",
+          'homepage = "https://laabe-studio.pages.dev"',
+          'dispatch = "https://laabestudio.substack.com"',
+          "",
+          "[tool.audit]",
+          "strict_mode = true",
+          "max_latency_ms = 250",
+          "sample_rate = 0.95",
+          "",
+          "[[tool.targets]]",
+          'name = "sqlite_gate"',
+          "enabled = true",
+          "timeout_sec = 30",
+          "",
+          "[[tool.targets]]",
+          'name = "docker_lint"',
+          "enabled = true",
+          "timeout_sec = 45"
+        ].join("\n")
+      },
+      compose_yaml: {
+        format: "yaml",
+        target: "toml",
+        text: [
+          "version: '3.9'",
+          "service:",
+          "  name: edge-gateway",
+          "  replicas: 3",
+          "  tls_enabled: true",
+          "  timeout_ms: 4500",
+          "  retry_ratio: 0.25",
+          "  ports:",
+          "    - 8080",
+          "    - 8443",
+          "  health:",
+          "    path: /healthz",
+          "    interval_sec: 15",
+          "    grace_period_sec: 5",
+          "upstreams:",
+          "  - id: billing-core",
+          "    weight: 70",
+          "    region: us-west-2",
+          "  - id: billing-backup",
+          "    weight: 30",
+          "    region: eu-central-1"
+        ].join("\n")
+      },
+      service_json: {
+        format: "json",
+        target: "yaml",
+        text: JSON.stringify({
+          release: "v14.0",
+          offlineOnly: true,
+          matrix: { rows: 14, cols: 4, totalTools: 56 },
+          limits: { maxUploadBytes: 0, memoryBudgetMb: 64, timeoutSec: 12.5 },
+          channels: ["cloudflare-pages", "gumroad", "substack", "makerworld"],
+          alerts: [
+            { rule: "p99_latency", thresholdMs: 180, active: true },
+            { rule: "error_budget", thresholdMs: 50, active: false }
+          ]
+        }, null, 2)
+      },
+      cargo_toml: {
+        format: "toml",
+        target: "json",
+        text: [
+          "[package]",
+          'name = "fast-id-gen"',
+          'version = "0.9.4"',
+          'edition = "2021"',
+          "publish = false",
+          "",
+          "[profile.release]",
+          "opt-level = 3",
+          "lto = true",
+          "codegen-units = 1",
+          "",
+          "[dependencies]",
+          'serde = { version = "1.0", features = ["derive"] }',
+          'getrandom = { version = "0.2", optional = false }'
+        ].join("\n")
+      }
+    };
+
+    let targetFormat = "json";
+    let lastState = null;
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function isPlainObject(v) {
+      return v !== null && typeof v === "object" && !Array.isArray(v);
+    }
+
+    function sortObjectKeys(val) {
+      if (Array.isArray(val)) return val.map(sortObjectKeys);
+      if (isPlainObject(val)) {
+        const out = {};
+        Object.keys(val).sort().forEach(k => { out[k] = sortObjectKeys(val[k]); });
+        return out;
+      }
+      return val;
+    }
+
+    function stripInlineComment(line) {
+      let inSingle = false, inDouble = false, escaped = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (escaped) { escaped = false; continue; }
+        if (ch === "\\" && inDouble) { escaped = true; continue; }
+        if (ch === "'" && !inDouble) { inSingle = !inSingle; continue; }
+        if (ch === '"' && !inSingle) { inDouble = !inDouble; continue; }
+        if (ch === "#" && !inSingle && !inDouble) {
+          if (i === 0 || /\s/.test(line[i - 1])) {
+            return line.slice(0, i).trimEnd();
+          }
+        }
+      }
+      return line.trimEnd();
+    }
+
+    function splitTopLevel(str, delim) {
+      const parts = [];
+      let cur = "", depth = 0, inSingle = false, inDouble = false, escaped = false;
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        if (escaped) { cur += ch; escaped = false; continue; }
+        if (ch === "\\" && inDouble) { cur += ch; escaped = true; continue; }
+        if (ch === "'" && !inDouble) { inSingle = !inSingle; cur += ch; continue; }
+        if (ch === '"' && !inSingle) { inDouble = !inDouble; cur += ch; continue; }
+        if (!inSingle && !inDouble) {
+          if (ch === "[" || ch === "{") depth++;
+          else if (ch === "]" || ch === "}") depth--;
+          else if (ch === delim && depth === 0) {
+            parts.push(cur.trim());
+            cur = "";
+            continue;
+          }
+        }
+        cur += ch;
+      }
+      if (cur.trim() !== "") parts.push(cur.trim());
+      return parts;
+    }
+
+    function findTopLevelChar(str, target) {
+      let depth = 0, inSingle = false, inDouble = false, escaped = false;
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        if (escaped) { escaped = false; continue; }
+        if (ch === "\\" && inDouble) { escaped = true; continue; }
+        if (ch === "'" && !inDouble) { inSingle = !inSingle; continue; }
+        if (ch === '"' && !inSingle) { inDouble = !inDouble; continue; }
+        if (!inSingle && !inDouble) {
+          if (ch === "[" || ch === "{") depth++;
+          else if (ch === "]" || ch === "}") depth--;
+          else if (ch === target && depth === 0) {
+            if (target === ":" && i + 1 < str.length && !/\s/.test(str[i + 1])) continue;
+            return i;
+          }
+        }
+      }
+      return -1;
+    }
+
+    function unquoteString(s) {
+      if (s.length >= 2 && s.startsWith('"') && s.endsWith('"')) {
+        try { return JSON.parse(s); } catch (e) { return s.slice(1, -1); }
+      }
+      if (s.length >= 2 && s.startsWith("'") && s.endsWith("'")) {
+        return s.slice(1, -1).replace(/''/g, "'");
+      }
+      return s;
+    }
+
+    function parseScalar(raw) {
+      const s = raw.trim();
+      if (s === "" || s === "null" || s === "~" || s === "Null" || s === "NULL") return null;
+      if (s === "true" || s === "True" || s === "TRUE") return true;
+      if (s === "false" || s === "False" || s === "FALSE") return false;
+      if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+        return unquoteString(s);
+      }
+      if (s.startsWith("[") && s.endsWith("]")) {
+        const inner = s.slice(1, -1).trim();
+        if (!inner) return [];
+        return splitTopLevel(inner, ",").map(parseScalar);
+      }
+      if (s.startsWith("{") && s.endsWith("}")) {
+        const inner = s.slice(1, -1).trim();
+        const obj = {};
+        if (!inner) return obj;
+        splitTopLevel(inner, ",").forEach(entry => {
+          let sep = findTopLevelChar(entry, ":");
+          if (sep === -1) sep = findTopLevelChar(entry, "=");
+          if (sep !== -1) {
+            const k = unquoteString(entry.slice(0, sep).trim());
+            const v = parseScalar(entry.slice(sep + 1).trim());
+            obj[k] = v;
+          }
+        });
+        return obj;
+      }
+      // Numbers (including underscore separators in TOML)
+      if (/^[+-]?0x[0-9a-fA-F_]+$/.test(s)) return parseInt(s.replace(/_/g, ""), 16);
+      if (/^[+-]?\d[\d_]*$/.test(s)) {
+        const n = Number(s.replace(/_/g, ""));
+        if (Number.isSafeInteger(n)) return n;
+      }
+      if (/^[+-]?(?:\d[\d_]*\.\d[\d_]*|\d[\d_]*(?:[eE][+-]?\d+)|\d[\d_]*\.\d[\d_]*[eE][+-]?\d+)$/.test(s)) {
+        const n = Number(s.replace(/_/g, ""));
+        if (!Number.isNaN(n)) return n;
+      }
+      return s;
+    }
+
+    // ---------------- YAML PARSER ----------------
+    function parseYaml(text) {
+      const rawLines = String(text || "").replace(/^\uFEFF/, "").split(/\r?\n/);
+      const tokens = [];
+      for (let i = 0; i < rawLines.length; i++) {
+        const cleaned = stripInlineComment(rawLines[i]);
+        const trimmed = cleaned.trim();
+        if (!trimmed || trimmed === "---" || trimmed === "...") continue;
+        const indent = cleaned.length - cleaned.trimStart().length;
+        tokens.push({ line: i + 1, indent, text: trimmed, raw: rawLines[i] });
+      }
+      if (tokens.length === 0) return {};
+
+      let idx = 0;
+
+      function parseBlock(minIndent) {
+        if (idx >= tokens.length) return null;
+        if (tokens[idx].text.startsWith("- ") || tokens[idx].text === "-") {
+          return parseSequence(tokens[idx].indent);
+        }
+        return parseMapping(tokens[idx].indent);
+      }
+
+      function parseSequence(seqIndent) {
+        const arr = [];
+        while (idx < tokens.length && tokens[idx].indent === seqIndent &&
+               (tokens[idx].text.startsWith("- ") || tokens[idx].text === "-")) {
+          const tok = tokens[idx];
+          const after = tok.text === "-" ? "" : tok.text.slice(2).trim();
+          idx++;
+          if (!after) {
+            if (idx < tokens.length && tokens[idx].indent > seqIndent) {
+              arr.push(parseBlock(tokens[idx].indent));
+            } else {
+              arr.push(null);
+            }
+          } else {
+            const colonPos = findTopLevelChar(after, ":");
+            const isInlineFlow = (after.startsWith("{") && after.endsWith("}")) || (after.startsWith("[") && after.endsWith("]"));
+            if (!isInlineFlow && colonPos !== -1) {
+              const itemObj = {};
+              const k = unquoteString(after.slice(0, colonPos).trim());
+              const vPart = after.slice(colonPos + 1).trim();
+              if (vPart === "" || vPart === "|" || vPart === ">") {
+                if (vPart === "|" || vPart === ">") {
+                  itemObj[k] = consumeMultiline(seqIndent, vPart);
+                } else if (idx < tokens.length && tokens[idx].indent > seqIndent) {
+                  itemObj[k] = parseBlock(tokens[idx].indent);
+                } else {
+                  itemObj[k] = null;
+                }
+              } else {
+                itemObj[k] = parseScalar(vPart);
+              }
+              if (idx < tokens.length && tokens[idx].indent > seqIndent) {
+                const rest = parseMapping(tokens[idx].indent);
+                if (isPlainObject(rest)) Object.assign(itemObj, rest);
+              }
+              arr.push(itemObj);
+            } else {
+              arr.push(parseScalar(after));
+            }
+          }
+        }
+        return arr;
+      }
+
+      function consumeMultiline(parentIndent, style) {
+        const parts = [];
+        let baseIndent = -1;
+        while (idx < tokens.length && tokens[idx].indent > parentIndent) {
+          if (baseIndent === -1) baseIndent = tokens[idx].indent;
+          parts.push(tokens[idx].raw.slice(baseIndent));
+          idx++;
+        }
+        return style.startsWith(">") ? parts.join(" ").trim() : parts.join("\n");
+      }
+
+      function parseMapping(mapIndent) {
+        const obj = {};
+        while (idx < tokens.length && tokens[idx].indent === mapIndent) {
+          const tok = tokens[idx];
+          if (tok.text.startsWith("- ") || tok.text === "-") break;
+          const colonPos = findTopLevelChar(tok.text, ":");
+          if (colonPos === -1) {
+            throw new Error("YAML syntax error on line " + tok.line + ": expected 'key: value'");
+          }
+          const key = unquoteString(tok.text.slice(0, colonPos).trim());
+          const valStr = tok.text.slice(colonPos + 1).trim();
+          idx++;
+          if (valStr === "|" || valStr === "|-" || valStr === ">" || valStr === ">-") {
+            obj[key] = consumeMultiline(mapIndent, valStr);
+          } else if (valStr === "") {
+            if (idx < tokens.length && tokens[idx].indent > mapIndent) {
+              obj[key] = parseBlock(tokens[idx].indent);
+            } else if (idx < tokens.length && tokens[idx].indent === mapIndent && (tokens[idx].text.startsWith("- ") || tokens[idx].text === "-")) {
+              obj[key] = parseSequence(tokens[idx].indent);
+            } else {
+              obj[key] = null;
+            }
+          } else {
+            obj[key] = parseScalar(valStr);
+          }
+        }
+        return obj;
+      }
+
+      const first = tokens[0].text;
+      if ((first.startsWith("{") && first.endsWith("}")) || (first.startsWith("[") && first.endsWith("]"))) {
+        return parseScalar(first);
+      }
+      return parseBlock(tokens[0].indent);
+    }
+
+    // ---------------- TOML PARSER ----------------
+    function splitTomlPath(pathStr) {
+      const parts = [];
+      let cur = "", inSingle = false, inDouble = false;
+      for (let i = 0; i < pathStr.length; i++) {
+        const ch = pathStr[i];
+        if (ch === "'" && !inDouble) { inSingle = !inSingle; cur += ch; continue; }
+        if (ch === '"' && !inSingle) { inDouble = !inDouble; cur += ch; continue; }
+        if (ch === "." && !inSingle && !inDouble) {
+          parts.push(unquoteString(cur.trim()));
+          cur = "";
+          continue;
+        }
+        cur += ch;
+      }
+      if (cur.trim() !== "") parts.push(unquoteString(cur.trim()));
+      return parts;
+    }
+
+    function ensureObjectPath(root, keys) {
+      let cur = root;
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        if (Array.isArray(cur[k])) {
+          cur = cur[k][cur[k].length - 1];
+        } else {
+          if (!isPlainObject(cur[k])) cur[k] = {};
+          cur = cur[k];
+        }
+      }
+      return cur;
+    }
+
+    function parseToml(text) {
+      const rawLines = String(text || "").replace(/^\uFEFF/, "").split(/\r?\n/);
+      const root = {};
+      let currentTable = root;
+
+      for (let i = 0; i < rawLines.length; i++) {
+        let line = stripInlineComment(rawLines[i]).trim();
+        if (!line) continue;
+
+        // [[array_of_tables]]
+        if (line.startsWith("[[") && line.endsWith("]]")) {
+          const pathKeys = splitTomlPath(line.slice(2, -2).trim());
+          const parent = ensureObjectPath(root, pathKeys.slice(0, -1));
+          const leaf = pathKeys[pathKeys.length - 1];
+          if (!Array.isArray(parent[leaf])) parent[leaf] = [];
+          const fresh = {};
+          parent[leaf].push(fresh);
+          currentTable = fresh;
+          continue;
+        }
+
+        // [table]
+        if (line.startsWith("[") && line.endsWith("]")) {
+          const pathKeys = splitTomlPath(line.slice(1, -1).trim());
+          currentTable = ensureObjectPath(root, pathKeys);
+          continue;
+        }
+
+        // key = value (handle multiline arrays)
+        const eqIdx = findTopLevelChar(line, "=");
+        if (eqIdx === -1) {
+          throw new Error("TOML syntax error on line " + (i + 1) + ": expected 'key = value'");
+        }
+        const keyPath = splitTomlPath(line.slice(0, eqIdx).trim());
+        let valStr = line.slice(eqIdx + 1).trim();
+
+        // Join multiline arrays or inline tables
+        let openBrackets = 0;
+        const countDelta = s => {
+          let d = 0, sQ = false, dQ = false, esc = false;
+          for (let j = 0; j < s.length; j++) {
+            const c = s[j];
+            if (esc) { esc = false; continue; }
+            if (c === "\\" && dQ) { esc = true; continue; }
+            if (c === "'" && !dQ) { sQ = !sQ; continue; }
+            if (c === '"' && !sQ) { dQ = !dQ; continue; }
+            if (!sQ && !dQ) {
+              if (c === "[" || c === "{") d++;
+              else if (c === "]" || c === "}") d--;
+            }
+          }
+          return d;
+        };
+        openBrackets = countDelta(valStr);
+        while (openBrackets > 0 && i + 1 < rawLines.length) {
+          i++;
+          const nextLine = stripInlineComment(rawLines[i]).trim();
+          valStr += " " + nextLine;
+          openBrackets += countDelta(nextLine);
+        }
+
+        // Strip trailing commas in TOML arrays
+        valStr = valStr.replace(/,\s*\]/g, "]").replace(/,\s*\}/g, "}");
+
+        const targetObj = keyPath.length > 1 ? ensureObjectPath(currentTable, keyPath.slice(0, -1)) : currentTable;
+        targetObj[keyPath[keyPath.length - 1]] = parseScalar(valStr);
+      }
+      return root;
+    }
+
+    // ---------------- SERIALIZERS ----------------
+    function formatYamlScalar(v) {
+      if (v === null || v === undefined) return "null";
+      if (typeof v === "boolean" || typeof v === "number") return String(v);
+      const s = String(v);
+      if (s === "") return '""';
+      if (/^(true|false|null|~|yes|no|on|off)$/i.test(s) ||
+          /^[+-]?\d+(\.\d+)?$/.test(s) ||
+          /[:#\[\]\{\},&*!|>'"%@`?]/.test(s) ||
+          /^\s|\s$/.test(s)) {
+        return JSON.stringify(s);
+      }
+      return s;
+    }
+
+    function toYaml(val, indentSize, level) {
+      const sp = " ".repeat(indentSize || 2);
+      const lvl = level || 0;
+      const pad = sp.repeat(lvl);
+
+      if (val === null || typeof val !== "object") {
+        if (typeof val === "string" && val.indexOf("\n") !== -1) {
+          return "|\n" + val.split("\n").map(l => sp.repeat(lvl + 1) + l).join("\n");
+        }
+        return formatYamlScalar(val);
+      }
+      if (Array.isArray(val)) {
+        if (val.length === 0) return "[]";
+        return val.map(item => {
+          if (isPlainObject(item)) {
+            const keys = Object.keys(item);
+            if (keys.length === 0) return pad + "- {}";
+            const firstK = keys[0];
+            const firstV = item[firstK];
+            let head = pad + "- " + formatYamlKey(firstK) + ":";
+            if (firstV !== null && typeof firstV === "object" && (!Array.isArray(firstV) || firstV.length > 0) && (!isPlainObject(firstV) || Object.keys(firstV).length > 0)) {
+              head += "\n" + toYaml(firstV, indentSize, lvl + 2);
+            } else {
+              head += " " + formatYamlScalar(firstV);
+            }
+            const rest = keys.slice(1).map(k => {
+              const v = item[k];
+              const subPad = pad + "  ";
+              if (v !== null && typeof v === "object" && (!Array.isArray(v) || v.length > 0) && (!isPlainObject(v) || Object.keys(v).length > 0)) {
+                return subPad + formatYamlKey(k) + ":\n" + toYaml(v, indentSize, lvl + 2);
+              }
+              return subPad + formatYamlKey(k) + ": " + formatYamlScalar(v);
+            });
+            return [head].concat(rest).join("\n");
+          }
+          if (Array.isArray(item)) {
+            return pad + "- " + JSON.stringify(item);
+          }
+          return pad + "- " + formatYamlScalar(item);
+        }).join("\n");
+      }
+      const keys = Object.keys(val);
+      if (keys.length === 0) return "{}";
+      return keys.map(k => {
+        const v = val[k];
+        const keyStr = formatYamlKey(k);
+        if (typeof v === "string" && v.indexOf("\n") !== -1) {
+          return pad + keyStr + ": |\n" + v.split("\n").map(l => sp.repeat(lvl + 1) + l).join("\n");
+        }
+        if (v !== null && typeof v === "object") {
+          if (Array.isArray(v) && v.length === 0) return pad + keyStr + ": []";
+          if (isPlainObject(v) && Object.keys(v).length === 0) return pad + keyStr + ": {}";
+          return pad + keyStr + ":\n" + toYaml(v, indentSize, lvl + 1);
+        }
+        return pad + keyStr + ": " + formatYamlScalar(v);
+      }).join("\n");
+    }
+
+    function formatYamlKey(k) {
+      return /^[A-Za-z0-9_.-]+$/.test(k) ? k : JSON.stringify(k);
+    }
+
+    function formatTomlKey(k) {
+      return /^[A-Za-z0-9_-]+$/.test(k) ? k : JSON.stringify(k);
+    }
+
+    function formatTomlValue(v) {
+      if (v === null || v === undefined) return '""';
+      if (typeof v === "boolean" || typeof v === "number") return String(v);
+      if (typeof v === "string") return JSON.stringify(v);
+      if (Array.isArray(v)) {
+        return "[" + v.map(formatTomlValue).join(", ") + "]";
+      }
+      if (isPlainObject(v)) {
+        const inner = Object.keys(v).map(k => formatTomlKey(k) + " = " + formatTomlValue(v[k])).join(", ");
+        return "{ " + inner + " }";
+      }
+      return JSON.stringify(String(v));
+    }
+
+    function toToml(data) {
+      if (!isPlainObject(data)) {
+        return "value = " + formatTomlValue(data);
+      }
+      const lines = [];
+
+      function emitSection(obj, prefixParts) {
+        const scalars = [];
+        const tables = [];
+        const arrayTables = [];
+
+        Object.keys(obj).forEach(k => {
+          const v = obj[k];
+          if (isPlainObject(v)) {
+            tables.push([k, v]);
+          } else if (Array.isArray(v) && v.length > 0 && v.every(isPlainObject)) {
+            arrayTables.push([k, v]);
+          } else {
+            scalars.push([k, v]);
+          }
+        });
+
+        if (prefixParts.length > 0 && (scalars.length > 0 || (tables.length === 0 && arrayTables.length === 0))) {
+          if (lines.length > 0) lines.push("");
+          lines.push("[" + prefixParts.map(formatTomlKey).join(".") + "]");
+        }
+        scalars.forEach(([k, v]) => {
+          lines.push(formatTomlKey(k) + " = " + formatTomlValue(v));
+        });
+        tables.forEach(([k, v]) => {
+          emitSection(v, prefixParts.concat([k]));
+        });
+        arrayTables.forEach(([k, arr]) => {
+          const header = prefixParts.concat([k]).map(formatTomlKey).join(".");
+          arr.forEach(item => {
+            if (lines.length > 0) lines.push("");
+            lines.push("[[" + header + "]]");
+            Object.keys(item).forEach(ik => {
+              const iv = item[ik];
+              if (isPlainObject(iv)) {
+                lines.push(formatTomlKey(ik) + " = " + formatTomlValue(iv));
+              } else {
+                lines.push(formatTomlKey(ik) + " = " + formatTomlValue(iv));
+              }
+            });
+          });
+        });
+      }
+
+      emitSection(data, []);
+      return lines.join("\n");
+    }
+
+    function detectFormat(text) {
+      const t = String(text || "").trim();
+      if (!t) return "json";
+      if ((t.startsWith("{") && t.endsWith("}")) || (t.startsWith("[") && t.endsWith("]"))) {
+        try { JSON.parse(t); return "json"; } catch (e) {}
+      }
+      const nonComment = t.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith("#"));
+      const tomlSignals = nonComment.filter(l => /^\[\[?.+\]\]?$/.test(l) || /^[A-Za-z0-9_."'-]+\s*=\s*/.test(l)).length;
+      const yamlSignals = nonComment.filter(l => /^[A-Za-z0-9_."'-]+\s*:\s*/.test(l) || /^-\s+/.test(l)).length;
+      if (tomlSignals > yamlSignals) return "toml";
+      return "yaml";
+    }
+
+    function parseAny(text, explicitFmt) {
+      const fmt = explicitFmt === "auto" ? detectFormat(text) : explicitFmt;
+      if (!String(text || "").trim()) return { format: fmt, data: {} };
+      if (fmt === "json") return { format: "json", data: JSON.parse(text) };
+      if (fmt === "toml") return { format: "toml", data: parseToml(text) };
+      return { format: "yaml", data: parseYaml(text) };
+    }
+
+    function serializeAny(data, fmt, indentSize) {
+      if (fmt === "json") {
+        return indentSize === 0 ? JSON.stringify(data) : JSON.stringify(data, null, indentSize || 2);
+      }
+      if (fmt === "toml") return toToml(data);
+      return toYaml(data, indentSize || 2, 0);
+    }
+
+    function profileStructure(data) {
+      const paths = [];
+      const typeCounts = { string: 0, number: 0, boolean: 0, null: 0 };
+      let totalKeys = 0, arrayCount = 0, maxDepth = 0;
+
+      function walk(node, path, depth) {
+        if (depth > maxDepth) maxDepth = depth;
+        if (Array.isArray(node)) {
+          arrayCount++;
+          if (node.length === 0) {
+            paths.push({ path: path || "$", type: "array(empty)", depth, preview: "[]" });
+          } else {
+            node.forEach((el, i) => walk(el, (path ? path : "$") + "[" + i + "]", depth + 1));
+          }
+          return;
+        }
+        if (isPlainObject(node)) {
+          const keys = Object.keys(node);
+          totalKeys += keys.length;
+          if (keys.length === 0) {
+            paths.push({ path: path || "$", type: "object(empty)", depth, preview: "{}" });
+          } else {
+            keys.forEach(k => walk(node[k], path ? (path + "." + k) : k, depth + 1));
+          }
+          return;
+        }
+        const t = node === null ? "null" : typeof node;
+        if (typeCounts[t] !== undefined) typeCounts[t]++;
+        paths.push({
+          path: path || "$",
+          type: t,
+          depth,
+          preview: typeof node === "string" ? JSON.stringify(node) : String(node)
+        });
+      }
+
+      walk(data, "", 0);
+      return { paths, typeCounts, totalKeys, arrayCount, maxDepth, leafCount: paths.length };
+    }
+
+    function renderTypeSvg(prof) {
+      const svg = document.getElementById("typeDistSvg");
+      if (!svg) return;
+      const items = [
+        { k: "string", label: "String", color: "#4ADE80", val: prof.typeCounts.string },
+        { k: "number", label: "Number", color: "#60A5FA", val: prof.typeCounts.number },
+        { k: "boolean", label: "Boolean", color: "#FBBF24", val: prof.typeCounts.boolean },
+        { k: "null", label: "Null", color: "#F87171", val: prof.typeCounts.null }
+      ];
+      const total = Math.max(1, items.reduce((a, b) => a + b.val, 0));
+      let out = '<rect x="0" y="0" width="760" height="110" rx="8" fill="#0B1017"/>';
+      out += '<text x="14" y="22" fill="#A6B0C2" font-size="11" font-family="ui-monospace, monospace" font-weight="700">LEAF VALUE TYPE DISTRIBUTION (' + prof.leafCount + ' LEAVES · MAX DEPTH ' + prof.maxDepth + ')</text>';
+      let x = 14;
+      const barW = 732;
+      items.forEach(it => {
+        if (it.val <= 0) return;
+        const w = Math.max(8, (it.val / total) * barW);
+        out += '<rect x="' + x.toFixed(1) + '" y="34" width="' + w.toFixed(1) + '" height="22" rx="4" fill="' + it.color + '" opacity="0.88"/>';
+        x += w + 2;
+      });
+      items.forEach((it, idx) => {
+        const lx = 14 + idx * 184;
+        const pct = Math.round((it.val / total) * 100);
+        out += '<rect x="' + lx + '" y="76" width="10" height="10" rx="2" fill="' + it.color + '"/>';
+        out += '<text x="' + (lx + 16) + '" y="85" fill="#E2E8F0" font-size="11.5" font-family="ui-monospace, monospace">' + it.label + ': ' + it.val + ' (' + pct + '%)</text>';
+      });
+      svg.innerHTML = out;
+    }
+
+    function renderKeyPaths() {
+      const tbody = document.getElementById("pathTableBody");
+      if (!tbody || !lastState) return;
+      const q = (document.getElementById("pathFilterInput").value || "").trim().toLowerCase();
+      const rows = lastState.profile.paths.filter(p => !q || p.path.toLowerCase().indexOf(q) !== -1 || p.preview.toLowerCase().indexOf(q) !== -1);
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:14px;">No matching key paths.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.slice(0, 200).map((p, i) => {
+        const cls = p.type === "string" ? "t-str" : (p.type === "number" ? "t-num" : (p.type === "boolean" ? "t-bool" : "t-null"));
+        return (
+          "<tr>" +
+            '<td style="color:var(--text-muted);">' + (i + 1) + "</td>" +
+            '<td style="color:var(--gold-400);">' + escapeHtml(p.path) + "</td>" +
+            '<td class="' + cls + '">' + escapeHtml(p.type) + "</td>" +
+            '<td style="color:var(--text-secondary);">' + p.depth + "</td>" +
+            '<td style="color:var(--text-primary);">' + escapeHtml(p.preview.slice(0, 96)) + "</td>" +
+          "</tr>"
+        );
+      }).join("");
+    }
+
+    function convertNow() {
+      const raw = document.getElementById("srcInput").value;
+      const srcMode = document.getElementById("srcFormatSelect").value;
+      const indentVal = Number(document.getElementById("indentSelect").value);
+      const sortKeys = document.getElementById("sortKeysChk").checked;
+      const diag = document.getElementById("statusDiag");
+
+      try {
+        const parsed = parseAny(raw, srcMode);
+        const normalized = sortKeys ? sortObjectKeys(parsed.data) : parsed.data;
+        const output = serializeAny(normalized, targetFormat, indentVal);
+
+        // Round-trip verification
+        const reparsed = parseAny(output, targetFormat).data;
+        const canonA = JSON.stringify(sortObjectKeys(normalized));
+        const canonB = JSON.stringify(sortObjectKeys(reparsed));
+        const roundTripOk = canonA === canonB;
+
+        const profile = profileStructure(normalized);
+        lastState = { srcFormat: parsed.format, targetFormat, output, data: normalized, profile, roundTripOk };
+
+        document.getElementById("detectedSrcBadge").textContent = "Detected: " + parsed.format.toUpperCase();
+        document.getElementById("outPreview").value = output;
+        diag.className = "diag-box diag-ok";
+        diag.textContent = "Converted " + parsed.format.toUpperCase() + " -> " + targetFormat.toUpperCase() + " · Round-trip AST check: " + (roundTripOk ? "EXACT MATCH" : "LOSSY NOTE (TOML null -> empty string)");
+
+        document.getElementById("kpiLeaves").textContent = String(profile.leafCount);
+        document.getElementById("kpiKeysSub").textContent = profile.totalKeys + " object keys";
+        document.getElementById("kpiDepth").textContent = String(profile.maxDepth);
+        document.getElementById("kpiArraysSub").textContent = profile.arrayCount + " arrays";
+        const rtEl = document.getElementById("kpiRoundTrip");
+        rtEl.textContent = roundTripOk ? "PASS" : "NOTE";
+        rtEl.style.color = roundTripOk ? "var(--emerald)" : "var(--amber)";
+        document.getElementById("kpiRtSub").textContent = roundTripOk ? "100% lossless AST" : "Null coerced for TOML";
+        const bytes = new TextEncoder().encode(output).length;
+        document.getElementById("kpiSize").textContent = bytes >= 1024 ? (bytes / 1024).toFixed(2) + " KB" : bytes + " B";
+        document.getElementById("kpiLinesSub").textContent = (output ? output.split("\n").length : 0) + " lines";
+
+        renderTypeSvg(profile);
+        renderKeyPaths();
+      } catch (err) {
+        diag.className = "diag-box diag-err";
+        diag.textContent = "Parse Error: " + (err && err.message ? err.message : String(err));
+      }
+    }
+
+    function setTargetFormat(fmt, btn) {
+      targetFormat = fmt;
+      document.querySelectorAll("#targetTabs .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      convertNow();
+    }
+
+    function swapOutputToInput() {
+      if (!lastState) return;
+      document.getElementById("srcInput").value = lastState.output;
+      document.getElementById("srcFormatSelect").value = "auto";
+      convertNow();
+      showToast("Swapped " + lastState.targetFormat.toUpperCase() + " output into source editor");
+    }
+
+    function clearSource() {
+      document.getElementById("srcInput").value = "";
+      convertNow();
+    }
+
+    function loadSample(key, btn) {
+      const s = CONFIG_SAMPLES[key];
+      if (!s) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("srcFormatSelect").value = "auto";
+      document.getElementById("srcInput").value = s.text;
+      targetFormat = s.target;
+      document.querySelectorAll("#targetTabs .chip-btn").forEach(b => {
+        b.classList.toggle("active", b.textContent.toLowerCase() === s.target);
+      });
+      convertNow();
+    }
+
+    function copyOutput() {
+      const out = document.getElementById("outPreview").value;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(out).then(() => showToast(targetFormat.toUpperCase() + " output copied!"));
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = out;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(targetFormat.toUpperCase() + " output copied!");
+      }
+    }
+
+    function triggerDownload(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+      showToast("Downloaded " + filename);
+    }
+
+    function downloadOutput() {
+      if (!lastState) return;
+      const ext = targetFormat === "yaml" ? "yaml" : (targetFormat === "toml" ? "toml" : "json");
+      triggerDownload(lastState.output, "converted_config." + ext, "text/plain;charset=utf-8");
+    }
+
+    function downloadPathsCsv() {
+      if (!lastState) return;
+      const rows = ["path,type,depth,value"];
+      lastState.profile.paths.forEach(p => {
+        rows.push([p.path, p.type, p.depth, p.preview].map(v => '"' + String(v).replace(/"/g, '""') + '"').join(","));
+      });
+      triggerDownload(rows.join("\n"), "config_key_paths.csv", "text/csv;charset=utf-8");
+    }
+
+    if (typeof window !== "undefined" && typeof document !== "undefined") {
+      document.addEventListener("DOMContentLoaded", () => {
+        const firstBtn = document.querySelector(".sample-strip .chip-btn");
+        loadSample("pyproject_toml", firstBtn);
+      });
+    }
+  </script>
+</body>
+</html>

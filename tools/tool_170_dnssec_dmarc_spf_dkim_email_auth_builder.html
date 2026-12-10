@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Enterprise SPF, DKIM, DMARC, BIMI, MTA-STS &amp; DNSSEC Email Auth Auditor &amp; Builder — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline enterprise email authentication syntax auditor and DNS record builder: validate SPF 10-DNS-lookup limit, DKIM 2048-bit key strength, DMARC p=reject alignment, BIMI SVG/VMC, MTA-STS TLS enforcement, and DNSSEC with an SVG verification pipeline.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline SPF, DKIM, DMARC, BIMI, MTA-STS &amp; DNSSEC Email Auth Builder — Laabe Studio">
+  <meta property="og:description" content="Audit and generate anti-spoofing SPF, DKIM, DMARC, BIMI, MTA-STS, and DNSSEC records 100% locally with an interactive SVG email authentication flow diagram.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline DNSSEC DMARC SPF DKIM BIMI MTA-STS Email Authentication Builder",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why does exceeding 10 DNS lookups in an SPF record break email deliverability?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "RFC 7208 caps SPF evaluation at 10 DNS-querying mechanisms (include, a, mx, ptr, exists, redirect). Exceeding 10 triggers an SPF PermError, causing Gmail, Yahoo, and Microsoft 365 to fail SPF checks or reject mail."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What is required to display a verified BIMI brand logo in Gmail and Apple Mail?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "BIMI requires DMARC enforcement set to p=quarantine (pct=100) or p=reject, strict SPF/DKIM alignment, an SVG Tiny-PS logo hosted over HTTPS, and a Verified Mark Certificate (VMC) or CMC."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are our internal domain names or DNS zone records sent over the internet?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All SPF lookup counting, DMARC/DKIM/MTA-STS syntax parsing, SVG verification pipeline rendering, and DNS zone export execute 100% offline in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1040px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 200px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 295px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 205px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 11px 12px; margin-bottom: 9px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; font-size: 12px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+    .check-inline { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-secondary); cursor: pointer; }
+    .check-inline input { accent-color: #D9A75A; width: 15px; height: 15px; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 172 Tools</a>
+        <a href="./tool_158_http_set_cookie_oauth_session_hardener.html">Tool 158: Cookie Hardener</a>
+        <a href="./tool_171_postgresql_vacuum_bloat_index_tuner.html">Tool 171: Postgres Tuner</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=email_auth_builder_ls87#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-87 100-Seat Vault ($599) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 170 &middot; 43&times;4 Matrix (v43.0) &middot; Email Anti-Spoofing &amp; DNS Security</span>
+        <span class="pill pill-privacy">SPF 10-Lookup Lint &middot; DMARC / DKIM / BIMI / MTA-STS / DNSSEC &middot; SVG Flow</span>
+      </div>
+      <h1>Offline SPF, DKIM, DMARC, BIMI, MTA-STS &amp; DNSSEC Email Auth Auditor &amp; Policy Builder</h1>
+      <p>Audit and synthesize RFC-compliant <strong>enterprise email authentication records</strong> 100% locally: count <strong>SPF RFC 7208 DNS lookups (&le;10)</strong>, flag deprecated <code>ptr</code> and permissive <code>+all</code>/<code>?all</code>, verify <strong>DMARC <code>p=reject</code> &amp; strict alignment (<code>adkim=s</code>/<code>aspf=s</code>)</strong>, validate <strong>DKIM 2048-bit selectors</strong>, <strong>BIMI</strong>, <strong>MTA-STS</strong>, and <strong>DNSSEC</strong> with a live <strong>SVG Inbound Verification Flow</strong>.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud DNS Hygiene Lab:</strong> Corporate mail domains, DKIM selectors, DMARC RUA mailboxes, and zone records stay 100% inside local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">10-RULE AUTH AUDIT &middot; SVG MAIL GATE FLOW &middot; BIND / CLOUDFLARE ZONE EXPORT</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Domain Profiles:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('spoofable_corp', this)">Spoofable Domain (SPF &gt;10 Lookups + DMARC p=none + Weak DKIM)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('transition_quarantine', this)">Rollout Stage (SPF ~all + DMARC p=quarantine + 2048b DKIM)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('fortress_reject', this)">Zero-Trust Fortress (SPF -all + DMARC p=reject + BIMI + MTA-STS + DNSSEC)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Domain Records &amp; Anti-Spoofing Policy Controls</span>
+            <span id="spoofBadge" class="badge b-crit">SPOOFABLE</span>
+          </div>
+
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="domain">Primary Sending Domain</label>
+              <input type="text" id="domain" value="acme-corp.example" oninput="auditEmailAuth()">
+            </div>
+            <div>
+              <label class="field-lbl" for="dkimSelector">DKIM Selector &amp; Key Bits</label>
+              <select id="dkimSelector" onchange="auditEmailAuth()">
+                <option value="1024">s1._domainkey (RSA 1024-bit — Legacy)</option>
+                <option value="2048" selected>s2026._domainkey (RSA 2048-bit — Recommended)</option>
+                <option value="ed25519">ed1._domainkey (Ed25519 + RSA-2048 Dual)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-bottom:10px;">
+            <label class="field-lbl" for="spfRec">SPF TXT Record (<code>@</code>)</label>
+            <input type="text" id="spfRec" value="v=spf1 include:_spf.google.com include:spf.protection.outlook.com ~all" oninput="auditEmailAuth()">
+          </div>
+
+          <div style="margin-bottom:10px;">
+            <label class="field-lbl" for="dmarcRec">DMARC TXT Record (<code>_dmarc</code>)</label>
+            <input type="text" id="dmarcRec" value="v=DMARC1; p=none; rua=mailto:dmarc@acme-corp.example" oninput="auditEmailAuth()">
+          </div>
+
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="mtaStsMode">MTA-STS Policy Mode (RFC 8461)</label>
+              <select id="mtaStsMode" onchange="auditEmailAuth()">
+                <option value="none">Not Configured (Downgrade Risk)</option>
+                <option value="testing">testing (Monitor TLS-RPT)</option>
+                <option value="enforce">enforce (Strict TLS Required)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="bimiUrl">BIMI SVG Tiny-PS Logo URL (Optional)</label>
+              <input type="text" id="bimiUrl" value="" placeholder="https://example.com/bimi/logo.svg" oninput="auditEmailAuth()">
+            </div>
+          </div>
+
+          <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px;">
+            <label class="check-inline"><input type="checkbox" id="chkDnssec" onchange="auditEmailAuth()"> DNSSEC Signed (DS + RRSIG Active)</label>
+            <label class="check-inline"><input type="checkbox" id="chkTlsRpt" onchange="auditEmailAuth()"> TLS-RPT (<code>_smtp._tls</code>) Configured</label>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" onclick="downloadZoneTxt()">Export Hardened DNS Zone (.txt)</button>
+            <button type="button" class="btn" onclick="downloadAuditMd()">Export Auth Audit (.md)</button>
+            <button type="button" class="btn" onclick="copyZone()">Copy DNS Records</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Inbound Email Verification Flow &amp; Syntax Diagnostics</span>
+            <span id="gradeBadge" class="badge b-crit">GRADE F &middot; 0/100</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Auth Posture</div>
+              <div class="kpi-val" id="kpiScore">0/100</div>
+              <div class="kpi-sub" id="kpiGradeSub">Grade F</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">SPF DNS Lookups</div>
+              <div class="kpi-val" id="kpiLookups" style="color:var(--sky);">0 / 10</div>
+              <div class="kpi-sub" id="kpiSpfQual">Qualifier: ~all</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">DMARC Policy</div>
+              <div class="kpi-val" id="kpiDmarc" style="color:var(--amber);">p=none</div>
+              <div class="kpi-sub" id="kpiAlign">Alignment: relaxed</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Transport &amp; DNS</div>
+              <div class="kpi-val" id="kpiDnssec" style="color:var(--rose);">OPEN</div>
+              <div class="kpi-sub" id="kpiMtaSub">MTA-STS: none</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="flowSvg"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:66px;">Rule</th>
+                  <th style="width:74px;">Status</th>
+                  <th>Check &amp; Deliverability Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="rulesBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--gold-400);margin-bottom:6px;">Synthesized Hardened DNS Records (BIND / Cloudflare Ready)</div>
+          <pre class="code-box" id="zoneBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate Domain Anti-Spoofing, OAuth Session &amp; Perimeter Security Audits in CI?</h2>
+        <p>Pair this offline email authentication builder with <strong>LS-83 OAuthTokenLeakGuard Pro ($99)</strong> and <strong>LS-62 DNSSECGuard Pro</strong> &mdash; or unlock all offline security CLIs for 100 seats in the flagship <strong>LS-87 100-Seat Enterprise Master Vault ($599 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=email_auth_builder_ls87#products" target="_blank" rel="noopener noreferrer">Unlock LS-87 100-Seat Vault ($599) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/14A28tan55O32On2vlfQI1k" target="_blank" rel="noopener noreferrer">Get LS-83 Session/Auth CLI ($99) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 170 of 172 &middot; Zero Backend &middot; 100% Offline (43&times;4 Matrix v43.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 172 Free Tools</a> &middot; <a href="./tool_171_postgresql_vacuum_bloat_index_tuner.html">Tool 171: Postgres Tuner</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      spoofable_corp: {
+        domain: "acme-corp.example",
+        dkimSelector: "1024",
+        spfRec: "v=spf1 include:_spf.google.com include:spf.protection.outlook.com include:sendgrid.net include:mailgun.org include:servers.mcsv.net include:_spf.salesforce.com include:spf.zendesk.com include:spf.hubspot.com include:spf.intercom.io include:spf.postmarkapp.com ptr +all",
+        dmarcRec: "v=DMARC1; p=none;",
+        mtaStsMode: "none",
+        bimiUrl: "",
+        chkDnssec: false,
+        chkTlsRpt: false
+      },
+      transition_quarantine: {
+        domain: "growth-saas.example",
+        dkimSelector: "2048",
+        spfRec: "v=spf1 include:_spf.google.com include:amazonses.com ~all",
+        dmarcRec: "v=DMARC1; p=quarantine; pct=100; adkim=r; aspf=r; rua=mailto:dmarc@growth-saas.example",
+        mtaStsMode: "testing",
+        bimiUrl: "",
+        chkDnssec: true,
+        chkTlsRpt: true
+      },
+      fortress_reject: {
+        domain: "laabe-enterprise.example",
+        dkimSelector: "ed25519",
+        spfRec: "v=spf1 include:_spf.google.com include:amazonses.com -all",
+        dmarcRec: "v=DMARC1; p=reject; sp=reject; pct=100; adkim=s; aspf=s; rua=mailto:dmarc-agg@laabe-enterprise.example; ruf=mailto:dmarc-forensic@laabe-enterprise.example",
+        mtaStsMode: "enforce",
+        bimiUrl: "https://laabe-enterprise.example/brand/bimi-logo.svg",
+        chkDnssec: true,
+        chkTlsRpt: true
+      }
+    };
+
+    let lastAuth = null;
+
+    function escHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function auditEmailAuth() {
+      const rawDomain = (document.getElementById("domain").value || "example.com").trim();
+      const domain = rawDomain.replace(/^https?:/i, "").replace(/^\/+/, "").split("/")[0] || "example.com";
+      const dkimBits = document.getElementById("dkimSelector").value;
+      const spf = (document.getElementById("spfRec").value || "").trim();
+      const dmarc = (document.getElementById("dmarcRec").value || "").trim();
+      const mtaSts = document.getElementById("mtaStsMode").value;
+      const bimiUrl = (document.getElementById("bimiUrl").value || "").trim();
+      const dnssec = document.getElementById("chkDnssec").checked;
+      const tlsRpt = document.getElementById("chkTlsRpt").checked;
+
+      // Count RFC 7208 DNS lookups
+      const tokens = spf.split(/\s+/).filter(Boolean);
+      let lookups = 0;
+      let hasPtr = false;
+      let allQual = "missing";
+      tokens.forEach(tok => {
+        const low = tok.toLowerCase();
+        if (/^[+\-~?]?(include:|a(?::|\/|\b)|mx(?::|\/|\b)|ptr(?::|\b)|exists:|redirect=)/.test(low)) lookups++;
+        if (/^[+\-~?]?ptr(?::|\b)/.test(low)) hasPtr = true;
+        if (/^([+\-~?])?all$/.test(low)) allQual = low;
+      });
+      const spfValidHead = /^v=spf1\b/i.test(spf);
+
+      const dmarcP = (dmarc.match(/\bp=(none|quarantine|reject)\b/i) || [])[1] || "missing";
+      const dmarcSp = (dmarc.match(/\bsp=(none|quarantine|reject)\b/i) || [])[1] || dmarcP;
+      const dmarcPctM = dmarc.match(/\bpct=(\d+)/i);
+      const dmarcPct = dmarcPctM ? parseInt(dmarcPctM[1], 10) : 100;
+      const strictDkim = /\badkim=s\b/i.test(dmarc);
+      const strictSpf = /\baspf=s\b/i.test(dmarc);
+      const hasRua = /\brua=mailto:/i.test(dmarc);
+      const dmarcValidHead = /^v=DMARC1;/i.test(dmarc);
+
+      const rules = [];
+      const add = (id, sev, ok, title, detail) => rules.push({ id, sev, ok, title, detail });
+
+      add("EML001", "CRITICAL", spfValidHead && lookups <= 10,
+        "SPF RFC 7208 10-Lookup Cap (" + lookups + "/10)",
+        (!spfValidHead) ? "Missing v=spf1 prefix." : lookups > 10 ? "SPF has " + lookups + " DNS lookup mechanisms (>10 triggers PermError across Gmail/M365). Flatten or delegate subdomains." : "SPF syntax valid with " + lookups + "/10 DNS lookups.");
+
+      add("EML002", "CRITICAL", allQual === "-all" || allQual === "~all",
+        "SPF Terminal Qualifier (" + allQual + ")",
+        (allQual === "+all" || allQual === "?all" || allQual === "missing") ? "Dangerous SPF qualifier '" + allQual + "' allows arbitrary IPs to pass SPF. Use -all (hardfail) or ~all with DMARC." : (allQual === "-all" ? "Strict hardfail (-all) blocks unauthorized senders." : "Softfail (~all) active; pair with DMARC p=reject for full protection."));
+
+      add("EML003", "MEDIUM", !hasPtr,
+        "Deprecated SPF ptr Mechanism",
+        hasPtr ? "Remove 'ptr' mechanism (deprecated by RFC 7208 Section 5.5 due to slow reverse DNS and unreliable validation)." : "No deprecated ptr mechanism found.");
+
+      add("EML004", "CRITICAL", dkimBits !== "1024",
+        "DKIM Cryptographic Strength (" + dkimBits + ")",
+        dkimBits === "1024" ? "1024-bit RSA DKIM keys are weak and deprecated by enterprise receivers. Upgrade to RSA 2048-bit or dual Ed25519+RSA-2048." : "Strong DKIM signing (" + dkimBits + ") protects message integrity.");
+
+      add("EML005", "CRITICAL", dmarcValidHead && dmarcP.toLowerCase() === "reject",
+        "DMARC Enforcement Policy (p=" + dmarcP + ")",
+        dmarcP.toLowerCase() === "reject" ? "DMARC p=reject instructs receivers to drop spoofed mail claiming your domain." : "DMARC p=" + dmarcP + " does not fully block domain spoofing. Progress to p=reject after verifying legitimate senders via RUA reports.");
+
+      add("EML006", "HIGH", dmarcSp.toLowerCase() === "reject" && dmarcPct === 100,
+        "Subdomain Policy (sp=" + dmarcSp + ") & Coverage (pct=" + dmarcPct + "%)",
+        (dmarcSp.toLowerCase() !== "reject" || dmarcPct < 100) ? "Set sp=reject and pct=100 so attackers cannot spoof unused subdomains or bypass partial sampling." : "Subdomains enforced at sp=reject with 100% coverage.");
+
+      add("EML007", "MEDIUM", strictDkim && strictSpf,
+        "Strict DKIM/SPF Alignment (adkim=s / aspf=s)",
+        (strictDkim && strictSpf) ? "Strict identifier alignment prevents cousin-subdomain abuse." : "Currently using relaxed alignment. Add adkim=s; aspf=s once all sending services align exact domain.");
+
+      add("EML008", "HIGH", hasRua,
+        "DMARC Aggregate Reporting (rua=mailto:)",
+        hasRua ? "Aggregate XML telemetry (rua) configured for continuous spoofing visibility." : "Missing rua=mailto: address; add reporting mailbox so you can monitor auth failures safely.");
+
+      add("EML009", "HIGH", mtaSts === "enforce" && tlsRpt,
+        "MTA-STS Enforce & TLS-RPT Transport Security",
+        (mtaSts === "enforce" && tlsRpt) ? "MTA-STS enforce + TLS-RPT defeats STARTTLS downgrade attacks." : "Configure MTA-STS mode=enforce with _smtp._tls TLS-RPT to stop SMTP MITM downgrade.");
+
+      add("EML010", "HIGH", dnssec,
+        "DNSSEC Zone Signing (DS + RRSIG) & BIMI Readiness",
+        dnssec ? ("DNSSEC prevents DNS cache poisoning of SPF/DKIM/DMARC records." + (bimiUrl ? " BIMI logo configured." : "")) : "Enable DNSSEC at registrar/DNS host so SPF, DKIM, and DMARC TXT records cannot be forged in transit.");
+
+      const weights = { CRITICAL: 16, HIGH: 10, MEDIUM: 6 };
+      let score = 100;
+      rules.forEach(r => { if (!r.ok) score -= (weights[r.sev] || 8); });
+      score = Math.max(0, Math.min(100, score));
+      const grade = score >= 90 ? "A+" : score >= 80 ? "A" : score >= 68 ? "B" : score >= 50 ? "C" : "F";
+
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiGradeSub").textContent = "Grade " + grade;
+      document.getElementById("kpiLookups").textContent = lookups + " / 10";
+      document.getElementById("kpiLookups").style.color = lookups <= 10 ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiSpfQual").textContent = "Qualifier: " + allQual;
+      document.getElementById("kpiDmarc").textContent = "p=" + dmarcP;
+      document.getElementById("kpiDmarc").style.color = dmarcP === "reject" ? "var(--emerald)" : dmarcP === "quarantine" ? "var(--amber)" : "var(--rose)";
+      document.getElementById("kpiAlign").textContent = (strictDkim && strictSpf) ? "Strict (s/s)" : "Relaxed (r/r)";
+      document.getElementById("kpiDnssec").textContent = dnssec ? "SIGNED" : "UNSIGNED";
+      document.getElementById("kpiDnssec").style.color = dnssec ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiMtaSub").textContent = "MTA-STS: " + mtaSts;
+
+      const gb = document.getElementById("gradeBadge");
+      gb.textContent = "GRADE " + grade + " · " + score + "/100";
+      gb.className = "badge " + (score >= 85 ? "b-pass" : score >= 60 ? "b-med" : "b-crit");
+
+      const sb = document.getElementById("spoofBadge");
+      sb.textContent = (dmarcP === "reject" && lookups <= 10 && dkimBits !== "1024") ? "ANTI-SPOOF LOCKED" : dmarcP === "quarantine" ? "PARTIAL SHIELD" : "SPOOFABLE DOMAIN";
+      sb.className = "badge " + ((dmarcP === "reject" && lookups <= 10) ? "b-pass" : dmarcP === "quarantine" ? "b-med" : "b-crit");
+
+      document.getElementById("rulesBody").innerHTML = rules.map(r => {
+        const cls = r.ok ? "b-pass" : (r.sev === "CRITICAL" ? "b-crit" : r.sev === "HIGH" ? "b-high" : "b-med");
+        return `<tr><td class="mono" style="color:var(--gold-400);font-weight:700;">${r.id}</td><td><span class="badge ${cls}">${r.ok ? "PASS" : r.sev}</span></td><td><strong>${escHtml(r.title)}</strong><div style="color:var(--text-secondary);margin-top:2px;">${escHtml(r.detail)}</div></td></tr>`;
+      }).join("");
+
+      const spfOk = spfValidHead && lookups <= 10 && (allQual === "-all" || allQual === "~all") && !hasPtr;
+      const dkimOk = dkimBits !== "1024";
+      const dmarcOk = dmarcValidHead && dmarcP.toLowerCase() === "reject";
+      const mtaOk = mtaSts === "enforce" && tlsRpt;
+      const bimiLower = bimiUrl.toLowerCase();
+      const bimiOk = dmarcOk && bimiLower.startsWith("https://") && bimiLower.endsWith(".svg");
+      renderFlowSvg({ dnssec, spfOk, dkimOk, dmarcOk, mtaOk, bimiOk });
+
+      const zoneTxt = `; Hardened Email Authentication & Anti-Spoofing Zone for ${domain}
+${domain}.                 3600 IN TXT "v=spf1 include:_spf.google.com include:amazonses.com -all"
+s2026._domainkey.${domain}. 3600 IN TXT "v=DKIM1; k=rsa; p=<YOUR_2048_BIT_RSA_PUBLIC_MODULUS>"
+_dmarc.${domain}.          3600 IN TXT "v=DMARC1; p=reject; sp=reject; pct=100; adkim=s; aspf=s; rua=mailto:dmarc-agg@${domain}; fo=1"
+_mta-sts.${domain}.        3600 IN TXT "v=STSv1; id=20261210T000000Z"
+_smtp._tls.${domain}.      3600 IN TXT "v=TLSRPTv1; rua=mailto:tls-rpt@${domain}"
+default._bimi.${domain}.   3600 IN TXT "v=BIMI1; l=${bimiUrl || ("https://" + domain + "/brand/bimi-logo.svg")}; a=https://${domain}/brand/vmc.pem"
+; HTTPS MTA-STS Policy File -> https://mta-sts.${domain}/.well-known/mta-sts.txt
+; version: STSv1 | mode: enforce | mx: *.${domain} | max_age: 604800`;
+      document.getElementById("zoneBox").textContent = zoneTxt;
+      lastAuth = { domain, score, grade, lookups, dmarcP, mtaSts, dnssec, rules, zoneTxt };
+    }
+
+    function renderFlowSvg(st) {
+      const nodes = [
+        { lbl: "DNSSEC", sub: st.dnssec ? "DS+RRSIG" : "UNSIGNED", ok: st.dnssec },
+        { lbl: "SPF", sub: st.spfOk ? "<=10 & -all" : "RISK/CAP", ok: st.spfOk },
+        { lbl: "DKIM", sub: st.dkimOk ? "2048b/Ed" : "1024b WEAK", ok: st.dkimOk },
+        { lbl: "DMARC", sub: st.dmarcOk ? "p=reject" : "NOT REJECT", ok: st.dmarcOk },
+        { lbl: "MTA-STS", sub: st.mtaOk ? "TLS ENFORCE" : "DOWNGRADE", ok: st.mtaOk },
+        { lbl: "BIMI", sub: st.bimiOk ? "VMC READY" : "OPTIONAL", ok: st.bimiOk, opt: true }
+      ];
+      let svg = `<svg viewBox="0 0 600 124" width="100%" height="124" xmlns="http://www.w3.org/2000/svg">`;
+      svg += `<text x="12" y="16" fill="#A6B0C2" font-size="10" font-family="ui-monospace,monospace">INBOUND RECEIVER EMAIL AUTHENTICATION &amp; ANTI-SPOOFING PIPELINE</text>`;
+      nodes.forEach((n, i) => {
+        const x = 10 + i * 98;
+        const col = n.ok ? "#4ADE80" : (n.opt ? "#FBBF24" : "#F87171");
+        svg += `<rect x="${x}" y="30" width="84" height="68" rx="9" fill="#111827" stroke="${col}" stroke-width="1.7"/>`;
+        svg += `<text x="${x + 42}" y="50" text-anchor="middle" fill="#F5F7FA" font-size="10" font-weight="700" font-family="ui-monospace,monospace">${n.lbl}</text>`;
+        svg += `<text x="${x + 42}" y="70" text-anchor="middle" fill="${col}" font-size="9" font-weight="700" font-family="ui-monospace,monospace">${n.sub}</text>`;
+        svg += `<text x="${x + 42}" y="88" text-anchor="middle" fill="#94A3B8" font-size="8.5" font-family="ui-monospace,monospace">${n.ok ? "VERIFIED" : (n.opt ? "ENHANCE" : "GAP")}</text>`;
+        if (i < nodes.length - 1) {
+          svg += `<line x1="${x + 84}" y1="64" x2="${x + 98}" y2="64" stroke="#D9A75A" stroke-width="1.5"/>`;
+          svg += `<polygon points="${x + 98},64 ${x + 93},60 ${x + 93},68" fill="#D9A75A"/>`;
+        }
+      });
+      svg += `<text x="12" y="114" fill="#768298" font-size="9" font-family="ui-monospace,monospace">Gmail / Yahoo / M365 Bulk-Sender Gate: SPF + DKIM + DMARC Alignment + TLS</text>`;
+      svg += `</svg>`;
+      document.getElementById("flowSvg").innerHTML = svg;
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const p = PRESETS[key] || PRESETS.spoofable_corp;
+      document.getElementById("domain").value = p.domain;
+      document.getElementById("dkimSelector").value = p.dkimSelector;
+      document.getElementById("spfRec").value = p.spfRec;
+      document.getElementById("dmarcRec").value = p.dmarcRec;
+      document.getElementById("mtaStsMode").value = p.mtaStsMode;
+      document.getElementById("bimiUrl").value = p.bimiUrl;
+      document.getElementById("chkDnssec").checked = p.chkDnssec;
+      document.getElementById("chkTlsRpt").checked = p.chkTlsRpt;
+      auditEmailAuth();
+    }
+
+    function downloadFile(name, content, type) {
+      const blob = new Blob([content], { type });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    function downloadZoneTxt() {
+      if (!lastAuth) return;
+      downloadFile(lastAuth.domain + "_email_auth_zone.txt", lastAuth.zoneTxt, "text/plain");
+      showToast("Downloaded hardened DNS zone records");
+    }
+
+    function downloadAuditMd() {
+      if (!lastAuth) return;
+      const lines = [
+        "# Enterprise Email Auth Audit — " + lastAuth.domain,
+        "",
+        `- **Score**: ${lastAuth.score}/100 (Grade ${lastAuth.grade})`,
+        `- **SPF Lookups**: ${lastAuth.lookups}/10 | **DMARC**: p=${lastAuth.dmarcP} | **MTA-STS**: ${lastAuth.mtaSts} | **DNSSEC**: ${lastAuth.dnssec ? "Enabled" : "Disabled"}`,
+        "",
+        "## Rules",
+        ...lastAuth.rules.map(r => `- [${r.ok ? "PASS" : r.sev}] **${r.id}** ${r.title}: ${r.detail}`)
+      ];
+      downloadFile(lastAuth.domain + "_email_auth_audit.md", lines.join("\n"), "text/markdown");
+      showToast("Exported email auth audit (.md)");
+    }
+
+    function copyZone() {
+      if (!lastAuth) return;
+      navigator.clipboard.writeText(lastAuth.zoneTxt).then(() => showToast("Copied hardened DNS zone records"));
+    }
+
+    loadPreset("spoofable_corp");
+  </script>
+</body>
+</html>

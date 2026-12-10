@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline B2B SaaS ARR, NRR, LTV:CAC, Rule of 40 &amp; Cohort Retention Calculator — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline B2B SaaS financial modeling calculator: compute Ending ARR, Net Revenue Retention (NRR), Gross Revenue Retention (GRR), LTV:CAC, CAC Payback Months, Rule of 40 score, and interactive 24-month SVG cohort retention decay curves.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline B2B SaaS ARR, NRR, LTV:CAC &amp; Rule of 40 Calculator — Laabe Studio">
+  <meta property="og:description" content="Model B2B SaaS ARR, NRR, GRR, LTV:CAC, CAC payback, Rule of 40, and 24-month cohort retention SVG curves 100% offline in your browser.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline B2B SaaS ARR NRR LTV CAC Rule of 40 Cohort Calculator",
+    "applicationCategory": "FinanceApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What is a top-quartile Net Revenue Retention (NRR) benchmark for B2B SaaS?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Enterprise B2B SaaS leaders target 115% to 130%+ NRR, meaning seat expansion and tier upgrades from existing cohorts outpace logo churn and contractions even without adding new logos."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How is the SaaS Rule of 40 calculated?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Rule of 40 equals YoY ARR Growth Rate (%) plus Free Cash Flow / Operating Margin (%). Scores at or above 40% signal efficient venture-grade balance between growth and profitability."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are my SaaS ARR, churn, and CAC numbers uploaded to any server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All ARR projections, NRR/GRR cohort curves, LTV:CAC metrics, SVG plots, and investor board CSV/Markdown exports run 100% locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1040px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 350px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 295px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 205px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .check-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 8px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); margin-bottom: 7px; font-size: 12px; cursor: pointer; }
+    .check-row:hover { border-color: var(--border-gold); }
+    .check-row input[type="checkbox"] { accent-color: #D9A75A; width: 15px; height: 15px; flex-shrink: 0; }
+    .range-row { margin-bottom: 10px; }
+    .range-hdr { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 172 Tools</a>
+        <a href="./tool_167_enterprise_devsecops_roi_100seat_calculator.html">Tool 167: 100-Seat ROI</a>
+        <a href="./tool_164_shopify_dtc_unit_economics_roas_calculator.html">Tool 164: DTC ROAS</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=b2b_saas_arr_nrr_ls87#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-87 100-Seat Vault ($599) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 168 &middot; 43&times;4 Matrix (v43.0) &middot; B2B SaaS Metrics &amp; FP&amp;A</span>
+        <span class="pill pill-privacy">ARR / NRR / GRR / LTV:CAC &middot; Rule of 40 &middot; SVG 24-Mo Cohort Curve</span>
+      </div>
+      <h1>Offline B2B SaaS ARR, Churn, NRR, LTV:CAC &amp; Rule of 40 Cohort Calculator</h1>
+      <p>Model institutional-grade <strong>B2B SaaS unit economics</strong> 100% locally: forecast <strong>12-Month Ending ARR</strong>, <strong>Net Revenue Retention (NRR)</strong>, <strong>Gross Revenue Retention (GRR)</strong>, <strong>LTV:CAC ratio</strong>, <strong>CAC Payback Months</strong>, and <strong>Rule of 40</strong> &mdash; with a live <strong>24-Month SVG Logo vs Net Dollar Cohort Retention Curve</strong>.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Board Deck Privacy:</strong> Confidential MRR/ARR, customer churn, expansion velocity, CAC, and burn margins stay 100% in local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">NRR &amp; GRR COHORT CURVE &middot; RULE OF 40 BENCHMARK &middot; BOARD MEMO .MD &amp; .CSV</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">SaaS Stage Profiles:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('plg_elite', this)">Elite Mid-Market B2B ($2.4M ARR &middot; 118% NRR &middot; Rule of 48)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('smb_churn_drag', this)">SMB High-Churn SaaS ($900K ARR &middot; 88% NRR &middot; Leaky Bucket)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('enterprise_hyper', this)">Enterprise Scale-Up ($12M ARR &middot; 126% NRR &middot; Rule of 61)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. ARR, Retention, Expansion &amp; Acquisition Inputs</span>
+            <span id="r40Badge" class="badge b-pass">RULE OF 40: PASS</span>
+          </div>
+
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="startArr">Starting ARR ($ USD)</label>
+              <input type="number" id="startArr" value="2400000" min="10000" step="50000" oninput="calcSaas()">
+            </div>
+            <div>
+              <label class="field-lbl" for="newArrMo">New Logo ARR Added / Month ($)</label>
+              <input type="number" id="newArrMo" value="95000" min="0" step="5000" oninput="calcSaas()">
+            </div>
+            <div>
+              <label class="field-lbl" for="grossChurnMo">Monthly Gross Logo+Contraction Churn (%)</label>
+              <input type="number" id="grossChurnMo" value="0.9" min="0" max="20" step="0.1" oninput="calcSaas()">
+            </div>
+            <div>
+              <label class="field-lbl" for="expansionMo">Monthly Seat/Tier Expansion Rate (%)</label>
+              <input type="number" id="expansionMo" value="2.3" min="0" max="20" step="0.1" oninput="calcSaas()">
+            </div>
+            <div>
+              <label class="field-lbl" for="arpa">Average Annual Contract Value — ACV ($)</label>
+              <input type="number" id="arpa" value="18000" min="100" step="500" oninput="calcSaas()">
+            </div>
+            <div>
+              <label class="field-lbl" for="grossMargin">SaaS Gross Margin (%)</label>
+              <input type="number" id="grossMargin" value="82" min="10" max="99" step="1" oninput="calcSaas()">
+            </div>
+            <div>
+              <label class="field-lbl" for="cac">Blended Customer Acquisition Cost — CAC ($)</label>
+              <input type="number" id="cac" value="14500" min="100" step="500" oninput="calcSaas()">
+            </div>
+            <div>
+              <label class="field-lbl" for="fcfMargin">Free Cash Flow / Operating Margin (%)</label>
+              <input type="number" id="fcfMargin" value="-8" min="-150" max="80" step="1" oninput="calcSaas()">
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" onclick="downloadMemoMd()">Export Board Metrics (.md)</button>
+            <button type="button" class="btn" onclick="downloadCohortCsv()">Export 24-Mo Cohort (.csv)</button>
+            <button type="button" class="btn" onclick="copyBrief()">Copy Investor Snapshot</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. NRR, LTV:CAC, Rule of 40 &amp; 24-Month Cohort Curve</span>
+            <span id="nrrBadge" class="badge b-pass">NRR: 118%</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Annual NRR / GRR</div>
+              <div class="kpi-val" id="kpiNrr">0%</div>
+              <div class="kpi-sub" id="kpiGrr">GRR: 0%</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">12-Mo Ending ARR</div>
+              <div class="kpi-val" id="kpiEndArr" style="color:var(--emerald);">$0</div>
+              <div class="kpi-sub" id="kpiGrowth">YoY: 0%</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">LTV : CAC Ratio</div>
+              <div class="kpi-val" id="kpiLtvCac" style="color:var(--sky);">0.0x</div>
+              <div class="kpi-sub" id="kpiPayback">Payback: 0 mo</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Rule of 40 Score</div>
+              <div class="kpi-val" id="kpiR40" style="color:var(--amber);">0%</div>
+              <div class="kpi-sub" id="kpiBurnSub">Growth + FCF Margin</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="cohortSvg"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Cohort Month</th>
+                  <th>Logo / GRR Retention</th>
+                  <th>Net Dollar (NRR) Cohort</th>
+                  <th>Projected Total ARR</th>
+                </tr>
+              </thead>
+              <tbody id="cohortBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Need the Complete B2B SaaS CFO Model, Cohort Workbook &amp; Investor KPI Pack?</h2>
+        <p>Pair this offline calculator with <strong>ET-142 B2B SaaS ARR, NRR Cohort &amp; Board Reporting Financial Model Pack</strong> &mdash; or unlock all commercial spreadsheets, playbooks, and 100-seat engineering toolkits in the flagship <strong>LS-87 100-Seat Enterprise Master Vault ($599 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=b2b_saas_arr_nrr_ls87#products" target="_blank" rel="noopener noreferrer">Unlock LS-87 100-Seat Vault ($599) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=b2b_saas_arr_nrr_et142#products" target="_blank" rel="noopener noreferrer">Explore ET-142 &amp; Full Catalog &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 168 of 172 &middot; Zero Backend &middot; 100% Offline (43&times;4 Matrix v43.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 172 Free Tools</a> &middot; <a href="./tool_169_aws_sap_c02_architecture_readiness_scorer.html">Tool 169: AWS SAP-C02</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      plg_elite: { startArr: 2400000, newArrMo: 95000, grossChurnMo: 0.9, expansionMo: 2.3, arpa: 18000, grossMargin: 82, cac: 14500, fcfMargin: -8 },
+      smb_churn_drag: { startArr: 900000, newArrMo: 32000, grossChurnMo: 2.4, expansionMo: 1.3, arpa: 4800, grossMargin: 76, cac: 4200, fcfMargin: -22 },
+      enterprise_hyper: { startArr: 12000000, newArrMo: 420000, grossChurnMo: 0.6, expansionMo: 2.55, arpa: 68000, grossMargin: 85, cac: 54000, fcfMargin: 4 }
+    };
+
+    let lastSaas = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function num(id) { return parseFloat(document.getElementById(id).value) || 0; }
+    function fmtCompact(v) {
+      if (Math.abs(v) >= 1e6) return "$" + (v / 1e6).toFixed(2) + "M";
+      if (Math.abs(v) >= 1e3) return "$" + (v / 1e3).toFixed(0) + "K";
+      return "$" + Math.round(v);
+    }
+
+    function calcSaas() {
+      const p = {
+        startArr: Math.max(1000, num("startArr")),
+        newArrMo: Math.max(0, num("newArrMo")),
+        grossChurnMo: Math.max(0.05, Math.min(30, num("grossChurnMo"))),
+        expansionMo: Math.max(0, Math.min(30, num("expansionMo"))),
+        arpa: Math.max(100, num("arpa")),
+        grossMargin: Math.max(5, Math.min(99, num("grossMargin"))),
+        cac: Math.max(50, num("cac")),
+        fcfMargin: Math.max(-200, Math.min(90, num("fcfMargin")))
+      };
+
+      const gChurn = p.grossChurnMo / 100;
+      const expRate = p.expansionMo / 100;
+      const netFactorMo = 1 - gChurn + expRate;
+      const grrAnnual = Math.pow(1 - gChurn, 12) * 100;
+      const nrrAnnual = Math.pow(netFactorMo, 12) * 100;
+
+      const cohort = [];
+      let arr = p.startArr;
+      for (let m = 0; m <= 24; m++) {
+        const grrM = Math.pow(1 - gChurn, m) * 100;
+        const nrrM = Math.pow(netFactorMo, m) * 100;
+        cohort.push({ m, grrM, nrrM, arr });
+        arr = arr * netFactorMo + p.newArrMo;
+      }
+
+      const endArr12 = cohort[12].arr;
+      const yoyGrowth = ((endArr12 - p.startArr) / p.startArr) * 100;
+      const rule40 = yoyGrowth + p.fcfMargin;
+
+      const annualChurn = 1 - Math.pow(1 - gChurn, 12);
+      const ltv = (p.arpa * (p.grossMargin / 100)) / Math.max(0.02, annualChurn);
+      const ltvCac = ltv / p.cac;
+      const monthlyGp = (p.arpa / 12) * (p.grossMargin / 100);
+      const cacPaybackMo = p.cac / Math.max(1, monthlyGp);
+
+      document.getElementById("kpiNrr").textContent = nrrAnnual.toFixed(1) + "%";
+      document.getElementById("kpiNrr").style.color = nrrAnnual >= 110 ? "var(--emerald)" : nrrAnnual >= 100 ? "var(--gold-400)" : "var(--rose)";
+      document.getElementById("kpiGrr").textContent = "Annual GRR: " + grrAnnual.toFixed(1) + "%";
+      document.getElementById("kpiEndArr").textContent = fmtCompact(endArr12);
+      document.getElementById("kpiGrowth").textContent = "YoY Growth: " + (yoyGrowth >= 0 ? "+" : "") + yoyGrowth.toFixed(1) + "%";
+      document.getElementById("kpiLtvCac").textContent = ltvCac.toFixed(1) + "x";
+      document.getElementById("kpiLtvCac").style.color = ltvCac >= 3 ? "var(--emerald)" : ltvCac >= 2 ? "var(--amber)" : "var(--rose)";
+      document.getElementById("kpiPayback").textContent = "Payback: " + cacPaybackMo.toFixed(1) + " mo";
+      document.getElementById("kpiR40").textContent = rule40.toFixed(1) + "%";
+      document.getElementById("kpiR40").style.color = rule40 >= 40 ? "var(--emerald)" : rule40 >= 25 ? "var(--amber)" : "var(--rose)";
+      document.getElementById("kpiBurnSub").textContent = yoyGrowth.toFixed(0) + "% Growth + (" + p.fcfMargin + "% FCF)";
+
+      const r40b = document.getElementById("r40Badge");
+      r40b.textContent = "RULE OF 40: " + rule40.toFixed(0) + "%";
+      r40b.className = "badge " + (rule40 >= 40 ? "b-pass" : rule40 >= 25 ? "b-med" : "b-crit");
+
+      const nb = document.getElementById("nrrBadge");
+      nb.textContent = "NRR: " + nrrAnnual.toFixed(1) + "%";
+      nb.className = "badge " + (nrrAnnual >= 110 ? "b-pass" : nrrAnnual >= 98 ? "b-med" : "b-crit");
+
+      renderCohortSvg(cohort);
+
+      const checkpoints = [0, 3, 6, 12, 18, 24];
+      document.getElementById("cohortBody").innerHTML = checkpoints.map(m => {
+        const c = cohort[m];
+        return `<tr><td class="mono" style="color:var(--gold-400);font-weight:700;">Month ${c.m}</td><td class="mono">${c.grrM.toFixed(1)}%</td><td class="mono" style="color:${c.nrrM >= 100 ? 'var(--emerald)' : 'var(--rose)'};font-weight:700;">${c.nrrM.toFixed(1)}%</td><td class="mono">${fmtCompact(c.arr)}</td></tr>`;
+      }).join("");
+
+      lastSaas = { p, grrAnnual, nrrAnnual, endArr12, yoyGrowth, rule40, ltv, ltvCac, cacPaybackMo, cohort };
+    }
+
+    function renderCohortSvg(cohort) {
+      const W = 600, H = 178, padL = 46, padR = 20, padT = 26, padB = 26;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const maxY = Math.max(140, ...cohort.map(c => c.nrrM), 100);
+      const minY = 0;
+      const xOf = m => padL + (m / 24) * plotW;
+      const yOf = v => padT + plotH - ((v - minY) / (maxY - minY)) * plotH;
+
+      const nrrPath = cohort.map((c, i) => (i === 0 ? "M" : "L") + xOf(c.m).toFixed(1) + "," + yOf(c.nrrM).toFixed(1)).join(" ");
+      const grrPath = cohort.map((c, i) => (i === 0 ? "M" : "L") + xOf(c.m).toFixed(1) + "," + yOf(c.grrM).toFixed(1)).join(" ");
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" xmlns="http://www.w3.org/2000/svg">`;
+      svg += `<text x="12" y="15" fill="#A6B0C2" font-size="10" font-family="ui-monospace,monospace">24-MONTH COHORT RETENTION CURVE: NET DOLLAR (NRR) VS LOGO DECAY (GRR)</text>`;
+      [50, 100, Math.round(maxY)].forEach(val => {
+        const y = yOf(val);
+        svg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="${val === 100 ? 'rgba(243,207,138,0.45)' : 'rgba(255,255,255,0.08)'}" stroke-dasharray="${val === 100 ? '4,3' : ''}"/>`;
+        svg += `<text x="8" y="${(y + 3).toFixed(1)}" fill="#768298" font-size="9" font-family="ui-monospace,monospace">${val}%</text>`;
+      });
+      svg += `<path d="${grrPath}" fill="none" stroke="#F87171" stroke-width="2.2"/>`;
+      svg += `<path d="${nrrPath}" fill="none" stroke="#4ADE80" stroke-width="2.6"/>`;
+      [0, 6, 12, 18, 24].forEach(m => {
+        const x = xOf(m);
+        svg += `<text x="${x.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#768298" font-size="9" font-family="ui-monospace,monospace">M${m}</text>`;
+      });
+      const endN = cohort[24], endG = cohort[24];
+      svg += `<circle cx="${xOf(24).toFixed(1)}" cy="${yOf(endN.nrrM).toFixed(1)}" r="4" fill="#4ADE80"/>`;
+      svg += `<circle cx="${xOf(24).toFixed(1)}" cy="${yOf(endG.grrM).toFixed(1)}" r="3.5" fill="#F87171"/>`;
+      svg += `<text x="410" y="15" fill="#4ADE80" font-size="9.5" font-family="ui-monospace,monospace">&#9632; NRR M24: ${endN.nrrM.toFixed(0)}%</text>`;
+      svg += `<text x="508" y="15" fill="#F87171" font-size="9.5" font-family="ui-monospace,monospace">&#9632; GRR: ${endG.grrM.toFixed(0)}%</text>`;
+      svg += `</svg>`;
+      document.getElementById("cohortSvg").innerHTML = svg;
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const p = PRESETS[key] || PRESETS.plg_elite;
+      Object.keys(p).forEach(k => { const el = document.getElementById(k); if (el) el.value = p[k]; });
+      calcSaas();
+    }
+
+    function downloadFile(name, content, type) {
+      const blob = new Blob([content], { type });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    function downloadMemoMd() {
+      if (!lastSaas) return;
+      const s = lastSaas;
+      const lines = [
+        "# B2B SaaS ARR, NRR, LTV:CAC & Rule of 40 Board Summary",
+        "",
+        `- **Starting ARR**: ${fmtCompact(s.p.startArr)} | **12-Month Ending ARR**: ${fmtCompact(s.endArr12)} (${s.yoyGrowth.toFixed(1)}% YoY)`,
+        `- **Annual NRR**: ${s.nrrAnnual.toFixed(1)}% | **Annual GRR**: ${s.grrAnnual.toFixed(1)}%`,
+        `- **LTV:CAC Ratio**: ${s.ltvCac.toFixed(2)}x (LTV: ${fmtCompact(s.ltv)}, CAC: ${fmtCompact(s.p.cac)})`,
+        `- **CAC Payback**: ${s.cacPaybackMo.toFixed(1)} months`,
+        `- **Rule of 40 Score**: ${s.rule40.toFixed(1)}%`
+      ];
+      downloadFile("b2b_saas_arr_nrr_board_memo.md", lines.join("\n"), "text/markdown");
+      showToast("Exported b2b_saas_arr_nrr_board_memo.md");
+    }
+
+    function downloadCohortCsv() {
+      if (!lastSaas) return;
+      const rows = ["Month,GRR_Pct,NRR_Pct,Projected_ARR_USD", ...lastSaas.cohort.map(c => `${c.m},${c.grrM.toFixed(2)},${c.nrrM.toFixed(2)},${Math.round(c.arr)}`)];
+      downloadFile("b2b_saas_24mo_cohort.csv", rows.join("\n"), "text/csv");
+      showToast("Exported b2b_saas_24mo_cohort.csv");
+    }
+
+    function copyBrief() {
+      if (!lastSaas) return;
+      const s = lastSaas;
+      const txt = `B2B SaaS Snapshot: Ending ARR ${fmtCompact(s.endArr12)} (${s.yoyGrowth.toFixed(1)}% YoY), NRR ${s.nrrAnnual.toFixed(1)}%, GRR ${s.grrAnnual.toFixed(1)}%, LTV:CAC ${s.ltvCac.toFixed(1)}x, Payback ${s.cacPaybackMo.toFixed(1)}m, Rule of 40 ${s.rule40.toFixed(1)}%.`;
+      navigator.clipboard.writeText(txt).then(() => showToast("Copied investor KPI snapshot"));
+    }
+
+    loadPreset("plg_elite");
+  </script>
+</body>
+</html>

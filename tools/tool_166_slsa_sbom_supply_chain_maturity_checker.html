@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline SLSA Level 1–3 &amp; CycloneDX/SPDX SBOM Supply Chain Maturity Checker — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline SLSA v1.0 (Level 1-3) and CycloneDX/SPDX SBOM supply-chain security maturity grader: score build provenance, hermetic runners, Sigstore Cosign signing, VEX triage, and export a hardened GitHub Actions provenance workflow.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline SLSA Level 1–3 &amp; CycloneDX/SPDX SBOM Supply Chain Maturity Checker — Laabe Studio">
+  <meta property="og:description" content="Evaluate SLSA Level 1-3 and NTIA CycloneDX/SPDX SBOM supply-chain maturity 100% locally with an interactive SVG defense pipeline and attestation policy generator.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline SLSA Level 1-3 and CycloneDX SPDX SBOM Supply Chain Maturity Checker",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What separates SLSA Build Level 2 from SLSA Build Level 3?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "SLSA Level 2 requires a hosted build platform generating signed provenance, whereas SLSA Level 3 enforces hardened, isolated, ephemeral build environments where user build scripts cannot access or forge the signing key or tamper with provenance metadata."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What fields make a CycloneDX or SPDX SBOM compliant with NTIA minimum elements?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "NTIA minimum elements require supplier name, component name, version string, unique package identifiers (purl or CPE), dependency relationships, SBOM author, and UTC generation timestamp."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this maturity grader upload our SBOM or build configuration?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Every maturity checklist toggle, SBOM JSON inspection, SVG supply-chain defense diagram, and attestation workflow export executes 100% offline in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1040px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 350px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 295px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 205px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .check-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 8px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); margin-bottom: 7px; font-size: 12px; cursor: pointer; }
+    .check-row:hover { border-color: var(--border-gold); }
+    .check-row input[type="checkbox"] { accent-color: #D9A75A; width: 15px; height: 15px; flex-shrink: 0; }
+    .range-row { margin-bottom: 10px; }
+    .range-hdr { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 172 Tools</a>
+        <a href="./tool_165_terraform_tfstate_drift_secret_auditor.html">Tool 165: TFState Drift</a>
+        <a href="./tool_151_vex_sbom_cve_triage_gate_analyzer.html">Tool 151: VEX SBOM Triage</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=slsa_sbom_maturity_ls87#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-87 100-Seat Vault ($599) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 166 &middot; 43&times;4 Matrix (v43.0) &middot; Software Supply Chain</span>
+        <span class="pill pill-privacy">SLSA v1.0 L1&ndash;L3 &middot; CycloneDX / SPDX NTIA &middot; SVG Defense Pipeline</span>
+      </div>
+      <h1>Offline SLSA Level 1&ndash;3 &amp; CycloneDX / SPDX SBOM Supply Chain Maturity Checker</h1>
+      <p>Assess your release pipeline against <strong>SLSA v1.0 Build Levels 1&ndash;3</strong>, <strong>NTIA Minimum SBOM Elements</strong> (CycloneDX 1.5 / SPDX 2.3), <strong>Sigstore Cosign / Rekor transparency logging</strong>, and <strong>in-toto provenance verification</strong> &mdash; visualize weak links on an interactive <strong>SVG Supply Chain Defense Pipeline</strong> and export a ready-to-drop CI attestation policy.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Compliance Assessment:</strong> Internal CI runner posture, SBOM coverage metrics, and EO 14028 / EU CRA readiness scores stay 100% in browser memory.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">12 WEIGHTED CONTROLS &middot; SLSA L0&ndash;L3 CLASSIFIER &middot; SVG PIPELINE &middot; YAML/MD EXPORT</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Pipeline Profiles:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('startup_l1', this)">Startup CI (SLSA L1 &middot; Basic SBOM, No Signing)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('scaleup_l2', this)">Growth SaaS (SLSA L2 &middot; Hosted Provenance + CycloneDX)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('enterprise_l3', this)">Regulated Enterprise (SLSA L3 + Hardened Hermetic + VEX Gate)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Supply Chain Security Controls (12 Checkpoints)</span>
+            <span id="slsaBadge" class="badge b-med">SLSA BUILD L1</span>
+          </div>
+
+          <div id="controlsList"></div>
+
+          <div class="form-grid" style="margin-top:10px;">
+            <div>
+              <label class="field-lbl" for="sbomFormat">Primary SBOM Standard</label>
+              <select id="sbomFormat" onchange="evaluateSupplyChain()">
+                <option value="CycloneDX 1.5 JSON">CycloneDX 1.5 (JSON)</option>
+                <option value="SPDX 2.3 JSON">SPDX 2.3 (JSON)</option>
+                <option value="Dual CycloneDX + SPDX">Dual CycloneDX 1.5 + SPDX 2.3</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="depCount">Total Production Packages (Transitive)</label>
+              <input type="number" id="depCount" value="420" min="1" max="50000" step="10" oninput="evaluateSupplyChain()">
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" onclick="downloadReportMd()">Export Maturity Report (.md)</button>
+            <button type="button" class="btn" onclick="downloadWorkflowYaml()">Download SLSA L3 Workflow (.yml)</button>
+            <button type="button" class="btn" onclick="copyWorkflow()">Copy Provenance YAML</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. SLSA Attestation Tier, NTIA Readiness &amp; Defense Pipeline</span>
+            <span id="craBadge" class="badge b-med">EU CRA: PARTIAL</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Achieved SLSA</div>
+              <div class="kpi-val" id="kpiSlsa">Level 1</div>
+              <div class="kpi-sub" id="kpiSlsaSub">Next: Level 2</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Maturity Score</div>
+              <div class="kpi-val" id="kpiScore" style="color:var(--sky);">0/100</div>
+              <div class="kpi-sub" id="kpiCtrlSub">0/12 controls active</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">NTIA / EO 14028</div>
+              <div class="kpi-val" id="kpiNtia" style="color:var(--emerald);">0%</div>
+              <div class="kpi-sub" id="kpiFmtSub">CycloneDX 1.5</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Unverified Risk</div>
+              <div class="kpi-val" id="kpiExposure" style="color:var(--rose);">HIGH</div>
+              <div class="kpi-sub" id="kpiPkgSub">420 transitive pkgs</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="pipelineSvg"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Stage</th>
+                  <th>Control</th>
+                  <th style="width:74px;">Tier</th>
+                  <th style="width:70px;">Status</th>
+                </tr>
+              </thead>
+              <tbody id="gapBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--gold-400);margin-bottom:6px;">Generated SLSA L3 Provenance + CycloneDX SBOM Attestation Snippet (YAML)</div>
+          <pre class="code-box" id="yamlBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Enforce SLSA v1.0 Provenance, SBOM Diff &amp; VEX CVE Gates Offline in CI/CD?</h2>
+        <p>Pair this maturity checker with <strong>LS-86 SupplyChainAttest Pro (Zero-Dep SLSA / CycloneDX / SPDX Verification CLI)</strong> &mdash; or equip your entire 100-seat security &amp; platform org with the flagship <strong>LS-87 100-Seat Enterprise Master Vault ($599 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=slsa_sbom_maturity_ls87#products" target="_blank" rel="noopener noreferrer">Unlock LS-87 100-Seat Vault ($599) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=slsa_sbom_maturity_ls86#products" target="_blank" rel="noopener noreferrer">Explore LS-86 &amp; Full Catalog &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 166 of 172 &middot; Zero Backend &middot; 100% Offline (43&times;4 Matrix v43.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 172 Free Tools</a> &middot; <a href="./tool_167_enterprise_devsecops_roi_100seat_calculator.html">Tool 167: 100-Seat ROI</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const CONTROLS = [
+      { id: "c_vcs", stage: "Source", tier: "L1", weight: 8, ntia: false, title: "Signed Git Commits + Branch Protection + 2-Person PR Review" },
+      { id: "c_pin", stage: "Source", tier: "L2", weight: 8, ntia: false, title: "Full 40-Char Commit SHA Pinning on CI Actions & Base Images" },
+      { id: "c_lock", stage: "Deps", tier: "L1", weight: 8, ntia: true, title: "Immutable Lockfiles with SHA-256 / SHA-512 Integrity Hashes" },
+      { id: "c_sbom_gen", stage: "SBOM", tier: "L1", weight: 9, ntia: true, title: "Automated Build-Time CycloneDX / SPDX SBOM with purl & Hashes" },
+      { id: "c_sbom_rel", stage: "SBOM", tier: "L2", weight: 8, ntia: true, title: "Complete Transitive Dependency Graph & License Compliance Gate" },
+      { id: "c_vex", stage: "SBOM", tier: "L3", weight: 8, ntia: true, title: "OpenVEX / CycloneDX VEX Exploitability Triage Attached to Releases" },
+      { id: "c_hosted", stage: "Build", tier: "L1", weight: 8, ntia: false, title: "Scripted Hosted Build Service (Zero Local Developer Laptop Builds)" },
+      { id: "c_prov", stage: "Build", tier: "L2", weight: 9, ntia: false, title: "Signed in-toto SLSA v1.0 Provenance Generated by Build Platform" },
+      { id: "c_isol", stage: "Build", tier: "L3", weight: 10, ntia: false, title: "Ephemeral Isolated Build Runner (Non-Falsifiable Signing Isolation)" },
+      { id: "c_herm", stage: "Build", tier: "L3", weight: 8, ntia: false, title: "Hermetic / Reproducible Build (No Unpinned Network Fetch at Build)" },
+      { id: "c_cosign", stage: "Deploy", tier: "L2", weight: 9, ntia: false, title: "Keyless OIDC Sigstore Cosign / Rekor Transparency Log Signing" },
+      { id: "c_admit", stage: "Deploy", tier: "L3", weight: 9, ntia: false, title: "Production Admission Gate Verifies Signature + Provenance Digest" }
+    ];
+
+    const PRESETS = {
+      startup_l1: ["c_vcs", "c_lock", "c_sbom_gen", "c_hosted"],
+      scaleup_l2: ["c_vcs", "c_pin", "c_lock", "c_sbom_gen", "c_sbom_rel", "c_hosted", "c_prov", "c_cosign"],
+      enterprise_l3: CONTROLS.map(c => c.id)
+    };
+
+    let lastEval = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function buildCheckboxes() {
+      const host = document.getElementById("controlsList");
+      host.innerHTML = CONTROLS.map(c => `
+        <label class="check-row" for="${c.id}">
+          <span style="display:flex;align-items:center;gap:9px;">
+            <input type="checkbox" id="${c.id}" onchange="evaluateSupplyChain()">
+            <span><strong>[${c.stage}]</strong> ${c.title}</span>
+          </span>
+          <span class="badge ${c.tier === 'L3' ? 'b-high' : c.tier === 'L2' ? 'b-med' : 'b-pass'}">${c.tier}</span>
+        </label>
+      `).join("");
+    }
+
+    function evaluateSupplyChain() {
+      const checked = {};
+      CONTROLS.forEach(c => { checked[c.id] = !!document.getElementById(c.id).checked; });
+
+      const score = CONTROLS.reduce((acc, c) => acc + (checked[c.id] ? c.weight : 0), 0);
+      const activeCount = CONTROLS.filter(c => checked[c.id]).length;
+
+      const l1Ok = checked.c_hosted && checked.c_sbom_gen && checked.c_lock;
+      const l2Ok = l1Ok && checked.c_prov && checked.c_cosign && checked.c_pin;
+      const l3Ok = l2Ok && checked.c_isol && checked.c_admit && checked.c_herm;
+      const slsaLevel = l3Ok ? 3 : l2Ok ? 2 : l1Ok ? 1 : 0;
+
+      const ntiaControls = CONTROLS.filter(c => c.ntia);
+      const ntiaPct = Math.round((ntiaControls.filter(c => checked[c.id]).length / ntiaControls.length) * 100);
+      const fmt = document.getElementById("sbomFormat").value;
+      const depCount = Math.max(1, parseInt(document.getElementById("depCount").value, 10) || 1);
+
+      document.getElementById("kpiSlsa").textContent = "Level " + slsaLevel;
+      document.getElementById("kpiSlsa").style.color = slsaLevel === 3 ? "var(--emerald)" : slsaLevel === 2 ? "var(--gold-400)" : slsaLevel === 1 ? "var(--amber)" : "var(--rose)";
+      document.getElementById("kpiSlsaSub").textContent = slsaLevel === 3 ? "Max SLSA Build Tier" : "Next target: Level " + (slsaLevel + 1);
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiCtrlSub").textContent = activeCount + "/12 controls active";
+      document.getElementById("kpiNtia").textContent = ntiaPct + "%";
+      document.getElementById("kpiFmtSub").textContent = fmt;
+
+      const riskLvl = slsaLevel >= 3 && ntiaPct >= 75 ? "LOW" : slsaLevel >= 2 ? "MODERATE" : "HIGH";
+      document.getElementById("kpiExposure").textContent = riskLvl;
+      document.getElementById("kpiExposure").style.color = riskLvl === "LOW" ? "var(--emerald)" : riskLvl === "MODERATE" ? "var(--amber)" : "var(--rose)";
+      document.getElementById("kpiPkgSub").textContent = depCount.toLocaleString("en-US") + " transitive pkgs";
+
+      const sb = document.getElementById("slsaBadge");
+      sb.textContent = "SLSA BUILD L" + slsaLevel;
+      sb.className = "badge " + (slsaLevel === 3 ? "b-pass" : slsaLevel === 2 ? "b-med" : "b-crit");
+
+      const cb = document.getElementById("craBadge");
+      cb.textContent = (slsaLevel >= 3 && ntiaPct === 100) ? "EU CRA & EO14028: READY" : (slsaLevel >= 2 && ntiaPct >= 75) ? "EU CRA: PARTIAL" : "EU CRA: AT RISK";
+      cb.className = "badge " + (slsaLevel >= 3 && ntiaPct === 100 ? "b-pass" : slsaLevel >= 2 ? "b-med" : "b-crit");
+
+      renderPipelineSvg(checked);
+
+      document.getElementById("gapBody").innerHTML = CONTROLS.map(c => {
+        const ok = checked[c.id];
+        return `<tr><td class="mono" style="color:var(--gold-400);">${c.stage}</td><td>${c.title}</td><td><span class="badge ${c.tier === 'L3' ? 'b-high' : c.tier === 'L2' ? 'b-med' : 'b-pass'}">${c.tier}</span></td><td><span class="badge ${ok ? 'b-pass' : 'b-crit'}">${ok ? 'ACTIVE' : 'GAP'}</span></td></tr>`;
+      }).join("");
+
+      const wf = `name: SLSA-L3-Provenance-And-SBOM-Release
+on:
+  push:
+    tags: ["v*.*.*"]
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+  packages: write
+jobs:
+  build_and_attest:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # pinned SHA
+      - name: Generate ${fmt} SBOM
+        run: syft dir:. -o cyclonedx-json=release.cdx.json
+      - name: Attest Build Provenance (SLSA v1.0 + Sigstore OIDC)
+        uses: actions/attest-build-provenance@1c608d11d69870c2092266b3f9a6f3abbf17002c
+        with:
+          subject-path: "dist/*.tar.gz"
+      - name: Attest SBOM & Verify Policy Digest
+        uses: actions/attest-sbom@720b039f9a2b2f5c35e3bc8d3f22b6c2a0c1b445
+        with:
+          subject-path: "dist/*.tar.gz"
+          sbom-path: "release.cdx.json"`;
+      document.getElementById("yamlBox").textContent = wf;
+      lastEval = { score, slsaLevel, ntiaPct, activeCount, fmt, depCount, checked, wf };
+    }
+
+    function renderPipelineSvg(checked) {
+      const stages = [
+        { name: "1. SOURCE", keys: ["c_vcs", "c_pin"] },
+        { name: "2. DEPS", keys: ["c_lock"] },
+        { name: "3. SBOM/VEX", keys: ["c_sbom_gen", "c_sbom_rel", "c_vex"] },
+        { name: "4. BUILD", keys: ["c_hosted", "c_prov", "c_isol", "c_herm"] },
+        { name: "5. DEPLOY", keys: ["c_cosign", "c_admit"] }
+      ];
+      let svg = `<svg viewBox="0 0 600 132" width="100%" height="132" xmlns="http://www.w3.org/2000/svg">`;
+      svg += `<text x="12" y="16" fill="#A6B0C2" font-size="10" font-family="ui-monospace,monospace">SOFTWARE SUPPLY CHAIN DEFENSE PIPELINE (5 TRUST BOUNDARIES)</text>`;
+      stages.forEach((st, i) => {
+        const pass = st.keys.filter(k => checked[k]).length;
+        const pct = Math.round((pass / st.keys.length) * 100);
+        const col = pct === 100 ? "#4ADE80" : pct >= 50 ? "#FBBF24" : "#F87171";
+        const x = 14 + i * 117;
+        svg += `<rect x="${x}" y="30" width="102" height="74" rx="10" fill="#111827" stroke="${col}" stroke-width="1.8"/>`;
+        svg += `<text x="${x + 51}" y="50" text-anchor="middle" fill="#F5F7FA" font-size="9.5" font-weight="700" font-family="ui-monospace,monospace">${st.name}</text>`;
+        svg += `<text x="${x + 51}" y="74" text-anchor="middle" fill="${col}" font-size="17" font-weight="800" font-family="ui-monospace,monospace">${pct}%</text>`;
+        svg += `<text x="${x + 51}" y="92" text-anchor="middle" fill="#A6B0C2" font-size="9" font-family="ui-monospace,monospace">${pass}/${st.keys.length} guards</text>`;
+        if (i < stages.length - 1) {
+          svg += `<line x1="${x + 102}" y1="67" x2="${x + 117}" y2="67" stroke="#D9A75A" stroke-width="1.8"/>`;
+          svg += `<polygon points="${x + 117},67 ${x + 111},63 ${x + 111},71" fill="#D9A75A"/>`;
+        }
+      });
+      svg += `<text x="14" y="122" fill="#768298" font-size="9.2" font-family="ui-monospace,monospace">Green = 100% stage hardened · Amber = Partial defense · Red = High supply-chain tampering surface</text>`;
+      svg += `</svg>`;
+      document.getElementById("pipelineSvg").innerHTML = svg;
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const activeIds = new Set(PRESETS[key] || PRESETS.startup_l1);
+      CONTROLS.forEach(c => {
+        const el = document.getElementById(c.id);
+        if (el) el.checked = activeIds.has(c.id);
+      });
+      evaluateSupplyChain();
+    }
+
+    function downloadFile(name, content, type) {
+      const blob = new Blob([content], { type });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    function downloadReportMd() {
+      if (!lastEval) return;
+      const lines = [
+        "# SLSA v1.0 & SBOM Supply Chain Maturity Assessment",
+        "",
+        `- **Achieved SLSA Build Tier**: Level ${lastEval.slsaLevel}`,
+        `- **Overall Maturity Score**: ${lastEval.score}/100 (${lastEval.activeCount}/12 controls active)`,
+        `- **NTIA / EO 14028 SBOM Readiness**: ${lastEval.ntiaPct}% (${lastEval.fmt})`,
+        `- **Transitive Package Surface**: ${lastEval.depCount.toLocaleString("en-US")} packages`,
+        "",
+        "## Control Checklist",
+        ...CONTROLS.map(c => `- [${lastEval.checked[c.id] ? "x" : " "}] (${c.tier} / ${c.stage}) ${c.title}`)
+      ];
+      downloadFile("slsa_sbom_maturity_report.md", lines.join("\n"), "text/markdown");
+      showToast("Exported slsa_sbom_maturity_report.md");
+    }
+
+    function downloadWorkflowYaml() {
+      if (!lastEval) return;
+      downloadFile("slsa_l3_sbom_release.yml", lastEval.wf, "text/yaml");
+      showToast("Downloaded slsa_l3_sbom_release.yml");
+    }
+
+    function copyWorkflow() {
+      if (!lastEval) return;
+      navigator.clipboard.writeText(lastEval.wf).then(() => showToast("Copied SLSA L3 workflow YAML"));
+    }
+
+    buildCheckboxes();
+    loadPreset("startup_l1");
+  </script>
+</body>
+</html>

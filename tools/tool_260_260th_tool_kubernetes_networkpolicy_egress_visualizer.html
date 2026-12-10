@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>260th Tool Milestone: Offline Kubernetes NetworkPolicy Default-Deny Ingress/Egress Validator & SVG Pod Zero-Trust Visualizer — Laabe Studio</title>
+  <meta name="description" content="260th offline tool milestone! Validate Kubernetes NetworkPolicy Default-Deny Ingress/Egress, IMDS 169.254.169.254/32 blocking, CoreDNS 53 egress, and CNI enforcement on an interactive SVG Pod Zero-Trust Topology Visualizer.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="260th Tool Milestone: Offline K8s NetworkPolicy Default-Deny & SVG Pod Topology Visualizer — Laabe Studio">
+  <meta property="og:description" content="Validate Kubernetes Default-Deny Ingress/Egress NetworkPolicies, IMDS blocking, and CoreDNS scoping on a live SVG Pod Zero-Trust Topology.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "260th Milestone Offline Kubernetes NetworkPolicy Default-Deny Ingress Egress Validator and SVG Pod Zero-Trust Visualizer",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why do Kubernetes NetworkPolicies fail silently on Flannel clusters?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Kubernetes NetworkPolicy resources are only enforced if the cluster CNI plugin (such as Cilium or Calico) implements the NetworkPolicy controller; standard Flannel ignores them."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why should 169.254.169.254/32 be excluded from egress ipBlock 0.0.0.0/0?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Blocking 169.254.169.254/32 in ipBlock.except prevents compromised pods from querying cloud instance metadata services (IMDS) to steal node IAM credentials."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this 260th milestone Kubernetes NetworkPolicy visualizer upload cluster YAML externally?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All 12 Zero-Trust checks, multi-document YAML parsing, SVG pod topology graphs, and exports execute 100% locally in your browser."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .pill-crown { background: linear-gradient(135deg, rgba(243, 207, 138, 0.3), rgba(217, 167, 90, 0.14)); border-color: rgba(243, 207, 138, 0.85); color: #FDE68A; box-shadow: 0 0 18px rgba(217, 167, 90, 0.25); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 340px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 11.6px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+    .crown-card { border-color: rgba(243, 207, 138, 0.65); background: linear-gradient(165deg, rgba(243, 207, 138, 0.08), var(--bg-card)); }
+
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 260 Tools</a>
+        <a href="./tool_254_azure_entra_id_aks_rbac_security_auditor.html">Tool 254: Azure Entra &amp; AKS</a><a href="./tool_255_multicloud_finops_k8s_waste_savings_calculator.html">Tool 255: Multi-Cloud FinOps</a><a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=k8s_netpol260_ls115#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill pill-crown">&#9819; Tool 260 &middot; 260TH TOOL MILESTONE &middot; 65&times;4 Matrix (v65.0)</span>
+        <span class="pill pill-privacy">Kubernetes NetworkPolicy Default-Deny Ingress/Egress &middot; Zero Cloud</span>
+      </div>
+      <h1>&#9819; 260th Tool Milestone: Offline Kubernetes <code>NetworkPolicy</code> Default-Deny Ingress/Egress Validator &amp; SVG Pod Zero-Trust Visualizer</h1>
+      <p>Celebrating our <strong>260th 100% offline browser tool (65&times;4 Matrix v65.0)</strong>! Validate multi-document Kubernetes <code>NetworkPolicy</code> YAML across <strong>12 Zero-Trust micro-segmentation controls</strong>: verify <strong>Default-Deny Ingress &amp; Egress</strong>, <strong>IMDS <code>169.254.169.254/32</code> blocking</strong>, <strong>scoped CoreDNS UDP/TCP 53 egress</strong>, <strong>strict <code>namespaceSelector</code> + <code>podSelector</code> pairing</strong>, and <strong>CNI enforcement</strong> on an interactive <strong>SVG Pod Zero-Trust Topology Visualizer</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Cluster Privacy:</strong> Your Kubernetes namespaces, Pod label selectors, CIDR blocks, and NetworkPolicy manifests stay 100% inside local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--gold-400);">260TH MILESTONE &middot; 12 ZERO-TRUST NETPOL RULES &middot; INTERACTIVE POD TOPOLOGY</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">Kubernetes NetPol Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('flat_cluster_open_egress_crit', this)">Flat Cluster: Open Egress + IMDS 169.254 Exposed + Flannel (Critical)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('ingress_only_egress_drift', this)">Default-Deny Ingress Only &middot; Egress &amp; Ports Unscoped (Drift)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('zero_trust_default_deny_gold', this)">Cilium eBPF + Default-Deny Both + CoreDNS 53 + IMDS Blocked (Gold)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card crown-card">
+          <div class="card-title">
+            <span>1. Cluster CNI Context &amp; NetworkPolicy YAML Manifests</span>
+            <span id="npPill" class="mono" style="font-size:11px;color:var(--gold-400);">0/12 passed</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="cniPlugin">Cluster CNI Enforcement Engine</label>
+              <select id="cniPlugin" onchange="auditNetPol()">
+                <option value="cilium">Cilium eBPF (L3/L4/L7 Enforcing)</option>
+                <option value="calico">Calico (eBPF / iptables Enforcing)</option>
+                <option value="aws_vpc_calico">AWS VPC CNI + Calico / Native NetPol</option>
+                <option value="flannel">Flannel Default (NO NetPol Enforcement!)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="targetNamespace">Target Workload Namespace</label>
+              <input id="targetNamespace" type="text" value="prod-payments" oninput="auditNetPol()">
+            </div>
+          </div>
+          <label class="field-lbl" for="npYamlInput">Kubernetes NetworkPolicy Multi-Document YAML (<code>---</code> separated)</label>
+          <textarea id="npYamlInput" spellcheck="false" oninput="auditNetPol()" style="min-height:295px;"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadNpMd()">Export Audit (.md)</button>
+            <button type="button" class="btn" onclick="downloadNpCsv()">Export Matrix (.csv)</button>
+            <button type="button" class="btn" onclick="downloadNpYaml()">Export Gold NetPol (.yaml)</button>
+            <button type="button" class="btn" onclick="copyGoldNp()">Copy Zero-Trust YAML</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card crown-card">
+          <div class="card-title">
+            <span>2. Interactive SVG Pod Zero-Trust Topology &amp; Policy Verdict</span>
+            <span id="npBadge" class="badge b-crit">FLAT CLUSTER LATERAL RISK</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Zero-Trust Score</div>
+              <div class="kpi-val" id="kpiScore">0/100</div>
+              <div class="kpi-sub" id="kpiPassSub">0 / 12 rules</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Default-Deny</div>
+              <div class="kpi-val" id="kpiDeny" style="color:var(--rose);font-size:13px;">NONE</div>
+              <div class="kpi-sub" id="kpiDocsSub">0 policies parsed</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">IMDS 169.254</div>
+              <div class="kpi-val" id="kpiImds" style="color:var(--rose);font-size:13px;">EXPOSED</div>
+              <div class="kpi-sub">Cloud metadata SSRF</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">CNI Enforcement</div>
+              <div class="kpi-val" id="kpiCni" style="color:var(--amber);font-size:13px;">FLANNEL</div>
+              <div class="kpi-sub" id="kpiDnsSub">CoreDNS 53 guard</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="npSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule ID &amp; Zero-Trust NetworkPolicy Control</th>
+                  <th>Status</th>
+                  <th>Detected Signal &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="npBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>&#9819; Enforce Kubernetes Default-Deny NetworkPolicy &amp; Multi-Cloud FinOps Across Every Cluster?</h2>
+        <p>Celebrate our <strong>260th Free Offline Tool Milestone (65&times;4 Matrix v65.0)</strong> with <strong>LS-120 Multi-Cloud FinOps &amp; K8s Guard Pro ($129)</strong> &mdash; or unlock all zero-dependency Python security &amp; FinOps CLIs for 300 enterprise seats in <strong>LS-115 300-Seat Enterprise Master Vault ($799 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=k8s_netpol260_ls120#products" target="_blank" rel="noopener noreferrer">Unlock LS-120 K8s &amp; FinOps Guard ($129) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=k8s_netpol260_ls115#products" target="_blank" rel="noopener noreferrer">&#9819; Unlock LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; &#9819; Tool 260 of 260 (260th Milestone) &middot; Zero Backend &middot; 100% Offline (65&times;4 Matrix v65.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 260 Free Tools</a> &middot; <a href="./tool_250_250th_milestone_multi_cloud_compliance_matrix_mapper.html">Tool 250: 5-Framework Matrix</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    const PRESETS = {
+      flat_cluster_open_egress_crit: {
+        cniPlugin: "flannel", targetNamespace: "prod-payments",
+        yaml: [
+          "apiVersion: networking.k8s.io/v1",
+          "kind: NetworkPolicy",
+          "metadata:",
+          "  name: allow-wide-traffic",
+          "  namespace: prod-payments",
+          "spec:",
+          "  podSelector: {}",
+          "  policyTypes:",
+          "    - Ingress",
+          "    - Egress",
+          "  ingress:",
+          "    - from: [{}]",
+          "  egress:",
+          "    - to:",
+          "        - ipBlock:",
+          "            cidr: 0.0.0.0/0"
+        ].join(NL)
+      },
+      ingress_only_egress_drift: {
+        cniPlugin: "calico", targetNamespace: "prod-payments",
+        yaml: [
+          "apiVersion: networking.k8s.io/v1",
+          "kind: NetworkPolicy",
+          "metadata:",
+          "  name: default-deny-ingress",
+          "  namespace: prod-payments",
+          "spec:",
+          "  podSelector: {}",
+          "  policyTypes:",
+          "    - Ingress",
+          "---",
+          "apiVersion: networking.k8s.io/v1",
+          "kind: NetworkPolicy",
+          "metadata:",
+          "  name: allow-api-to-db",
+          "  namespace: prod-payments",
+          "spec:",
+          "  podSelector:",
+          "    matchLabels:",
+          "      tier: db",
+          "  policyTypes:",
+          "    - Ingress",
+          "  ingress:",
+          "    - from:",
+          "        - podSelector:",
+          "            matchLabels:",
+          "              app: payments-api"
+        ].join(NL)
+      },
+      zero_trust_default_deny_gold: {
+        cniPlugin: "cilium", targetNamespace: "prod-payments",
+        yaml: [
+          "apiVersion: networking.k8s.io/v1",
+          "kind: NetworkPolicy",
+          "metadata:",
+          "  name: default-deny-all",
+          "  namespace: prod-payments",
+          "spec:",
+          "  podSelector: {}",
+          "  policyTypes:",
+          "    - Ingress",
+          "    - Egress",
+          "---",
+          "apiVersion: networking.k8s.io/v1",
+          "kind: NetworkPolicy",
+          "metadata:",
+          "  name: allow-dns-egress-only",
+          "  namespace: prod-payments",
+          "spec:",
+          "  podSelector: {}",
+          "  policyTypes:",
+          "    - Egress",
+          "  egress:",
+          "    - to:",
+          "        - namespaceSelector:",
+          "            matchLabels:",
+          "              kubernetes.io/metadata.name: kube-system",
+          "          podSelector:",
+          "            matchLabels:",
+          "              k8s-app: kube-dns",
+          "      ports:",
+          "        - protocol: UDP",
+          "          port: 53",
+          "        - protocol: TCP",
+          "          port: 53",
+          "---",
+          "apiVersion: networking.k8s.io/v1",
+          "kind: NetworkPolicy",
+          "metadata:",
+          "  name: payments-api-zerotrust",
+          "  namespace: prod-payments",
+          "spec:",
+          "  podSelector:",
+          "    matchLabels:",
+          "      app: payments-api",
+          "  policyTypes:",
+          "    - Ingress",
+          "    - Egress",
+          "  ingress:",
+          "    - from:",
+          "        - namespaceSelector:",
+          "            matchLabels:",
+          "              kubernetes.io/metadata.name: ingress-nginx",
+          "          podSelector:",
+          "            matchLabels:",
+          "              app: ingress-gateway",
+          "      ports:",
+          "        - protocol: TCP",
+          "          port: 8443",
+          "  egress:",
+          "    - to:",
+          "        - namespaceSelector:",
+          "            matchLabels:",
+          "              kubernetes.io/metadata.name: prod-payments",
+          "          podSelector:",
+          "            matchLabels:",
+          "              tier: db",
+          "      ports:",
+          "        - protocol: TCP",
+          "          port: 5432",
+          "    - to:",
+          "        - ipBlock:",
+          "            cidr: 0.0.0.0/0",
+          "            except:",
+          "              - 169.254.169.254/32",
+          "              - 10.0.0.0/8",
+          "              - 172.16.0.0/12",
+          "              - 192.168.0.0/16",
+          "      ports:",
+          "        - protocol: TCP",
+          "          port: 443",
+          "---",
+          "apiVersion: networking.k8s.io/v1",
+          "kind: NetworkPolicy",
+          "metadata:",
+          "  name: postgres-db-strict-ingress",
+          "  namespace: prod-payments",
+          "spec:",
+          "  podSelector:",
+          "    matchLabels:",
+          "      tier: db",
+          "  policyTypes:",
+          "    - Ingress",
+          "  ingress:",
+          "    - from:",
+          "        - namespaceSelector:",
+          "            matchLabels:",
+          "              kubernetes.io/metadata.name: prod-payments",
+          "          podSelector:",
+          "            matchLabels:",
+          "              app: payments-api",
+          "      ports:",
+          "        - protocol: TCP",
+          "          port: 5432"
+        ].join(NL)
+      }
+    };
+
+    let lastNp = null;
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("cniPlugin").value = p.cniPlugin;
+      document.getElementById("targetNamespace").value = p.targetNamespace;
+      document.getElementById("npYamlInput").value = p.yaml;
+      auditNetPol();
+    }
+
+    function renderNpSvg(st) {
+      const gwCol = st.r2 && st.r6 ? "#4ADE80" : "#F87171";
+      const dbCol = st.r10 && st.r9 ? "#4ADE80" : "#FBBF24";
+      const dnsCol = st.r5 ? "#4ADE80" : "#FBBF24";
+      const imdsCol = st.r4 ? "#4ADE80" : "#F87171";
+      const extCol = st.r3 && st.r7 ? "#4ADE80" : "#F87171";
+      const cniCol = st.r1 ? "#4ADE80" : "#F87171";
+
+      return '<svg viewBox="0 0 640 250" width="100%" role="img" aria-label="Kubernetes NetworkPolicy Pod Zero-Trust Topology Visualizer">' +
+        '<rect width="640" height="250" rx="8" fill="#0B1017"/>' +
+        '<text x="14" y="20" fill="#F3CF8A" font-size="11" font-weight="700" font-family="ui-monospace,monospace">K8S ZERO-TRUST POD TOPOLOGY [' + esc(st.ns) + '] · CNI: ' + esc(st.cni.toUpperCase()) + ' (' + st.score + '/100)</text>' +
+
+        '<rect x="14" y="42" width="124" height="72" rx="8" fill="#141A24" stroke="' + gwCol + '" stroke-width="1.6"/>' +
+        '<text x="76" y="64" text-anchor="middle" fill="' + gwCol + '" font-size="9.2" font-weight="700" font-family="ui-monospace,monospace">INGRESS GW</text>' +
+        '<text x="76" y="82" text-anchor="middle" fill="#A6B0C2" font-size="8.2" font-family="ui-monospace,monospace">ingress-nginx</text>' +
+        '<text x="76" y="99" text-anchor="middle" fill="' + gwCol + '" font-size="8.2" font-family="ui-monospace,monospace">' + (st.r2 && st.r6 ? "TCP 8443 Scoped" : "WIDE INGRESS") + '</text>' +
+
+        '<rect x="180" y="34" width="276" height="172" rx="10" fill="rgba(217,167,90,0.04)" stroke="' + cniCol + '" stroke-width="1.8" stroke-dasharray="' + (st.r2 && st.r3 ? "none" : "5,4") + '"/>' +
+        '<text x="318" y="51" text-anchor="middle" fill="' + cniCol + '" font-size="9" font-weight="700" font-family="ui-monospace,monospace">NS: ' + esc(st.ns) + ' [' + (st.r2 && st.r3 ? "DEFAULT-DENY IN+EG" : (st.r2 ? "DENY-IN ONLY" : "NO DEFAULT-DENY")) + ']</text>' +
+
+        '<rect x="196" y="64" width="114" height="62" rx="7" fill="#141A24" stroke="#60A5FA" stroke-width="1.5"/>' +
+        '<text x="253" y="84" text-anchor="middle" fill="#F5F7FA" font-size="9.2" font-weight="700" font-family="ui-monospace,monospace">API Pods</text>' +
+        '<text x="253" y="100" text-anchor="middle" fill="#60A5FA" font-size="8.2" font-family="ui-monospace,monospace">app=payments-api</text>' +
+        '<text x="253" y="115" text-anchor="middle" fill="#A6B0C2" font-size="8" font-family="ui-monospace,monospace">Zero-Trust Tier</text>' +
+
+        '<rect x="330" y="64" width="112" height="62" rx="7" fill="#141A24" stroke="' + dbCol + '" stroke-width="1.5"/>' +
+        '<text x="386" y="84" text-anchor="middle" fill="#F5F7FA" font-size="9.2" font-weight="700" font-family="ui-monospace,monospace">Postgres DB</text>' +
+        '<text x="386" y="100" text-anchor="middle" fill="' + dbCol + '" font-size="8.2" font-family="ui-monospace,monospace">tier=db (5432)</text>' +
+        '<text x="386" y="115" text-anchor="middle" fill="' + dbCol + '" font-size="8" font-family="ui-monospace,monospace">' + (st.r10 ? "API-Only Ingress" : "Unscoped DB") + '</text>' +
+
+        '<rect x="196" y="142" width="246" height="50" rx="7" fill="#11161F" stroke="' + dnsCol + '" stroke-width="1.4"/>' +
+        '<text x="319" y="162" text-anchor="middle" fill="' + dnsCol + '" font-size="9" font-weight="700" font-family="ui-monospace,monospace">CoreDNS (kube-system : UDP/TCP 53)</text>' +
+        '<text x="319" y="179" text-anchor="middle" fill="#A6B0C2" font-size="8.2" font-family="ui-monospace,monospace">' + (st.r5 ? "Egress pinned strictly to kube-dns port 53" : "DNS egress not explicitly scoped to kube-system") + '</text>' +
+
+        '<rect x="494" y="42" width="132" height="72" rx="8" fill="#141A24" stroke="' + extCol + '" stroke-width="1.6"/>' +
+        '<text x="560" y="63" text-anchor="middle" fill="' + extCol + '" font-size="9" font-weight="700" font-family="ui-monospace,monospace">PUBLIC EGRESS</text>' +
+        '<text x="560" y="81" text-anchor="middle" fill="#A6B0C2" font-size="8.2" font-family="ui-monospace,monospace">0.0.0.0/0 : 443</text>' +
+        '<text x="560" y="99" text-anchor="middle" fill="' + extCol + '" font-size="8.2" font-family="ui-monospace,monospace">' + (st.r7 ? "RFC1918 Excluded" : "UNRESTRICTED") + '</text>' +
+
+        '<rect x="494" y="130" width="132" height="72" rx="8" fill="' + (st.r4 ? "rgba(74,222,128,0.08)" : "rgba(248,113,113,0.12)") + '" stroke="' + imdsCol + '" stroke-width="1.7"/>' +
+        '<text x="560" y="152" text-anchor="middle" fill="' + imdsCol + '" font-size="9" font-weight="700" font-family="ui-monospace,monospace">CLOUD IMDS</text>' +
+        '<text x="560" y="169" text-anchor="middle" fill="#F5F7FA" font-size="8.3" font-family="ui-monospace,monospace">169.254.169.254</text>' +
+        '<text x="560" y="188" text-anchor="middle" fill="' + imdsCol + '" font-size="8.5" font-weight="700" font-family="ui-monospace,monospace">' + (st.r4 ? "DENY / BLOCKED" : "SSRF EXPOSED!") + '</text>' +
+
+        '<line x1="138" y1="84" x2="196" y2="84" stroke="' + gwCol + '" stroke-width="2"/>' +
+        '<line x1="310" y1="95" x2="330" y2="95" stroke="' + dbCol + '" stroke-width="2"/>' +
+        '<line x1="456" y1="78" x2="494" y2="78" stroke="' + extCol + '" stroke-width="2" stroke-dasharray="' + (st.r7 ? "none" : "4,3") + '"/>' +
+        '<line x1="456" y1="166" x2="494" y2="166" stroke="' + imdsCol + '" stroke-width="2" stroke-dasharray="' + (st.r4 ? "2,4" : "none") + '"/>' +
+        '<text x="14" y="234" fill="#A6B0C2" font-size="9" font-family="ui-monospace,monospace">Parsed ' + st.docCount + ' NetworkPolicy docs · NamespaceSelector+PodSelector: ' + (st.r8 ? "PAIRED" : "DRIFT") + ' · Ports Declared: ' + (st.r9 ? "STRICT" : "ALL-PORTS OPEN") + '</text>' +
+      '</svg>';
+    }
+
+    function auditNetPol() {
+      const cni = document.getElementById("cniPlugin").value || "cilium";
+      const ns = (document.getElementById("targetNamespace").value || "prod-payments").trim();
+      const raw = document.getElementById("npYamlInput").value || "";
+      const docs = raw.split(/^---[ \t]*$/m).map(s => s.trim()).filter(Boolean);
+
+      const r1 = cni !== "flannel";
+      const hasDefaultDenyIn = docs.some(d => /podSelector[ \t]*:[ \t]*\{\}/i.test(d) && /-[ \t]*Ingress\b/i.test(d) && !/\bingress[ \t]*:/i.test(d));
+      const hasDefaultDenyEg = docs.some(d => /podSelector[ \t]*:[ \t]*\{\}/i.test(d) && /-[ \t]*Egress\b/i.test(d) && !/\begress[ \t]*:/i.test(d));
+      const r2 = hasDefaultDenyIn;
+      const r3 = hasDefaultDenyEg;
+      const hasZeroCidr = /cidr[ \t]*:[ \t]*0\.0\.0\.0\/0/i.test(raw);
+      const blocksImds = /169\.254\.169\.254\/32/.test(raw) && /\bexcept[ \t]*:/i.test(raw);
+      const r4 = !hasZeroCidr ? r3 : blocksImds;
+      const r5 = /kube-system/i.test(raw) && /port[ \t]*:[ \t]*53\b/i.test(raw);
+      const r6 = !/(from|to)[ \t]*:[ \t]*\[[ \t]*\{\}[ \t]*\]/i.test(raw);
+      const blocksRfc1918 = /10\.0\.0\.0\/8/.test(raw) && /172\.16\.0\.0\/12/.test(raw) && /192\.168\.0\.0\/16/.test(raw);
+      const r7 = !hasZeroCidr ? r3 : (blocksImds && blocksRfc1918);
+      const r8 = /namespaceSelector[ \t]*:/i.test(raw) && /podSelector[ \t]*:/i.test(raw);
+      const r9 = /\bports[ \t]*:/i.test(raw) && /\bport[ \t]*:[ \t]*\d+/i.test(raw);
+      const r10 = /tier[ \t]*:[ \t]*db|role[ \t]*:[ \t]*postgres/i.test(raw) && /5432/.test(raw);
+      const r11 = /-[ \t]*Ingress\b/i.test(raw) && /-[ \t]*Egress\b/i.test(raw);
+      const r12 = docs.length > 0 && docs.every(d => /apiVersion[ \t]*:[ \t]*networking\.k8s\.io\/v1/i.test(d) && /kind[ \t]*:[ \t]*NetworkPolicy/i.test(d));
+
+      const rules = [
+        { id: "NP-01", name: "Enforcing CNI Plugin Active (Not Flannel)", sev: "CRIT", pass: r1, detail: r1 ? cni.toUpperCase() + " enforces Kubernetes NetworkPolicy rules at kernel/eBPF layer." : "Flannel alone ignores NetworkPolicy objects — switch to Cilium or Calico." },
+        { id: "NP-02", name: "Default-Deny All Ingress Baseline", sev: "CRIT", pass: r2, detail: r2 ? "Empty podSelector {} with Ingress policyType and no allow rules active." : "Add a namespace default-deny-ingress NetworkPolicy with podSelector: {}." },
+        { id: "NP-03", name: "Default-Deny All Egress Baseline", sev: "CRIT", pass: r3, detail: r3 ? "Empty podSelector {} with Egress policyType blocks unauthorized outbound calls." : "Add default-deny-egress to stop compromised pods from exfiltrating data." },
+        { id: "NP-04", name: "Block Cloud Metadata IMDS (169.254.169.254/32)", sev: "CRIT", pass: r4, detail: r4 ? "IMDS 169.254.169.254/32 explicitly excluded from egress ipBlock." : "Open 0.0.0.0/0 egress exposes node IAM credentials via IMDS SSRF — add except: 169.254.169.254/32." },
+        { id: "NP-05", name: "CoreDNS Egress Scoped to kube-system:53", sev: "HIGH", pass: r5, detail: r5 ? "DNS egress restricted to kube-system CoreDNS pods on port 53." : "Scope UDP/TCP 53 egress exclusively to kube-system kube-dns pods." },
+        { id: "NP-06", name: "No Wildcard from:[{}] or to:[{}] Rules", sev: "HIGH", pass: r6, detail: r6 ? "Zero wildcard empty peer objects detected." : "Wildcard from:[{}] or to:[{}] allows unrestricted lateral movement." },
+        { id: "NP-07", name: "RFC1918 Private Ranges Excluded from 0.0.0.0/0", sev: "HIGH", pass: r7, detail: r7 ? "10/8, 172.16/12, 192.168/16 and IMDS excluded from public egress." : "Exclude RFC1918 CIDRs in ipBlock.except so pods cannot pivot into internal VPCs." },
+        { id: "NP-08", name: "Explicit namespaceSelector + podSelector Pairing", sev: "HIGH", pass: r8, detail: r8 ? "Both namespaceSelector and podSelector constrain peer identity." : "Pair namespaceSelector with podSelector to prevent cross-namespace spoofing." },
+        { id: "NP-09", name: "Explicit Port & Protocol Allowlisting", sev: "HIGH", pass: r9, detail: r9 ? "Explicit TCP/UDP port numbers declared on allow rules." : "Declare explicit ports/protocols; omitting ports opens all 65,535 ports." },
+        { id: "NP-10", name: "Database Tier Strict Ingress (TCP 5432)", sev: "MED", pass: r10, detail: r10 ? "Database tier restricted to API pods on port 5432." : "Add dedicated NetworkPolicy isolating tier: db pods to authorized API callers on 5432." },
+        { id: "NP-11", name: "Both Ingress & Egress Declared in policyTypes", sev: "MED", pass: r11, detail: r11 ? "Manifests govern both Ingress and Egress directions." : "Explicitly declare both Ingress and Egress in policyTypes." },
+        { id: "NP-12", name: "Valid networking.k8s.io/v1 Schema Across Docs", sev: "MED", pass: r12, detail: r12 ? "All " + docs.length + " YAML documents use networking.k8s.io/v1 NetworkPolicy." : "Verify every YAML document specifies apiVersion: networking.k8s.io/v1 and kind: NetworkPolicy." }
+      ];
+
+      const passed = rules.filter(r => r.pass).length;
+      const critFail = rules.filter(r => !r.pass && r.sev === "CRIT").length;
+      const score = Math.round((passed / rules.length) * 100);
+
+      document.getElementById("npPill").textContent = passed + "/12 passed";
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiPassSub").textContent = passed + " / 12 rules passed";
+      document.getElementById("kpiDeny").textContent = (r2 && r3) ? "BOTH IN+EG" : (r2 ? "INGRESS ONLY" : "MISSING");
+      document.getElementById("kpiDeny").style.color = (r2 && r3) ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiDocsSub").textContent = docs.length + " NetworkPolicy docs";
+      document.getElementById("kpiImds").textContent = r4 ? "BLOCKED" : "EXPOSED";
+      document.getElementById("kpiImds").style.color = r4 ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiCni").textContent = cni.toUpperCase();
+      document.getElementById("kpiCni").style.color = r1 ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiDnsSub").textContent = r5 ? "CoreDNS 53 Scoped" : "DNS Unscoped";
+
+      const badge = document.getElementById("npBadge");
+      if (critFail > 0 || score < 55) {
+        badge.className = "badge b-crit";
+        badge.textContent = "FLAT CLUSTER LATERAL RISK";
+      } else if (score < 85) {
+        badge.className = "badge b-med";
+        badge.textContent = "PARTIAL MICRO-SEGMENTATION";
+      } else {
+        badge.className = "badge b-pass";
+        badge.textContent = "ZERO-TRUST POD ISOLATION GOLD";
+      }
+
+      document.getElementById("npBody").innerHTML = rules.map(r => {
+        const cls = r.pass ? "b-pass" : r.sev === "CRIT" ? "b-crit" : r.sev === "HIGH" ? "b-high" : "b-med";
+        return "<tr><td><strong>" + r.id + "</strong> &middot; " + esc(r.name) + "</td><td><span class='badge " + cls + "'>" + (r.pass ? "PASS" : r.sev + " FAIL") + "</span></td><td>" + esc(r.detail) + "</td></tr>";
+      }).join("");
+
+      document.getElementById("npSvg").innerHTML = renderNpSvg({
+        r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, cni, ns, docCount: docs.length, score
+      });
+
+      lastNp = { score, passed, critFail, cni, ns, docCount: docs.length, rules };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadNpMd() {
+      if (!lastNp) return;
+      const lines = [
+        "# Kubernetes NetworkPolicy Zero-Trust 12-Rule Audit",
+        "",
+        "- Score: " + lastNp.score + "/100 (" + lastNp.passed + "/12 passed) | CNI: " + lastNp.cni + " | Namespace: " + lastNp.ns,
+        "",
+        "| Rule | Status | Severity | Detail |",
+        "|---|---|---|---|"
+      ];
+      lastNp.rules.forEach(r => lines.push("| " + r.id + " " + r.name + " | " + (r.pass ? "PASS" : "FAIL") + " | " + r.sev + " | " + r.detail + " |"));
+      downloadBlob("k8s_networkpolicy_zerotrust_audit.md", lines.join(NL), "text/markdown");
+      showToast("Exported K8s NetworkPolicy Audit (.md)");
+    }
+
+    function downloadNpCsv() {
+      if (!lastNp) return;
+      const rows = ["rule_id,control,status,severity,detail"];
+      lastNp.rules.forEach(r => rows.push([r.id, '"' + r.name + '"', r.pass ? "PASS" : "FAIL", r.sev, '"' + r.detail.replace(/"/g, '""') + '"'].join(",")));
+      downloadBlob("k8s_networkpolicy_matrix.csv", rows.join(NL), "text/csv");
+      showToast("Exported NetworkPolicy Matrix (.csv)");
+    }
+
+    function downloadNpYaml() {
+      downloadBlob("k8s_zerotrust_default_deny_networkpolicy.yaml", PRESETS.zero_trust_default_deny_gold.yaml, "text/yaml");
+      showToast("Exported Gold Zero-Trust YAML (.yaml)");
+    }
+
+    function copyGoldNp() {
+      const txt = PRESETS.zero_trust_default_deny_gold.yaml;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("Copied Zero-Trust NetworkPolicy YAML"));
+      } else {
+        showToast("Zero-Trust NetworkPolicy YAML ready");
+      }
+    }
+
+    loadPreset("flat_cluster_open_egress_crit", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

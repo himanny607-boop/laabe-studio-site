@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SEV0–SEV3 Incident Response Severity, 72h Compliance Countdown &amp; Runbook Builder — Tool 148 Flagship</title>
+  <meta name="description" content="100% browser-offline Tool 148 (37x4 Matrix v37.0) Flagship Incident Command Workbench: calculate deterministic SEV0-SEV3 severity from 6 blast-radius dimensions, track live GDPR 72h / NIS2 24h / SEC 8-K 4-day / SOC 2 SLA compliance deadlines, manage containment checklists, and export audit-ready Incident Runbook Markdown.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="SEV0–SEV3 Incident Response Severity, 72h Compliance Countdown &amp; Runbook Builder — Laabe Studio">
+  <meta property="og:description" content="Classify security incidents (SEV0-SEV3), track real-time GDPR 72h / NIS2 24h / SEC 4-day regulatory notification countdowns, and export complete Incident Response Runbooks 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "SEV0 to SEV3 Incident Response Severity SLA Countdown and Runbook Builder",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How is the GDPR Article 33 72-hour breach notification deadline calculated?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "GDPR Article 33 requires controllers to notify the lead supervisory authority without undue delay and, where feasible, not later than 72 hours after becoming aware of a personal data breach. This workbench calculates exact UTC and local deadlines plus live remaining countdowns from your T0 detection timestamp."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What distinguishes SEV0, SEV1, SEV2, and SEV3 security incidents?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "SEV0 represents existential or active multi-tenant compromise/exfiltration requiring immediate executive and legal escalation (15m ack); SEV1 indicates high-impact production outage or confirmed single-tenant breach (15m ack); SEV2 covers degraded services or contained security anomalies (1h ack); SEV3 covers low-impact hygiene issues handled in normal business hours."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is my active incident timeline, blast radius, or runbook stored on any external server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. Active incident details are highly confidential and legally privileged; every calculation, live countdown timer, SVG SLA timeline, and Markdown runbook export operates 100% locally inside your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.5);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(960px 520px at 50% -110px, rgba(217, 167, 90, 0.24), transparent 72%), radial-gradient(660px 440px at 86% 20%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.16); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 4vw, 40px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #F3CF8A 82%, #D9A75A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1020px; font-size: 15px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.96fr 1.04fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="text"], input[type="datetime-local"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 11.6px; padding: 7px 9px; outline: none; }
+    input:focus, select:focus { border-color: var(--border-gold); }
+    .chk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 14px; }
+    @media (max-width: 640px) { .chk-grid { grid-template-columns: 1fr; } }
+    .chk-item { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 9px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); font-size: 11.4px; cursor: pointer; }
+    .chk-item:hover { border-color: var(--border-gold); }
+    .chk-item input { margin-top: 2px; accent-color: #D9A75A; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 16.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 230px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-sev0 { background: rgba(248, 113, 113, 0.28); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.65); }
+    .b-sev1 { background: rgba(251, 146, 60, 0.24); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.55); }
+    .b-sev2 { background: rgba(251, 191, 36, 0.2); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-sev3 { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 11px; padding: 11px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.44; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.28); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 21px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 148 Tools</a>
+        <a href="./tool_140_zero_trust_api_threat_model_stride_matrix.html">Tool 140: STRIDE Matrix</a>
+        <a href="./tool_147_sri_subresource_integrity_csp_hash_generator.html">Tool 147: SRI &amp; CSP Hash</a>
+        <a href="https://buy.stripe.com/5kQ9AV66P4JZbkT8TJfQI1c" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-75 SOC2EvidenceGuard ($99) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 148 Flagship &middot; 37&times;4 Matrix (v37.0) &middot; Incident Command &amp; Compliance SLA</span>
+        <span class="pill pill-privacy">Live GDPR 72h / NIS2 24h / SEC 4-Day Countdowns &middot; 1-Click Runbook .MD</span>
+      </div>
+      <h1>SEV0&ndash;SEV3 Incident Response Severity, 72h Compliance Countdown &amp; Runbook Builder</h1>
+      <p>Classify active security incidents deterministically across <strong>SEV0&ndash;SEV3</strong> completely offline: score <strong>6 blast-radius dimensions</strong>, track live ticking regulatory notification clocks (<strong>GDPR Art. 33 72h</strong>, <strong>NIS2 24h Early Warning</strong>, <strong>SEC 8-K 4 Business Days</strong>, <strong>SOC 2 Customer SLA</strong>), manage <strong>NIST 800-61 containment checklists</strong>, and export an audit-ready Incident Runbook Markdown package.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Legally Privileged Air-Gapped War Room:</strong> Active breach details, affected tenants, and timelines stay 100% local in browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">NIST SP 800-61R3 &middot; GDPR 72H CLOCK &middot; 1-CLICK RUNBOOK .MD</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Incident Scenarios:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('sev0_breach', this)">SEV0: Multi-Tenant Cloud Data Exfiltration (GDPR + SEC)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('sev1_supply', this)">SEV1: Compromised CI Runner &amp; Artifact Tampering</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('sev2_ddos', this)">SEV2: Regional API Latency Degradation / Rate Spike</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('sev3_config', this)">SEV3: Non-Prod Bucket Misconfiguration (Contained)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Incident Classification &amp; Blast-Radius Inputs</span>
+            <span id="incIdLbl" class="mono" style="font-size:11px;color:var(--sky);">INC-2026-001</span>
+          </div>
+
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="incTitle">Incident Title</label>
+              <input type="text" id="incTitle" value="Production Billing API Unauthorized Read" oninput="recalc()">
+            </div>
+            <div>
+              <label class="field-lbl" for="incDetected">Detection Time T0 (Local)</label>
+              <input type="datetime-local" id="incDetected" oninput="recalc()">
+            </div>
+            <div>
+              <label class="field-lbl" for="incIc">Incident Commander (IC)</label>
+              <input type="text" id="incIc" value="On-Call Principal SecOps" oninput="recalc()">
+            </div>
+            <div>
+              <label class="field-lbl" for="incScope">Affected Systems / Tenants</label>
+              <input type="text" id="incScope" value="eu-west-1 billing-api, 14 enterprise tenants" oninput="recalc()">
+            </div>
+            <div>
+              <label class="field-lbl" for="dimAvail">Customer Availability Impact</label>
+              <select id="dimAvail" onchange="recalc()">
+                <option value="0">0 - None / Internal Only</option>
+                <option value="2">2 - Minor Degradation (&lt;5% users)</option>
+                <option value="4">4 - Major Service Outage (&gt;25%)</option>
+                <option value="5">5 - Total Global Outage / Down</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="dimData">Data Confidentiality / PII Breach</label>
+              <select id="dimData" onchange="recalc()">
+                <option value="0">0 - No Sensitive Data Touched</option>
+                <option value="2">2 - Internal Telemetry / Logs</option>
+                <option value="4">4 - Single-Tenant PII / Credentials</option>
+                <option value="5">5 - Confirmed Multi-Tenant PII / PCI Exfil</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="dimExploit">Active Exploitation / Threat Actor</label>
+              <select id="dimExploit" onchange="recalc()">
+                <option value="0">0 - Theoretical / Scanner Finding</option>
+                <option value="2">2 - Blocked / Attempted Probe</option>
+                <option value="4">4 - Confirmed Lateral Movement</option>
+                <option value="5">5 - Active Ransomware / Live Exfiltration</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="dimReg">Regulatory &amp; Legal Scope</label>
+              <select id="dimReg" onchange="recalc()">
+                <option value="0">0 - Internal Operational Only</option>
+                <option value="2">2 - SOC 2 / Contractual SLA Notice</option>
+                <option value="4">4 - GDPR EU PII / HIPAA Regulated</option>
+                <option value="5">5 - GDPR + NIS2 + SEC Material Event</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card-title" style="margin-top:8px;">
+            <span>2. NIST 800-61 Containment &amp; Evidence Checklist</span>
+            <span id="chkProgress" class="mono" style="font-size:11px;color:var(--emerald);">0/8 done</span>
+          </div>
+          <div class="chk-grid" id="chkGrid"></div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" onclick="downloadRunbook()">Export Incident Runbook (.md)</button>
+            <button type="button" class="btn" onclick="copySlackBrief()">Copy War-Room Brief</button>
+            <button type="button" class="btn" onclick="downloadJson()">Export Incident JSON</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Live Severity Matrix &amp; Regulatory SLA Countdown</span>
+            <span id="sevBadge" class="badge b-sev0">SEV0 &middot; CRITICAL</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Assigned Severity</div>
+              <div class="kpi-val" id="kpiSev">-</div>
+              <div class="kpi-sub" id="kpiScoreSub">Score 0/20</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Ack / Comms SLA</div>
+              <div class="kpi-val" id="kpiAck">-</div>
+              <div class="kpi-sub" id="kpiCadence">Status update cadence</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">GDPR 72h Clock</div>
+              <div class="kpi-val" id="kpiGdpr" style="color:var(--rose);">-</div>
+              <div class="kpi-sub" id="kpiGdprSub">Art. 33 DPA Deadline</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">NIS2 24h Alert</div>
+              <div class="kpi-val" id="kpiNis2">-</div>
+              <div class="kpi-sub">CSIRT Early Warning</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="timelineSvgWrap"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:128px;">Framework / SLA</th>
+                  <th style="width:92px;">Window</th>
+                  <th style="width:155px;">Exact UTC Deadline</th>
+                  <th>Live Remaining / Status</th>
+                </tr>
+              </thead>
+              <tbody id="slaBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Auto-Generated Incident Command Runbook &amp; Postmortem Blueprint (Markdown)</div>
+          <pre class="code-box" id="runbookBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate SOC 2 Evidence Collection, SARIF Aggregation &amp; Compliance Readiness?</h2>
+        <p>Celebrate the <strong>148-Tool (37&times;4 Matrix v37.0) Release</strong>: pair this offline Incident Command workbench with <strong>LS-75 SOC2EvidenceGuard Pro ($99)</strong> for automated compliance control &amp; SARIF aggregation &mdash; or unlock every offline Python security CLI and all 600+ commercial studio assets in the flagship <strong>LS-72 600-SKU 50-Seat Enterprise Master Vault ($499)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/5kQ9AV66P4JZbkT8TJfQI1c" target="_blank" rel="noopener noreferrer">Direct Checkout LS-75 ($99) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/14A4gBbr9gsHagP7PFfQI19" target="_blank" rel="noopener noreferrer">Unlock LS-72 600-SKU Vault ($499) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 148 of 148 Flagship &middot; Zero Backend &middot; 100% Offline (37&times;4 Matrix v37.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 148 Free Tools</a> &middot; <a href="./tool_141_hashicorp_vault_hcl_policy_auditor.html">Tool 141: Vault HCL Auditor</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const CHECKLIST_ITEMS = [
+      { id: "c1", label: "Declare War Room & assign IC / Scribe / Comms Lead" },
+      { id: "c2", label: "Preserve forensic snapshots, VPC flow & audit logs (WORM)" },
+      { id: "c3", label: "Revoke compromised IAM sessions, tokens & signing certs" },
+      { id: "c4", label: "Isolate impacted workloads / apply emergency egress deny" },
+      { id: "c5", label: "Notify Legal / DPO under attorney-client privilege" },
+      { id: "c6", label: "Publish initial customer / status-page advisory" },
+      { id: "c7", label: "Verify clean recovery & rotate all affected credentials" },
+      { id: "c8", label: "Schedule blameless 5-Whys postmortem within 5 days" }
+    ];
+
+    const PRESETS = {
+      sev0_breach: {
+        id: "INC-2026-091",
+        title: "Multi-Tenant Billing API Unauthorized PII Exfiltration",
+        scope: "eu-west-1 billing-api, 14 enterprise tenants",
+        hoursAgo: 4,
+        avail: "4", data: "5", exploit: "5", reg: "5",
+        checked: ["c1", "c2", "c3"]
+      },
+      sev1_supply: {
+        id: "INC-2026-092",
+        title: "Compromised CI Build Runner & Unsigned Release Artifact",
+        scope: "github-actions prod-release workflow",
+        hoursAgo: 2,
+        avail: "2", data: "4", exploit: "4", reg: "4",
+        checked: ["c1", "c2"]
+      },
+      sev2_ddos: {
+        id: "INC-2026-093",
+        title: "Regional Edge API 5xx Burst & Rate-Limit Exhaustion",
+        scope: "us-east-1 public gateway (12% traffic)",
+        hoursAgo: 1,
+        avail: "2", data: "0", exploit: "2", reg: "2",
+        checked: ["c1", "c4"]
+      },
+      sev3_config: {
+        id: "INC-2026-094",
+        title: "Staging Object Storage ACL Drift (No PII, Remediated)",
+        scope: "staging-assets-preview bucket",
+        hoursAgo: 0.5,
+        avail: "0", data: "0", exploit: "0", reg: "0",
+        checked: ["c1", "c4", "c7"]
+      }
+    };
+
+    let activeChecks = new Set();
+    let currentState = null;
+
+    function escHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function toLocalInputStr(d) {
+      const pad = n => String(n).padStart(2, "0");
+      return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
+    }
+
+    function fmtRemaining(ms) {
+      const neg = ms < 0;
+      const abs = Math.abs(ms);
+      const totalMin = Math.floor(abs / 60000);
+      const days = Math.floor(totalMin / 1440);
+      const hrs = Math.floor((totalMin % 1440) / 60);
+      const mins = totalMin % 60;
+      const str = (days > 0 ? days + "d " : "") + hrs + "h " + mins + "m";
+      return neg ? "OVERDUE -" + str : str + " left";
+    }
+
+    function renderChecklist() {
+      const grid = document.getElementById("chkGrid");
+      grid.innerHTML = CHECKLIST_ITEMS.map(item =>
+        '<label class="chk-item"><input type="checkbox" ' + (activeChecks.has(item.id) ? "checked" : "") + ' onchange="toggleCheck(\'' + item.id + '\', this.checked)"><span>' + escHtml(item.label) + '</span></label>'
+      ).join("");
+      document.getElementById("chkProgress").textContent = activeChecks.size + "/" + CHECKLIST_ITEMS.length + " done";
+    }
+
+    function toggleCheck(id, val) {
+      if (val) activeChecks.add(id);
+      else activeChecks.delete(id);
+      document.getElementById("chkProgress").textContent = activeChecks.size + "/" + CHECKLIST_ITEMS.length + " done";
+      recalc();
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const p = PRESETS[key];
+      document.getElementById("incIdLbl").textContent = p.id;
+      document.getElementById("incTitle").value = p.title;
+      document.getElementById("incScope").value = p.scope;
+      const t0 = new Date(Date.now() - p.hoursAgo * 3600 * 1000);
+      document.getElementById("incDetected").value = toLocalInputStr(t0);
+      document.getElementById("dimAvail").value = p.avail;
+      document.getElementById("dimData").value = p.data;
+      document.getElementById("dimExploit").value = p.exploit;
+      document.getElementById("dimReg").value = p.reg;
+      activeChecks = new Set(p.checked);
+      renderChecklist();
+      recalc();
+    }
+
+    function recalc() {
+      const incId = document.getElementById("incIdLbl").textContent;
+      const title = document.getElementById("incTitle").value.trim() || "Untitled Security Incident";
+      const ic = document.getElementById("incIc").value.trim() || "On-Call IC";
+      const scope = document.getElementById("incScope").value.trim() || "TBD";
+      const rawDt = document.getElementById("incDetected").value;
+      const t0 = rawDt ? new Date(rawDt) : new Date();
+      const now = new Date();
+
+      const avail = Number(document.getElementById("dimAvail").value);
+      const data = Number(document.getElementById("dimData").value);
+      const exploit = Number(document.getElementById("dimExploit").value);
+      const reg = Number(document.getElementById("dimReg").value);
+      const total = avail + data + exploit + reg;
+
+      let sev = "SEV3", sevCls = "b-sev3", ack = "4h (Biz Hrs)", cadence = "Daily summary", color = "#4ADE80";
+      if (total >= 15 || data === 5 || exploit === 5) {
+        sev = "SEV0"; sevCls = "b-sev0"; ack = "15 min (24/7)"; cadence = "Every 30 min"; color = "#F87171";
+      } else if (total >= 10 || data >= 4 || avail >= 4) {
+        sev = "SEV1"; sevCls = "b-sev1"; ack = "15 min (24/7)"; cadence = "Every 1 hour"; color = "#FB923C";
+      } else if (total >= 5) {
+        sev = "SEV2"; sevCls = "b-sev2"; ack = "1 hour"; cadence = "Every 4 hours"; color = "#FBBF24";
+      }
+
+      document.getElementById("sevBadge").className = "badge " + sevCls;
+      document.getElementById("sevBadge").textContent = sev + " \u00B7 SCORE " + total + "/20";
+      document.getElementById("kpiSev").textContent = sev;
+      document.getElementById("kpiSev").style.color = color;
+      document.getElementById("kpiScoreSub").textContent = "Blast Score " + total + " / 20";
+      document.getElementById("kpiAck").textContent = ack;
+      document.getElementById("kpiCadence").textContent = "Updates: " + cadence;
+
+      const slas = [
+        { name: "Internal Ack & Triage", hrs: sev === "SEV0" || sev === "SEV1" ? 0.25 : (sev === "SEV2" ? 1 : 4), active: true, label: sev === "SEV0" || sev === "SEV1" ? "15 mins" : (sev === "SEV2" ? "1 hour" : "4 hours") },
+        { name: "NIS2 CSIRT Early Warning", hrs: 24, active: reg >= 4 || data >= 4, label: "24 hours" },
+        { name: "GDPR Art. 33 DPA Notice", hrs: 72, active: reg >= 4 || data >= 4, label: "72 hours" },
+        { name: "SEC Form 8-K Item 1.05", hrs: 96, active: reg === 5 || sev === "SEV0", label: "4 biz days (~96h)" },
+        { name: "Postmortem RCA Delivery", hrs: 120, active: true, label: "5 days (120h)" }
+      ];
+
+      const gdprDead = new Date(t0.getTime() + 72 * 3600 * 1000);
+      const nis2Dead = new Date(t0.getTime() + 24 * 3600 * 1000);
+      const gdprRem = gdprDead.getTime() - now.getTime();
+      const nis2Rem = nis2Dead.getTime() - now.getTime();
+
+      document.getElementById("kpiGdpr").textContent = (reg >= 4 || data >= 4) ? fmtRemaining(gdprRem) : "N/A (No PII)";
+      document.getElementById("kpiGdpr").style.color = (reg >= 4 || data >= 4) ? (gdprRem < 24 * 3600000 ? "var(--rose)" : "var(--gold-400)") : "var(--emerald)";
+      document.getElementById("kpiGdprSub").textContent = (reg >= 4 || data >= 4) ? gdprDead.toISOString().slice(0, 16) + "Z" : "Non-PII incident";
+      document.getElementById("kpiNis2").textContent = (reg >= 4 || data >= 4) ? fmtRemaining(nis2Rem) : "N/A";
+
+      document.getElementById("slaBody").innerHTML = slas.map(s => {
+        const d = new Date(t0.getTime() + s.hrs * 3600 * 1000);
+        const rem = d.getTime() - now.getTime();
+        const statusTxt = !s.active ? '<span style="color:var(--text-muted);">Not Triggered</span>'
+          : '<strong style="color:' + (rem < 0 ? "var(--rose)" : (rem < 12 * 3600000 ? "var(--amber)" : "var(--emerald)")) + ';">' + escHtml(fmtRemaining(rem)) + '</strong>';
+        return '<tr><td style="font-weight:700;color:var(--text-primary);">' + escHtml(s.name) + '</td>' +
+          '<td class="mono">' + escHtml(s.label) + '</td>' +
+          '<td class="mono" style="color:var(--sky);">' + d.toISOString().replace("T", " ").slice(0, 16) + ' UTC</td>' +
+          '<td class="mono">' + statusTxt + '</td></tr>';
+      }).join("");
+
+      renderTimelineSvg(t0, now, slas, sev, total);
+
+      const md = buildRunbookMarkdown({ incId, title, ic, scope, t0, sev, total, ack, cadence, avail, data, exploit, reg, slas });
+      document.getElementById("runbookBox").textContent = md;
+      currentState = { incId, title, ic, scope, t0: t0.toISOString(), sev, total, ack, cadence, slas, md };
+    }
+
+    function renderTimelineSvg(t0, now, slas, sev, total) {
+      const elapsedHrs = Math.max(0, (now.getTime() - t0.getTime()) / 3600000);
+      const W = 620, H = 148;
+      let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;font-family:ui-monospace,monospace;">';
+      svg += '<text x="12" y="18" fill="#A6B0C2" font-size="11" font-weight="700">COMPLIANCE &amp; SLA COUNTDOWN PROGRESS (' + sev + ' &middot; ELAPSED ' + elapsedHrs.toFixed(1) + 'h SINCE T0)</text>';
+      const shown = slas.slice(1, 5);
+      shown.forEach((s, i) => {
+        const y = 32 + i * 27;
+        const pct = s.active ? Math.min(100, Math.round((elapsedHrs / s.hrs) * 100)) : 0;
+        const col = !s.active ? "#475569" : (pct >= 85 ? "#F87171" : (pct >= 50 ? "#FBBF24" : "#4ADE80"));
+        svg += '<text x="12" y="' + (y + 13) + '" fill="#CBD5E1" font-size="10.4">' + s.name.slice(0, 24) + '</text>';
+        svg += '<rect x="200" y="' + y + '" width="320" height="15" rx="4" fill="rgba(255,255,255,0.06)"/>';
+        svg += '<rect x="200" y="' + y + '" width="' + Math.max(4, Math.round((pct / 100) * 320)) + '" height="15" rx="4" fill="' + col + '" opacity="0.88"/>';
+        svg += '<text x="530" y="' + (y + 12) + '" fill="#F5F7FA" font-size="10.4" font-weight="700">' + (s.active ? pct + '% (' + s.hrs + 'h)' : 'N/A') + '</text>';
+      });
+      svg += '</svg>';
+      document.getElementById("timelineSvgWrap").innerHTML = svg;
+    }
+
+    function buildRunbookMarkdown(st) {
+      const checklistMd = CHECKLIST_ITEMS.map(it => "- [" + (activeChecks.has(it.id) ? "x" : " ") + "] " + it.label);
+      const slaMd = st.slas.map(s => {
+        const dead = new Date(st.t0.getTime() + s.hrs * 3600 * 1000).toISOString();
+        return "| " + s.name + " | " + s.label + " | `" + dead + "` | " + (s.active ? "ACTIVE" : "Not Triggered") + " |";
+      });
+      return [
+        "# Incident Response Runbook — " + st.incId + " (" + st.sev + ")",
+        "",
+        "- **Incident Title**: " + st.title,
+        "- **Assigned Severity**: `" + st.sev + "` (Composite Blast-Radius Score: `" + st.total + "/20`)",
+        "- **Detection Timestamp (T0 UTC)**: `" + st.t0.toISOString() + "`",
+        "- **Incident Commander (IC)**: " + st.ic,
+        "- **Affected Systems / Scope**: " + st.scope,
+        "- **Response SLA**: Ack `" + st.ack + "` | Status Cadence `" + st.cadence + "`",
+        "",
+        "## 1. Regulatory & Compliance Notification Deadlines",
+        "| Regime / SLA | Window | Exact UTC Deadline | Status |",
+        "| --- | --- | --- | --- |",
+        ...slaMd,
+        "",
+        "## 2. NIST SP 800-61 Containment & Evidence Checklist",
+        ...checklistMd,
+        "",
+        "## 3. Command Roles & Escalation Chain",
+        "- **Incident Commander (IC)**: " + st.ic,
+        "- **Technical Lead**: Owns containment, forensic log preservation, and rollback verification",
+        "- **Legal / DPO Counsel**: Reviews GDPR Art. 33 (72h), NIS2 (24h), and SEC 8-K materiality",
+        "- **Communications Lead**: Manages internal executive updates and external customer advisories",
+        "",
+        "## 4. Blameless Postmortem & Follow-Up Actions (Due T0 + 5 Days)",
+        "1. Timeline reconstruction (Detection -> Triage -> Containment -> Eradication -> Recovery).",
+        "2. Root cause & contributing factors (5-Whys).",
+        "3. Permanent engineering guardrails (CI/CD policy gate, least-privilege IAM, alerting)."
+      ].join("\n");
+    }
+
+    function copySlackBrief() {
+      if (!currentState) return;
+      const brief = "[" + currentState.sev + " | " + currentState.incId + "] " + currentState.title +
+        " | IC: " + currentState.ic + " | Scope: " + currentState.scope +
+        " | T0: " + currentState.t0 + " | Ack SLA: " + currentState.ack + " | Cadence: " + currentState.cadence;
+      navigator.clipboard.writeText(brief).then(() => showToast("War-room Slack/PagerDuty brief copied!"));
+    }
+
+    function downloadRunbook() {
+      if (!currentState) return;
+      const blob = new Blob([currentState.md + "\n"], { type: "text/markdown;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = currentState.incId.toLowerCase() + "-incident-runbook.md";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast("Exported " + a.download);
+    }
+
+    function downloadJson() {
+      if (!currentState) return;
+      const blob = new Blob([JSON.stringify(currentState, null, 2) + "\n"], { type: "application/json;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = currentState.incId.toLowerCase() + "-incident-state.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast("Exported " + a.download);
+    }
+
+    loadPreset("sev0_breach");
+    setInterval(recalc, 30000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline OpenAPI 3.0 / 3.1 Breaking-Change &amp; Schema Diff Inspector — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline OpenAPI 3.0 and 3.1 JSON specification diff inspector. Compare old and new API specs to classify Breaking, Non-Breaking, and Info changes across paths, methods, parameters, $ref schemas, responses, and security schemes with SemVer gating and Markdown report export.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline OpenAPI 3.0 / 3.1 Breaking-Change &amp; Schema Diff Inspector — Laabe Studio">
+  <meta property="og:description" content="Diff OpenAPI 3.0 and 3.1 JSON specs completely offline. Detect removed endpoints, tightened request schemas, dropped response fields, OpenAPI 3.0 nullable vs 3.1 type arrays, and export CI-ready Markdown changelogs.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline OpenAPI 3.0 and 3.1 Breaking-Change and Schema Diff Inspector",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How does the inspector classify Breaking vs Non-Breaking OpenAPI changes?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Breaking changes include removed paths or HTTP methods, newly required query/header/body fields, narrowed request enums, changed parameter or property types, removed 2xx responses, dropped response properties, and removed security schemes. Additive endpoints, optional parameters, widened enums, and new response properties are classified as Non-Breaking."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does it support OpenAPI 3.0 nullable and OpenAPI 3.1 JSON Schema type arrays?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. The schema normalizer treats OpenAPI 3.0 {type: 'string', nullable: true} and OpenAPI 3.1 {type: ['string', 'null']} as semantically equivalent so 3.0-to-3.1 upgrades do not trigger false-positive breaking alerts."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are my internal OpenAPI JSON contracts sent to any external server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. Parsing, $ref resolution, schema diffing, SVG breakdown rendering, and Markdown/JSON report exports execute 100% locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(248, 113, 113, 0.08), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; align-items: start; }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    textarea {
+      width: 100%; min-height: 290px; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.8px; padding: 12px; resize: vertical; line-height: 1.48; outline: none;
+    }
+    textarea:focus { border-color: var(--gold-500); }
+    .err-box {
+      display: none; margin-bottom: 14px; padding: 11px 14px; border-radius: var(--radius-sm);
+      background: rgba(248, 113, 113, 0.14); border: 1px solid rgba(248, 113, 113, 0.4);
+      color: #FECACA; font-family: var(--font-mono); font-size: 12px;
+    }
+    .err-box.show { display: block; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 18px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.6px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 14px; overflow-x: auto; }
+    .diff-list { display: flex; flex-direction: column; gap: 9px; max-height: 430px; overflow-y: auto; padding-right: 4px; }
+    .diff-item {
+      background: #0B1017; border: 1px solid var(--border-subtle); border-left: 3px solid var(--sky);
+      border-radius: var(--radius-sm); padding: 11px 13px;
+    }
+    .diff-item.lvl-breaking { border-left-color: var(--rose); }
+    .diff-item.lvl-non-breaking { border-left-color: var(--emerald); }
+    .diff-item.lvl-info { border-left-color: var(--sky); }
+    .d-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+    .d-code { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--gold-400); }
+    .d-path { font-family: var(--font-mono); font-size: 12px; color: var(--text-primary); font-weight: 700; }
+    .d-msg { font-size: 12.4px; color: var(--text-secondary); margin-top: 3px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+    .b-breaking { background: rgba(248, 113, 113, 0.18); color: var(--rose); }
+    .b-non-breaking { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-info { background: rgba(96, 165, 250, 0.18); color: var(--sky); }
+    .code-out {
+      background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+      padding: 12px; font-family: var(--font-mono); font-size: 11.6px; color: #D8E1F0;
+      white-space: pre-wrap; max-height: 290px; overflow-y: auto; line-height: 1.5;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-xs { padding: 4px 10px; font-size: 11px; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 700px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 60 Tools</a>
+        <a href="./tool_57_k8s_yaml_security_linter.html">K8s Security Linter</a>
+        <a href="./tool_59_terraform_hcl_misconfig_linter.html">Terraform Linter</a>
+        <a href="./tool_60_http_security_headers_csp_builder.html">HTTP Headers &amp; CSP</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=openapi_breaking_diff_inspector#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-40 OpenAPIGate Pro &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 58 &middot; API Contract Governance &amp; SemVer Gate</span>
+        <span class="pill pill-privacy">OpenAPI 3.0 &amp; 3.1 &middot; Recursive $ref Diff &middot; 100% Offline</span>
+      </div>
+      <h1>Offline OpenAPI 3.0 / 3.1 Breaking-Change &amp; Schema Diff Inspector</h1>
+      <p>Compare base (v1) and candidate (v2) OpenAPI 3.0 / 3.1 JSON specifications locally in your browser. Automatically classify <strong>Breaking</strong>, <strong>Non-Breaking</strong>, and <strong>Info</strong> changes across endpoints, HTTP methods, query/header parameters, recursive <code>$ref</code> request &amp; response schemas, 3.0 <code>nullable</code> vs 3.1 type arrays, and security schemes — with instant SemVer bump guidance and Markdown PR changelog export.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Leak Contract Governance:</strong> Private enterprise OpenAPI schemas, internal endpoints, and auth flows stay 100% in browser memory. Zero uploads, zero telemetry.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">OPENAPI 3.0 / 3.1 &middot; $REF AWARE</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">API Diff Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('breaking_v2', this)">Breaking v1 &rarr; v2 (Auth + Schema + Endpoint Removal)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('minor_additive', this)">Safe Minor Release (Non-Breaking Additive)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('oa30_to_31', this)">OpenAPI 3.0 &rarr; 3.1 Migration Diff</button>
+      </div>
+    </section>
+
+    <div class="err-box" id="errBox"></div>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          <span>1. Base Specification (Old / Current Production JSON)</span>
+          <button type="button" class="btn btn-xs" onclick="formatSpecs()">Pretty JSON</button>
+        </div>
+        <textarea id="oldSpecInput" spellcheck="false" oninput="runDiff()" placeholder="Paste base OpenAPI 3.0/3.1 JSON..."></textarea>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          <span>2. Candidate Specification (New / Proposed PR JSON)</span>
+          <button type="button" class="btn btn-xs" onclick="swapSpecs()">Swap Base &harr; New</button>
+        </div>
+        <textarea id="newSpecInput" spellcheck="false" oninput="runDiff()" placeholder="Paste candidate OpenAPI 3.0/3.1 JSON..."></textarea>
+      </div>
+    </section>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;">
+      <button type="button" class="btn btn-primary" onclick="runDiff()">Run OpenAPI Breaking Diff</button>
+      <button type="button" class="btn" onclick="copyMarkdown()">Copy Markdown Changelog</button>
+      <button type="button" class="btn" onclick="downloadMarkdown()">Export .md Report</button>
+      <button type="button" class="btn" onclick="downloadJson()">Export .json Diff</button>
+    </div>
+
+    <section class="card" style="margin-bottom:20px;">
+      <div class="card-title">
+        <span>3. Contract Compatibility Gate &amp; Change Distribution</span>
+        <span id="gateBadge" style="font-family:var(--font-mono);font-size:12px;color:var(--rose);">GATE: --</span>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-lbl">Breaking Changes</div>
+          <div class="kpi-val" id="kpiBreaking" style="color:var(--rose);">0</div>
+          <div class="kpi-sub" id="kpiGateSub">CI Contract Gate</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Non-Breaking</div>
+          <div class="kpi-val" id="kpiNonBreaking" style="color:var(--emerald);">0</div>
+          <div class="kpi-sub">Additive / Safe changes</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Info / Metadata</div>
+          <div class="kpi-val" id="kpiInfo" style="color:var(--sky);">0</div>
+          <div class="kpi-sub" id="kpiVersionSub">v1 &rarr; v2</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Suggested SemVer</div>
+          <div class="kpi-val" id="kpiSemver" style="color:var(--gold-400);">PATCH</div>
+          <div class="kpi-sub" id="kpiOpsSub">0 endpoints compared</div>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="diffBarSvg" viewBox="0 0 760 72" width="100%" height="72" role="img" aria-label="OpenAPI Diff Severity Distribution SVG Bar Chart"></svg>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:0;">
+        <div>
+          <div class="card-title" style="font-size:13.8px;">
+            <span>4. Classified Diff Findings</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;" id="lvlFilterBar">
+              <button type="button" class="chip-btn active" onclick="setLevelFilter('all', this)">All</button>
+              <button type="button" class="chip-btn" onclick="setLevelFilter('breaking', this)">Breaking</button>
+              <button type="button" class="chip-btn" onclick="setLevelFilter('non-breaking', this)">Non-Breaking</button>
+              <button type="button" class="chip-btn" onclick="setLevelFilter('info', this)">Info</button>
+            </div>
+          </div>
+          <div class="diff-list" id="diffList"></div>
+        </div>
+        <div>
+          <div class="card-title" style="font-size:13.8px;">
+            <span>5. Auto-Generated Markdown PR Changelog</span>
+            <button type="button" class="btn btn-xs" onclick="copyMarkdown()">Copy .md</button>
+          </div>
+          <pre class="code-out" id="mdPreview"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Block Breaking API Changes Automatically in Git Hooks &amp; CI/CD</h2>
+        <p>Need automated CLI OpenAPI 3.0/3.1 contract gating, GitHub PR comment bots, and multi-service diff suites? Upgrade to <strong>LS-40 OpenAPIGate Pro</strong>, pair with <strong>LS-39 KubeGuard Pro</strong>, or unlock every offline engineering tool in <strong>LS-34 Enterprise Vault ($299)</strong> — plus deep architecture dispatches on Substack.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=openapi_breaking_diff_inspector#products" target="_blank" rel="noopener noreferrer">Explore LS-40 OpenAPIGate Pro &amp; LS-34 Vault &rarr;</a>
+        <a class="btn" href="https://laabestudio.substack.com/?utm_source=free_tools&utm_medium=cta&utm_campaign=openapi_breaking_diff_inspector" target="_blank" rel="noopener noreferrer">Read Substack Dispatch</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 58: Offline OpenAPI 3.0 / 3.1 Breaking-Change &amp; Schema Diff Inspector (15&times;4 Matrix v15.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 60 Free Tools</a> &middot; <a href="./tool_57_k8s_yaml_security_linter.html">K8s Linter</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const OPENAPI_SAMPLES = {
+      breaking_v2: {
+        oldSpec: {
+          openapi: "3.0.3",
+          info: { title: "Laabe Billing API", version: "1.4.0" },
+          servers: [{ url: "https://api.laabe.example.com/v1" }],
+          components: {
+            securitySchemes: {
+              bearerAuth: { type: "http", scheme: "bearer" },
+              bearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" }
+            },
+            schemas: {
+              InvoiceRequest: {
+                type: "object",
+                required: ["customerId", "amountCents"],
+                properties: {
+                  customerId: { type: "string" },
+                  amountCents: { type: "integer" },
+                  currency: { type: "string", enum: ["USD", "EUR", "GBP"] }
+                }
+              },
+              InvoiceResponse: {
+                type: "object",
+                required: ["id", "status", "totalCents"],
+                properties: {
+                  id: { type: "string" },
+                  status: { type: "string", enum: ["draft", "open", "paid"] },
+                  totalCents: { type: "integer" },
+                  legacyCode: { type: "string" }
+                }
+              }
+            }
+          },
+          paths: {
+            "/invoices": {
+              get: {
+                parameters: [
+                  { name: "limit", in: "query", required: false, schema: { type: "integer" } },
+                  { name: "cursor", in: "query", required: false, schema: { type: "string" } }
+                ],
+                responses: {
+                  "200": {
+                    description: "List invoices",
+                    content: { "application/json": { schema: { $ref: "#/components/schemas/InvoiceResponse" } } }
+                  }
+                }
+              },
+              post: {
+                requestBody: {
+                  required: true,
+                  content: { "application/json": { schema: { $ref: "#/components/schemas/InvoiceRequest" } } }
+                },
+                responses: {
+                  "201": {
+                    description: "Created",
+                    content: { "application/json": { schema: { $ref: "#/components/schemas/InvoiceResponse" } } }
+                  }
+                }
+              }
+            },
+            "/legacy/export": {
+              get: {
+                responses: { "200": { description: "CSV export" } }
+              }
+            }
+          }
+        },
+        newSpec: {
+          openapi: "3.0.3",
+          info: { title: "Laabe Billing API", version: "2.0.0" },
+          servers: [{ url: "https://api.laabe.example.com/v2" }],
+          components: {
+            securitySchemes: {
+              bearerAuth: { type: "http", scheme: "bearer" }
+            },
+            schemas: {
+              InvoiceRequest: {
+                type: "object",
+                required: ["customerId", "amountCents", "idempotencyKey"],
+                properties: {
+                  customerId: { type: "string" },
+                  amountCents: { type: "string" },
+                  idempotencyKey: { type: "string" },
+                  currency: { type: "string", enum: ["USD", "EUR"] }
+                }
+              },
+              InvoiceResponse: {
+                type: "object",
+                required: ["id", "status"],
+                properties: {
+                  id: { type: "string" },
+                  status: { type: "string", enum: ["draft", "open", "paid", "void"] },
+                  totalCents: { type: "integer" },
+                  issuedAt: { type: "string" }
+                }
+              }
+            }
+          },
+          paths: {
+            "/invoices": {
+              get: {
+                deprecated: true,
+                parameters: [
+                  { name: "limit", in: "query", required: true, schema: { type: "integer" } },
+                  { name: "tenantId", in: "header", required: true, schema: { type: "string" } }
+                ],
+                responses: {
+                  "200": {
+                    description: "List invoices",
+                    content: { "application/json": { schema: { $ref: "#/components/schemas/InvoiceResponse" } } }
+                  }
+                }
+              },
+              post: {
+                requestBody: {
+                  required: true,
+                  content: { "application/json": { schema: { $ref: "#/components/schemas/InvoiceRequest" } } }
+                },
+                responses: {
+                  "201": {
+                    description: "Created",
+                    content: { "application/json": { schema: { $ref: "#/components/schemas/InvoiceResponse" } } }
+                  }
+                }
+              }
+            },
+            "/webhooks/events": {
+              get: {
+                responses: { "200": { description: "List webhook events" } }
+              }
+            }
+          }
+        }
+      },
+      minor_additive: {
+        oldSpec: {
+          openapi: "3.1.0",
+          info: { title: "Catalog Service", version: "1.2.0" },
+          paths: {
+            "/products": {
+              get: {
+                parameters: [
+                  { name: "category", in: "query", required: false, schema: { type: "string" } }
+                ],
+                responses: {
+                  "200": {
+                    description: "Products list",
+                    content: {
+                      "application/json": {
+                        schema: {
+                          type: "object",
+                          required: ["id", "title"],
+                          properties: {
+                            id: { type: "string" },
+                            title: { type: "string" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        newSpec: {
+          openapi: "3.1.0",
+          info: { title: "Catalog Service", version: "1.3.0" },
+          paths: {
+            "/products": {
+              get: {
+                parameters: [
+                  { name: "category", in: "query", required: false, schema: { type: "string" } },
+                  { name: "locale", in: "query", required: false, schema: { type: "string" } }
+                ],
+                responses: {
+                  "200": {
+                    description: "Products list",
+                    content: {
+                      "application/json": {
+                        schema: {
+                          type: "object",
+                          required: ["id", "title"],
+                          properties: {
+                            id: { type: "string" },
+                            title: { type: "string" },
+                            priceUsd: { type: "number" }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "304": { description: "Not Modified" }
+                }
+              }
+            },
+            "/products/{id}/metrics": {
+              get: {
+                responses: { "200": { description: "Product metrics" } }
+              }
+            }
+          }
+        }
+      },
+      oa30_to_31: {
+        oldSpec: {
+          openapi: "3.0.3",
+          info: { title: "Profile API", version: "1.0.0" },
+          paths: {
+            "/accounts/{id}": {
+              get: {
+                parameters: [
+                  { name: "id", in: "path", required: true, schema: { type: "string" } }
+                ],
+                responses: {
+                  "200": {
+                    description: "User profile",
+                    content: {
+                      "application/json": {
+                        schema: {
+                          type: "object",
+                          required: ["id", "email"],
+                          properties: {
+                            id: { type: "string" },
+                            email: { type: "string" },
+                            bio: { type: "string", nullable: true },
+                            role: { type: "string", enum: ["member", "admin"] }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        newSpec: {
+          openapi: "3.1.0",
+          info: { title: "Profile API", version: "1.1.0" },
+          paths: {
+            "/accounts/{id}": {
+              get: {
+                parameters: [
+                  { name: "id", in: "path", required: true, schema: { type: "string" } }
+                ],
+                responses: {
+                  "200": {
+                    description: "User profile",
+                    content: {
+                      "application/json": {
+                        schema: {
+                          type: "object",
+                          required: ["id", "email"],
+                          properties: {
+                            id: { type: "string" },
+                            email: { type: "string" },
+                            bio: { type: ["string", "null"] },
+                            role: { type: "string", enum: ["member", "admin", "owner"] },
+                            mfaEnabled: { type: "boolean" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    };
+
+    const HTTP_METHODS = ["get", "post", "put", "patch", "delete", "options", "head", "trace"];
+    let currentLevelFilter = "all";
+    let lastDiff = null;
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function resolveRef(root, obj, seen) {
+      if (!obj || typeof obj !== "object") return obj;
+      if (!obj.$ref || typeof obj.$ref !== "string") return obj;
+      const ref = obj.$ref;
+      const visited = seen || new Set();
+      if (visited.has(ref)) return { type: "object", _circularRef: ref };
+      visited.add(ref);
+      if (!ref.startsWith("#/")) return obj;
+      const parts = ref.slice(2).split("/").map(p => p.replace(/~1/g, "/").replace(/~0/g, "~"));
+      let cur = root;
+      for (let i = 0; i < parts.length; i++) {
+        if (cur && typeof cur === "object" && Object.prototype.hasOwnProperty.call(cur, parts[i])) {
+          cur = cur[parts[i]];
+        } else {
+          return obj;
+        }
+      }
+      return resolveRef(root, cur, visited);
+    }
+
+    function normalizeTypeInfo(schema) {
+      if (!schema || typeof schema !== "object") return { types: ["any"], nullable: false };
+      let types = [];
+      let nullable = Boolean(schema.nullable === true);
+      if (Array.isArray(schema.type)) {
+        schema.type.forEach(t => {
+          if (t === "null") nullable = true;
+          else types.push(String(t));
+        });
+      } else if (typeof schema.type === "string") {
+        if (schema.type === "null") nullable = true;
+        else types.push(schema.type);
+      } else if (schema.properties) {
+        types.push("object");
+      } else if (schema.items) {
+        types.push("array");
+      } else {
+        types.push("any");
+      }
+      types.sort();
+      return { types, nullable };
+    }
+
+    function diffSchemas(oldRoot, newRoot, oldRaw, newRaw, contextPath, direction, changes, depth) {
+      if ((depth || 0) > 10) return;
+      const oldS = resolveRef(oldRoot, oldRaw, new Set());
+      const newS = resolveRef(newRoot, newRaw, new Set());
+      if (!oldS && !newS) return;
+      if (oldS && !newS) {
+        changes.push({
+          level: "breaking",
+          code: "SCHEMA_REMOVED",
+          path: contextPath,
+          message: "Schema definition removed in candidate spec."
+        });
+        return;
+      }
+      if (!oldS && newS) {
+        changes.push({
+          level: "non-breaking",
+          code: "SCHEMA_ADDED",
+          path: contextPath,
+          message: "New schema definition added."
+        });
+        return;
+      }
+
+      const oldT = normalizeTypeInfo(oldS);
+      const newT = normalizeTypeInfo(newS);
+      if (oldT.types.join("|") !== newT.types.join("|")) {
+        changes.push({
+          level: "breaking",
+          code: "TYPE_CHANGED",
+          path: contextPath,
+          message: "Schema type changed from '" + oldT.types.join("|") + "' to '" + newT.types.join("|") + "'."
+        });
+        return;
+      }
+
+      if (oldT.nullable !== newT.nullable) {
+        const isBreaking = (direction === "request" && oldT.nullable && !newT.nullable) ||
+                           (direction === "response" && !oldT.nullable && newT.nullable);
+        changes.push({
+          level: isBreaking ? "breaking" : "non-breaking",
+          code: "NULLABILITY_CHANGED",
+          path: contextPath,
+          message: "Nullable changed from " + oldT.nullable + " to " + newT.nullable + " (" + direction + ")."
+        });
+      }
+
+      // Enum comparison
+      if (Array.isArray(oldS.enum) || Array.isArray(newS.enum)) {
+        const oldE = Array.isArray(oldS.enum) ? oldS.enum.map(String) : [];
+        const newE = Array.isArray(newS.enum) ? newS.enum.map(String) : [];
+        const removedE = oldE.filter(v => !newE.includes(v));
+        const addedE = newE.filter(v => !oldE.includes(v));
+        if (removedE.length > 0 && oldE.length > 0) {
+          changes.push({
+            level: direction === "request" ? "breaking" : "info",
+            code: "ENUM_VALUE_REMOVED",
+            path: contextPath,
+            message: "Enum values removed (" + direction + "): " + removedE.join(", ") + "."
+          });
+        }
+        if (addedE.length > 0 && oldE.length > 0) {
+          changes.push({
+            level: direction === "request" ? "non-breaking" : "info",
+            code: "ENUM_VALUE_ADDED",
+            path: contextPath,
+            message: "Enum values added (" + direction + "): " + addedE.join(", ") + "."
+          });
+        }
+      }
+
+      // Object properties & required
+      if (oldS.properties || newS.properties) {
+        const oldProps = oldS.properties || {};
+        const newProps = newS.properties || {};
+        const oldReq = new Set(Array.isArray(oldS.required) ? oldS.required : []);
+        const newReq = new Set(Array.isArray(newS.required) ? newS.required : []);
+        const allKeys = Array.from(new Set(Object.keys(oldProps).concat(Object.keys(newProps)))).sort();
+
+        allKeys.forEach(k => {
+          const propPath = contextPath + "." + k;
+          const inOld = Object.prototype.hasOwnProperty.call(oldProps, k);
+          const inNew = Object.prototype.hasOwnProperty.call(newProps, k);
+          if (inOld && !inNew) {
+            changes.push({
+              level: "breaking",
+              code: direction === "request" ? "REQ_PROP_REMOVED" : "RES_PROP_REMOVED",
+              path: propPath,
+              message: "Property '" + k + "' removed from " + direction + " object."
+            });
+          } else if (!inOld && inNew) {
+            const isReqNew = newReq.has(k);
+            changes.push({
+              level: (direction === "request" && isReqNew) ? "breaking" : "non-breaking",
+              code: (direction === "request" && isReqNew) ? "REQ_REQUIRED_PROP_ADDED" : "PROP_ADDED",
+              path: propPath,
+              message: (isReqNew ? "Required" : "Optional") + " property '" + k + "' added to " + direction + " object."
+            });
+          } else {
+            const wasReq = oldReq.has(k);
+            const nowReq = newReq.has(k);
+            if (!wasReq && nowReq && direction === "request") {
+              changes.push({
+                level: "breaking",
+                code: "REQ_PROP_BECAME_REQUIRED",
+                path: propPath,
+                message: "Request property '" + k + "' changed from optional to required."
+              });
+            } else if (wasReq && !nowReq && direction === "response") {
+              changes.push({
+                level: "breaking",
+                code: "RES_PROP_BECAME_OPTIONAL",
+                path: propPath,
+                message: "Response property '" + k + "' is no longer guaranteed required."
+              });
+            } else if (wasReq !== nowReq) {
+              changes.push({
+                level: "non-breaking",
+                code: "PROP_REQUIRED_RELAXED",
+                path: propPath,
+                message: "Property '" + k + "' required constraint updated (" + wasReq + " -> " + nowReq + ")."
+              });
+            }
+            diffSchemas(oldRoot, newRoot, oldProps[k], newProps[k], propPath, direction, changes, (depth || 0) + 1);
+          }
+        });
+      }
+
+      // Array items
+      if (oldS.items || newS.items) {
+        diffSchemas(oldRoot, newRoot, oldS.items, newS.items, contextPath + "[]", direction, changes, (depth || 0) + 1);
+      }
+    }
+
+    function diffOpenApiSpecs(oldSpec, newSpec) {
+      const changes = [];
+      let endpointsCompared = 0;
+
+      // Spec version & Info
+      const oldOa = String(oldSpec.openapi || "unknown");
+      const newOa = String(newSpec.openapi || "unknown");
+      if (oldOa !== newOa) {
+        changes.push({
+          level: "info",
+          code: "OPENAPI_SPEC_UPGRADE",
+          path: "openapi",
+          message: "OpenAPI version updated from " + oldOa + " to " + newOa + "."
+        });
+      }
+
+      const oldVer = String((oldSpec.info && oldSpec.info.version) || "0.0.0");
+      const newVer = String((newSpec.info && newSpec.info.version) || "0.0.0");
+      if (oldVer !== newVer) {
+        changes.push({
+          level: "info",
+          code: "API_INFO_VERSION",
+          path: "info.version",
+          message: "API version string changed: " + oldVer + " -> " + newVer + "."
+        });
+      }
+
+      // Servers check
+      const oldServers = (Array.isArray(oldSpec.servers) ? oldSpec.servers : []).map(s => String(s.url || ""));
+      const newServers = (Array.isArray(newSpec.servers) ? newSpec.servers : []).map(s => String(s.url || ""));
+      oldServers.forEach(u => {
+        if (u && newServers.length > 0 && !newServers.includes(u)) {
+          changes.push({
+            level: "info",
+            code: "SERVER_URL_CHANGED",
+            path: "servers",
+            message: "Server base URL '" + u + "' replaced in candidate spec."
+          });
+        }
+      });
+
+      // Security Schemes
+      const oldSec = (oldSpec.components && oldSpec.components.securitySchemes) || {};
+      const newSec = (newSpec.components && newSpec.components.securitySchemes) || {};
+      Object.keys(oldSec).forEach(k => {
+        if (!Object.prototype.hasOwnProperty.call(newSec, k)) {
+          changes.push({
+            level: "breaking",
+            code: "SECURITY_SCHEME_REMOVED",
+            path: "components.securitySchemes." + k,
+            message: "Authentication scheme '" + k + "' was removed; existing clients using it will fail."
+          });
+        }
+      });
+      Object.keys(newSec).forEach(k => {
+        if (!Object.prototype.hasOwnProperty.call(oldSec, k)) {
+          changes.push({
+            level: "non-breaking",
+            code: "SECURITY_SCHEME_ADDED",
+            path: "components.securitySchemes." + k,
+            message: "New authentication scheme '" + k + "' added."
+          });
+        }
+      });
+
+      // Paths & Operations
+      const oldPaths = oldSpec.paths || {};
+      const newPaths = newSpec.paths || {};
+      const allPaths = Array.from(new Set(Object.keys(oldPaths).concat(Object.keys(newPaths)))).sort();
+
+      allPaths.forEach(p => {
+        const oldP = oldPaths[p];
+        const newP = newPaths[p];
+        if (oldP && !newP) {
+          changes.push({
+            level: "breaking",
+            code: "PATH_REMOVED",
+            path: p,
+            message: "Endpoint path '" + p + "' was removed."
+          });
+          return;
+        }
+        if (!oldP && newP) {
+          changes.push({
+            level: "non-breaking",
+            code: "PATH_ADDED",
+            path: p,
+            message: "New endpoint path '" + p + "' added."
+          });
+          return;
+        }
+
+        HTTP_METHODS.forEach(m => {
+          const oldOp = oldP[m];
+          const newOp = newP[m];
+          const opLabel = m.toUpperCase() + " " + p;
+          if (!oldOp && !newOp) return;
+          endpointsCompared++;
+          if (oldOp && !newOp) {
+            changes.push({
+              level: "breaking",
+              code: "METHOD_REMOVED",
+              path: opLabel,
+              message: "HTTP operation " + opLabel + " was removed."
+            });
+            return;
+          }
+          if (!oldOp && newOp) {
+            changes.push({
+              level: "non-breaking",
+              code: "METHOD_ADDED",
+              path: opLabel,
+              message: "New HTTP operation " + opLabel + " added."
+            });
+            return;
+          }
+
+          if (!oldOp.deprecated && newOp.deprecated === true) {
+            changes.push({
+              level: "info",
+              code: "OPERATION_DEPRECATED",
+              path: opLabel,
+              message: "Operation marked deprecated: true."
+            });
+          }
+
+          // Parameters
+          const oldParams = {};
+          const newParams = {};
+          (Array.isArray(oldOp.parameters) ? oldOp.parameters : []).forEach(pr => {
+            const rp = resolveRef(oldSpec, pr, new Set());
+            if (rp && rp.name) oldParams[rp.name + "@" + (rp.in || "query")] = rp;
+          });
+          (Array.isArray(newOp.parameters) ? newOp.parameters : []).forEach(pr => {
+            const rp = resolveRef(newSpec, pr, new Set());
+            if (rp && rp.name) newParams[rp.name + "@" + (rp.in || "query")] = rp;
+          });
+
+          Object.keys(oldParams).forEach(k => {
+            if (!newParams[k]) {
+              changes.push({
+                level: "breaking",
+                code: "PARAM_REMOVED",
+                path: opLabel + " · param(" + k + ")",
+                message: "Existing parameter '" + k + "' was removed."
+              });
+            } else {
+              const oP = oldParams[k];
+              const nP = newParams[k];
+              if (!oP.required && nP.required === true) {
+                changes.push({
+                  level: "breaking",
+                  code: "PARAM_BECAME_REQUIRED",
+                  path: opLabel + " · param(" + k + ")",
+                  message: "Parameter '" + k + "' changed from optional to required."
+                });
+              } else if (oP.required && !nP.required) {
+                changes.push({
+                  level: "non-breaking",
+                  code: "PARAM_BECAME_OPTIONAL",
+                  path: opLabel + " · param(" + k + ")",
+                  message: "Parameter '" + k + "' relaxed from required to optional."
+                });
+              }
+              diffSchemas(oldSpec, newSpec, oP.schema, nP.schema, opLabel + " · param(" + k + ")", "request", changes, 0);
+            }
+          });
+
+          Object.keys(newParams).forEach(k => {
+            if (!oldParams[k]) {
+              const nP = newParams[k];
+              changes.push({
+                level: nP.required === true ? "breaking" : "non-breaking",
+                code: nP.required === true ? "REQUIRED_PARAM_ADDED" : "OPTIONAL_PARAM_ADDED",
+                path: opLabel + " · param(" + k + ")",
+                message: (nP.required === true ? "Required" : "Optional") + " parameter '" + k + "' added."
+              });
+            }
+          });
+
+          // Request Body
+          const oRb = resolveRef(oldSpec, oldOp.requestBody, new Set());
+          const nRb = resolveRef(newSpec, newOp.requestBody, new Set());
+          if (!oRb && nRb) {
+            changes.push({
+              level: nRb.required === true ? "breaking" : "non-breaking",
+              code: nRb.required === true ? "REQUIRED_BODY_ADDED" : "OPTIONAL_BODY_ADDED",
+              path: opLabel + " · requestBody",
+              message: (nRb.required === true ? "Required" : "Optional") + " requestBody added."
+            });
+          } else if (oRb && nRb) {
+            if (!oRb.required && nRb.required === true) {
+              changes.push({
+                level: "breaking",
+                code: "BODY_BECAME_REQUIRED",
+                path: opLabel + " · requestBody",
+                message: "requestBody changed from optional to required."
+              });
+            }
+            const oContent = oRb.content || {};
+            const nContent = nRb.content || {};
+            Object.keys(oContent).forEach(mt => {
+              if (!nContent[mt]) {
+                changes.push({
+                  level: "breaking",
+                  code: "REQ_MEDIA_TYPE_REMOVED",
+                  path: opLabel + " · requestBody[" + mt + "]",
+                  message: "Request Content-Type '" + mt + "' removed."
+                });
+              } else {
+                diffSchemas(oldSpec, newSpec, oContent[mt].schema, nContent[mt].schema, opLabel + " · req[" + mt + "]", "request", changes, 0);
+              }
+            });
+          }
+
+          // Responses
+          const oRes = oldOp.responses || {};
+          const nRes = newOp.responses || {};
+          Object.keys(oRes).forEach(status => {
+            if (!nRes[status]) {
+              const is2xx = String(status).startsWith("2");
+              changes.push({
+                level: is2xx ? "breaking" : "info",
+                code: "RESPONSE_STATUS_REMOVED",
+                path: opLabel + " · res(" + status + ")",
+                message: "Response HTTP " + status + " removed."
+              });
+            } else {
+              const oc = (resolveRef(oldSpec, oRes[status], new Set()) || {}).content || {};
+              const nc = (resolveRef(newSpec, nRes[status], new Set()) || {}).content || {};
+              Object.keys(oc).forEach(mt => {
+                if (!nc[mt]) {
+                  changes.push({
+                    level: "breaking",
+                    code: "RES_MEDIA_TYPE_REMOVED",
+                    path: opLabel + " · res(" + status + ")[" + mt + "]",
+                    message: "Response Content-Type '" + mt + "' removed."
+                  });
+                } else {
+                  diffSchemas(oldSpec, newSpec, oc[mt].schema, nc[mt].schema, opLabel + " · res(" + status + ")[" + mt + "]", "response", changes, 0);
+                }
+              });
+            }
+          });
+          Object.keys(nRes).forEach(status => {
+            if (!oRes[status]) {
+              changes.push({
+                level: "non-breaking",
+                code: "RESPONSE_STATUS_ADDED",
+                path: opLabel + " · res(" + status + ")",
+                message: "New response HTTP " + status + " added."
+              });
+            }
+          });
+        });
+      });
+
+      const breakingCount = changes.filter(c => c.level === "breaking").length;
+      const nonBreakingCount = changes.filter(c => c.level === "non-breaking").length;
+      const infoCount = changes.filter(c => c.level === "info").length;
+
+      let semver = "NONE";
+      if (breakingCount > 0) semver = "MAJOR";
+      else if (nonBreakingCount > 0) semver = "MINOR";
+      else if (infoCount > 0) semver = "PATCH";
+
+      return {
+        oldOpenApi: oldOa,
+        newOpenApi: newOa,
+        oldVersion: oldVer,
+        newVersion: newVer,
+        endpointsCompared,
+        breakingCount,
+        nonBreakingCount,
+        infoCount,
+        semver,
+        gateStatus: breakingCount > 0 ? "BLOCK (BREAKING)" : "PASS (SAFE)",
+        changes
+      };
+    }
+
+    function renderDiffSvg(res) {
+      const svg = document.getElementById("diffBarSvg");
+      if (!svg) return;
+      const total = Math.max(1, res.breakingCount + res.nonBreakingCount + res.infoCount);
+      const barW = 700;
+      const x0 = 30;
+      const wB = (res.breakingCount / total) * barW;
+      const wN = (res.nonBreakingCount / total) * barW;
+      const wI = (res.infoCount / total) * barW;
+
+      let rects = "<rect x='" + x0 + "' y='14' width='" + barW + "' height='22' rx='6' fill='rgba(255,255,255,0.06)'/>";
+      if (res.breakingCount + res.nonBreakingCount + res.infoCount > 0) {
+        let cur = x0;
+        if (wB > 0) { rects += "<rect x='" + cur.toFixed(1) + "' y='14' width='" + wB.toFixed(1) + "' height='22' rx='4' fill='#F87171'/>"; cur += wB; }
+        if (wN > 0) { rects += "<rect x='" + cur.toFixed(1) + "' y='14' width='" + wN.toFixed(1) + "' height='22' rx='4' fill='#4ADE80'/>"; cur += wN; }
+        if (wI > 0) { rects += "<rect x='" + cur.toFixed(1) + "' y='14' width='" + wI.toFixed(1) + "' height='22' rx='4' fill='#60A5FA'/>"; }
+      }
+      const legend =
+        "<circle cx='38' cy='54' r='5' fill='#F87171'/><text x='50' y='58' fill='#F5F7FA' font-family='monospace' font-size='11.5'>Breaking: " + res.breakingCount + "</text>" +
+        "<circle cx='185' cy='54' r='5' fill='#4ADE80'/><text x='197' y='58' fill='#F5F7FA' font-family='monospace' font-size='11.5'>Non-Breaking: " + res.nonBreakingCount + "</text>" +
+        "<circle cx='365' cy='54' r='5' fill='#60A5FA'/><text x='377' y='58' fill='#F5F7FA' font-family='monospace' font-size='11.5'>Info: " + res.infoCount + "</text>" +
+        "<text x='730' y='58' text-anchor='end' fill='#F3CF8A' font-family='monospace' font-size='11.5'>SemVer: " + escapeHtml(res.semver) + "</text>";
+      svg.innerHTML = rects + legend;
+    }
+
+    function buildMarkdownChangelog(res) {
+      const lines = [
+        "# OpenAPI Breaking-Change & Schema Diff Report",
+        "",
+        "- **Contract Gate**: `" + res.gateStatus + "`",
+        "- **Suggested SemVer Bump**: `" + res.semver + "`",
+        "- **Spec Version**: OpenAPI " + res.oldOpenApi + " (`" + res.oldVersion + "`) -> OpenAPI " + res.newOpenApi + " (`" + res.newVersion + "`)",
+        "- **Summary**: " + res.breakingCount + " Breaking · " + res.nonBreakingCount + " Non-Breaking · " + res.infoCount + " Info (" + res.endpointsCompared + " operations compared)",
+        ""
+      ];
+      const groups = [
+        { key: "breaking", title: "## Breaking Changes (Action Required)" },
+        { key: "non-breaking", title: "## Non-Breaking Additions (Backward Compatible)" },
+        { key: "info", title: "## Info & Metadata Updates" }
+      ];
+      groups.forEach(g => {
+        const items = res.changes.filter(c => c.level === g.key);
+        if (!items.length) return;
+        lines.push(g.title);
+        items.forEach(c => {
+          lines.push("- **[" + c.code + "]** `" + c.path + "` — " + c.message);
+        });
+        lines.push("");
+      });
+      if (!res.changes.length) {
+        lines.push("No contract differences detected between Base and Candidate specifications.", "");
+      }
+      lines.push("---", "Generated offline by Laabe Studio Tool 58 (https://laabe-studio.pages.dev/tools/tool_58_openapi_breaking_diff_inspector.html)");
+      return lines.join("\n");
+    }
+
+    function renderDiffList() {
+      const box = document.getElementById("diffList");
+      if (!box || !lastDiff) return;
+      const items = currentLevelFilter === "all"
+        ? lastDiff.changes
+        : lastDiff.changes.filter(c => c.level === currentLevelFilter);
+      if (!items.length) {
+        box.innerHTML = "<div class='diff-item lvl-non-breaking'><div class='d-head'><span class='d-path'>No changes in this filter</span><span class='badge b-non-breaking'>CLEAN</span></div><div class='d-msg'>Zero matching contract differences found.</div></div>";
+        return;
+      }
+      box.innerHTML = items.map(c =>
+        "<div class='diff-item lvl-" + c.level + "'>" +
+          "<div class='d-head'>" +
+            "<span class='d-code'>" + escapeHtml(c.code) + "</span>" +
+            "<span class='badge b-" + c.level + "'>" + escapeHtml(c.level) + "</span>" +
+          "</div>" +
+          "<div class='d-path'>" + escapeHtml(c.path) + "</div>" +
+          "<div class='d-msg'>" + escapeHtml(c.message) + "</div>" +
+        "</div>"
+      ).join("");
+    }
+
+    function runDiff() {
+      const errBox = document.getElementById("errBox");
+      let oldObj, newObj;
+      try {
+        oldObj = JSON.parse(document.getElementById("oldSpecInput").value || "{}");
+      } catch (e) {
+        errBox.textContent = "Base Spec JSON Parse Error: " + e.message;
+        errBox.classList.add("show");
+        return;
+      }
+      try {
+        newObj = JSON.parse(document.getElementById("newSpecInput").value || "{}");
+      } catch (e) {
+        errBox.textContent = "Candidate Spec JSON Parse Error: " + e.message;
+        errBox.classList.add("show");
+        return;
+      }
+      errBox.classList.remove("show");
+
+      lastDiff = diffOpenApiSpecs(oldObj, newObj);
+      document.getElementById("kpiBreaking").textContent = String(lastDiff.breakingCount);
+      document.getElementById("kpiNonBreaking").textContent = String(lastDiff.nonBreakingCount);
+      document.getElementById("kpiInfo").textContent = String(lastDiff.infoCount);
+      document.getElementById("kpiSemver").textContent = lastDiff.semver;
+      document.getElementById("kpiVersionSub").textContent = lastDiff.oldVersion + " -> " + lastDiff.newVersion;
+      document.getElementById("kpiOpsSub").textContent = lastDiff.endpointsCompared + " operations compared";
+      const gb = document.getElementById("gateBadge");
+      gb.textContent = "GATE: " + lastDiff.gateStatus;
+      gb.style.color = lastDiff.breakingCount > 0 ? "var(--rose)" : "var(--emerald)";
+      document.getElementById("kpiGateSub").textContent = lastDiff.gateStatus;
+
+      renderDiffSvg(lastDiff);
+      renderDiffList();
+      document.getElementById("mdPreview").textContent = buildMarkdownChangelog(lastDiff);
+    }
+
+    function setLevelFilter(lvl, btn) {
+      currentLevelFilter = lvl;
+      document.querySelectorAll("#lvlFilterBar .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      renderDiffList();
+    }
+
+    function loadSample(key, btn) {
+      if (btn) {
+        document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+      }
+      const s = OPENAPI_SAMPLES[key];
+      if (!s) return;
+      document.getElementById("oldSpecInput").value = JSON.stringify(s.oldSpec, null, 2);
+      document.getElementById("newSpecInput").value = JSON.stringify(s.newSpec, null, 2);
+      runDiff();
+    }
+
+    function swapSpecs() {
+      const a = document.getElementById("oldSpecInput");
+      const b = document.getElementById("newSpecInput");
+      const tmp = a.value;
+      a.value = b.value;
+      b.value = tmp;
+      runDiff();
+      showToast("Swapped Base & Candidate specs");
+    }
+
+    function formatSpecs() {
+      ["oldSpecInput", "newSpecInput"].forEach(id => {
+        const el = document.getElementById(id);
+        try {
+          el.value = JSON.stringify(JSON.parse(el.value), null, 2);
+        } catch (_e) {}
+      });
+      showToast("Formatted JSON specs");
+    }
+
+    function copyMarkdown() {
+      if (!lastDiff) return;
+      const md = buildMarkdownChangelog(lastDiff);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(md).then(() => showToast("Markdown changelog copied!"));
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = md;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast("Markdown changelog copied!");
+      }
+    }
+
+    function downloadBlob(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Downloaded " + filename);
+    }
+
+    function downloadMarkdown() {
+      if (!lastDiff) return;
+      downloadBlob(buildMarkdownChangelog(lastDiff), "openapi_breaking_diff_report.md", "text/markdown;charset=utf-8");
+    }
+
+    function downloadJson() {
+      if (!lastDiff) return;
+      downloadBlob(JSON.stringify(lastDiff, null, 2), "openapi_breaking_diff_report.json", "application/json;charset=utf-8");
+    }
+
+    if (typeof window !== "undefined" && typeof document !== "undefined") {
+      loadSample("breaking_v2");
+    }
+  </script>
+</body>
+</html>

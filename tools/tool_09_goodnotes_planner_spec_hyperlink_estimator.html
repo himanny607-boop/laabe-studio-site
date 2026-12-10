@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free GoodNotes &amp; iPad Digital Planner Spec, Aspect Ratio &amp; Hyperlink Count Estimator — Laabe Studio</title>
+  <meta name="description" content="Calculate exact iPad Pro 11/12.9, A4, and US Letter GoodNotes digital planner dimensions, clickable tab hitboxes, yearly/quarterly/monthly/weekly/daily hyperlink counts, and Canva raster vs pure Python vector PDF size budgets. 100% offline.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="GoodNotes &amp; iPad Digital Planner Spec &amp; Hyperlink Estimator — Laabe Studio">
+  <meta property="og:description" content="Free offline calculator for Etsy &amp; GoodNotes digital planner creators: iPad aspect ratios, PDF hyperlink matrix, Apple Pencil tab hitboxes, and 20 MB Etsy limit checker.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "GoodNotes and iPad Digital Planner Spec, Aspect Ratio and Hyperlink Count Estimator",
+    "applicationCategory": "DesignApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0D121A;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --violet: #A78BFA;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.15), transparent 70%),
+        radial-gradient(640px 420px at 88% 20%, rgba(167, 139, 250, 0.08), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1220px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.1);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .hero { padding: 36px 0 22px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 850px; font-size: 15.2px; }
+    .grid-main { display: grid; grid-template-columns: 0.96fr 1.34fr; gap: 22px; margin: 18px 0 34px; align-items: start; }
+    @media (max-width: 960px) { .grid-main { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 22px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15.8px; font-weight: 700; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .preset-row { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 15px; }
+    .preset-btn {
+      padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; font-family: var(--font-mono);
+      background: var(--bg-input); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .preset-btn:hover, .preset-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .field { margin-bottom: 14px; }
+    .field label { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+    .field label span { font-family: var(--font-mono); color: var(--gold-400); font-weight: 700; }
+    input[type="number"], select {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 13.5px; padding: 9px 12px; outline: none;
+    }
+    input[type="number"]:focus, select:focus { border-color: var(--gold-500); }
+    input[type="range"] { width: 100%; accent-color: var(--gold-500); cursor: pointer; margin-top: 6px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 560px) { .row-2 { grid-template-columns: 1fr; } }
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 12px; border-radius: var(--radius-sm); background: var(--bg-input);
+      border: 1px solid var(--border-subtle); margin-bottom: 9px; font-size: 12.4px; color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .toggle-row input { accent-color: var(--gold-500); width: 16px; height: 16px; cursor: pointer; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 13px; }
+    .kpi-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    .kpi-val { font-family: var(--font-mono); font-size: 18px; font-weight: 800; margin-top: 3px; }
+    .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .chart-wrap {
+      width: 100%; background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); padding: 14px 12px 10px; margin-top: 8px; overflow-x: auto;
+    }
+    .alert-box {
+      padding: 12px 14px; border-radius: var(--radius-sm); font-size: 12.8px; margin: 14px 0;
+      border: 1px solid var(--border-gold); background: rgba(217, 167, 90, 0.08); color: var(--text-secondary);
+    }
+    .alert-box strong { color: var(--gold-400); }
+    table { width: 100%; border-collapse: collapse; font-size: 12.6px; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border-subtle); }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    td.mono { font-family: var(--font-mono); }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+      font-family: var(--font-mono);
+    }
+    .badge-ok { background: rgba(74, 222, 128, 0.14); color: var(--emerald); }
+    .badge-warn { background: rgba(251, 191, 36, 0.16); color: var(--amber); }
+    .badge-err { background: rgba(248, 113, 113, 0.16); color: var(--rose); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.16s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-banner {
+      margin: 12px 0 42px; padding: 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.14), rgba(20, 26, 36, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-banner h2 { font-size: 20px; margin-bottom: 6px; color: var(--gold-400); }
+    .cta-banner p { font-size: 14px; color: var(--text-secondary); max-width: 690px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 24px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; padding: 10px 16px; border-radius: 10px;
+      background: #141A24; border: 1px solid var(--gold-500); color: var(--gold-400);
+      font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 90;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 56 Tools</a>
+        <a href="./tool_01_etsy_13tag_seo_auditor.html">Etsy SEO</a>
+        <a href="./tool_03_epub3_kdp_royalty_delivery_calculator.html">KDP Royalty</a>
+        <a href="./tool_10_indie_saas_pricing_bundle_ltv_simulator.html">SaaS Pricing</a>
+        <a href="./tool_11_csv_to_sqlite_ddl_data_profiler.html">CSV-to-SQLite</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=goodnotes_planner_spec#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">Pro Toolkits &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <span class="pill">Tool 09 &middot; GoodNotes &amp; Etsy Publishing &middot; Offline Vector Spec</span>
+      <h1>GoodNotes &amp; iPad Digital Planner Spec, Aspect Ratio &amp; Hyperlink Estimator</h1>
+      <p>Architect pixel-accurate <strong>iPad Pro 11&Prime; / 12.9&Prime;</strong>, <strong>A4</strong>, and <strong>US Letter</strong> hyperlinked PDF planners. Calculate exact 72-DPI PDF points, clickable Apple Pencil tab hitboxes, yearly/quarterly/monthly/weekly/daily hyperlink annotation matrices, and <strong>Canva Raster vs. Pure Python Vector PDF</strong> file-size budgets under Etsy's 20 MB instant-download cap.</p>
+    </section>
+
+    <section class="grid-main">
+      <div>
+        <div class="card">
+          <h2 class="card-title">1. Device Canvas &amp; Orientation</h2>
+          <div class="preset-row" id="devicePresets">
+            <button type="button" class="preset-btn active" onclick="selectDevice('ipad11', this)">iPad Pro 11&Prime;</button>
+            <button type="button" class="preset-btn" onclick="selectDevice('ipad129', this)">iPad Pro 12.9&Prime;</button>
+            <button type="button" class="preset-btn" onclick="selectDevice('ipadAir', this)">iPad Air 10.9&Prime;</button>
+            <button type="button" class="preset-btn" onclick="selectDevice('a4', this)">A4 ISO</button>
+            <button type="button" class="preset-btn" onclick="selectDevice('letter', this)">US Letter</button>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label>Orientation</label>
+              <select id="orientation" onchange="recalc()">
+                <option value="landscape" selected>Landscape (2-Page Spread / Wide)</option>
+                <option value="portrait">Portrait (Single-Page Vertical)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Export Target PPI/DPI</label>
+              <select id="exportDpi" onchange="recalc()">
+                <option value="264" selected>264 PPI (Apple Retina Native)</option>
+                <option value="300">300 DPI (Print + GoodNotes Hybrid)</option>
+                <option value="150">150 DPI (Lightweight Web PDF)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label>Canvas Width (in) <span id="wInLbl">9.05 in</span></label>
+              <input type="number" id="customW" min="4" max="20" step="0.05" value="9.05" oninput="recalc()">
+            </div>
+            <div class="field">
+              <label>Canvas Height (in) <span id="hInLbl">6.32 in</span></label>
+              <input type="number" id="customH" min="4" max="20" step="0.05" value="6.32" oninput="recalc()">
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label>Right Side Tab Rail (mm) <span id="railLbl">11.5 mm</span></label>
+              <input type="number" id="tabRailMm" min="6" max="24" step="0.5" value="11.5" oninput="recalc()">
+            </div>
+            <div class="field">
+              <label>Top Nav Bar Height (mm) <span id="topBarLbl">9.0 mm</span></label>
+              <input type="number" id="topBarMm" min="5" max="20" step="0.5" value="9.0" oninput="recalc()">
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">2. Planner Hierarchy &amp; Hyperlink Layers</h2>
+
+          <label class="toggle-row">
+            <span>Yearly Overview + Index Cover (4 pages)</span>
+            <input type="checkbox" id="incYear" checked onchange="recalc()">
+          </label>
+          <label class="toggle-row">
+            <span>Quarterly Goal &amp; Review Spreads (4 pages)</span>
+            <input type="checkbox" id="incQuarter" checked onchange="recalc()">
+          </label>
+          <label class="toggle-row">
+            <span>Monthly Calendars (12 pages + 12 review spreads)</span>
+            <input type="checkbox" id="incMonth" checked onchange="recalc()">
+          </label>
+          <label class="toggle-row">
+            <span>Weekly Spreads (53 pages)</span>
+            <input type="checkbox" id="incWeek" checked onchange="recalc()">
+          </label>
+          <label class="toggle-row">
+            <span>Daily Pages (365 pages — full dated planner)</span>
+            <input type="checkbox" id="incDaily" checked onchange="recalc()">
+          </label>
+
+          <div class="row-2" style="margin-top:12px;">
+            <div class="field">
+              <label>Custom Templates &amp; Notes <span id="extraPagesLbl">24 pgs</span></label>
+              <input type="number" id="extraPages" min="0" max="200" step="2" value="24" oninput="recalc()">
+            </div>
+            <div class="field">
+              <label>Top Persistent Tabs <span id="topTabsLbl">8 tabs</span></label>
+              <input type="number" id="topTabs" min="0" max="16" step="1" value="8" oninput="recalc()">
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label>Right Side Tabs <span id="sideTabsLbl">12 tabs</span></label>
+              <input type="number" id="sideTabs" min="4" max="20" step="1" value="12" oninput="recalc()">
+            </div>
+            <div class="field">
+              <label>Embedded PNG Stickers (MB) <span id="stickerLbl">1.5 MB</span></label>
+              <input type="number" id="stickerMb" min="0" max="30" step="0.5" value="1.5" oninput="recalc()">
+            </div>
+          </div>
+
+          <label class="toggle-row">
+            <span>Full Calendar Grid Cross-Links (Month &harr; Week &harr; Day)</span>
+            <input type="checkbox" id="incGridLinks" checked onchange="recalc()">
+          </label>
+
+          <div class="alert-box" id="verdictBox">Computing GoodNotes hyperlink architecture...</div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" style="flex:1;" onclick="copySpecMarkdown()">Copy Spec Sheet (MD)</button>
+            <button type="button" class="btn" onclick="exportSpecJson()">Export JSON</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-label">Total PDF Pages</div>
+              <div id="kpiPages" class="kpi-val" style="color:var(--gold-400);">0</div>
+              <div id="kpiRatio" class="kpi-sub">Ratio 1.43:1</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Total Hyperlinks</div>
+              <div id="kpiLinks" class="kpi-val" style="color:var(--sky);">0</div>
+              <div id="kpiLinksPerPg" class="kpi-sub">0.0 / page</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Python Vector PDF</div>
+              <div id="kpiPyMb" class="kpi-val" style="color:var(--emerald);">0.0 MB</div>
+              <div id="kpiEtsyStatus" class="kpi-sub">Etsy 20 MB cap</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Canva Flattened PDF</div>
+              <div id="kpiCanvaMb" class="kpi-val" style="color:var(--rose);">0.0 MB</div>
+              <div id="kpiSavings" class="kpi-sub">0x smaller</div>
+            </div>
+          </div>
+
+          <div class="card-title">
+            <span>Interactive Canvas Wireframe &amp; Click-Target Hitbox Preview</span>
+            <span id="hitboxBadge" class="badge badge-ok">ERGONOMIC HITBOX</span>
+          </div>
+          <div class="chart-wrap">
+            <svg id="canvasSvg" viewBox="0 0 720 310" width="100%" role="img" aria-label="GoodNotes iPad canvas wireframe and tab hitbox preview"></svg>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>PDF File-Size Budget: Pure Python Vector vs. InDesign vs. Canva Raster</span>
+            <span id="etsyCapBadge" class="badge badge-ok">ETSY DIRECT UPLOAD READY</span>
+          </div>
+          <div class="chart-wrap">
+            <svg id="sizeChartSvg" viewBox="0 0 720 195" width="100%" role="img" aria-label="PDF file size comparison bar chart"></svg>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Hyperlink Annotation &amp; Dimension Matrix</h2>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Navigation Layer</th>
+                  <th>Source Pages</th>
+                  <th>Links / Page</th>
+                  <th>Total /Annot Links</th>
+                  <th>Share</th>
+                </tr>
+              </thead>
+              <tbody id="matrixBody"></tbody>
+            </table>
+          </div>
+          <div id="specMetaStrip" style="margin-top:12px;font-size:12px;color:var(--text-secondary);font-family:var(--font-mono);background:var(--bg-elevated);padding:10px 12px;border-radius:8px;border:1px solid var(--border-subtle);"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-banner">
+      <div>
+        <h2>Ship Ultra-Crisp 3 MB Vector GoodNotes Planners &amp; Rank #1 on Etsy</h2>
+        <p>Explore Laabe Studio's ready-to-use <strong>Etsy Hyperlinked GoodNotes Planners</strong> (2027 Executive, ADHD DeepWork &amp; Minimalist Budget), automate 140-char titles &amp; 13 tags with <strong>LS-05 Marketplace SEO Engine ($69)</strong>, or generate thousands of zero-error PDF hyperlinks automatically with our <strong>LS-15 Planner Publishing Suite</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=web_tool&utm_campaign=goodnotes_planner_spec#products" target="_blank" rel="noopener noreferrer">Explore LS-05 &amp; LS-15 Toolkits &rarr;</a>
+        <a class="btn" href="https://quantong4.gumroad.com/?utm_source=free_tools&utm_medium=web_tool&utm_campaign=goodnotes_planner_spec" target="_blank" rel="noopener noreferrer">Gumroad &amp; Planner Samples</a>
+        <a class="btn" href="./tool_01_etsy_13tag_seo_auditor.html">Audit Etsy 13 Tags &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; 100% browser-local GoodNotes &amp; PDF planner engineering estimator.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 56 Free Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const DEVICES = {
+      ipad11:  { name: "iPad Pro 11\"", wIn: 9.045, hIn: 6.318, nativePpi: 264, pxW: 2388, pxH: 1668 },
+      ipad129: { name: "iPad Pro 12.9\" / 13\"", wIn: 10.348, hIn: 7.758, nativePpi: 264, pxW: 2732, pxH: 2048 },
+      ipadAir: { name: "iPad Air 10.9\"", wIn: 8.939, hIn: 6.212, nativePpi: 264, pxW: 2360, pxH: 1640 },
+      a4:      { name: "A4 (297 x 210 mm)", wIn: 11.693, hIn: 8.268, nativePpi: 300, pxW: 3508, pxH: 2480 },
+      letter:  { name: "US Letter (11 x 8.5 in)", wIn: 11.0, hIn: 8.5, nativePpi: 300, pxW: 3300, pxH: 2550 }
+    };
+
+    let currentDeviceKey = "ipad11";
+    let lastSpec = null;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function selectDevice(key, btn) {
+      currentDeviceKey = key;
+      const d = DEVICES[key];
+      const orient = document.getElementById("orientation").value;
+      const longSide = Math.max(d.wIn, d.hIn);
+      const shortSide = Math.min(d.wIn, d.hIn);
+      document.getElementById("customW").value = (orient === "landscape" ? longSide : shortSide).toFixed(2);
+      document.getElementById("customH").value = (orient === "landscape" ? shortSide : longSide).toFixed(2);
+      document.querySelectorAll("#devicePresets .preset-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      recalc();
+    }
+
+    function recalc() {
+      const orient = document.getElementById("orientation").value;
+      const dpi = Number(document.getElementById("exportDpi").value) || 264;
+      let rawW = Math.max(4, Number(document.getElementById("customW").value) || 9.05);
+      let rawH = Math.max(4, Number(document.getElementById("customH").value) || 6.32);
+
+      // Respect orientation selection cleanly
+      const wIn = orient === "landscape" ? Math.max(rawW, rawH) : Math.min(rawW, rawH);
+      const hIn = orient === "landscape" ? Math.min(rawW, rawH) : Math.max(rawW, rawH);
+      const wMm = wIn * 25.4;
+      const hMm = hIn * 25.4;
+      const wPt = wIn * 72;
+      const hPt = hIn * 72;
+      const pxW = Math.round(wIn * dpi);
+      const pxH = Math.round(hIn * dpi);
+      const ratio = wIn / hIn;
+
+      const tabRailMm = Math.max(6, Number(document.getElementById("tabRailMm").value) || 11.5);
+      const topBarMm = Math.max(5, Number(document.getElementById("topBarMm").value) || 9.0);
+      const topTabs = Math.max(0, Math.min(16, Number(document.getElementById("topTabs").value) || 0));
+      const sideTabs = Math.max(1, Math.min(20, Number(document.getElementById("sideTabs").value) || 12));
+      const extraPages = Math.max(0, Number(document.getElementById("extraPages").value) || 0);
+      const stickerMb = Math.max(0, Number(document.getElementById("stickerMb").value) || 0);
+
+      const incYear = document.getElementById("incYear").checked;
+      const incQuarter = document.getElementById("incQuarter").checked;
+      const incMonth = document.getElementById("incMonth").checked;
+      const incWeek = document.getElementById("incWeek").checked;
+      const incDaily = document.getElementById("incDaily").checked;
+      const incGrid = document.getElementById("incGridLinks").checked;
+
+      document.getElementById("wInLbl").textContent = wIn.toFixed(2) + " in (" + Math.round(wMm) + " mm)";
+      document.getElementById("hInLbl").textContent = hIn.toFixed(2) + " in (" + Math.round(hMm) + " mm)";
+      document.getElementById("railLbl").textContent = tabRailMm.toFixed(1) + " mm";
+      document.getElementById("topBarLbl").textContent = topBarMm.toFixed(1) + " mm";
+      document.getElementById("extraPagesLbl").textContent = extraPages + " pgs";
+      document.getElementById("topTabsLbl").textContent = topTabs + " tabs";
+      document.getElementById("sideTabsLbl").textContent = sideTabs + " tabs";
+      document.getElementById("stickerLbl").textContent = stickerMb.toFixed(1) + " MB";
+
+      const pYear = incYear ? 4 : 0;
+      const pQuarter = incQuarter ? 4 : 0;
+      const pMonth = incMonth ? 24 : 0; // 12 calendars + 12 monthly dashboards/reviews
+      const pWeek = incWeek ? 53 : 0;
+      const pDaily = incDaily ? 365 : 0;
+      const totalPages = Math.max(1, pYear + pQuarter + pMonth + pWeek + pDaily + extraPages);
+
+      const persistentPerPage = sideTabs + topTabs;
+      const persistentTotal = totalPages * persistentPerPage;
+
+      // Calendar cross-link math
+      const yearGridLinks = (incYear && incGrid) ? (12 + (incQuarter ? 4 : 0) + (incWeek ? 53 : 0)) : 0;
+      const quarterGridLinks = (incQuarter && incGrid) ? (4 * (3 + (incWeek ? 13 : 0))) : 0;
+      const monthGridLinks = (incMonth && incGrid) ? (12 * ((incDaily ? 30.4 : 0) + (incWeek ? 5 : 0) + 2)) : 0;
+      const weekGridLinks = (incWeek && incGrid) ? (53 * ((incDaily ? 7 : 0) + (incMonth ? 1 : 0) + 2)) : 0;
+      const dailyBackLinks = (incDaily && incGrid) ? (365 * ((incWeek ? 1 : 0) + (incMonth ? 1 : 0) + 2)) : 0;
+
+      const layers = [
+        { name: "Persistent Side Tabs (" + sideTabs + " tabs/pg)", pages: totalPages, perPg: sideTabs, total: totalPages * sideTabs },
+        { name: "Persistent Top Nav Tabs (" + topTabs + " tabs/pg)", pages: totalPages, perPg: topTabs, total: totalPages * topTabs },
+        { name: "Year Index -> Months / Quarters / Weeks", pages: pYear, perPg: pYear ? Math.round(yearGridLinks / pYear) : 0, total: Math.round(yearGridLinks) },
+        { name: "Quarterly -> Months & Weekly Reviews", pages: pQuarter, perPg: pQuarter ? Math.round(quarterGridLinks / pQuarter) : 0, total: Math.round(quarterGridLinks) },
+        { name: "Monthly Grid -> Days & Weeks", pages: incMonth ? 12 : 0, perPg: incMonth ? Math.round(monthGridLinks / 12) : 0, total: Math.round(monthGridLinks) },
+        { name: "Weekly Spreads -> Daily Pages + Prev/Next", pages: pWeek, perPg: pWeek ? Math.round(weekGridLinks / pWeek) : 0, total: Math.round(weekGridLinks) },
+        { name: "Daily Pages -> Month/Week Back + Prev/Next", pages: pDaily, perPg: pDaily ? Math.round(dailyBackLinks / pDaily) : 0, total: Math.round(dailyBackLinks) }
+      ];
+
+      const totalLinks = layers.reduce((acc, l) => acc + l.total, 0);
+      const linksPerPage = totalLinks / totalPages;
+
+      // Hitbox ergonomics math
+      const usableSideHeightMm = Math.max(20, hMm - topBarMm - 10);
+      const sideTabHeightMm = usableSideHeightMm / sideTabs;
+      const usableTopWidthMm = Math.max(40, wMm - tabRailMm - 14);
+      const topTabWidthMm = topTabs > 0 ? (usableTopWidthMm / topTabs) : 0;
+      const hitboxOk = sideTabHeightMm >= 7.5 && tabRailMm >= 8.0 && (topTabs === 0 || topTabWidthMm >= 12.0);
+
+      // PDF Size Budgets (MB)
+      // Pure Python Vector (ReportLab/raw PDF compressed streams + subset TTF font ~0.18 MB):
+      // ~2.4 KB/page compressed vector drawing + ~0.14 KB per /Annot link dictionary
+      const pyVectorMb = 0.22 + (totalPages * 2.4 + totalLinks * 0.14) / 1024 + stickerMb;
+      // InDesign / Keynote vector export (heavier XMP metadata + multiple font subsets):
+      const indesignMb = 1.4 + (totalPages * 18.5 + totalLinks * 0.35) / 1024 + stickerMb * 1.15;
+      // Canva Flattened / Standard PDF (raster backgrounds / heavy duplicated vectors per page):
+      const dpiScale = Math.pow(dpi / 264, 1.35);
+      const canvaMb = 2.8 + (totalPages * 185 * dpiScale + totalLinks * 0.45) / 1024 + stickerMb * 1.3;
+      const compressionRatio = canvaMb / Math.max(0.1, pyVectorMb);
+
+      // Update KPIs
+      document.getElementById("kpiPages").textContent = totalPages.toLocaleString();
+      document.getElementById("kpiRatio").textContent = "Aspect " + ratio.toFixed(3) + ":1 (" + orient + ")";
+      document.getElementById("kpiLinks").textContent = totalLinks.toLocaleString();
+      document.getElementById("kpiLinksPerPg").textContent = linksPerPage.toFixed(1) + " links / page";
+      document.getElementById("kpiPyMb").textContent = pyVectorMb.toFixed(2) + " MB";
+      document.getElementById("kpiEtsyStatus").textContent = pyVectorMb <= 20 ? "Fits Etsy 20 MB Direct!" : "Exceeds 20 MB cap";
+      document.getElementById("kpiCanvaMb").textContent = canvaMb.toFixed(1) + " MB";
+      document.getElementById("kpiSavings").textContent = compressionRatio.toFixed(1) + "x smaller in Python";
+
+      const hbBadge = document.getElementById("hitboxBadge");
+      if (hitboxOk) {
+        hbBadge.className = "badge badge-ok";
+        hbBadge.textContent = "APPLE PENCIL & FINGER ERGONOMIC (" + sideTabHeightMm.toFixed(1) + "mm)";
+      } else {
+        hbBadge.className = "badge badge-warn";
+        hbBadge.textContent = "TIGHT TABS (" + sideTabHeightMm.toFixed(1) + "mm < 7.5mm MIN)";
+      }
+
+      const capBadge = document.getElementById("etsyCapBadge");
+      if (pyVectorMb <= 20) {
+        capBadge.className = "badge badge-ok";
+        capBadge.textContent = "PYTHON VECTOR UNDER 20 MB ETSY CAP";
+      } else {
+        capBadge.className = "badge badge-err";
+        capBadge.textContent = "OVER 20 MB — REDUCE STICKERS OR SPLIT";
+      }
+
+      document.getElementById("verdictBox").innerHTML =
+        "<strong>Architecture Verdict:</strong> A <strong>" + totalPages + "-page</strong> planner with <strong>" + totalLinks.toLocaleString() + " hyperlinks</strong> manually linked in Canva would take ~" + Math.round(totalLinks / 95) + " hours and bloat to <strong>" + canvaMb.toFixed(1) + " MB</strong> (" + (canvaMb > 20 ? "forcing an external Google Drive link PDF on Etsy" : "close to Etsy's 20 MB ceiling") + "). Compiling it as a <strong>pure Python vector PDF</strong> drops size to <strong>" + pyVectorMb.toFixed(2) + " MB</strong> (" + compressionRatio.toFixed(1) + "&times; smaller) with crisp infinite zoom on iPad GoodNotes.";
+
+      document.getElementById("specMetaStrip").textContent =
+        "PDF MediaBox: [0, 0, " + wPt.toFixed(1) + ", " + hPt.toFixed(1) + "] pt  |  " +
+        pxW + " x " + pxH + " px @ " + dpi + " DPI  |  " +
+        wMm.toFixed(1) + " x " + hMm.toFixed(1) + " mm  |  " +
+        "Side Tab Hitbox: " + tabRailMm.toFixed(1) + " x " + sideTabHeightMm.toFixed(1) + " mm";
+
+      // Render matrix table
+      document.getElementById("matrixBody").innerHTML = layers.map(l => {
+        const share = totalLinks > 0 ? ((l.total / totalLinks) * 100).toFixed(1) : "0.0";
+        return "<tr>" +
+          "<td><strong>" + l.name + "</strong></td>" +
+          "<td class=\"mono\">" + l.pages + "</td>" +
+          "<td class=\"mono\">" + l.perPg + "</td>" +
+          "<td class=\"mono\" style=\"color:var(--gold-400);font-weight:700;\">" + l.total.toLocaleString() + "</td>" +
+          "<td class=\"mono\">" + share + "%</td>" +
+        "</tr>";
+      }).join("");
+
+      lastSpec = {
+        device: DEVICES[currentDeviceKey] ? DEVICES[currentDeviceKey].name : "Custom",
+        orientation: orient,
+        dpi,
+        dimensions: { width_in: +wIn.toFixed(3), height_in: +hIn.toFixed(3), width_mm: +wMm.toFixed(1), height_mm: +hMm.toFixed(1), width_pt: +wPt.toFixed(1), height_pt: +hPt.toFixed(1), px_w: pxW, px_h: pxH, aspect_ratio: +ratio.toFixed(3) },
+        hitboxes: { side_tabs: sideTabs, side_tab_w_mm: tabRailMm, side_tab_h_mm: +sideTabHeightMm.toFixed(1), top_tabs: topTabs, top_tab_w_mm: +topTabWidthMm.toFixed(1), top_tab_h_mm: topBarMm, ergonomic_pass: hitboxOk },
+        pages: totalPages,
+        total_hyperlinks: totalLinks,
+        pdf_size_mb: { python_vector: +pyVectorMb.toFixed(2), indesign_vector: +indesignMb.toFixed(2), canva_flattened: +canvaMb.toFixed(2) },
+        etsy_20mb_compliant_python: pyVectorMb <= 20,
+        layers
+      };
+
+      renderCanvasWireframe(wMm, hMm, tabRailMm, topBarMm, sideTabs, topTabs, orient, sideTabHeightMm);
+      renderSizeChart(pyVectorMb, indesignMb, canvaMb);
+    }
+
+    function renderCanvasWireframe(wMm, hMm, railMm, topMm, sideTabs, topTabs, orient, sideTabH) {
+      const svg = document.getElementById("canvasSvg");
+      const maxW = 470, maxH = 250;
+      const scale = Math.min(maxW / wMm, maxH / hMm);
+      const drawW = wMm * scale;
+      const drawH = hMm * scale;
+      const ox = (720 - drawW) / 2;
+      const oy = (310 - drawH) / 2;
+      const railW = railMm * scale;
+      const topH = topMm * scale;
+      const contentW = drawW - railW;
+      const contentH = drawH - topH;
+
+      let out = "";
+      // iPad Bezel Frame
+      out += '<rect x="' + (ox - 16).toFixed(1) + '" y="' + (oy - 14).toFixed(1) + '" width="' + (drawW + 32).toFixed(1) + '" height="' + (drawH + 28).toFixed(1) + '" rx="16" fill="#0A0E15" stroke="rgba(255,255,255,0.16)" stroke-width="2" />';
+      // Canvas Page
+      out += '<rect x="' + ox.toFixed(1) + '" y="' + oy.toFixed(1) + '" width="' + drawW.toFixed(1) + '" height="' + drawH.toFixed(1) + '" rx="4" fill="#141B27" stroke="#D9A75A" stroke-width="1.4" />';
+
+      // Top nav bar tabs
+      if (topTabs > 0) {
+        const tw = contentW / topTabs;
+        for (let i = 0; i < topTabs; i++) {
+          const tx = ox + i * tw + 1;
+          out += '<rect x="' + tx.toFixed(1) + '" y="' + oy.toFixed(1) + '" width="' + Math.max(4, tw - 2).toFixed(1) + '" height="' + topH.toFixed(1) + '" rx="2" fill="rgba(96,165,250,0.2)" stroke="rgba(96,165,250,0.55)" stroke-width="0.9" />';
+        }
+      }
+
+      // Right side month tabs
+      const tabAreaH = drawH - topH - 6;
+      const sh = tabAreaH / sideTabs;
+      const monthLbls = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC","Q1","Q2","Q3","Q4","N1","N2","N3","N4"];
+      for (let i = 0; i < sideTabs; i++) {
+        const ty = oy + topH + 3 + i * sh;
+        const fill = sideTabH >= 7.5 ? "rgba(217,167,90,0.22)" : "rgba(248,113,113,0.25)";
+        const stroke = sideTabH >= 7.5 ? "#F3CF8A" : "#F87171";
+        out += '<rect x="' + (ox + contentW + 1).toFixed(1) + '" y="' + (ty + 0.8).toFixed(1) + '" width="' + Math.max(8, railW - 2).toFixed(1) + '" height="' + Math.max(4, sh - 1.6).toFixed(1) + '" rx="2" fill="' + fill + '" stroke="' + stroke + '" stroke-width="0.8" />';
+        if (sh >= 11) {
+          out += '<text x="' + (ox + contentW + railW / 2).toFixed(1) + '" y="' + (ty + sh / 2 + 3).toFixed(1) + '" fill="#F3CF8A" font-size="8" font-family="ui-monospace,monospace" text-anchor="middle">' + (monthLbls[i] || ("T" + (i + 1))) + '</text>';
+        }
+      }
+
+      // Safe content zone + center spine if landscape
+      const pad = 10;
+      out += '<rect x="' + (ox + pad).toFixed(1) + '" y="' + (oy + topH + pad).toFixed(1) + '" width="' + Math.max(20, contentW - pad * 2).toFixed(1) + '" height="' + Math.max(20, contentH - pad * 2).toFixed(1) + '" rx="4" fill="rgba(74,222,128,0.06)" stroke="rgba(74,222,128,0.4)" stroke-dasharray="4,3" />';
+      if (orient === "landscape") {
+        const midX = ox + contentW / 2;
+        out += '<line x1="' + midX.toFixed(1) + '" y1="' + (oy + topH + 6).toFixed(1) + '" x2="' + midX.toFixed(1) + '" y2="' + (oy + drawH - 6).toFixed(1) + '" stroke="rgba(255,255,255,0.18)" stroke-dasharray="3,3" />';
+        out += '<text x="' + (ox + contentW * 0.25).toFixed(1) + '" y="' + (oy + topH + contentH * 0.5).toFixed(1) + '" fill="#A6B0C2" font-size="11" font-family="ui-monospace,monospace" text-anchor="middle">LEFT SPREAD SAFE ZONE</text>';
+        out += '<text x="' + (ox + contentW * 0.75).toFixed(1) + '" y="' + (oy + topH + contentH * 0.5).toFixed(1) + '" fill="#A6B0C2" font-size="11" font-family="ui-monospace,monospace" text-anchor="middle">RIGHT SPREAD SAFE ZONE</text>';
+      } else {
+        out += '<text x="' + (ox + contentW * 0.5).toFixed(1) + '" y="' + (oy + topH + contentH * 0.5).toFixed(1) + '" fill="#A6B0C2" font-size="11" font-family="ui-monospace,monospace" text-anchor="middle">PORTRAIT SAFE CONTENT ZONE</text>';
+      }
+
+      // Dimension callouts
+      out += '<text x="360" y="' + (oy - 20).toFixed(1) + '" fill="#F3CF8A" font-size="11.5" font-family="ui-monospace,monospace" text-anchor="middle">' + wMm.toFixed(1) + ' mm (' + (wMm / 25.4).toFixed(2) + ' in)</text>';
+      out += '<text x="' + (ox - 24).toFixed(1) + '" y="' + (oy + drawH / 2).toFixed(1) + '" fill="#F3CF8A" font-size="11.5" font-family="ui-monospace,monospace" text-anchor="middle" transform="rotate(-90 ' + (ox - 24).toFixed(1) + ' ' + (oy + drawH / 2).toFixed(1) + ')">' + hMm.toFixed(1) + ' mm (' + (hMm / 25.4).toFixed(2) + ' in)</text>';
+
+      svg.innerHTML = out;
+    }
+
+    function renderSizeChart(pyMb, idMb, canvaMb) {
+      const svg = document.getElementById("sizeChartSvg");
+      const W = 720, H = 195;
+      const padL = 175, padR = 96, padT = 18, padB = 28;
+      const plotW = W - padL - padR;
+      const rows = [
+        { label: "Pure Python Vector PDF", val: pyMb, color: "#4ADE80" },
+        { label: "InDesign / Keynote PDF", val: idMb, color: "#60A5FA" },
+        { label: "Canva Flattened PDF", val: canvaMb, color: "#F87171" }
+      ];
+      const maxVal = Math.max(25, canvaMb * 1.12);
+      const rowH = (H - padT - padB) / rows.length;
+      let out = "";
+
+      for (let i = 0; i <= 4; i++) {
+        const x = padL + (plotW * i) / 4;
+        const v = (maxVal * i) / 4;
+        out += '<line x1="' + x.toFixed(1) + '" y1="' + padT + '" x2="' + x.toFixed(1) + '" y2="' + (H - padB) + '" stroke="rgba(255,255,255,0.07)" stroke-dasharray="3,3" />';
+        out += '<text x="' + x.toFixed(1) + '" y="' + (H - 8) + '" fill="#768298" font-size="11" font-family="ui-monospace,monospace" text-anchor="middle">' + v.toFixed(0) + ' MB</text>';
+      }
+
+      // Etsy 20 MB Cap reference line
+      const capX = padL + (20 / maxVal) * plotW;
+      out += '<line x1="' + capX.toFixed(1) + '" y1="' + (padT - 4) + '" x2="' + capX.toFixed(1) + '" y2="' + (H - padB) + '" stroke="#FBBF24" stroke-width="1.8" stroke-dasharray="5,3" />';
+      out += '<text x="' + (capX + 4).toFixed(1) + '" y="' + (padT + 8) + '" fill="#FBBF24" font-size="10.5" font-family="ui-monospace,monospace">Etsy 20 MB Cap</text>';
+
+      rows.forEach((r, idx) => {
+        const y = padT + idx * rowH + 10;
+        const bh = Math.max(20, rowH - 18);
+        const bw = Math.max(4, (r.val / maxVal) * plotW);
+        out += '<text x="' + (padL - 10) + '" y="' + (y + bh / 2 + 4).toFixed(1) + '" fill="#E2E8F0" font-size="12" font-weight="600" text-anchor="end">' + r.label + '</text>';
+        out += '<rect x="' + padL + '" y="' + y.toFixed(1) + '" width="' + plotW + '" height="' + bh.toFixed(1) + '" rx="6" fill="rgba(255,255,255,0.04)" />';
+        out += '<rect x="' + padL + '" y="' + y.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="6" fill="' + r.color + '" fill-opacity="0.88" />';
+        out += '<text x="' + (padL + bw + 8).toFixed(1) + '" y="' + (y + bh / 2 + 4).toFixed(1) + '" fill="#F5F7FA" font-size="12" font-weight="700" font-family="ui-monospace,monospace">' + r.val.toFixed(2) + ' MB</text>';
+      });
+
+      svg.innerHTML = out;
+    }
+
+    function copySpecMarkdown() {
+      if (!lastSpec) return;
+      const d = lastSpec.dimensions;
+      const lines = [
+        "# GoodNotes Digital Planner Spec (" + lastSpec.device + " - " + lastSpec.orientation + ")",
+        "- **PDF MediaBox**: " + d.width_pt + " x " + d.height_pt + " pt (" + d.width_mm + " x " + d.height_mm + " mm | " + d.px_w + " x " + d.px_h + " px @ " + lastSpec.dpi + " DPI)",
+        "- **Total Pages**: " + lastSpec.pages + " | **Total Hyperlinks**: " + lastSpec.total_hyperlinks.toLocaleString(),
+        "- **Side Tab Hitbox**: " + lastSpec.hitboxes.side_tab_w_mm + " x " + lastSpec.hitboxes.side_tab_h_mm + " mm (" + (lastSpec.hitboxes.ergonomic_pass ? "PASS >= 7.5 mm" : "TIGHT") + ")",
+        "- **PDF Size Budget**: Python Vector `" + lastSpec.pdf_size_mb.python_vector + " MB` vs InDesign `" + lastSpec.pdf_size_mb.indesign_vector + " MB` vs Canva `" + lastSpec.pdf_size_mb.canva_flattened + " MB`"
+      ];
+      navigator.clipboard.writeText(lines.join("\n")).then(() => showToast("Copied planner spec Markdown."));
+    }
+
+    function exportSpecJson() {
+      if (!lastSpec) return;
+      const blob = new Blob([JSON.stringify(lastSpec, null, 2)], { type: "application/json;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "laabe_goodnotes_planner_spec.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported planner architecture JSON.");
+    }
+
+    recalc();
+  </script>
+</body>
+</html>

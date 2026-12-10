@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Kubernetes Gateway API HTTPRoute &amp; Nginx Ingress / ModSecurity 14-Rule Security Auditor — Laabe Studio</title>
+  <meta name="description" content="100% offline Kubernetes Gateway API v1 (Gateway, HTTPRoute, ReferenceGrant, BackendTLSPolicy) and Nginx Ingress / ModSecurity OWASP CRS 14-rule security auditor with interactive SVG Edge Gateway Flow Diagram.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline K8s Gateway API &amp; Nginx Ingress / ModSecurity 14-Rule Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit Gateway API HTTPRoute, ReferenceGrant, snippet-annotation RCE prevention, ModSecurity OWASP CRS, and TLS 1.3 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline Kubernetes Gateway API HTTPRoute and Nginx Ingress ModSecurity 14-Rule Security Auditor",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why is Kubernetes Gateway API safer than legacy Nginx Ingress annotations?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Gateway API separates cluster-operator Gateway listeners from app-team HTTPRoutes, enforces namespace boundaries via allowedRoutes and ReferenceGrant, and replaces error-prone raw Nginx snippet annotations with typed filters."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why must allow-snippet-annotations be disabled on Nginx Ingress?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Allowing arbitrary configuration-snippet or server-snippet annotations enables low-privilege namespace users to inject raw Nginx directives, leading to cluster-wide TLS secret exfiltration or IngressNightmare RCE."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this Gateway API and ModSecurity auditor send cluster manifests to any backend?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All 14 security checks, load estimates, SVG flow diagrams, and exports run 100% locally in your browser."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 11.6px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 276 Tools</a>
+        <a href="./tool_266_envoy_nginx_ingress_rate_limit_tls_hardening_auditor.html">Tool 266: Envoy/Nginx Hardening</a>
+        <a href="./tool_270_cilium_ebpf_falco_runtime_policy_auditor.html">Tool 270: Cilium eBPF &amp; Falco</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=k8s_gateway_ls115#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 271 &middot; 69&times;4 Matrix (v69.0) &middot; K8s Gateway API &amp; Ingress</span>
+        <span class="pill pill-privacy">14-Rule HTTPRoute, ReferenceGrant &amp; ModSecurity Audit &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline Kubernetes Gateway API (<code>HTTPRoute</code>) &amp; Nginx Ingress / ModSecurity 14-Rule Security Auditor</h1>
+      <p>Audit <strong>Kubernetes Gateway API v1</strong> (<code>Gateway</code> TLS termination, <code>allowedRoutes</code> namespace scoping, <code>ReferenceGrant</code>, <code>BackendTLSPolicy</code>, <code>ResponseHeaderModifier</code>, route timeouts) alongside <strong>Nginx Ingress &amp; ModSecurity / Coraza WAF</strong> (blocking snippet RCE annotations, OWASP CRS 4.0 enforcement, rate limits, body caps) across <strong>14 edge controls</strong> on an interactive <strong>SVG Edge Gateway Flow Diagram</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Edge Privacy:</strong> Your Gateway API YAML, internal hostnames, and Nginx/ModSecurity annotations remain 100% in local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">14 GATEWAY API + WAF RULES &middot; ANTI-SNIPPET RCE &middot; SVG EDGE FLOW</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">Gateway &amp; Ingress Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('unsafe_snippet_ingress_crit', this)">HTTP Cleartext + configuration-snippet RCE + No WAF (Critical)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('mixed_gateway_drift', this)">HTTPS Gateway + Missing ReferenceGrant &amp; DetectionOnly WAF (Drift)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('hardened_gateway_waf_gold', this)">Gateway API v1 TLS 1.3 + ReferenceGrant + OWASP CRS On + Rate Limit (Gold)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Gateway Sizing, Gateway API &amp; Nginx/WAF Manifests</span>
+            <span id="gwPill" class="mono" style="font-size:11px;color:var(--gold-400);">0/14 passed</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="edgeRps">Peak Edge RPS</label>
+              <input id="edgeRps" type="number" min="10" max="500000" step="100" value="8500" oninput="auditGw()">
+            </div>
+            <div>
+              <label class="field-lbl" for="gwReplicas">Gateway / Ingress Replicas</label>
+              <input id="gwReplicas" type="number" min="1" max="100" step="1" value="6" oninput="auditGw()">
+            </div>
+            <div>
+              <label class="field-lbl" for="routeCount">Public HTTPRoutes</label>
+              <input id="routeCount" type="number" min="1" max="500" step="1" value="28" oninput="auditGw()">
+            </div>
+            <div>
+              <label class="field-lbl" for="wafEngine">WAF Engine Profile</label>
+              <select id="wafEngine" onchange="auditGw()">
+                <option value="coraza">Coraza WASM / OWASP CRS 4.0</option>
+                <option value="modsec">ModSecurity v3 + OWASP CRS</option>
+                <option value="none">No L7 WAF Enabled</option>
+              </select>
+            </div>
+          </div>
+          <label class="field-lbl" for="gwApiYaml">Kubernetes Gateway API (Gateway / HTTPRoute / ReferenceGrant) YAML</label>
+          <textarea id="gwApiYaml" spellcheck="false" oninput="auditGw()" style="min-height:145px;margin-bottom:10px;"></textarea>
+          <label class="field-lbl" for="nginxYaml">Nginx Ingress Annotations &amp; ModSecurity / ConfigMap YAML</label>
+          <textarea id="nginxYaml" spellcheck="false" oninput="auditGw()" style="min-height:145px;"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadGwMd()">Export Audit (.md)</button>
+            <button type="button" class="btn" onclick="downloadGwCsv()">Export Matrix (.csv)</button>
+            <button type="button" class="btn" onclick="downloadGwGold()">Export Gold Gateway (.yaml)</button>
+            <button type="button" class="btn" onclick="copyGwGold()">Copy Gold YAML</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Edge Gateway Flow &amp; 14-Rule Security Verdict</span>
+            <span id="gwBadge" class="badge b-crit">CRITICAL EDGE EXPOSURE</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Gateway Score</div>
+              <div class="kpi-val" id="kpiScore">0/100</div>
+              <div class="kpi-sub" id="kpiPassSub">0 / 14 passed</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Snippet RCE Guard</div>
+              <div class="kpi-val" id="kpiSnip" style="color:var(--rose);font-size:13.5px;">EXPOSED</div>
+              <div class="kpi-sub" id="kpiRefSub">ReferenceGrant: Off</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">WAF &amp; Rate Cap</div>
+              <div class="kpi-val" id="kpiWaf" style="color:var(--rose);font-size:13.5px;">BYPASSED</div>
+              <div class="kpi-sub" id="kpiTlsSub">TLS: Weak</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Per-Pod Load</div>
+              <div class="kpi-val" id="kpiLoad" style="color:var(--sky);">0 RPS</div>
+              <div class="kpi-sub" id="kpiLatSub">+0.0 ms WAF</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="gwSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule ID &amp; Gateway / Nginx Control</th>
+                  <th>Status</th>
+                  <th>Detected Signal &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="gwBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate Kubernetes Gateway API, ReferenceGrant &amp; Nginx/ModSecurity CI Gates?</h2>
+        <p>Pair this offline 14-rule auditor with <strong>LS-126 K8s Gateway API &amp; Ingress Security Guard</strong> (zero-dependency Python CLI checking <code>Gateway</code>, <code>HTTPRoute</code>, <code>ReferenceGrant</code>, <code>BackendTLSPolicy</code>, and Nginx IngressNightmare snippet bans with SARIF output) &mdash; or unlock every toolkit for 300 seats in <strong>LS-115 300-Seat Enterprise Master Vault ($799 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=k8s_gateway_ls126#products" target="_blank" rel="noopener noreferrer">Explore LS-126 Gateway Guard &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=k8s_gateway_ls115#products" target="_blank" rel="noopener noreferrer">Unlock LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 271 of 276 &middot; Zero Backend &middot; 100% Offline (69&times;4 Matrix v69.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 276 Free Tools</a> &middot; <a href="./tool_272_venture_capital_cap_table_safe_dilution_waterfall_cfo.html">Tool 272: VC Cap Table &amp; SAFE CFO</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    const PRESETS = {
+      unsafe_snippet_ingress_crit: {
+        edgeRps: 9000, gwReplicas: 4, routeCount: 24, wafEngine: "none",
+        gwApiYaml: [
+          "apiVersion: gateway.networking.k8s.io/v1",
+          "kind: Gateway",
+          "metadata:",
+          "  name: public-gw",
+          "  namespace: edge-system",
+          "spec:",
+          "  listeners:",
+          "  - name: http",
+          "    protocol: HTTP",
+          "    port: 80",
+          "    allowedRoutes:",
+          "      namespaces:",
+          "        from: All",
+          "---",
+          "apiVersion: gateway.networking.k8s.io/v1",
+          "kind: HTTPRoute",
+          "metadata:",
+          "  name: catchall-route",
+          "spec:",
+          '  hostnames: ["*"]',
+          "  rules:",
+          "  - matches:",
+          "    - path:",
+          "        value: /admin"
+        ].join(NL),
+        nginxYaml: [
+          "metadata:",
+          "  annotations:",
+          '    nginx.ingress.kubernetes.io/configuration-snippet: "more_set_headers X-Debug: 1;"',
+          '    nginx.ingress.kubernetes.io/server-tokens: "true"',
+          '    nginx.ingress.kubernetes.io/enable-modsecurity: "false"',
+          '    nginx.ingress.kubernetes.io/ssl-protocols: "TLSv1 TLSv1.1 TLSv1.2"'
+        ].join(NL)
+      },
+      mixed_gateway_drift: {
+        edgeRps: 8500, gwReplicas: 6, routeCount: 28, wafEngine: "modsec",
+        gwApiYaml: [
+          "apiVersion: gateway.networking.k8s.io/v1",
+          "kind: Gateway",
+          "metadata:",
+          "  name: prod-gw",
+          "  namespace: edge-system",
+          "spec:",
+          "  listeners:",
+          "  - name: https",
+          "    protocol: HTTPS",
+          "    port: 443",
+          "    tls:",
+          "      mode: Terminate",
+          "    allowedRoutes:",
+          "      namespaces:",
+          "        from: Selector",
+          "---",
+          "apiVersion: gateway.networking.k8s.io/v1",
+          "kind: HTTPRoute",
+          "metadata:",
+          "  name: api-route",
+          "spec:",
+          '  hostnames: ["api.laabe.example"]',
+          "  rules:",
+          "  - matches:",
+          "    - path:",
+          "        value: /v1/orders"
+        ].join(NL),
+        nginxYaml: [
+          "configMap:",
+          '  allow-snippet-annotations: "false"',
+          '  server-tokens: "false"',
+          '  ssl-protocols: "TLSv1.2 TLSv1.3"',
+          "annotations:",
+          '  nginx.ingress.kubernetes.io/enable-modsecurity: "true"',
+          '  nginx.ingress.kubernetes.io/modsecurity-snippet: "SecRuleEngine DetectionOnly"',
+          '  nginx.ingress.kubernetes.io/proxy-body-size: "4m"'
+        ].join(NL)
+      },
+      hardened_gateway_waf_gold: {
+        edgeRps: 12000, gwReplicas: 8, routeCount: 32, wafEngine: "coraza",
+        gwApiYaml: [
+          "apiVersion: gateway.networking.k8s.io/v1",
+          "kind: Gateway",
+          "metadata:",
+          "  name: prod-sovereign-gw",
+          "  namespace: edge-system",
+          "spec:",
+          "  listeners:",
+          "  - name: https",
+          "    protocol: HTTPS",
+          "    port: 443",
+          "    tls:",
+          "      mode: Terminate",
+          "    allowedRoutes:",
+          "      namespaces:",
+          "        from: Selector",
+          "---",
+          "apiVersion: gateway.networking.k8s.io/v1",
+          "kind: HTTPRoute",
+          "metadata:",
+          "  name: http-to-https-redirect",
+          "spec:",
+          '  hostnames: ["api.laabe.example"]',
+          "  rules:",
+          "  - filters:",
+          "    - type: RequestRedirect",
+          "      requestRedirect:",
+          "        scheme: https",
+          "        statusCode: 301",
+          "    - type: ResponseHeaderModifier",
+          "      responseHeaderModifier:",
+          "        set:",
+          "        - name: Strict-Transport-Security",
+          '          value: "max-age=63072000; includeSubDomains; preload"',
+          "        - name: X-Content-Type-Options",
+          '          value: "nosniff"',
+          "    timeouts:",
+          "      request: 15s",
+          "      backendRequest: 10s",
+          "---",
+          "apiVersion: gateway.networking.k8s.io/v1beta1",
+          "kind: ReferenceGrant",
+          "metadata:",
+          "  name: allow-edge-to-orders",
+          "  namespace: prod-orders",
+          "spec:",
+          "  from:",
+          "  - group: gateway.networking.k8s.io",
+          "    kind: HTTPRoute",
+          "    namespace: edge-system",
+          "---",
+          "apiVersion: gateway.networking.k8s.io/v1alpha3",
+          "kind: BackendTLSPolicy",
+          "metadata:",
+          "  name: orders-upstream-tls",
+          "spec:",
+          "  validation:",
+          "    hostname: orders.prod-orders.svc.cluster.local"
+        ].join(NL),
+        nginxYaml: [
+          "configMap:",
+          '  allow-snippet-annotations: "false"',
+          '  server-tokens: "false"',
+          '  use-forwarded-headers: "true"',
+          '  proxy-real-ip-cidr: "10.0.0.0/8"',
+          '  ssl-protocols: "TLSv1.3"',
+          "annotations:",
+          '  nginx.ingress.kubernetes.io/enable-modsecurity: "true"',
+          '  nginx.ingress.kubernetes.io/enable-owasp-core-rules: "true"',
+          '  nginx.ingress.kubernetes.io/modsecurity-snippet: "SecRuleEngine On"',
+          '  nginx.ingress.kubernetes.io/limit-rps: "80"',
+          '  nginx.ingress.kubernetes.io/limit-connections: "25"',
+          '  nginx.ingress.kubernetes.io/proxy-body-size: "2m"',
+          '  nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"',
+          '  nginx.ingress.kubernetes.io/proxy-ssl-verify: "on"'
+        ].join(NL)
+      }
+    };
+
+    let lastGw = null;
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("edgeRps").value = p.edgeRps;
+      document.getElementById("gwReplicas").value = p.gwReplicas;
+      document.getElementById("routeCount").value = p.routeCount;
+      document.getElementById("wafEngine").value = p.wafEngine;
+      document.getElementById("gwApiYaml").value = p.gwApiYaml;
+      document.getElementById("nginxYaml").value = p.nginxYaml;
+      auditGw();
+    }
+
+    function renderGwSvg(st) {
+      const tlsCol = (st.r1 && st.r8) ? "#4ADE80" : "#F87171";
+      const wafCol = (st.r5 && st.r9) ? "#4ADE80" : "#F87171";
+      const routeCol = (st.r2 && st.r3 && st.r4) ? "#4ADE80" : "#F87171";
+      const upCol = (st.r11 && st.r12) ? "#4ADE80" : "#FBBF24";
+      return '<svg viewBox="0 0 640 246" width="100%" role="img" aria-label="Kubernetes Gateway API and Nginx ModSecurity Edge Flow Diagram">' +
+        '<rect width="640" height="246" rx="8" fill="#0B1017"/>' +
+        '<text x="14" y="20" fill="#F3CF8A" font-size="11" font-weight="700" font-family="ui-monospace,monospace">K8S GATEWAY API + MODSECURITY EDGE FLOW (' + st.score + '/100)</text>' +
+        '<rect x="14" y="42" width="132" height="150" rx="8" fill="#141A24" stroke="' + tlsCol + '" stroke-width="1.7"/>' +
+        '<text x="80" y="64" text-anchor="middle" fill="#60A5FA" font-size="9.4" font-weight="700" font-family="ui-monospace,monospace">TLS EDGE LISTENER</text>' +
+        '<text x="80" y="88" text-anchor="middle" fill="' + (st.r1 ? "#4ADE80" : "#F87171") + '" font-size="8.4" font-weight="700" font-family="ui-monospace,monospace">' + (st.r1 ? "HTTPS + 301 Redirect" : "HTTP Cleartext") + '</text>' +
+        '<text x="80" y="108" text-anchor="middle" fill="' + (st.r8 ? "#4ADE80" : "#F87171") + '" font-size="8.3" font-family="ui-monospace,monospace">' + (st.r8 ? "TLS 1.3 / 1.2 Only" : "Legacy TLS 1.0/1.1") + '</text>' +
+        '<text x="80" y="128" text-anchor="middle" fill="' + (st.r6 ? "#4ADE80" : "#F87171") + '" font-size="8.3" font-family="ui-monospace,monospace">' + (st.r6 ? "Explicit FQDNs" : "Wildcard * Host") + '</text>' +
+        '<text x="80" y="158" text-anchor="middle" fill="#A6B0C2" font-size="8.2" font-family="ui-monospace,monospace">' + st.edgeRps.toLocaleString("en-US") + ' RPS</text>' +
+
+        '<rect x="174" y="42" width="136" height="150" rx="8" fill="#141A24" stroke="' + wafCol + '" stroke-width="1.8" stroke-dasharray="' + (st.r5 && st.r9 ? "none" : "5,3") + '"/>' +
+        '<text x="242" y="64" text-anchor="middle" fill="' + wafCol + '" font-size="9.4" font-weight="700" font-family="ui-monospace,monospace">WAF &amp; RATE SHIELD</text>' +
+        '<text x="242" y="88" text-anchor="middle" fill="' + (st.r5 ? "#4ADE80" : "#F87171") + '" font-size="8.4" font-weight="700" font-family="ui-monospace,monospace">' + (st.r5 ? "OWASP CRS Blocking" : "WAF Off/DetectOnly") + '</text>' +
+        '<text x="242" y="108" text-anchor="middle" fill="' + (st.r9 ? "#4ADE80" : "#F87171") + '" font-size="8.3" font-family="ui-monospace,monospace">' + (st.r9 ? "L7 Rate Limit ON" : "No Rate Limit") + '</text>' +
+        '<text x="242" y="128" text-anchor="middle" fill="' + (st.r10 ? "#4ADE80" : "#FBBF24") + '" font-size="8.3" font-family="ui-monospace,monospace">' + (st.r10 ? "Body Cap Enforced" : "Unbounded Body") + '</text>' +
+        '<text x="242" y="158" text-anchor="middle" fill="#F3CF8A" font-size="8.2" font-family="ui-monospace,monospace">+' + st.wafMs.toFixed(1) + ' ms latency</text>' +
+
+        '<rect x="338" y="42" width="144" height="150" rx="8" fill="#141A24" stroke="' + routeCol + '" stroke-width="1.6"/>' +
+        '<text x="410" y="64" text-anchor="middle" fill="#F5F7FA" font-size="9.4" font-weight="700" font-family="ui-monospace,monospace">HTTPROUTE + GRANT</text>' +
+        '<text x="410" y="88" text-anchor="middle" fill="' + (st.r4 ? "#4ADE80" : "#F87171") + '" font-size="8.4" font-weight="700" font-family="ui-monospace,monospace">' + (st.r4 ? "Snippets Disabled" : "Snippet RCE Risk") + '</text>' +
+        '<text x="410" y="108" text-anchor="middle" fill="' + (st.r2 ? "#4ADE80" : "#F87171") + '" font-size="8.3" font-family="ui-monospace,monospace">' + (st.r2 ? "Scoped Namespaces" : "from: All Open") + '</text>' +
+        '<text x="410" y="128" text-anchor="middle" fill="' + (st.r3 ? "#4ADE80" : "#F87171") + '" font-size="8.3" font-family="ui-monospace,monospace">' + (st.r3 ? "ReferenceGrant ON" : "No ReferenceGrant") + '</text>' +
+        '<text x="410" y="158" text-anchor="middle" fill="' + (st.r7 ? "#4ADE80" : "#FBBF24") + '" font-size="8.2" font-family="ui-monospace,monospace">' + (st.r7 ? "HSTS/Sec Headers" : "No Sec Headers") + '</text>' +
+
+        '<rect x="508" y="42" width="118" height="150" rx="8" fill="#141A24" stroke="' + upCol + '" stroke-width="1.5"/>' +
+        '<text x="567" y="64" text-anchor="middle" fill="' + upCol + '" font-size="9.3" font-weight="700" font-family="ui-monospace,monospace">UPSTREAM PODS</text>' +
+        '<text x="567" y="88" text-anchor="middle" fill="' + (st.r12 ? "#4ADE80" : "#FBBF24") + '" font-size="8.4" font-weight="700" font-family="ui-monospace,monospace">' + (st.r12 ? "BackendTLSPolicy" : "Plain Upstream") + '</text>' +
+        '<text x="567" y="108" text-anchor="middle" fill="' + (st.r11 ? "#4ADE80" : "#FBBF24") + '" font-size="8.3" font-family="ui-monospace,monospace">' + (st.r11 ? "Timeouts Bound" : "Slowloris Risk") + '</text>' +
+        '<text x="567" y="128" text-anchor="middle" fill="' + (st.r14 ? "#4ADE80" : "#F87171") + '" font-size="8.3" font-family="ui-monospace,monospace">' + (st.r14 ? "Admin Isolated" : "/admin Exposed") + '</text>' +
+        '<text x="567" y="158" text-anchor="middle" fill="#A6B0C2" font-size="8.2" font-family="ui-monospace,monospace">' + st.perPodRps + ' RPS/pod</text>' +
+
+        '<line x1="146" y1="116" x2="174" y2="116" stroke="' + wafCol + '" stroke-width="2"/>' +
+        '<line x1="310" y1="116" x2="338" y2="116" stroke="' + routeCol + '" stroke-width="2"/>' +
+        '<line x1="482" y1="116" x2="508" y2="116" stroke="' + upCol + '" stroke-width="2"/>' +
+        '<text x="14" y="226" fill="#A6B0C2" font-size="9.3" font-family="ui-monospace,monospace">Gateway Replicas: ' + st.gwReplicas + ' | Public Routes: ' + st.routeCount + ' | Per-Pod Peak: ' + st.perPodRps + ' RPS | WAF Latency Budget: +' + st.wafMs.toFixed(1) + ' ms</text>' +
+      '</svg>';
+    }
+
+    function auditGw() {
+      const edgeRps = Math.max(10, Number(document.getElementById("edgeRps").value) || 2000);
+      const gwReplicas = Math.max(1, Number(document.getElementById("gwReplicas").value) || 3);
+      const routeCount = Math.max(1, Number(document.getElementById("routeCount").value) || 10);
+      const wafEngine = document.getElementById("wafEngine").value || "coraza";
+      const gw = document.getElementById("gwApiYaml").value || "";
+      const nx = document.getElementById("nginxYaml").value || "";
+      const both = gw + NL + nx;
+
+      const r1 = /protocol:[ \t]*HTTPS/i.test(gw) && /mode:[ \t]*Terminate/i.test(gw) && /RequestRedirect/i.test(gw);
+      const r2 = /from:[ \t]*(Same|Selector)/i.test(gw) && !/from:[ \t]*All/i.test(gw);
+      const r3 = /kind:[ \t]*ReferenceGrant/i.test(gw);
+      const r4 = !/configuration-snippet|server-snippet/i.test(nx) && /allow-snippet-annotations:[ \t]*["']?false/i.test(nx);
+      const r5 = /enable-modsecurity:[ \t]*["']?true/i.test(nx) && /SecRuleEngine[ \t]+On/i.test(nx) && /enable-owasp-core-rules:[ \t]*["']?true/i.test(nx);
+      const r6 = /hostnames:/i.test(gw) && !/hostnames:[ \t]*\[[ \t]*["']\*["'][ \t]*\]/i.test(gw);
+      const r7 = /ResponseHeaderModifier/i.test(gw) && /Strict-Transport-Security/i.test(gw) && /X-Content-Type-Options/i.test(gw);
+      const r8 = /ssl-protocols:[ \t]*["']?(TLSv1\.3|TLSv1\.2[ \t]+TLSv1\.3)/i.test(nx) && !/TLSv1\.1|TLSv1[ \t]/i.test(nx);
+      const r9 = /limit-rps|limit-connections|rateLimit/i.test(both);
+      const r10 = /proxy-body-size/i.test(nx);
+      const r11 = /timeouts:[\s\S]{0,60}request:/i.test(gw) && /backendRequest:/i.test(gw);
+      const r12 = /kind:[ \t]*BackendTLSPolicy/i.test(gw) || (/backend-protocol:[ \t]*["']?HTTPS/i.test(nx) && /proxy-ssl-verify:[ \t]*["']?on/i.test(nx));
+      const r13 = /server-tokens:[ \t]*["']?false/i.test(nx) && /proxy-real-ip-cidr/i.test(nx);
+      const r14 = !/value:[ \t]*\/(admin|metrics|\.git)/i.test(gw);
+
+      const rules = [
+        { id: "KGW-01", name: "HTTPS TLS Termination + HTTP 301 RequestRedirect", sev: "CRIT", pass: r1, detail: r1 ? "Gateway enforces HTTPS termination with 301 RequestRedirect." : "Plaintext HTTP listener or missing 301 HTTPS redirect." },
+        { id: "KGW-02", name: "allowedRoutes Namespace Restricted (Same / Selector)", sev: "CRIT", pass: r2, detail: r2 ? "Listener routes scoped via Same or label Selector." : "allowedRoutes from: All allows any namespace to hijack public domains." },
+        { id: "KGW-03", name: "Explicit ReferenceGrant for Cross-Namespace Backends", sev: "CRIT", pass: r3, detail: r3 ? "ReferenceGrant governs cross-namespace HTTPRoute -> Service bindings." : "Missing ReferenceGrant weakens multi-tenant namespace isolation." },
+        { id: "KGW-04", name: "Ban Nginx Snippet Annotations (IngressNightmare Guard)", sev: "CRIT", pass: r4, detail: r4 ? "allow-snippet-annotations=false blocks CVE-2021-25742 / snippet injection." : "configuration-snippet or enabled snippet annotations risk ingress RCE/secret leak." },
+        { id: "KGW-05", name: "ModSecurity / Coraza OWASP CRS in Blocking Mode", sev: "HIGH", pass: r5, detail: r5 ? "OWASP Core Rule Set runs in active SecRuleEngine On blocking mode." : "WAF disabled or stuck in DetectionOnly passive logging." },
+        { id: "KGW-06", name: "Explicit FQDN Hostnames (No Wildcard '*')", sev: "HIGH", pass: r6, detail: r6 ? "HTTPRoute binds explicit production FQDNs." : "Wildcard '*' hostname invites Host-header poisoning and route shadowing." },
+        { id: "KGW-07", name: "ResponseHeaderModifier HSTS & Security Headers", sev: "HIGH", pass: r7, detail: r7 ? "HTTPRoute injects HSTS preload and X-Content-Type-Options: nosniff." : "Missing security response headers on Gateway HTTPRoute filter." },
+        { id: "KGW-08", name: "TLS 1.3 / 1.2 Minimum (No Legacy TLS 1.0/1.1)", sev: "HIGH", pass: r8, detail: r8 ? "Edge TLS strictly allows TLSv1.3 / TLSv1.2 AEAD ciphers." : "Legacy TLSv1.0/1.1 detected or modern ssl-protocols not pinned." },
+        { id: "KGW-09", name: "Edge L7 Rate Limiting & Connection Caps", sev: "HIGH", pass: r9, detail: r9 ? "limit-rps / limit-connections or BackendTrafficPolicy throttles floods." : "Missing edge L7 rate limits exposes backend pods to burst DoS." },
+        { id: "KGW-10", name: "Request Payload Size Cap (proxy-body-size)", sev: "MED", pass: r10, detail: r10 ? "Explicit proxy-body-size caps large payload buffer exhaustion." : "No proxy-body-size limit configured on ingress controller." },
+        { id: "KGW-11", name: "HTTPRoute Request & Backend Timeouts Defined", sev: "MED", pass: r11, detail: r11 ? "Gateway API request and backendRequest timeouts guard against Slowloris." : "Missing HTTPRoute timeouts risks hung worker threads." },
+        { id: "KGW-12", name: "Upstream Re-Encryption (BackendTLSPolicy / HTTPS)", sev: "HIGH", pass: r12, detail: r12 ? "Gateway verifies upstream TLS certificates via BackendTLSPolicy or proxy-ssl-verify." : "Gateway-to-pod upstream hop runs unencrypted HTTP." },
+        { id: "KGW-13", name: "Hide Server Tokens & Scope Trusted Real-IP CIDR", sev: "MED", pass: r13, detail: r13 ? "server-tokens=false and proxy-real-ip-cidr block X-Forwarded-For spoofing." : "Server banner exposed or X-Forwarded-For trusted proxy CIDR unconfigured." },
+        { id: "KGW-14", name: "Block /admin, /metrics & /.git on Public Routes", sev: "HIGH", pass: r14, detail: r14 ? "No internal admin or metrics paths published on public Gateway." : "Sensitive /admin or /metrics path exposed directly on public HTTPRoute." }
+      ];
+
+      const passed = rules.filter(r => r.pass).length;
+      const critFail = rules.filter(r => !r.pass && r.sev === "CRIT").length;
+      const score = Math.round((passed / rules.length) * 100);
+      const perPodRps = Math.round(edgeRps / gwReplicas);
+      const wafMs = wafEngine === "coraza" ? 1.4 : wafEngine === "modsec" ? 2.8 : 0.0;
+
+      document.getElementById("gwPill").textContent = passed + "/14 passed";
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiPassSub").textContent = passed + " / 14 passed";
+      document.getElementById("kpiSnip").textContent = r4 ? "BLOCKED" : "EXPOSED";
+      document.getElementById("kpiSnip").style.color = r4 ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiRefSub").textContent = r3 ? "ReferenceGrant: ON" : "ReferenceGrant: Off";
+      document.getElementById("kpiWaf").textContent = (r5 && r9) ? "ENFORCED" : "BYPASSED";
+      document.getElementById("kpiWaf").style.color = (r5 && r9) ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiTlsSub").textContent = (r1 && r8) ? "TLS 1.3 Strict" : "TLS: Weak";
+      document.getElementById("kpiLoad").textContent = perPodRps.toLocaleString("en-US") + " RPS";
+      document.getElementById("kpiLatSub").textContent = "+" + wafMs.toFixed(1) + " ms WAF";
+
+      const badge = document.getElementById("gwBadge");
+      if (critFail > 0 || score < 55) {
+        badge.className = "badge b-crit";
+        badge.textContent = "CRITICAL EDGE EXPOSURE";
+      } else if (score < 86) {
+        badge.className = "badge b-med";
+        badge.textContent = "GATEWAY HARDENING DRIFT";
+      } else {
+        badge.className = "badge b-pass";
+        badge.textContent = "GATEWAY EDGE GOLD";
+      }
+
+      document.getElementById("gwBody").innerHTML = rules.map(r => {
+        const cls = r.pass ? "b-pass" : r.sev === "CRIT" ? "b-crit" : r.sev === "HIGH" ? "b-high" : "b-med";
+        return "<tr><td><strong>" + r.id + "</strong> &middot; " + esc(r.name) + "</td><td><span class='badge " + cls + "'>" + (r.pass ? "PASS" : r.sev + " FAIL") + "</span></td><td>" + esc(r.detail) + "</td></tr>";
+      }).join("");
+
+      document.getElementById("gwSvg").innerHTML = renderGwSvg({
+        r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14,
+        edgeRps, gwReplicas, routeCount, perPodRps, wafMs, score
+      });
+
+      lastGw = { score, passed, critFail, edgeRps, gwReplicas, perPodRps, wafMs, rules };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadGwMd() {
+      if (!lastGw) return;
+      const lines = [
+        "# Kubernetes Gateway API & Nginx/ModSecurity 14-Rule Audit",
+        "",
+        "- Score: " + lastGw.score + "/100 (" + lastGw.passed + "/14 passed)",
+        "- Peak Load: " + lastGw.edgeRps + " RPS across " + lastGw.gwReplicas + " replicas (" + lastGw.perPodRps + " RPS/pod)",
+        "",
+        "| Rule | Status | Severity | Detail |",
+        "|---|---|---|---|"
+      ];
+      lastGw.rules.forEach(r => lines.push("| " + r.id + " " + r.name + " | " + (r.pass ? "PASS" : "FAIL") + " | " + r.sev + " | " + r.detail + " |"));
+      downloadBlob("k8s_gateway_ingress_audit.md", lines.join(NL), "text/markdown");
+      showToast("Exported Gateway Audit (.md)");
+    }
+
+    function downloadGwCsv() {
+      if (!lastGw) return;
+      const rows = ["rule_id,control,status,severity,detail"];
+      lastGw.rules.forEach(r => rows.push([r.id, '"' + r.name + '"', r.pass ? "PASS" : "FAIL", r.sev, '"' + r.detail.replace(/"/g, '""') + '"'].join(",")));
+      downloadBlob("k8s_gateway_ingress_matrix.csv", rows.join(NL), "text/csv");
+      showToast("Exported Rule Matrix (.csv)");
+    }
+
+    function downloadGwGold() {
+      const txt = "# GATEWAY API GOLD" + NL + PRESETS.hardened_gateway_waf_gold.gwApiYaml + NL + "---" + NL + "# HARDENED INGRESS + WAF" + NL + PRESETS.hardened_gateway_waf_gold.nginxYaml;
+      downloadBlob("k8s_gateway_waf_gold.yaml", txt, "text/yaml");
+      showToast("Exported Gold Gateway YAML");
+    }
+
+    function copyGwGold() {
+      const txt = "# GATEWAY API GOLD" + NL + PRESETS.hardened_gateway_waf_gold.gwApiYaml + NL + "---" + NL + "# HARDENED INGRESS + WAF" + NL + PRESETS.hardened_gateway_waf_gold.nginxYaml;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("Copied Gold Gateway YAML"));
+      } else {
+        showToast("Gold Gateway YAML ready");
+      }
+    }
+
+    loadPreset("unsafe_snippet_ingress_crit", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

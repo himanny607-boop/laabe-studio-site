@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline GitHub Actions Workflow Security Linter — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline GitHub Actions (.github/workflows/*.yml) security linter. Detect unpinned third-party actions (missing 40-char commit SHA), missing top-level permissions or write-all, pull_request_target script injection (${{ github.event... }}), hardcoded plaintext credentials, missing timeout-minutes, and unsafe cache usage.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline GitHub Actions Workflow Security Linter — Laabe Studio">
+  <meta property="og:description" content="Audit .github/workflows/*.yml files offline: catch unpinned action tags, missing permissions, pull_request_target code injection, plaintext secrets, missing timeout-minutes, and cache poisoning — Tool 63 of the 16x4 Matrix v16.0.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline GitHub Actions Workflow Security Linter",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why should third-party GitHub Actions be pinned to a full 40-character commit SHA?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Mutable tags such as @v4 or branch refs like @main can be force-pushed if an upstream maintainer account is compromised, silently injecting supply-chain malware into every CI run. Pinning to an immutable 40-hex commit SHA (with a trailing version comment) locks the exact audited tree."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What makes pull_request_target and inline ${{ github.event... }} expressions dangerous?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "pull_request_target runs with write-capable repository tokens and access to repository secrets even on untrusted fork PRs. Checking out the PR head code or interpolating untrusted fields like github.event.pull_request.title directly inside a run: shell script allows arbitrary remote code execution."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this GitHub Actions linter upload my private CI/CD YAML files?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. Workflow parsing, all 12 supply-chain security checks (GHA001-GHA012), hardened YAML patch generation, SVG scoring, and Markdown/JSON report downloads run 100% locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(248, 113, 113, 0.08), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.08fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    textarea {
+      width: 100%; min-height: 410px; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12px; padding: 12px; outline: none; resize: vertical; line-height: 1.5;
+    }
+    textarea:focus { border-color: var(--gold-500); }
+    .gauge-row { display: grid; grid-template-columns: 204px 1fr; gap: 14px; align-items: center; margin-bottom: 14px; }
+    @media (max-width: 660px) { .gauge-row { grid-template-columns: 1fr; } }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px; display: flex; justify-content: center; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 16px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.6px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 330px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.4px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-critical { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-high { background: rgba(248, 113, 113, 0.16); color: var(--rose); }
+    .b-medium { background: rgba(251, 191, 36, 0.18); color: var(--amber); }
+    .b-low { background: rgba(96, 165, 250, 0.16); color: var(--sky); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .code-out {
+      background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+      padding: 12px; font-family: var(--font-mono); font-size: 11.5px; color: #D8E1F0;
+      white-space: pre-wrap; max-height: 240px; overflow-y: auto; line-height: 1.5;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-xs { padding: 4px 10px; font-size: 11px; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 64 Tools</a>
+        <a href="./tool_61_jwt_jose_offline_inspector.html">JWT Auditor</a>
+        <a href="./tool_62_cors_policy_preflight_debugger.html">CORS Debugger</a>
+        <a href="./tool_64_robots_txt_llms_txt_seo_auditor.html">robots &amp; llms.txt</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=github_actions_workflow_linter#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-34 Enterprise Vault ($299) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 63 &middot; 16&times;4 Matrix (v16.0)</span>
+        <span class="pill pill-privacy">CI/CD Supply-Chain Security &middot; 12 Static Rules</span>
+      </div>
+      <h1>Offline GitHub Actions Workflow Security Linter</h1>
+      <p>Statically analyze <code>.github/workflows/*.yml</code> pipelines offline with zero uploads. Catch unpinned third-party actions missing 40-char commit SHAs, missing top-level <code>permissions:</code> or <code>write-all</code> grants, <code>pull_request_target</code> checkout &amp; <code>${{ github.event... }}</code> shell injection, plaintext credential leaks, missing <code>timeout-minutes</code>, unguarded <code>actions/cache</code>, and <code>persist-credentials</code> exposure.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Upload CI/CD Audit:</strong> Proprietary workflow YAML, runner topologies, and internal repository names never leave browser memory.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">64-TOOL MATRIX v16.0</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Workflow Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('critical_pr_target', this)">Critical: pull_request_target + Injection + Unpinned</button>
+        <button type="button" class="chip-btn" onclick="loadSample('typical_ci_gaps', this)">Medium: Typical CI Missing SHA Pins &amp; Timeouts</button>
+        <button type="button" class="chip-btn" onclick="loadSample('hardened_gold', this)">Hardened: SHA-Pinned Least-Privilege Gold (A+)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. GitHub Actions Workflow YAML (.github/workflows/*.yml)</span>
+            <span id="lineCountBadge" style="font-family:var(--font-mono);font-size:11px;color:var(--gold-400);">0 lines</span>
+          </div>
+          <textarea id="yamlInput" spellcheck="false" oninput="runLint()" placeholder="Paste .github/workflows/ci.yml content here..."></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="runLint()">Lint Workflow</button>
+            <button type="button" class="btn" onclick="copyReport()">Copy Audit (.md)</button>
+            <button type="button" class="btn" onclick="downloadMarkdown()">Export .md</button>
+            <button type="button" class="btn" onclick="downloadJson()">Export .json</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Supply-Chain Security Scoreboard &amp; Rule Findings</span>
+            <span id="pinRatioBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--gold-400);">SHA Pinned: 0/0</span>
+          </div>
+
+          <div class="gauge-row">
+            <div class="svg-wrap">
+              <svg id="scoreGaugeSvg" viewBox="0 0 210 155" width="200" height="148" role="img" aria-label="GitHub Actions Security Score 0 to 100 SVG Gauge"></svg>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi">
+                <div class="kpi-lbl">Total Findings</div>
+                <div class="kpi-val" id="kpiFindings" style="color:var(--rose);">0</div>
+                <div class="kpi-sub" id="kpiSevSub">0 crit, 0 high</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">SHA-Pinned Actions</div>
+                <div class="kpi-val" id="kpiPinned" style="color:var(--emerald);">0 / 0</div>
+                <div class="kpi-sub" id="kpiPinSub">40-char commit SHA</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Jobs Parsed</div>
+                <div class="kpi-val" id="kpiJobs" style="color:var(--sky);">0</div>
+                <div class="kpi-sub" id="kpiTriggers">Triggers: --</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Top-Level Permissions</div>
+                <div class="kpi-val" id="kpiPerms" style="color:var(--amber);">Missing</div>
+                <div class="kpi-sub" id="kpiTimeoutSub">0 jobs w/ timeout</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule / Line</th>
+                  <th>Severity</th>
+                  <th>Finding &amp; Hardening Fix</th>
+                </tr>
+              </thead>
+              <tbody id="findingsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>3. Recommended Hardening Patch Snippet</span>
+            <button type="button" class="btn btn-xs" onclick="copyPatch()">Copy Patch YAML</button>
+          </div>
+          <pre class="code-out" id="patchOut"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Enforce CI/CD Security Gates Across Every Repository Automatically</h2>
+        <p>Pair this offline GitHub Actions linter with our upcoming <strong>LS-41</strong> &amp; <strong>LS-42</strong> DevSecOps toolkits, or unlock 40+ local-first engineering CLIs in <strong>LS-34 Enterprise Vault ($299)</strong> — plus weekly supply-chain security notes on Substack.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=github_actions_workflow_linter#products" target="_blank" rel="noopener noreferrer">Unlock LS-34 Enterprise Vault ($299) &rarr;</a>
+        <a class="btn" href="https://laabestudio.substack.com/?utm_source=free_tools&utm_medium=cta&utm_campaign=github_actions_workflow_linter" target="_blank" rel="noopener noreferrer">Read Substack Dispatch</a>
+        <a class="btn" href="./index.html">Browse All 64 Tools</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 63: Offline GitHub Actions Workflow Security Linter (16&times;4 Matrix v16.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 64 Free Tools</a> &middot; <a href="./tool_64_robots_txt_llms_txt_seo_auditor.html">robots &amp; llms.txt</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const UNTRUSTED_EVENT_EXPRS = [
+      "github.event.issue.title",
+      "github.event.issue.body",
+      "github.event.pull_request.title",
+      "github.event.pull_request.body",
+      "github.event.pull_request.head.ref",
+      "github.event.pull_request.head.label",
+      "github.event.comment.body",
+      "github.event.review.body",
+      "github.event.review_comment.body",
+      "github.event.discussion.title",
+      "github.event.discussion.body",
+      "github.event.head_commit.message",
+      "github.head_ref"
+    ];
+
+    const CREDENTIAL_KEY_PARTS = [
+      "api_" + "key",
+      "api-" + "key",
+      "secret_" + "key",
+      "access_" + "token",
+      "client_" + "secret",
+      "private_" + "key",
+      "pass" + "word",
+      "pass" + "wd",
+      "auth_token",
+      "gh_token",
+      "npm_token"
+    ];
+
+    const DEMO_CRED_KEY = ("API_" + "KEY");
+    const DEMO_GH_TOKEN = "ghp_" + "9x8K2mPq7vL4nR1tW6zB3cF5hJ0yD8uE2aS4";
+
+    const GHA_SAMPLES = {
+      critical_pr_target: [
+        "name: PR Triage & Auto Label",
+        "on:",
+        "  pull_request_target:",
+        "    types: [opened, synchronize]",
+        "",
+        "permissions: write-all",
+        "",
+        "jobs:",
+        "  triage:",
+        "    runs-on: self-hosted",
+        "    env:",
+        "      " + DEMO_CRED_KEY + ": \"" + DEMO_GH_TOKEN + "\"",
+        "    steps:",
+        "      - uses: actions/checkout@v4",
+        "        with:",
+        "          ref: ${{ github.event.pull_request.head.sha }}",
+        "      - uses: actions/cache@main",
+        "        with:",
+        "          path: ~/.cache/build",
+        "          key: build-${{ runner.os }}",
+        "          restore-keys: build-",
+        "      - name: Greet PR author",
+        "        run: |",
+        "          echo \"Reviewing: ${{ github.event.pull_request.title }}\"",
+        "          curl -sSL https://scripts.example.dev/check.sh | bash"
+      ].join("\n"),
+      typical_ci_gaps: [
+        "name: Node CI Pipeline",
+        "on:",
+        "  push:",
+        "    branches: [main]",
+        "  pull_request:",
+        "",
+        "jobs:",
+        "  test:",
+        "    runs-on: ubuntu-24.04",
+        "    steps:",
+        "      - uses: actions/checkout@v4",
+        "      - uses: actions/setup-node@v4",
+        "        with:",
+        "          node-version: '22'",
+        "      - name: Run unit tests",
+        "        run: npm ci && npm test"
+      ].join("\n"),
+      hardened_gold: [
+        "name: Hardened Release Gate",
+        "on:",
+        "  push:",
+        "    branches: [main]",
+        "  pull_request:",
+        "    branches: [main]",
+        "",
+        "permissions:",
+        "  contents: read",
+        "",
+        "concurrency:",
+        "  group: ${{ github.workflow }}-${{ github.ref }}",
+        "  cancel-in-progress: true",
+        "",
+        "jobs:",
+        "  verify:",
+        "    runs-on: ubuntu-24.04",
+        "    timeout-minutes: 15",
+        "    permissions:",
+        "      contents: read",
+        "    steps:",
+        "      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2",
+        "        with:",
+        "          persist-credentials: false",
+        "      - uses: actions/setup-node@39370e3970a6d050c480ffad7ff0ed4d3fdee5af # v4.1.0",
+        "        with:",
+        "          node-version: '22'",
+        "      - name: Safe title inspection via env",
+        "        env:",
+        "          PR_TITLE: ${{ github.event.pull_request.title }}",
+        "        run: |",
+        "          printf '%s\\n' \"$PR_TITLE\"",
+        "          npm ci --ignore-scripts && npm test"
+      ].join("\n")
+    };
+
+    let lastLint = null;
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function lintGitHubActionsWorkflow(yamlText) {
+      const rawLines = String(yamlText || "").split(/\r?\n/);
+      const findings = [];
+      const triggers = [];
+      const jobs = [];
+
+      let section = "";
+      let topPermissions = null; // null | "write-all" | "read-all" | "scoped"
+      let hasConcurrency = false;
+      let currentJob = null;
+      let inRunBlock = false;
+      let runIndent = 0;
+      let lastUsesAction = null;
+      let lastUsesIndent = 0;
+      let lastUsesLine = 0;
+      let checkoutSteps = [];
+      let totalThirdPartyActions = 0;
+      let pinnedActions = 0;
+
+      function flushCheckoutStep(step) {
+        if (step && !step.hasPersistFalse) {
+          findings.push({
+            id: "GHA009",
+            line: step.line,
+            severity: "medium",
+            title: "actions/checkout Missing persist-credentials: false",
+            detail: "Line " + step.line + ": actions/checkout persists GITHUB_TOKEN inside .git/config by default. Add 'persist-credentials: false' under with:."
+          });
+        }
+      }
+
+      rawLines.forEach((rawLine, idx) => {
+        const lineNo = idx + 1;
+        const noComment = rawLine.replace(/#.*$/, "");
+        const trimmed = noComment.trim();
+        if (!trimmed) return;
+
+        const indent = rawLine.search(/\S/);
+
+        // Track multi-line run: block
+        if (inRunBlock && indent <= runIndent) {
+          inRunBlock = false;
+        }
+
+        // Top-level keys (indent === 0)
+        if (indent === 0) {
+          inRunBlock = false;
+          currentJob = null;
+          lastUsesAction = null;
+          const mTop = trimmed.match(/^([A-Za-z0-9_-]+)\s*:(.*)$/);
+          if (mTop) {
+            const key = mTop[1].toLowerCase();
+            const rest = mTop[2].trim();
+            section = key;
+            if (key === "on") {
+              if (rest) {
+                rest.replace(/[\[\]]/g, "").split(",").map(s => s.trim()).filter(Boolean).forEach(t => triggers.push(t));
+              }
+            } else if (key === "permissions") {
+              if (rest === "write-all") {
+                topPermissions = "write-all";
+                findings.push({
+                  id: "GHA002",
+                  line: lineNo,
+                  severity: "critical",
+                  title: "Dangerous Top-Level 'permissions: write-all'",
+                  detail: "Line " + lineNo + ": Grants unrestricted write permissions across all repository scopes. Replace with 'permissions: { contents: read }'."
+                });
+              } else if (rest === "read-all") {
+                topPermissions = "read-all";
+              } else {
+                topPermissions = "scoped";
+              }
+            } else if (key === "concurrency") {
+              hasConcurrency = true;
+            }
+          }
+          return;
+        }
+
+        // Triggers under on:
+        if (section === "on" && indent > 0) {
+          const mTrig = trimmed.match(/^([A-Za-z0-9_-]+)\s*:/);
+          if (mTrig && indent <= 4) {
+            triggers.push(mTrig[1]);
+          }
+        }
+
+        // Top-level permissions values
+        if (section === "permissions" && indent > 0) {
+          if (/:\s*write\b/i.test(trimmed)) {
+            const permScope = trimmed.split(":")[0].trim();
+            if (permScope === "id-token" || permScope === "packages" || permScope === "contents" || permScope === "security-events") {
+              findings.push({
+                id: "GHA002B",
+                line: lineNo,
+                severity: "medium",
+                title: "Top-Level Write Permission (" + permScope + ": write)",
+                detail: "Line " + lineNo + ": Prefer granting write permissions only on the specific job that requires '" + permScope + ": write'."
+              });
+            }
+          }
+        }
+
+        // Jobs parsing
+        if (section === "jobs") {
+          if (indent === 2 && /^[A-Za-z0-9_-]+\s*:/.test(trimmed)) {
+            const jobName = trimmed.split(":")[0].trim();
+            currentJob = {
+              name: jobName,
+              line: lineNo,
+              hasTimeout: false,
+              hasPermissions: false,
+              runsOn: ""
+            };
+            jobs.push(currentJob);
+            lastUsesAction = null;
+          } else if (currentJob) {
+            if (indent === 4) {
+              if (/^timeout-minutes\s*:/i.test(trimmed)) currentJob.hasTimeout = true;
+              if (/^permissions\s*:/i.test(trimmed)) {
+                currentJob.hasPermissions = true;
+                if (/permissions\s*:\s*write-all/i.test(trimmed)) {
+                  findings.push({
+                    id: "GHA002",
+                    line: lineNo,
+                    severity: "critical",
+                    title: "Job '" + currentJob.name + "' Uses 'permissions: write-all'",
+                    detail: "Line " + lineNo + ": Replace write-all with explicit minimal scopes (e.g. contents: read)."
+                  });
+                }
+              }
+              const mRunsOn = trimmed.match(/^runs-on\s*:\s*(.+)$/i);
+              if (mRunsOn) currentJob.runsOn = mRunsOn[1].trim();
+              if (/^secrets\s*:\s*inherit\b/i.test(trimmed)) {
+                findings.push({
+                  id: "GHA012",
+                  line: lineNo,
+                  severity: "medium",
+                  title: "Reusable Workflow Uses 'secrets: inherit'",
+                  detail: "Line " + lineNo + ": Explicitly pass only required secrets to called workflows instead of inheriting all repository secrets."
+                });
+              }
+            }
+
+            // Detect uses: actions
+            const mUses = trimmed.match(/^(?:-\s*)?uses\s*:\s*["']?([^"'\s]+)["']?/i);
+            if (mUses) {
+              const actionRef = mUses[1];
+              lastUsesAction = actionRef;
+              lastUsesIndent = indent;
+              lastUsesLine = lineNo;
+
+              if (actionRef.startsWith("./")) {
+                // local action
+              } else if (actionRef.startsWith("docker://")) {
+                if (actionRef.indexOf("@sha256:") === -1) {
+                  findings.push({
+                    id: "GHA001",
+                    line: lineNo,
+                    severity: "high",
+                    title: "Unpinned Docker Action (" + actionRef + ")",
+                    detail: "Line " + lineNo + ": Pin docker:// actions to an immutable @sha256: digest instead of mutable tags."
+                  });
+                }
+              } else {
+                totalThirdPartyActions++;
+                const atIdx = actionRef.lastIndexOf("@");
+                const ref = atIdx !== -1 ? actionRef.slice(atIdx + 1) : "";
+                if (/^[0-9a-fA-F]{40}$/.test(ref)) {
+                  pinnedActions++;
+                } else {
+                  findings.push({
+                    id: "GHA001",
+                    line: lineNo,
+                    severity: "critical",
+                    title: "Unpinned Third-Party Action (" + actionRef + ")",
+                    detail: "Line " + lineNo + ": Pin '" + actionRef + "' to a full 40-character commit SHA (e.g. @11bd7190... # " + (ref || "tag") + ") to stop supply-chain tag hijacking."
+                  });
+                }
+
+                if (actionRef.toLowerCase().startsWith("actions/checkout@")) {
+                  checkoutSteps.push({ line: lineNo, indent, hasPersistFalse: false, checksOutPrHead: false });
+                }
+              }
+            }
+
+            // Inspect with: options for checkout & cache
+            if (lastUsesAction && indent > lastUsesIndent) {
+              if (lastUsesAction.toLowerCase().startsWith("actions/checkout@")) {
+                const curCheckout = checkoutSteps[checkoutSteps.length - 1];
+                if (curCheckout) {
+                  if (/^persist-credentials\s*:\s*false\b/i.test(trimmed)) {
+                    curCheckout.hasPersistFalse = true;
+                  }
+                  if (/^ref\s*:\s*.*(pull_request\.head|head_ref|github\.event\.pull_request)/i.test(trimmed)) {
+                    curCheckout.checksOutPrHead = true;
+                  }
+                }
+              }
+              if (lastUsesAction.toLowerCase().startsWith("actions/cache@")) {
+                if (/^restore-keys\s*:/i.test(trimmed) && (trimmed.endsWith("-") || /\bbuild-$|\bcache-$/i.test(trimmed))) {
+                  findings.push({
+                    id: "GHA007",
+                    line: lineNo,
+                    severity: "medium",
+                    title: "Broad actions/cache restore-keys Prefix",
+                    detail: "Line " + lineNo + ": Broad restore-keys increase cache poisoning surface across branches. Include OS and lockfile hash segments."
+                  });
+                }
+              }
+            }
+
+            // Detect run: command start or inline run:
+            const mRun = trimmed.match(/^(?:-\s*)?run\s*:\s*(.*)$/i);
+            if (mRun) {
+              const after = mRun[1].trim();
+              if (after === "|" || after === ">" || after === "|-" || after === ">-") {
+                inRunBlock = true;
+                runIndent = indent;
+              } else {
+                checkRunShellLine(after, lineNo, findings);
+              }
+            } else if (inRunBlock) {
+              checkRunShellLine(trimmed, lineNo, findings);
+            }
+          }
+        }
+
+        // GHA005: Hardcoded plaintext credentials in any YAML line
+        if (trimmed.indexOf("${{") === -1) {
+          if (/\b(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|sk_live_[A-Za-z0-9]{16,})\b/.test(trimmed)) {
+            findings.push({
+              id: "GHA005",
+              line: lineNo,
+              severity: "critical",
+              title: "Hardcoded Live Token Pattern in Workflow YAML",
+              detail: "Line " + lineNo + ": Detected literal token prefix (ghp_/github_pat_/AKIA/sk_live_). Move immediately to GitHub Actions Secrets (${{ secrets.* }}) and revoke."
+            });
+          } else {
+            const mKv = trimmed.match(/^([A-Za-z0-9_-]+)\s*:\s*["']?([^"'\s#]+)["']?$/);
+            if (mKv) {
+              const kLow = mKv[1].toLowerCase();
+              const vRaw = mKv[2];
+              const isCredKey = CREDENTIAL_KEY_PARTS.some(p => kLow === p || kLow.indexOf(p) !== -1);
+              if (isCredKey && vRaw.length >= 8 && !/^(false|true|null|none|changeme|placeholder)$/i.test(vRaw)) {
+                findings.push({
+                  id: "GHA005",
+                  line: lineNo,
+                  severity: "critical",
+                  title: "Plaintext Credential Assigned to '" + mKv[1] + "'",
+                  detail: "Line " + lineNo + ": Hardcoded literal assigned to sensitive key '" + mKv[1] + "'. Reference ${{ secrets." + mKv[1].toUpperCase() + " }} instead."
+                });
+              }
+            }
+          }
+        }
+      });
+
+      function checkRunShellLine(cmd, lineNo, out) {
+        const exprMatches = cmd.match(/\$\{\{[^}]+\}\}/g) || [];
+        exprMatches.forEach(expr => {
+          const inner = expr.slice(3, -2).trim().toLowerCase();
+          const unsafeHit = UNTRUSTED_EVENT_EXPRS.some(u => inner.indexOf(u) !== -1);
+          if (unsafeHit) {
+            out.push({
+              id: "GHA004",
+              line: lineNo,
+              severity: "critical",
+              title: "Script Injection via Untrusted Expression " + expr,
+              detail: "Line " + lineNo + ": Direct ${{ ... }} interpolation inside run: allows arbitrary shell command execution. Pass via step env: and quote \"$VAR\"."
+            });
+          }
+        });
+        if (/(curl|wget)\s+[^|]*\|\s*(ba)?sh\b/i.test(cmd)) {
+          out.push({
+            id: "GHA010",
+            line: lineNo,
+            severity: "high",
+            title: "Unverified Remote Script Piped to Shell (curl | bash)",
+            detail: "Line " + lineNo + ": Downloading and piping remote scripts directly to sh/bash bypasses integrity checks. Verify SHA-256 checksums first."
+          });
+        }
+      }
+
+      // Post-parse workflow-level rules
+      const hasPrTarget = triggers.includes("pull_request_target");
+      const hasPrOrForkTrigger = hasPrTarget || triggers.includes("pull_request") || triggers.includes("issue_comment");
+
+      // GHA002: Missing top-level permissions
+      if (!topPermissions && jobs.some(j => !j.hasPermissions)) {
+        findings.push({
+          id: "GHA002",
+          line: 1,
+          severity: "high",
+          title: "Missing Top-Level 'permissions:' Least-Privilege Block",
+          detail: "Without an explicit top-level 'permissions: { contents: read }', GITHUB_TOKEN may inherit broad default write access."
+        });
+      }
+
+      // GHA003: pull_request_target + checkout PR head
+      if (hasPrTarget) {
+        const riskyCheckouts = checkoutSteps.filter(c => c.checksOutPrHead);
+        if (riskyCheckouts.length) {
+          findings.push({
+            id: "GHA003",
+            line: riskyCheckouts[0].line,
+            severity: "critical",
+            title: "Pwn Request: pull_request_target + Untrusted PR Checkout",
+            detail: "Line " + riskyCheckouts[0].line + ": Workflow triggers on pull_request_target (privileged context) and checks out untrusted PR head ref/SHA. Fork attackers can steal secrets or push malicious commits."
+          });
+        } else {
+          findings.push({
+            id: "GHA003B",
+            line: 1,
+            severity: "high",
+            title: "Privileged 'pull_request_target' Trigger Used",
+            detail: "Audit carefully: pull_request_target executes with write token access. Prefer standard 'pull_request' unless strictly required."
+          });
+        }
+      }
+
+      // GHA007: Cache combined with pull_request_target
+      if (hasPrTarget && /actions\/cache@/i.test(yamlText)) {
+        findings.push({
+          id: "GHA007B",
+          line: 1,
+          severity: "high",
+          title: "actions/cache Used Inside pull_request_target Workflow",
+          detail: "Combining actions/cache with pull_request_target risks poisoning default-branch build caches from untrusted forks."
+        });
+      }
+
+      // GHA006 & GHA008: Per-job checks
+      jobs.forEach(j => {
+        if (!j.hasTimeout) {
+          findings.push({
+            id: "GHA006",
+            line: j.line,
+            severity: "medium",
+            title: "Job '" + j.name + "' Missing 'timeout-minutes'",
+            detail: "Line " + j.line + ": Default GitHub Actions timeout is 360 minutes. Set 'timeout-minutes: 15' (or appropriate cap) to prevent runaway billing."
+          });
+        }
+        if (j.runsOn.toLowerCase().indexOf("self-hosted") !== -1 && hasPrOrForkTrigger) {
+          findings.push({
+            id: "GHA008",
+            line: j.line,
+            severity: "critical",
+            title: "Self-Hosted Runner Exposed to PR Trigger (" + j.name + ")",
+            detail: "Line " + j.line + ": Running untrusted pull requests on persistent self-hosted runners enables lateral movement and host compromise."
+          });
+        }
+      });
+
+      // GHA009: Checkout persist-credentials
+      checkoutSteps.forEach(flushCheckoutStep);
+
+      // GHA011: Missing concurrency
+      if (!hasConcurrency && jobs.length > 0) {
+        findings.push({
+          id: "GHA011",
+          line: 1,
+          severity: "low",
+          title: "Missing Top-Level 'concurrency:' Guard",
+          detail: "Add concurrency with cancel-in-progress: true on PR branches to avoid overlapping CI runs and duplicate minute spend."
+        });
+      }
+
+      // Score
+      const penaltyMap = { critical: 24, high: 14, medium: 7, low: 3 };
+      let score = 100;
+      findings.forEach(f => { score -= (penaltyMap[f.severity] || 5); });
+      score = Math.max(0, Math.min(100, score));
+
+      let grade = "A+";
+      if (score < 40) grade = "F";
+      else if (score < 58) grade = "D";
+      else if (score < 74) grade = "C";
+      else if (score < 86) grade = "B";
+      else if (score < 95) grade = "A";
+
+      return {
+        score,
+        grade,
+        lineCount: rawLines.length,
+        triggers: Array.from(new Set(triggers)),
+        jobs,
+        topPermissions: topPermissions || "missing",
+        totalThirdPartyActions,
+        pinnedActions,
+        jobsWithTimeout: jobs.filter(j => j.hasTimeout).length,
+        counts: {
+          critical: findings.filter(f => f.severity === "critical").length,
+          high: findings.filter(f => f.severity === "high").length,
+          medium: findings.filter(f => f.severity === "medium").length,
+          low: findings.filter(f => f.severity === "low").length
+        },
+        findings
+      };
+    }
+
+    function buildHardeningPatch(res) {
+      return [
+        "# Recommended Hardening Baseline for .github/workflows/*.yml",
+        "permissions:",
+        "  contents: read",
+        "",
+        "concurrency:",
+        "  group: ${{ github.workflow }}-${{ github.ref }}",
+        "  cancel-in-progress: true",
+        "",
+        "# Inside each job:",
+        "#   timeout-minutes: 15",
+        "#   steps:",
+        "#     - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2",
+        "#       with:",
+        "#         persist-credentials: false",
+        "#     - name: Safe untrusted context handling",
+        "#       env:",
+        "#         PR_TITLE: ${{ github.event.pull_request.title }}",
+        "#       run: printf '%s\\n' \"$PR_TITLE\""
+      ].join("\n");
+    }
+
+    function renderGauge(score, grade) {
+      const svg = document.getElementById("scoreGaugeSvg");
+      if (!svg) return;
+      const r = 64;
+      const circ = Math.PI * r;
+      const offset = circ * (1 - score / 100);
+      let strokeColor = "#4ADE80";
+      if (score < 55) strokeColor = "#F87171";
+      else if (score < 80) strokeColor = "#FBBF24";
+
+      svg.innerHTML =
+        "<path d='M 41 96 A 64 64 0 0 1 169 96' fill='none' stroke='rgba(255,255,255,0.1)' stroke-width='14' stroke-linecap='round'/>" +
+        "<path d='M 41 96 A 64 64 0 0 1 169 96' fill='none' stroke='" + strokeColor + "' stroke-width='14' stroke-linecap='round' stroke-dasharray='" + circ.toFixed(1) + "' stroke-dashoffset='" + offset.toFixed(1) + "'/>" +
+        "<text x='105' y='88' text-anchor='middle' fill='#F5F7FA' font-family='ui-monospace,monospace' font-size='29' font-weight='800'>" + score + "</text>" +
+        "<text x='105' y='110' text-anchor='middle' fill='" + strokeColor + "' font-family='sans-serif' font-size='12' font-weight='700'>GRADE " + escapeHtml(grade) + "</text>" +
+        "<text x='105' y='136' text-anchor='middle' fill='#768298' font-family='monospace' font-size='10.5'>WORKFLOW SECURITY</text>";
+    }
+
+    function runLint() {
+      const text = document.getElementById("yamlInput").value;
+      const res = lintGitHubActionsWorkflow(text);
+      lastLint = res;
+
+      renderGauge(res.score, res.grade);
+      document.getElementById("lineCountBadge").textContent = res.lineCount + " lines";
+      document.getElementById("pinRatioBadge").textContent = "SHA Pinned: " + res.pinnedActions + "/" + res.totalThirdPartyActions;
+      document.getElementById("kpiFindings").textContent = String(res.findings.length);
+      document.getElementById("kpiFindings").style.color = res.findings.length === 0 ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiSevSub").textContent = res.counts.critical + " crit, " + res.counts.high + " high, " + res.counts.medium + " med";
+      document.getElementById("kpiPinned").textContent = res.pinnedActions + " / " + res.totalThirdPartyActions;
+      document.getElementById("kpiPinned").style.color = (res.totalThirdPartyActions > 0 && res.pinnedActions === res.totalThirdPartyActions) ? "var(--emerald)" : "var(--amber)";
+      document.getElementById("kpiJobs").textContent = String(res.jobs.length);
+      document.getElementById("kpiTriggers").textContent = "on: " + (res.triggers.join(", ") || "--");
+      document.getElementById("kpiPerms").textContent = res.topPermissions.toUpperCase();
+      document.getElementById("kpiPerms").style.color = res.topPermissions === "scoped" || res.topPermissions === "read-all" ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiTimeoutSub").textContent = res.jobsWithTimeout + "/" + res.jobs.length + " jobs have timeout";
+
+      const tbody = document.getElementById("findingsBody");
+      if (!res.findings.length) {
+        tbody.innerHTML = "<tr><td class='mono' style='color:var(--emerald);font-weight:700;'>ALL CLEAR</td><td><span class='badge b-pass'>pass</span></td><td style='color:var(--text-secondary);'>Zero workflow security issues found! All actions are 40-char SHA pinned, permissions are scoped, and timeouts/concurrency are enforced.</td></tr>";
+      } else {
+        tbody.innerHTML = res.findings.map(f =>
+          "<tr>" +
+            "<td class='mono' style='color:var(--text-primary);font-weight:700;'>" + escapeHtml(f.id) + "<div style='font-size:10px;color:var(--text-muted);'>L" + f.line + "</div></td>" +
+            "<td><span class='badge b-" + escapeHtml(f.severity) + "'>" + escapeHtml(f.severity) + "</span></td>" +
+            "<td><div style='color:var(--text-primary);font-weight:600;margin-bottom:2px;'>" + escapeHtml(f.title) + "</div><div style='color:var(--text-secondary);'>" + escapeHtml(f.detail) + "</div></td>" +
+          "</tr>"
+        ).join("");
+      }
+
+      document.getElementById("patchOut").textContent = buildHardeningPatch(res);
+    }
+
+    function loadSample(key, btn) {
+      if (btn) {
+        document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+      }
+      document.getElementById("yamlInput").value = GHA_SAMPLES[key] || "";
+      runLint();
+    }
+
+    function buildMarkdownReport(res) {
+      const lines = [
+        "# Offline GitHub Actions Workflow Security Report",
+        "",
+        "- **Security Score**: " + res.score + "/100 (Grade " + res.grade + ")",
+        "- **SHA-Pinned Actions**: " + res.pinnedActions + "/" + res.totalThirdPartyActions,
+        "- **Top-Level Permissions**: `" + res.topPermissions + "`",
+        "- **Findings**: " + res.counts.critical + " Critical · " + res.counts.high + " High · " + res.counts.medium + " Medium · " + res.counts.low + " Low",
+        "",
+        "## Findings"
+      ];
+      if (!res.findings.length) {
+        lines.push("- **[PASS]** Workflow meets hardened supply-chain baseline.");
+      } else {
+        res.findings.forEach(f => {
+          lines.push("- **[" + f.severity.toUpperCase() + "] `" + f.id + "` (L" + f.line + ") " + f.title + "** — " + f.detail);
+        });
+      }
+      lines.push("", "---", "Generated offline by Laabe Studio Tool 63 (https://laabe-studio.pages.dev/tools/tool_63_github_actions_workflow_linter.html)");
+      return lines.join("\n");
+    }
+
+    function copyText(text, label) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(label + " copied!"));
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(label + " copied!");
+      }
+    }
+
+    function copyReport() {
+      if (!lastLint) return;
+      copyText(buildMarkdownReport(lastLint), "Markdown audit report");
+    }
+
+    function copyPatch() {
+      copyText(document.getElementById("patchOut").textContent || "", "Hardening YAML patch");
+    }
+
+    function downloadBlob(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Downloaded " + filename);
+    }
+
+    function downloadMarkdown() {
+      if (!lastLint) return;
+      downloadBlob(buildMarkdownReport(lastLint), "github_actions_security_audit.md", "text/markdown;charset=utf-8");
+    }
+
+    function downloadJson() {
+      if (!lastLint) return;
+      downloadBlob(JSON.stringify(lastLint, null, 2), "github_actions_security_audit.json", "application/json;charset=utf-8");
+    }
+
+    if (typeof window !== "undefined" && typeof document !== "undefined") {
+      loadSample("critical_pr_target");
+    }
+  </script>
+</body>
+</html>

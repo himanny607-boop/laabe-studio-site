@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline SQL Query Formatter, Explainer &amp; Static Risk Linter — Laabe Studio</title>
+  <meta name="description" content="100% offline SQL query beautifier, step-by-step explainer, and static risk lint auditor: detect UPDATE/DELETE without WHERE, SELECT *, Cartesian JOINs, leading wildcards, render a Table &amp; CTE dependency SVG graph, and export formatted SQL or Markdown.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline SQL Query Formatter, Explainer &amp; Static Risk Linter — Laabe Studio">
+  <meta property="og:description" content="Beautify SQL queries and run zero-upload static risk audits offline. Catch unguarded UPDATE/DELETE statements, SELECT *, and Cartesian joins while visualizing CTE &amp; table dependencies in SVG.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline SQL Query Formatter, Explainer and Static Risk Linter",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Which dangerous SQL anti-patterns does this offline linter detect?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The static risk auditor flags UPDATE or DELETE statements missing a WHERE clause, SELECT * wildcard projections, Cartesian joins (CROSS JOIN, implicit comma joins, or JOINs lacking ON/USING), leading-wildcard LIKE '%term%' scans, NOT IN subquery null-traps, and destructive DROP/TRUNCATE statements."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does the Table and CTE dependency SVG graph work?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The SQL tokenizer extracts all WITH common table expression definitions and FROM/JOIN/UPDATE/INTO base table references, maps edges from source tables into CTEs and the final query, and draws a layered SVG diagram locally."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does formatting SQL preserve string literals and comments?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. The lexer tokenizes single-quoted strings, double-quoted identifiers, backtick identifiers, -- line comments, and /* block comments */ before normalizing SQL keywords and indentation."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --violet: #C084FC;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.14), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(74, 222, 128, 0.08), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.1);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; align-items: center; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-right: 4px; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 0.96fr 1.14fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15.5px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    @media (max-width: 620px) { .form-row { grid-template-columns: 1fr; } }
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 10.5px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    select, textarea {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12.1px; padding: 8px 10px; outline: none; color-scheme: dark;
+    }
+    textarea { min-height: 220px; resize: vertical; line-height: 1.5; }
+    select:focus, textarea:focus { border-color: var(--gold-500); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 660px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); padding: 11px 12px;
+    }
+    .kpi-lbl { font-size: 10.2px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 19px; font-weight: 800; color: var(--gold-400); margin-top: 3px; }
+    .kpi-sub { font-size: 10.6px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 14px; }
+    .code-out {
+      background: #090D14; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+      padding: 12px; font-family: var(--font-mono); font-size: 11.8px; color: #D8E2F2;
+      white-space: pre-wrap; word-break: break-word; max-height: 250px; overflow: auto; margin-bottom: 14px;
+    }
+    .finding-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; max-height: 210px; overflow-y: auto; }
+    .finding {
+      padding: 8px 11px; border-radius: var(--radius-sm); font-size: 12px;
+      border: 1px solid var(--border-subtle); background: #0B1017;
+      display: flex; align-items: flex-start; gap: 9px;
+    }
+    .f-err { border-color: rgba(248, 113, 113, 0.45); background: rgba(248, 113, 113, 0.08); }
+    .f-warn { border-color: rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.08); }
+    .f-ok { border-color: rgba(74, 222, 128, 0.35); background: rgba(74, 222, 128, 0.07); }
+    .f-tag { font-family: var(--font-mono); font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+    .t-err { background: rgba(248, 113, 113, 0.22); color: var(--rose); }
+    .t-warn { background: rgba(251, 191, 36, 0.2); color: var(--amber); }
+    .t-ok { background: rgba(74, 222, 128, 0.18); color: var(--emerald); }
+    .step-list { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .step-item {
+      background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+      padding: 7px 11px; font-size: 12px; color: var(--text-secondary);
+    }
+    .step-num { font-family: var(--font-mono); font-weight: 700; color: var(--gold-400); margin-right: 7px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-xs { padding: 5px 10px; font-size: 11.2px; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.14), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 680px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 56 Tools</a>
+        <a href="./tool_45_csv_schema_dedup_quality_inspector.html">CSV Quality Inspector</a>
+        <a href="./tool_15_sqlite_index_query_plan_cost_estimator.html">SQLite Index Cost</a>
+        <a href="./tool_26_sqlite_pragma_wal_cache_tuning_advisor.html">SQLite WAL Advisor</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=sql_formatter_linter#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-23 SQLiteVault ($89) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 46 &middot; SQL Static Safety &amp; Lineage QA</span>
+        <span class="pill pill-privacy">100% Browser Local &middot; Pretty Formatter + Risk Linter + CTE Dependency Graph SVG</span>
+      </div>
+      <h1>Offline SQL Query Formatter, Explainer &amp; Static Risk Linter</h1>
+      <p>Format raw SQL queries cleanly and run static safety lint checks locally before running migrations or analytics scripts. Automatically catch unguarded <code>UPDATE</code>/<code>DELETE</code> statements missing a <code>WHERE</code> clause, <code>SELECT *</code> wildcards, Cartesian <code>JOIN</code>s, and leading-wildcard <code>LIKE '%...'</code> scans — complete with an interactive Table &amp; CTE Dependency SVG diagram and Markdown audit export.</p>
+      <div class="sample-strip">
+        <span class="sample-lbl">SQL Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('cte_funnel', this)">Multi-CTE Revenue Funnel (Clean)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('risky_prod', this)">Risky Prod Query (No WHERE + Cartesian)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('slow_report', this)">Slow Report (SELECT * + LIKE % + NOT IN)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('destructive_dml', this)">Unguarded DELETE &amp; UPDATE</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Raw SQL Input &amp; Format Controls</span>
+            <button type="button" class="btn btn-xs" onclick="clearSql()">Clear</button>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="keywordCase">Keyword Case</label>
+              <select id="keywordCase" onchange="runAudit()">
+                <option value="upper" selected>UPPERCASE (SELECT)</option>
+                <option value="lower">lowercase (select)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="indentSize">Indent Width</label>
+              <select id="indentSize" onchange="runAudit()">
+                <option value="2" selected>2 spaces</option>
+                <option value="4">4 spaces</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="formatMode">Output Mode</label>
+              <select id="formatMode" onchange="runAudit()">
+                <option value="pretty" selected>Pretty Beautified</option>
+                <option value="minify">Compact Single-Line</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field" style="margin-bottom:0;">
+            <label for="sqlInput">Paste SQL Query / Migration Script (Multiple Statements Supported)</label>
+            <textarea id="sqlInput" spellcheck="false" oninput="runAudit()"></textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Formatted SQL Output</span>
+            <div style="display:flex;gap:7px;">
+              <button type="button" class="btn btn-xs btn-primary" onclick="copyFormattedSql()">Copy SQL</button>
+              <button type="button" class="btn btn-xs" onclick="downloadFormattedSql()">Download .sql</button>
+            </div>
+          </div>
+          <pre class="code-out" id="formattedSqlOut" style="margin-bottom:0;"></pre>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Static Risk Audit &amp; Table / CTE Lineage</span>
+            <div style="display:flex;gap:7px;">
+              <button type="button" class="btn btn-xs" onclick="exportMarkdownReport()">Export Markdown</button>
+              <button type="button" class="btn btn-xs" onclick="exportJsonReport()">Export JSON</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">Safety Score</div>
+              <div class="kpi-val" id="kpiScore">100/100</div>
+              <div class="kpi-sub" id="kpiGrade">Grade A+</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Statements</div>
+              <div class="kpi-val" id="kpiStmts" style="color:var(--sky);">0</div>
+              <div class="kpi-sub" id="kpiKind">SELECT</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Tables &amp; CTEs</div>
+              <div class="kpi-val" id="kpiTables" style="color:var(--violet);">0 / 0</div>
+              <div class="kpi-sub">base tables / CTEs</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Risk Findings</div>
+              <div class="kpi-val" id="kpiRisks" style="color:var(--emerald);">0</div>
+              <div class="kpi-sub" id="kpiRiskSplit">0 crit · 0 warn</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap">
+            <svg id="lineageSvg" viewBox="0 0 660 205" width="100%" height="205" role="img" aria-label="SQL Table and CTE Dependency Graph SVG"></svg>
+          </div>
+
+          <div class="card-title" style="font-size:14px;margin-bottom:8px;">
+            <span>4. Lint Findings</span>
+            <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--text-muted);" id="tablesSummary">Tables: —</span>
+          </div>
+          <div class="finding-list" id="findingsList"></div>
+
+          <div class="card-title" style="font-size:14px;margin-bottom:8px;">
+            <span>5. Logical Query Execution Plan Explainer</span>
+          </div>
+          <ul class="step-list" id="explainerList"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Ship Zero-Downtime SQLite &amp; SQL Migrations with Automated Guardrails</h2>
+        <p>Pair this offline SQL linter with <strong>LS-23 SQLiteVault Pro ($89)</strong> for WAL health &amp; backup verification, <strong>LS-18 SchemaDiff Pro ($99)</strong> for automated migration drift detection, or grab all 30+ studio CLIs in <strong>LS-34 Enterprise Vault ($299)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=sql_formatter_linter#products" target="_blank" rel="noopener noreferrer">Get LS-23 SQLiteVault ($89) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=sql_formatter_linter#products" target="_blank" rel="noopener noreferrer">Explore LS-18 SchemaDiff ($99)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 46: Offline SQL Query Formatter, Explainer &amp; Static Risk Linter.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 56 Free Tools</a> &middot; <a href="./tool_45_csv_schema_dedup_quality_inspector.html">CSV Quality Inspector</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const SQL_SAMPLES = {
+      cte_funnel: "with active_orders as (select o.order_id, o.customer_id, o.net_usd, o.created_at from orders o inner join payments p on p.order_id = o.order_id where p.status = 'settled' and o.created_at >= '2026-01-01'), customer_ltv as (select c.customer_id, c.region, count(a.order_id) as order_count, sum(a.net_usd) as total_ltv from customers c inner join active_orders a on a.customer_id = c.customer_id group by c.customer_id, c.region) select region, count(customer_id) as paying_customers, round(avg(total_ltv), 2) as avg_ltv from customer_ltv group by region having count(customer_id) >= 5 order by avg_ltv desc limit 25;",
+      risky_prod: "select * from orders, customers where orders.status = 'open';\nupdate subscriptions set plan_tier = 'enterprise';",
+      slow_report: "select * from audit_events e left join users u on u.id = e.user_id where e.endpoint like '%checkout%' and e.user_id not in (select b.user_id from blocked_accounts b) order by e.created_at desc;",
+      destructive_dml: "delete from session_logs;\nupdate invoices set tax_rate = 0.085 where 1 = 1;"
+    };
+
+    const SQL_KEYWORDS = new Set([
+      "SELECT", "FROM", "WHERE", "AND", "OR", "NOT", "IN", "IS", "NULL", "AS", "ON", "USING",
+      "JOIN", "INNER", "LEFT", "RIGHT", "FULL", "OUTER", "CROSS", "NATURAL",
+      "GROUP", "BY", "HAVING", "ORDER", "ASC", "DESC", "LIMIT", "OFFSET", "DISTINCT",
+      "UNION", "ALL", "INTERSECT", "EXCEPT", "WITH", "RECURSIVE",
+      "INSERT", "INTO", "VALUES", "UPDATE", "SET", "DELETE", "CREATE", "TABLE", "INDEX", "VIEW",
+      "ALTER", "DROP", "TRUNCATE", "CASE", "WHEN", "THEN", "ELSE", "END", "LIKE", "ILIKE", "BETWEEN", "EXISTS"
+    ]);
+
+    const CLAUSE_BREAK_SINGLE = new Set(["SELECT", "FROM", "WHERE", "HAVING", "LIMIT", "OFFSET", "SET", "VALUES", "UPDATE", "DELETE", "INSERT", "WITH"]);
+    const CLAUSE_BREAK_COMPOUND = new Set(["INNER JOIN", "LEFT JOIN", "RIGHT JOIN", "FULL JOIN", "CROSS JOIN", "LEFT OUTER JOIN", "RIGHT OUTER JOIN", "FULL OUTER JOIN", "GROUP BY", "ORDER BY", "UNION ALL", "DELETE FROM", "INSERT INTO"]);
+
+    let latestAudit = null;
+
+    function escapeHtml(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function tokenizeSql(sql) {
+      const s = String(sql || "");
+      const tokens = [];
+      let i = 0;
+      while (i < s.length) {
+        const ch = s[i];
+        if (/\s/.test(ch)) { i++; continue; }
+        if (ch === "-" && s[i + 1] === "-") {
+          let j = i + 2;
+          while (j < s.length && s[j] !== "\n") j++;
+          tokens.push({ type: "comment", value: s.slice(i, j) });
+          i = j;
+          continue;
+        }
+        if (ch === "/" && s[i + 1] === "*") {
+          let j = i + 2;
+          while (j < s.length && !(s[j] === "*" && s[j + 1] === "/")) j++;
+          tokens.push({ type: "comment", value: s.slice(i, Math.min(s.length, j + 2)) });
+          i = Math.min(s.length, j + 2);
+          continue;
+        }
+        if (ch === "'" || ch === '"' || ch === "`") {
+          const quote = ch;
+          let j = i + 1;
+          while (j < s.length) {
+            if (s[j] === quote && s[j + 1] === quote) { j += 2; continue; }
+            if (s[j] === quote) { j++; break; }
+            j++;
+          }
+          tokens.push({ type: quote === "'" ? "string" : "ident", value: s.slice(i, j) });
+          i = j;
+          continue;
+        }
+        if ((ch === "<" && (s[i + 1] === "=" || s[i + 1] === ">")) || (ch === ">" && s[i + 1] === "=") || (ch === "!" && s[i + 1] === "=") || (ch === "|" && s[i + 1] === "|")) {
+          tokens.push({ type: "op", value: s.slice(i, i + 2) });
+          i += 2;
+          continue;
+        }
+        if ("(),;.*+-/<>=%".indexOf(ch) !== -1) {
+          tokens.push({ type: "punct", value: ch });
+          i++;
+          continue;
+        }
+        if (/[0-9]/.test(ch)) {
+          let j = i;
+          while (j < s.length && /[0-9.]/.test(s[j])) j++;
+          tokens.push({ type: "number", value: s.slice(i, j) });
+          i = j;
+          continue;
+        }
+        if (/[A-Za-z_]/.test(ch)) {
+          let j = i;
+          while (j < s.length && /[A-Za-z0-9_$]/.test(s[j])) j++;
+          const word = s.slice(i, j);
+          const up = word.toUpperCase();
+          tokens.push({ type: SQL_KEYWORDS.has(up) ? "kw" : "ident", value: word, upper: up });
+          i = j;
+          continue;
+        }
+        tokens.push({ type: "op", value: ch });
+        i++;
+      }
+      return tokens;
+    }
+
+    function splitStatements(tokens) {
+      const stmts = [];
+      let cur = [];
+      let depth = 0;
+      for (const tok of tokens) {
+        if (tok.value === "(") depth++;
+        else if (tok.value === ")") depth = Math.max(0, depth - 1);
+        if (tok.value === ";" && depth === 0) {
+          if (cur.length > 0) stmts.push(cur);
+          cur = [];
+        } else {
+          cur.push(tok);
+        }
+      }
+      if (cur.length > 0) stmts.push(cur);
+      return stmts;
+    }
+
+    function formatSql(sql, opts) {
+      const cfg = Object.assign({ keywordCase: "upper", indentSize: 2, mode: "pretty" }, opts || {});
+      const tokens = tokenizeSql(sql);
+      if (tokens.length === 0) return "";
+      const kwFmt = (tok) => tok.type === "kw" ? (cfg.keywordCase === "lower" ? tok.upper.toLowerCase() : tok.upper) : tok.value;
+
+      if (cfg.mode === "minify") {
+        let out = "";
+        for (let i = 0; i < tokens.length; i++) {
+          const t = tokens[i];
+          if (t.type === "comment") continue;
+          const prev = i > 0 ? tokens[i - 1] : null;
+          const v = kwFmt(t);
+          const noSpaceBefore = !prev || v === "," || v === ";" || v === ")" || v === "." || prev.value === "(" || prev.value === ".";
+          out += (noSpaceBefore ? "" : " ") + v;
+        }
+        return out.trim();
+      }
+
+      const unit = " ".repeat(cfg.indentSize);
+      const stmts = splitStatements(tokens);
+      const formattedStmts = stmts.map(stmt => {
+        let lines = [];
+        let cur = "";
+        let depth = 0;
+        let inSelectList = false;
+
+        const pushLine = () => {
+          if (cur.trim().length > 0) lines.push(cur.trimEnd());
+          cur = "";
+        };
+
+        for (let i = 0; i < stmt.length; i++) {
+          const t = stmt[i];
+          const next = stmt[i + 1];
+          const next2 = stmt[i + 2];
+
+          if (t.type === "comment") {
+            pushLine();
+            lines.push(unit.repeat(depth) + t.value);
+            continue;
+          }
+
+          const tri = (t.type === "kw" && next && next.type === "kw" && next2 && next2.type === "kw")
+            ? (t.upper + " " + next.upper + " " + next2.upper) : "";
+          const bi = (t.type === "kw" && next && next.type === "kw")
+            ? (t.upper + " " + next.upper) : "";
+
+          if (tri && CLAUSE_BREAK_COMPOUND.has(tri)) {
+            inSelectList = false;
+            pushLine();
+            const txt = [t, next, next2].map(kwFmt).join(" ");
+            cur = unit.repeat(depth) + txt;
+            i += 2;
+            continue;
+          }
+
+          if (bi && CLAUSE_BREAK_COMPOUND.has(bi)) {
+            inSelectList = false;
+            pushLine();
+            const txt = [t, next].map(kwFmt).join(" ");
+            cur = unit.repeat(depth) + txt;
+            i += 1;
+            continue;
+          }
+
+          if (t.type === "kw" && (CLAUSE_BREAK_SINGLE.has(t.upper) || t.upper === "JOIN" || t.upper === "UNION")) {
+            pushLine();
+            cur = unit.repeat(depth) + kwFmt(t);
+            inSelectList = (t.upper === "SELECT");
+            continue;
+          }
+
+          if (t.type === "kw" && (t.upper === "AND" || t.upper === "OR")) {
+            pushLine();
+            cur = unit.repeat(depth + 1) + kwFmt(t);
+            continue;
+          }
+
+          if (t.value === "(") {
+            const isSubquery = next && next.type === "kw" && (next.upper === "SELECT" || next.upper === "WITH");
+            if (isSubquery) {
+              cur += " (";
+              pushLine();
+              depth++;
+            } else {
+              const prev = stmt[i - 1];
+              const attach = prev && (prev.type === "ident" || prev.type === "kw") && !CLAUSE_BREAK_SINGLE.has(prev.upper || "");
+              cur += (attach ? "(" : " (");
+              depth++;
+            }
+            continue;
+          }
+
+          if (t.value === ")") {
+            depth = Math.max(0, depth - 1);
+            cur += ")";
+            continue;
+          }
+
+          if (t.value === ",") {
+            cur += ",";
+            if (inSelectList && depth === 0) {
+              pushLine();
+              cur = unit.repeat(depth + 1);
+            }
+            continue;
+          }
+
+          if (t.value === ".") {
+            cur += ".";
+            continue;
+          }
+
+          const val = kwFmt(t);
+          if (cur.trim().length === 0) {
+            cur = unit.repeat(depth + (inSelectList ? 1 : 0)) + val;
+          } else if (cur.endsWith("(") || cur.endsWith(".") || cur.endsWith(" ")) {
+            cur += val;
+          } else {
+            cur += " " + val;
+          }
+        }
+        pushLine();
+        return lines.join("\n") + ";";
+      });
+
+      return formattedStmts.join("\n\n");
+    }
+
+    function extractSqlDependencies(sql) {
+      const tokens = tokenizeSql(sql).filter(t => t.type !== "comment");
+      const ctes = [];
+      const cteSet = new Set();
+      const cteBodyRanges = [];
+
+      for (let i = 0; i < tokens.length; i++) {
+        if (tokens[i].type === "kw" && tokens[i].upper === "WITH") {
+          let j = i + 1;
+          if (tokens[j] && tokens[j].type === "kw" && tokens[j].upper === "RECURSIVE") j++;
+          while (j < tokens.length) {
+            const nameTok = tokens[j];
+            if (!nameTok || (nameTok.type !== "ident" && nameTok.type !== "kw")) break;
+            let k = j + 1;
+            if (tokens[k] && tokens[k].value === "(") {
+              let d = 1;
+              k++;
+              while (k < tokens.length && d > 0) {
+                if (tokens[k].value === "(") d++;
+                else if (tokens[k].value === ")") d--;
+                k++;
+              }
+            }
+            if (tokens[k] && tokens[k].type === "kw" && tokens[k].upper === "AS" && tokens[k + 1] && tokens[k + 1].value === "(") {
+              const cteName = nameTok.value.replace(/[`"]/g, "");
+              if (!cteSet.has(cteName.toLowerCase())) {
+                cteSet.add(cteName.toLowerCase());
+                ctes.push(cteName);
+              }
+              const bodyStart = k + 2;
+              let d = 1;
+              let m = bodyStart;
+              while (m < tokens.length && d > 0) {
+                if (tokens[m].value === "(") d++;
+                else if (tokens[m].value === ")") d--;
+                m++;
+              }
+              cteBodyRanges.push({ name: cteName, start: bodyStart, end: m - 1 });
+              j = m;
+              if (tokens[j] && tokens[j].value === ",") {
+                j++;
+                continue;
+              }
+              break;
+            } else {
+              break;
+            }
+          }
+        }
+      }
+
+      const readTableAt = (idx) => {
+        const t = tokens[idx];
+        if (!t || (t.type !== "ident" && t.type !== "kw")) return null;
+        if (t.type === "kw" && (t.upper === "SELECT" || t.upper === "LATERAL" || t.upper === "UNNEST")) return null;
+        let name = t.value.replace(/[`"]/g, "");
+        if (tokens[idx + 1] && tokens[idx + 1].value === "." && tokens[idx + 2]) {
+          name += "." + tokens[idx + 2].value.replace(/[`"]/g, "");
+        }
+        return name;
+      };
+
+      const extractRefsInSlice = (startIdx, endIdx) => {
+        const refs = [];
+        for (let i = startIdx; i < endIdx; i++) {
+          const t = tokens[i];
+          if (t.type !== "kw") continue;
+          if (t.upper === "FROM" || t.upper === "JOIN" || t.upper === "UPDATE" || t.upper === "INTO") {
+            const first = readTableAt(i + 1);
+            if (first) refs.push(first);
+            if (t.upper === "FROM") {
+              let k = i + 2;
+              while (k < endIdx) {
+                if (tokens[k].value === "(") {
+                  let d = 1;
+                  k++;
+                  while (k < endIdx && d > 0) {
+                    if (tokens[k].value === "(") d++;
+                    else if (tokens[k].value === ")") d--;
+                    k++;
+                  }
+                  continue;
+                }
+                if (tokens[k].type === "kw" && ["WHERE", "JOIN", "INNER", "LEFT", "RIGHT", "FULL", "CROSS", "GROUP", "ORDER", "HAVING", "LIMIT", "UNION", "SET", "ON", "USING", "SELECT"].includes(tokens[k].upper)) {
+                  break;
+                }
+                if (tokens[k].value === ";" || tokens[k].value === ")") break;
+                if (tokens[k].value === ",") {
+                  const extra = readTableAt(k + 1);
+                  if (extra) refs.push(extra);
+                }
+                k++;
+              }
+            }
+          }
+        }
+        return Array.from(new Set(refs));
+      };
+
+      const allRefs = extractRefsInSlice(0, tokens.length);
+      const baseTables = allRefs.filter(r => !cteSet.has(r.toLowerCase()));
+      const edges = [];
+
+      for (const range of cteBodyRanges) {
+        const refs = extractRefsInSlice(range.start, range.end);
+        for (const r of refs) {
+          if (r.toLowerCase() !== range.name.toLowerCase()) {
+            edges.push({ from: r, to: range.name });
+          }
+        }
+      }
+
+      const lastCteEnd = cteBodyRanges.length > 0 ? cteBodyRanges[cteBodyRanges.length - 1].end + 1 : 0;
+      const finalRefs = extractRefsInSlice(lastCteEnd, tokens.length);
+      for (const r of finalRefs) {
+        edges.push({ from: r, to: "FINAL_QUERY" });
+      }
+
+      return { baseTables, ctes, edges };
+    }
+
+    function lintSqlQuery(sql) {
+      const tokens = tokenizeSql(sql).filter(t => t.type !== "comment");
+      const stmts = splitStatements(tokens);
+      const findings = [];
+      let score = 100;
+
+      const addFinding = (level, code, text, penalty) => {
+        findings.push({ level, code, text });
+        score = Math.max(0, score - penalty);
+      };
+
+      stmts.forEach((stmt, sIdx) => {
+        const prefix = stmts.length > 1 ? ("Stmt #" + (sIdx + 1) + ": ") : "";
+        const firstKw = stmt[0] && stmt[0].type === "kw" ? stmt[0].upper : "UNKNOWN";
+
+        let topHasWhere = false;
+        let topHasLimit = false;
+        let topHasOrderBy = false;
+        let depth = 0;
+        for (let i = 0; i < stmt.length; i++) {
+          const t = stmt[i];
+          if (t.value === "(") depth++;
+          else if (t.value === ")") depth = Math.max(0, depth - 1);
+          if (depth === 0 && t.type === "kw") {
+            if (t.upper === "WHERE") topHasWhere = true;
+            if (t.upper === "LIMIT") topHasLimit = true;
+            if (t.upper === "ORDER" && stmt[i + 1] && stmt[i + 1].upper === "BY") topHasOrderBy = true;
+          }
+        }
+
+        if (firstKw === "UPDATE" && !topHasWhere) {
+          addFinding("err", "UPDATE_NO_WHERE", prefix + "UPDATE statement has no WHERE clause — it will overwrite every row in the target table.", 35);
+        }
+        if (firstKw === "DELETE" && !topHasWhere) {
+          addFinding("err", "DELETE_NO_WHERE", prefix + "DELETE statement has no WHERE clause — it will wipe every row in the target table.", 40);
+        }
+        if (firstKw === "DROP" || firstKw === "TRUNCATE") {
+          addFinding("err", "DESTRUCTIVE_DDL", prefix + firstKw + " statement performs irreversible schema or table destruction.", 30);
+        }
+
+        for (let i = 0; i < stmt.length; i++) {
+          const t = stmt[i];
+          const next = stmt[i + 1];
+          const next2 = stmt[i + 2];
+
+          if (t.type === "kw" && t.upper === "SELECT" && next && next.value === "*") {
+            addFinding("warn", "SELECT_STAR", prefix + "Avoid SELECT * in production queries — enumerate explicit columns to prevent schema drift and excess I/O.", 12);
+          }
+
+          if (t.type === "kw" && t.upper === "CROSS" && next && next.upper === "JOIN") {
+            addFinding("err", "CARTESIAN_CROSS_JOIN", prefix + "Explicit CROSS JOIN produces a Cartesian product (N × M rows). Verify intent or add an ON join predicate.", 22);
+          }
+
+          if (t.type === "kw" && t.upper === "JOIN") {
+            const prev = stmt[i - 1];
+            const isCrossOrNatural = prev && prev.type === "kw" && (prev.upper === "CROSS" || prev.upper === "NATURAL");
+            if (!isCrossOrNatural) {
+              let hasJoinCond = false;
+              let d = 0;
+              for (let k = i + 1; k < stmt.length; k++) {
+                if (stmt[k].value === "(") d++;
+                else if (stmt[k].value === ")") d = Math.max(0, d - 1);
+                if (d === 0 && stmt[k].type === "kw") {
+                  if (stmt[k].upper === "ON" || stmt[k].upper === "USING") { hasJoinCond = true; break; }
+                  if (["JOIN", "INNER", "LEFT", "RIGHT", "FULL", "CROSS", "WHERE", "GROUP", "ORDER", "LIMIT", "UNION"].includes(stmt[k].upper)) break;
+                }
+              }
+              if (!hasJoinCond) {
+                addFinding("err", "JOIN_NO_ON", prefix + "JOIN clause is missing an ON or USING predicate (acts as a Cartesian join).", 25);
+              }
+            }
+          }
+
+          if (t.type === "kw" && t.upper === "FROM") {
+            let d = 0;
+            let commaCount = 0;
+            for (let k = i + 1; k < stmt.length; k++) {
+              if (stmt[k].value === "(") d++;
+              else if (stmt[k].value === ")") d = Math.max(0, d - 1);
+              if (d === 0) {
+                if (stmt[k].value === ",") commaCount++;
+                if (stmt[k].type === "kw" && ["WHERE", "JOIN", "INNER", "LEFT", "RIGHT", "FULL", "CROSS", "GROUP", "ORDER", "HAVING", "LIMIT", "UNION"].includes(stmt[k].upper)) break;
+              }
+            }
+            if (commaCount > 0) {
+              addFinding("err", "IMPLICIT_CARTESIAN_JOIN", prefix + "Implicit comma-separated tables in FROM clause (" + (commaCount + 1) + " tables). Replace with explicit INNER/LEFT JOIN ... ON to avoid accidental Cartesian products.", 22);
+            }
+          }
+
+          if (t.type === "kw" && (t.upper === "LIKE" || t.upper === "ILIKE") && next && next.type === "string" && next.value.startsWith("'%")) {
+            addFinding("warn", "LEADING_WILDCARD", prefix + "LIKE " + next.value + " starts with a leading '%' wildcard, preventing standard B-Tree index seeks.", 10);
+          }
+
+          if (t.type === "kw" && t.upper === "NOT" && next && next.upper === "IN" && next2 && next2.value === "(" && stmt[i + 3] && stmt[i + 3].upper === "SELECT") {
+            addFinding("warn", "NOT_IN_NULL_TRAP", prefix + "NOT IN (SELECT ...) returns zero rows if the subquery yields any NULL value. Prefer NOT EXISTS.", 10);
+          }
+
+          if (t.type === "kw" && t.upper === "WHERE" && stmt[i + 1] && stmt[i + 1].value === "1" && stmt[i + 2] && stmt[i + 2].value === "=" && stmt[i + 3] && stmt[i + 3].value === "1") {
+            addFinding("warn", "WHERE_TAUTOLOGY", prefix + "WHERE 1 = 1 tautology detected — verify no unintended full-table mutation or scan occurs.", 10);
+          }
+        }
+
+        if ((firstKw === "SELECT" || firstKw === "WITH") && topHasOrderBy && !topHasLimit) {
+          addFinding("warn", "ORDER_NO_LIMIT", prefix + "Top-level ORDER BY without LIMIT sorts the entire result set in memory/disk.", 6);
+        }
+      });
+
+      if (stmts.length === 0) {
+        return { score: 0, grade: "N/A", statementCount: 0, primaryKind: "NONE", findings: [{ level: "warn", code: "EMPTY", text: "Enter a SQL query to format and lint." }] };
+      }
+
+      if (findings.length === 0) {
+        findings.push({ level: "ok", code: "SAFE_SQL", text: "No static SQL safety or performance anti-patterns detected across " + stmts.length + " statement(s)." });
+      }
+
+      let grade = "F";
+      if (score >= 95) grade = "A+";
+      else if (score >= 85) grade = "A";
+      else if (score >= 72) grade = "B";
+      else if (score >= 55) grade = "C";
+      else if (score >= 40) grade = "D";
+
+      const kinds = stmts.map(s => (s[0] && s[0].type === "kw") ? s[0].upper : "SQL");
+      return {
+        score,
+        grade,
+        statementCount: stmts.length,
+        primaryKind: Array.from(new Set(kinds)).join(" + "),
+        findings
+      };
+    }
+
+    function explainSqlQuery(sql, deps) {
+      const tokens = tokenizeSql(sql).filter(t => t.type !== "comment");
+      if (tokens.length === 0) return ["Waiting for SQL input."];
+      const upperSet = new Set(tokens.filter(t => t.type === "kw").map(t => t.upper));
+      const steps = [];
+      if (deps.ctes.length > 0) {
+        steps.push("Materialize / inline " + deps.ctes.length + " CTE(s): " + deps.ctes.join(", ") + ".");
+      }
+      if (deps.baseTables.length > 0) {
+        steps.push("Scan & bind base table(s): " + deps.baseTables.join(", ") + (upperSet.has("JOIN") ? " via explicit JOIN conditions." : "."));
+      }
+      if (upperSet.has("WHERE")) steps.push("Filter candidate rows with WHERE predicate(s) before aggregation.");
+      if (upperSet.has("GROUP")) steps.push("Aggregate rows into buckets via GROUP BY" + (upperSet.has("HAVING") ? " and prune groups with HAVING." : "."));
+      if (upperSet.has("SELECT")) steps.push("Project output expressions" + (upperSet.has("DISTINCT") ? " and deduplicate with DISTINCT." : "."));
+      if (upperSet.has("UPDATE")) steps.push("Mutate matching rows in target table via UPDATE ... SET.");
+      if (upperSet.has("DELETE")) steps.push("Delete matching rows from target table.");
+      if (upperSet.has("ORDER")) steps.push("Sort final result set via ORDER BY" + (upperSet.has("LIMIT") ? " and cap output rows with LIMIT." : " (unbounded sort)."));
+      else if (upperSet.has("LIMIT")) steps.push("Cap returned rows via LIMIT.");
+      return steps;
+    }
+
+    function renderLineageSvg(deps) {
+      const svg = document.getElementById("lineageSvg");
+      if (!svg) return;
+      const bases = deps.baseTables;
+      const ctes = deps.ctes;
+      if (bases.length === 0 && ctes.length === 0) {
+        svg.innerHTML = '<text x="330" y="104" text-anchor="middle" fill="#768298" font-size="13" font-family="ui-monospace, monospace">No table or CTE references detected</text>';
+        return;
+      }
+
+      const parts = [];
+      parts.push('<defs><marker id="arrowGold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#D9A75A"/></marker></defs>');
+      parts.push('<text x="14" y="19" fill="#F3CF8A" font-size="11" font-weight="700" font-family="ui-monospace, monospace">TABLE &amp; CTE DEPENDENCY GRAPH</text>');
+
+      const pos = new Map();
+      const col1X = 18;
+      const col2X = ctes.length > 0 ? 250 : 250;
+      const col3X = ctes.length > 0 ? 485 : 430;
+
+      const drawColumn = (items, x, fill, stroke, textColor, label) => {
+        parts.push('<text x="' + x + '" y="38" fill="#768298" font-size="10" font-family="ui-monospace, monospace">' + label + '</text>');
+        const maxShow = Math.min(items.length, 4);
+        const stepY = maxShow > 1 ? Math.floor(142 / maxShow) : 44;
+        for (let i = 0; i < maxShow; i++) {
+          const y = 48 + i * stepY;
+          const name = items[i];
+          const display = name.length > 18 ? name.slice(0, 16) + "…" : name;
+          pos.set(name.toLowerCase(), { x, y, w: 156, h: 30 });
+          parts.push('<rect x="' + x + '" y="' + y + '" width="156" height="30" rx="8" fill="' + fill + '" stroke="' + stroke + '"/>');
+          parts.push('<text x="' + (x + 78) + '" y="' + (y + 19) + '" text-anchor="middle" fill="' + textColor + '" font-size="11.2" font-weight="600" font-family="ui-monospace, monospace">' + escapeHtml(display) + '</text>');
+        }
+      };
+
+      drawColumn(bases, col1X, "rgba(96,165,250,0.12)", "rgba(96,165,250,0.45)", "#93C5FD", "BASE TABLES (" + bases.length + ")");
+      if (ctes.length > 0) {
+        drawColumn(ctes, col2X, "rgba(192,132,252,0.14)", "rgba(192,132,252,0.48)", "#D8B4FE", "CTEs (" + ctes.length + ")");
+      }
+      drawColumn(["FINAL_QUERY"], col3X, "rgba(217,167,90,0.16)", "rgba(217,167,90,0.65)", "#F3CF8A", "OUTPUT");
+
+      const drawn = new Set();
+      for (const e of deps.edges) {
+        const a = pos.get(e.from.toLowerCase());
+        const b = pos.get(e.to.toLowerCase());
+        if (!a || !b) continue;
+        const key = e.from.toLowerCase() + "->" + e.to.toLowerCase();
+        if (drawn.has(key)) continue;
+        drawn.add(key);
+        const x1 = a.x + a.w;
+        const y1 = a.y + a.h / 2;
+        const x2 = b.x - 4;
+        const y2 = b.y + b.h / 2;
+        const midX = Math.round((x1 + x2) / 2);
+        parts.push('<path d="M ' + x1 + ' ' + y1 + ' C ' + midX + ' ' + y1 + ', ' + midX + ' ' + y2 + ', ' + x2 + ' ' + y2 + '" fill="none" stroke="#D9A75A" stroke-width="1.6" opacity="0.82" marker-end="url(#arrowGold)"/>');
+      }
+
+      svg.innerHTML = parts.join("");
+    }
+
+    function runAudit() {
+      const raw = document.getElementById("sqlInput").value;
+      const formatted = formatSql(raw, {
+        keywordCase: document.getElementById("keywordCase").value,
+        indentSize: parseInt(document.getElementById("indentSize").value, 10) || 2,
+        mode: document.getElementById("formatMode").value
+      });
+      const deps = extractSqlDependencies(raw);
+      const lint = lintSqlQuery(raw);
+      const steps = explainSqlQuery(raw, deps);
+      latestAudit = { raw, formatted, deps, lint, steps };
+
+      document.getElementById("formattedSqlOut").textContent = formatted || "-- Waiting for SQL input";
+      const scoreEl = document.getElementById("kpiScore");
+      scoreEl.textContent = lint.score + "/100";
+      scoreEl.style.color = lint.score >= 85 ? "var(--emerald)" : (lint.score >= 60 ? "var(--amber)" : "var(--rose)");
+      document.getElementById("kpiGrade").textContent = "Grade " + lint.grade;
+      document.getElementById("kpiStmts").textContent = String(lint.statementCount);
+      document.getElementById("kpiKind").textContent = lint.primaryKind;
+      document.getElementById("kpiTables").textContent = deps.baseTables.length + " / " + deps.ctes.length;
+
+      const crits = lint.findings.filter(f => f.level === "err").length;
+      const warns = lint.findings.filter(f => f.level === "warn").length;
+      const risksEl = document.getElementById("kpiRisks");
+      risksEl.textContent = String(crits + warns);
+      risksEl.style.color = crits > 0 ? "var(--rose)" : (warns > 0 ? "var(--amber)" : "var(--emerald)");
+      document.getElementById("kpiRiskSplit").textContent = crits + " crit · " + warns + " warn";
+      document.getElementById("tablesSummary").textContent = "Tables: " + (deps.baseTables.join(", ") || "none");
+
+      renderLineageSvg(deps);
+
+      document.getElementById("findingsList").innerHTML = lint.findings.map(f => {
+        const boxCls = f.level === "err" ? "finding f-err" : (f.level === "warn" ? "finding f-warn" : "finding f-ok");
+        const tagCls = f.level === "err" ? "f-tag t-err" : (f.level === "warn" ? "f-tag t-warn" : "f-tag t-ok");
+        return '<div class="' + boxCls + '"><span class="' + tagCls + '">' + escapeHtml(f.code) + '</span><span>' + escapeHtml(f.text) + '</span></div>';
+      }).join("");
+
+      document.getElementById("explainerList").innerHTML = steps.map((st, idx) =>
+        '<li class="step-item"><span class="step-num">0' + (idx + 1) + '</span>' + escapeHtml(st) + '</li>'
+      ).join("");
+    }
+
+    function loadSample(key, btn) {
+      if (!SQL_SAMPLES[key]) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("sqlInput").value = SQL_SAMPLES[key];
+      runAudit();
+    }
+
+    function clearSql() {
+      document.getElementById("sqlInput").value = "";
+      runAudit();
+    }
+
+    function copyFormattedSql() {
+      if (!latestAudit) return;
+      navigator.clipboard.writeText(latestAudit.formatted)
+        .then(() => showToast("Copied formatted SQL"));
+    }
+
+    function downloadFormattedSql() {
+      if (!latestAudit) return;
+      const blob = new Blob([latestAudit.formatted + "\n"], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "laabe_formatted_query.sql";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Downloaded laabe_formatted_query.sql");
+    }
+
+    function exportMarkdownReport() {
+      if (!latestAudit) return;
+      const md = [
+        "# SQL Static Risk & Lineage Audit Report",
+        "",
+        "- **Safety Score**: " + latestAudit.lint.score + "/100 (Grade " + latestAudit.lint.grade + ")",
+        "- **Statements**: " + latestAudit.lint.statementCount + " (" + latestAudit.lint.primaryKind + ")",
+        "- **Base Tables**: " + (latestAudit.deps.baseTables.join(", ") || "none"),
+        "- **CTEs**: " + (latestAudit.deps.ctes.join(", ") || "none"),
+        "",
+        "## Lint Findings",
+        ...latestAudit.lint.findings.map(f => "- **[" + f.code + "]** " + f.text),
+        "",
+        "## Logical Execution Plan",
+        ...latestAudit.steps.map((s, i) => (i + 1) + ". " + s),
+        "",
+        "## Formatted SQL",
+        "```sql",
+        latestAudit.formatted,
+        "```"
+      ].join("\n");
+      const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "laabe_sql_audit_report.md";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported laabe_sql_audit_report.md");
+    }
+
+    function exportJsonReport() {
+      if (!latestAudit) return;
+      const blob = new Blob([JSON.stringify(latestAudit, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "laabe_sql_audit_report.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported laabe_sql_audit_report.json");
+    }
+
+    if (typeof document !== "undefined") {
+      loadSample("cte_funnel");
+    }
+  </script>
+</body>
+</html>

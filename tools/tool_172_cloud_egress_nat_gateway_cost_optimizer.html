@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Cloud Egress, NAT Gateway &amp; Cross-AZ Cost Optimizer (VPC Endpoint ROI) — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline AWS, GCP, and Azure network egress and NAT Gateway FinOps optimizer: diagnose NAT data-processing fees, cross-AZ traffic tax, public internet egress, compute VPC Gateway/Interface Endpoint &amp; CDN savings, and render an SVG cost-reduction waterfall.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Cloud Egress, NAT Gateway &amp; Cross-AZ Cost Optimizer — Laabe Studio">
+  <meta property="og:description" content="Calculate hidden AWS/GCP/Azure NAT Gateway, Cross-AZ, and internet egress taxes and model VPC Endpoint + CDN savings 100% offline with an SVG cost waterfall.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Cloud Egress NAT Gateway and Cross-AZ Cost Optimizer",
+    "applicationCategory": "FinanceApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why is routing S3 or DynamoDB traffic through an AWS NAT Gateway a major FinOps leak?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "AWS NAT Gateways charge $0.045/GB in data processing fees (~$46/TB) on top of hourly charges. Adding a free S3 or DynamoDB VPC Gateway Endpoint eliminates 100% of that NAT per-GB tax immediately."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How much does Cross-AZ traffic add to microservices bills?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "In AWS, cross-AZ transfer costs $0.01/GB each direction ($0.02/GB round-trip). Enabling Topology-Aware Routing in Kubernetes or AZ-local ALB targets can cut inter-AZ transfer bills by 60% to 85%."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are our cloud traffic volumes or billing figures uploaded anywhere?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All NAT Gateway, cross-AZ, CDN offload calculations, SVG waterfalls, and FinOps Terraform/Markdown exports execute 100% locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1040px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 200px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 295px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 205px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 11px 12px; margin-bottom: 9px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; font-size: 12px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+    .check-inline { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-secondary); cursor: pointer; }
+    .check-inline input { accent-color: #D9A75A; width: 15px; height: 15px; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 172 Tools</a>
+        <a href="./tool_159_multiregion_rto_rpo_dr_failover_calculator.html">Tool 159: Multi-Region DR</a>
+        <a href="./tool_167_enterprise_devsecops_roi_100seat_calculator.html">Tool 167: 100-Seat ROI</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=cloud_egress_optimizer_ls87#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-87 100-Seat Vault ($599) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 172 &middot; 43&times;4 Matrix (v43.0) &middot; Cloud FinOps &amp; Network Egress</span>
+        <span class="pill pill-privacy">NAT Gateway &middot; Cross-AZ Tax &middot; VPC Endpoint &amp; CDN Waterfall SVG</span>
+      </div>
+      <h1>Offline Cloud Egress, NAT Gateway &amp; Cross-AZ Cost Optimizer (AWS / GCP / Azure)</h1>
+      <p>Diagnose hidden <strong>cloud networking tax</strong> 100% locally across <strong>AWS, GCP, and Azure</strong>: break down <strong>NAT Gateway hourly + per-GB processing</strong>, <strong>Cross-AZ chatty microservices</strong>, <strong>Cross-Region replication</strong>, and <strong>Direct Internet Egress</strong> &mdash; simulate <strong>Free S3/Storage Gateway Endpoints</strong>, <strong>AZ-local routing</strong>, and <strong>Cloudflare R2 / CDN offload</strong> on a live <strong>SVG Cost Waterfall Chart</strong>.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud FinOps Privacy:</strong> Monthly TB transfer volumes, multi-AZ topology, and annualized savings targets remain 100% inside local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">AWS / GCP / AZURE RATES &middot; VPC ENDPOINT ROI &middot; SVG WATERFALL + TERRAFORM SNIPPET</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Cloud Profiles:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('aws_nat_leak', this)">AWS EKS Cluster (80 TB/mo S3-via-NAT Leak + 60 TB Cross-AZ)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('gcp_media_egress', this)">GCP Media / AI SaaS (150 TB Public Egress + Cloud NAT)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('azure_enterprise', this)">Azure Multi-Region App (45 TB NAT + 30 TB Cross-Region)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Monthly Network Volumes &amp; FinOps Optimization Levers</span>
+            <span id="savBadge" class="badge b-pass">SAVE 0%</span>
+          </div>
+
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="provider">Cloud Provider Rate Card</label>
+              <select id="provider" onchange="calcEgress()">
+                <option value="aws" selected>AWS (us-east-1 Standard Rates)</option>
+                <option value="gcp">GCP (us-central1 Premium Tier)</option>
+                <option value="azure">Azure (East US Standard Rates)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="natCount">Active NAT Gateways (Count)</label>
+              <input type="number" id="natCount" value="3" min="0" max="100" step="1" oninput="calcEgress()">
+            </div>
+            <div>
+              <label class="field-lbl" for="natTb">Total NAT Gateway Traffic (TB / mo)</label>
+              <input type="number" id="natTb" value="80" min="0" max="5000" step="5" oninput="calcEgress()">
+            </div>
+            <div>
+              <label class="field-lbl" for="natObjPct">% of NAT Traffic to S3 / Object Storage</label>
+              <input type="number" id="natObjPct" value="75" min="0" max="100" step="5" oninput="calcEgress()">
+            </div>
+            <div>
+              <label class="field-lbl" for="crossAzTb">Cross-AZ Inter-Node Traffic (TB / mo)</label>
+              <input type="number" id="crossAzTb" value="60" min="0" max="5000" step="5" oninput="calcEgress()">
+            </div>
+            <div>
+              <label class="field-lbl" for="crossRegTb">Cross-Region Replication Traffic (TB / mo)</label>
+              <input type="number" id="crossRegTb" value="15" min="0" max="5000" step="5" oninput="calcEgress()">
+            </div>
+            <div>
+              <label class="field-lbl" for="inetTb">Direct Public Internet Egress (TB / mo)</label>
+              <input type="number" id="inetTb" value="40" min="0" max="5000" step="5" oninput="calcEgress()">
+            </div>
+            <div>
+              <label class="field-lbl" for="cdnOffloadPct">CDN / Zero-Egress R2 Cache Hit Offload (%)</label>
+              <input type="number" id="cdnOffloadPct" value="70" min="0" max="98" step="5" oninput="calcEgress()">
+            </div>
+          </div>
+
+          <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px;">
+            <label class="check-inline"><input type="checkbox" id="optGwEp" checked onchange="calcEgress()"> Enable Free S3/Storage Gateway Endpoint</label>
+            <label class="check-inline"><input type="checkbox" id="optAzLocal" checked onchange="calcEgress()"> Enable K8s Topology-Aware AZ-Local Routing (65% Cut)</label>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" onclick="downloadMemoMd()">Export FinOps Memo (.md)</button>
+            <button type="button" class="btn" onclick="downloadTf()">Download VPC Endpoint HCL (.tf)</button>
+            <button type="button" class="btn" onclick="copyBrief()">Copy Savings Pitch</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Monthly &amp; Annualized Egress Savings Waterfall</span>
+            <span id="annBadge" class="badge b-pass">SAVE $0 / YR</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">Baseline Monthly</div>
+              <div class="kpi-val" id="kpiBaseMo" style="color:var(--rose);">$0</div>
+              <div class="kpi-sub" id="kpiBaseYr">$0 / year</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Optimized Monthly</div>
+              <div class="kpi-val" id="kpiOptMo" style="color:var(--sky);">$0</div>
+              <div class="kpi-sub" id="kpiOptYr">$0 / year</div>
+            </div>
+            <div class="kpi gold">
+              <div class="kpi-lbl">Monthly Savings</div>
+              <div class="kpi-val" id="kpiSavMo" style="color:var(--emerald);">$0</div>
+              <div class="kpi-sub" id="kpiSavPct">0% reduction</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Annualized ROI</div>
+              <div class="kpi-val" id="kpiSavYr" style="color:var(--gold-400);">$0</div>
+              <div class="kpi-sub">Pure EBITDA lift</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="waterfallSvg"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Network Cost Vector</th>
+                  <th>Baseline / Mo</th>
+                  <th>Optimized / Mo</th>
+                  <th>Monthly Cut</th>
+                </tr>
+              </thead>
+              <tbody id="costBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--gold-400);margin-bottom:6px;">Quick-Win Terraform S3 Gateway Endpoint (Zero Per-GB NAT Fee)</div>
+          <pre class="code-box" id="tfBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Pair Multi-Region Resilience with Zero-Waste Cloud FinOps Automation?</h2>
+        <p>Combine this egress optimizer with <strong>LS-84 MultiRegionDRGuard Pro ($99)</strong> for cross-region replication &amp; DR auditing &mdash; or unlock all offline Cloud/FinOps/DevSecOps CLIs for 100 seats in the flagship <strong>LS-87 100-Seat Enterprise Master Vault ($599 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=cloud_egress_optimizer_ls87#products" target="_blank" rel="noopener noreferrer">Unlock LS-87 100-Seat Vault ($599) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/fZu5kF52La4jbkTd9ZfQI1l" target="_blank" rel="noopener noreferrer">Get LS-84 MultiRegionDRGuard ($99) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 172 of 172 &middot; Zero Backend &middot; 100% Offline (43&times;4 Matrix v43.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 172 Free Tools</a> &middot; <a href="./tool_165_terraform_tfstate_drift_secret_auditor.html">Tool 165: TFState Drift</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const RATES = {
+      aws:   { name: "AWS",   natHr: 0.045, natGb: 0.045, azGb: 0.020, regGb: 0.020, inetGb: 0.085, cdnGb: 0.020 },
+      gcp:   { name: "GCP",   natHr: 0.044, natGb: 0.045, azGb: 0.010, regGb: 0.020, inetGb: 0.085, cdnGb: 0.020 },
+      azure: { name: "Azure", natHr: 0.045, natGb: 0.045, azGb: 0.010, regGb: 0.020, inetGb: 0.083, cdnGb: 0.022 }
+    };
+
+    const PRESETS = {
+      aws_nat_leak: { provider: "aws", natCount: 3, natTb: 80, natObjPct: 75, crossAzTb: 60, crossRegTb: 15, inetTb: 40, cdnOffloadPct: 70, optGwEp: true, optAzLocal: true },
+      gcp_media_egress: { provider: "gcp", natCount: 2, natTb: 35, natObjPct: 50, crossAzTb: 25, crossRegTb: 20, inetTb: 150, cdnOffloadPct: 82, optGwEp: true, optAzLocal: true },
+      azure_enterprise: { provider: "azure", natCount: 4, natTb: 45, natObjPct: 60, crossAzTb: 40, crossRegTb: 30, inetTb: 55, cdnOffloadPct: 65, optGwEp: true, optAzLocal: true }
+    };
+
+    let lastFin = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function num(id) { return Math.max(0, parseFloat(document.getElementById(id).value) || 0); }
+    function fmtUsd(v) { return "$" + Math.round(v).toLocaleString("en-US"); }
+
+    function calcEgress() {
+      const provKey = document.getElementById("provider").value;
+      const r = RATES[provKey] || RATES.aws;
+      const natCount = num("natCount");
+      const natTb = num("natTb");
+      const natObjPct = Math.min(100, num("natObjPct")) / 100;
+      const crossAzTb = num("crossAzTb");
+      const crossRegTb = num("crossRegTb");
+      const inetTb = num("inetTb");
+      const cdnOffload = Math.min(98, num("cdnOffloadPct")) / 100;
+      const optGwEp = document.getElementById("optGwEp").checked;
+      const optAzLocal = document.getElementById("optAzLocal").checked;
+
+      const natFixed = natCount * r.natHr * 730;
+      const baseNatProc = natTb * 1024 * r.natGb;
+      const baseNatTotal = natFixed + baseNatProc;
+      const baseAz = crossAzTb * 1024 * r.azGb;
+      const baseReg = crossRegTb * 1024 * r.regGb;
+      const baseInet = inetTb * 1024 * r.inetGb;
+      const baseTotal = baseNatTotal + baseAz + baseReg + baseInet;
+
+      const cutNatProc = optGwEp ? baseNatProc * natObjPct : 0;
+      const optNatTotal = baseNatTotal - cutNatProc;
+
+      const cutAz = optAzLocal ? baseAz * 0.65 : 0;
+      const optAz = baseAz - cutAz;
+
+      const cutReg = baseReg * 0.25; // compression + delta sync
+      const optReg = baseReg - cutReg;
+
+      const optInet = inetTb * 1024 * ((1 - cdnOffload) * r.inetGb + cdnOffload * r.cdnGb);
+      const cutInet = Math.max(0, baseInet - optInet);
+
+      const optTotal = optNatTotal + optAz + optReg + optInet;
+      const savMo = Math.max(0, baseTotal - optTotal);
+      const savYr = savMo * 12;
+      const savPct = baseTotal > 0 ? (savMo / baseTotal) * 100 : 0;
+
+      document.getElementById("kpiBaseMo").textContent = fmtUsd(baseTotal);
+      document.getElementById("kpiBaseYr").textContent = fmtUsd(baseTotal * 12) + " / yr";
+      document.getElementById("kpiOptMo").textContent = fmtUsd(optTotal);
+      document.getElementById("kpiOptYr").textContent = fmtUsd(optTotal * 12) + " / yr";
+      document.getElementById("kpiSavMo").textContent = fmtUsd(savMo);
+      document.getElementById("kpiSavPct").textContent = savPct.toFixed(1) + "% cost cut";
+      document.getElementById("kpiSavYr").textContent = fmtUsd(savYr);
+
+      document.getElementById("savBadge").textContent = "SAVE " + savPct.toFixed(0) + "%";
+      document.getElementById("annBadge").textContent = "SAVE " + fmtUsd(savYr) + " / YR";
+
+      const rows = [
+        ["NAT Gateway (Hourly + Per-GB)", baseNatTotal, optNatTotal, cutNatProc],
+        ["Cross-AZ Inter-Service Traffic", baseAz, optAz, cutAz],
+        ["Cross-Region Replication", baseReg, optReg, cutReg],
+        ["Public Internet / CDN Egress", baseInet, optInet, cutInet]
+      ];
+      document.getElementById("costBody").innerHTML = rows.map(row => `
+        <tr>
+          <td><strong>${row[0]}</strong></td>
+          <td class="mono" style="color:var(--rose);">${fmtUsd(row[1])}</td>
+          <td class="mono" style="color:var(--sky);">${fmtUsd(row[2])}</td>
+          <td class="mono" style="color:var(--emerald);font-weight:700;">-${fmtUsd(row[3])}</td>
+        </tr>
+      `).join("");
+
+      renderWaterfallSvg(baseTotal, cutNatProc, cutAz, cutReg, cutInet, optTotal);
+
+      const tf = `# Eliminate ${fmtUsd(cutNatProc)}/mo NAT Gateway data-processing tax via Free Gateway Endpoint
+resource "aws_vpc_endpoint" "s3_gateway" {
+  vpc_id            = var.vpc_id
+  service_name      = "com.amazonaws.\${var.region}.s3"
+  vpc_endpoint_type = "Gateway"
+  route_table_ids   = var.private_route_table_ids
+  tags              = { FinOps = "Zero-NAT-Egress-Guard" }
+}
+
+# Kubernetes Service annotation for AZ-Local Topology Aware Routing (-${fmtUsd(cutAz)}/mo)
+# metadata:
+#   annotations:
+#     service.kubernetes.io/topology-mode: Auto`;
+      document.getElementById("tfBox").textContent = tf;
+      lastFin = { provider: r.name, baseTotal, optTotal, savMo, savYr, savPct, rows, tf };
+    }
+
+    function renderWaterfallSvg(base, cutNat, cutAz, cutReg, cutInet, opt) {
+      const items = [
+        { lbl: "Baseline Bill", val: base, col: "#F87171", sign: "" },
+        { lbl: "VPC GW Endpoint", val: cutNat, col: "#4ADE80", sign: "-" },
+        { lbl: "AZ-Local Routing", val: cutAz, col: "#34D399", sign: "-" },
+        { lbl: "Delta Compression", val: cutReg, col: "#60A5FA", sign: "-" },
+        { lbl: "CDN / R2 Offload", val: cutInet, col: "#A78BFA", sign: "-" },
+        { lbl: "Optimized Bill", val: opt, col: "#F3CF8A", sign: "" }
+      ];
+      const maxVal = Math.max(base, 1);
+      let svg = `<svg viewBox="0 0 600 156" width="100%" height="156" xmlns="http://www.w3.org/2000/svg">`;
+      svg += `<text x="12" y="15" fill="#A6B0C2" font-size="10" font-family="ui-monospace,monospace">MONTHLY CLOUD EGRESS COST REDUCTION WATERFALL ($ USD / MONTH)</text>`;
+      items.forEach((it, i) => {
+        const y = 26 + i * 21;
+        const w = Math.max(4, (it.val / maxVal) * 345);
+        svg += `<text x="12" y="${y + 12}" fill="#D9E1EE" font-size="10" font-family="ui-monospace,monospace">${it.lbl}</text>`;
+        svg += `<rect x="154" y="${y + 2}" width="${w.toFixed(1)}" height="13" rx="4" fill="${it.col}" opacity="0.9"/>`;
+        svg += `<text x="${Math.min(590, 160 + w).toFixed(1)}" y="${y + 12}" fill="#F5F7FA" font-size="9.8" font-family="ui-monospace,monospace" font-weight="700">${it.sign}${fmtUsd(it.val)}</text>`;
+      });
+      svg += `</svg>`;
+      document.getElementById("waterfallSvg").innerHTML = svg;
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const p = PRESETS[key] || PRESETS.aws_nat_leak;
+      document.getElementById("provider").value = p.provider;
+      document.getElementById("natCount").value = p.natCount;
+      document.getElementById("natTb").value = p.natTb;
+      document.getElementById("natObjPct").value = p.natObjPct;
+      document.getElementById("crossAzTb").value = p.crossAzTb;
+      document.getElementById("crossRegTb").value = p.crossRegTb;
+      document.getElementById("inetTb").value = p.inetTb;
+      document.getElementById("cdnOffloadPct").value = p.cdnOffloadPct;
+      document.getElementById("optGwEp").checked = p.optGwEp;
+      document.getElementById("optAzLocal").checked = p.optAzLocal;
+      calcEgress();
+    }
+
+    function downloadFile(name, content, type) {
+      const blob = new Blob([content], { type });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    function downloadMemoMd() {
+      if (!lastFin) return;
+      const f = lastFin;
+      const lines = [
+        "# Cloud Egress & NAT Gateway FinOps Optimization Memo (" + f.provider + ")",
+        "",
+        `- **Baseline Monthly Network Spend**: ${fmtUsd(f.baseTotal)} (${fmtUsd(f.baseTotal * 12)}/yr)`,
+        `- **Optimized Monthly Network Spend**: ${fmtUsd(f.optTotal)} (${fmtUsd(f.optTotal * 12)}/yr)`,
+        `- **Projected Savings**: **${fmtUsd(f.savMo)}/mo (${fmtUsd(f.savYr)}/yr, ${f.savPct.toFixed(1)}% reduction)**`,
+        "",
+        "## Savings Breakdown",
+        ...f.rows.map(r => `- **${r[0]}**: ${fmtUsd(r[1])} → ${fmtUsd(r[2])} (Save ${fmtUsd(r[3])}/mo)`)
+      ];
+      downloadFile("cloud_egress_nat_finops_memo.md", lines.join("\n"), "text/markdown");
+      showToast("Exported cloud_egress_nat_finops_memo.md");
+    }
+
+    function downloadTf() {
+      if (!lastFin) return;
+      downloadFile("vpc_gateway_endpoint_finops.tf", lastFin.tf, "text/plain");
+      showToast("Downloaded vpc_gateway_endpoint_finops.tf");
+    }
+
+    function copyBrief() {
+      if (!lastFin) return;
+      const f = lastFin;
+      const txt = `${f.provider} Egress Optimization: cut monthly network spend from ${fmtUsd(f.baseTotal)} to ${fmtUsd(f.optTotal)} — saving ${fmtUsd(f.savYr)}/year (${f.savPct.toFixed(1)}%).`;
+      navigator.clipboard.writeText(txt).then(() => showToast("Copied FinOps savings pitch"));
+    }
+
+    loadPreset("aws_nat_leak");
+  </script>
+</body>
+</html>

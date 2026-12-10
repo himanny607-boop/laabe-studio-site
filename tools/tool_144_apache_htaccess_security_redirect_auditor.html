@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Apache .htaccess Redirect Loop, Sensitive File Exposure &amp; Security Headers Auditor — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline Apache .htaccess Auditor &amp; Hardened Generator: simulate mod_rewrite redirect chains to catch infinite 301/302 loops, detect Options +Indexes directory listing, exposed .env/.git dotfiles, missing HSTS/CSP/nosniff/X-Frame-Options headers, and export hardened .htaccess rules.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Apache .htaccess Redirect Loop &amp; Security Headers Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit Apache .htaccess files offline across 12 security &amp; SEO rules (HTA001-HTA012): simulate URL redirect hops, catch infinite loops, block .env/.git leaks, and synthesize hardened security headers.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Apache htaccess Redirect Loop and Security Headers Auditor",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What causes infinite redirect loops in Apache .htaccess mod_rewrite rules?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Infinite loops most commonly occur when two RewriteRules bounce between www and non-www hosts, when HTTPS enforcement lacks a RewriteCond checking HTTPS off (or X-Forwarded-Proto behind a reverse proxy), or when a RewriteRule redirects a path to itself without a negating condition."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Which sensitive dotfiles and backup files should Apache .htaccess block explicitly?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Always block direct HTTP access to .env, .git, .htaccess, .htgroups, composer.json, .sql, .bak, and .swp files using FilesMatch with Require all denied, and disable directory indexes via Options -Indexes."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this Apache .htaccess auditor send my server configuration to any remote backend?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. All mod_rewrite parsing, redirect hop simulation, header auditing, and hardened .htaccess generation run 100% locally inside your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.5);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(960px 520px at 50% -110px, rgba(217, 167, 90, 0.2), transparent 72%), radial-gradient(660px 440px at 86% 20%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.16); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #F3CF8A 82%, #D9A75A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1020px; font-size: 15px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.96fr 1.04fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    textarea, input[type="text"] { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: var(--text-primary); font-family: var(--font-mono); font-size: 11.8px; padding: 10px 12px; outline: none; line-height: 1.48; }
+    textarea { min-height: 320px; resize: vertical; }
+    textarea:focus, input:focus { border-color: var(--border-gold); }
+    .sim-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 8px; }
+    .sim-out { margin-top: 8px; padding: 10px 12px; border-radius: 9px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); font-family: var(--font-mono); font-size: 11.3px; color: var(--text-secondary); line-height: 1.5; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 270px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.4px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-high { background: rgba(251, 146, 60, 0.2); color: #FDBA74; border: 1px solid rgba(251, 146, 60, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.2); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 11px; padding: 11px; max-height: 225px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.44; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.28); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 21px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 148 Tools</a>
+        <a href="./tool_143_spiffe_cilium_zerotrust_egress_auditor.html">Tool 143: SPIFFE/Cilium</a>
+        <a href="./tool_145_github_dependabot_renovate_config_linter.html">Tool 145: Dependabot/Renovate</a>
+        <a href="https://buy.stripe.com/bJecN77aTfoD88HgmbfQI0V" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-58 CORSGuard ($89) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 144 of 148 &middot; 37&times;4 Matrix (v37.0) &middot; Web Server &amp; SEO Security</span>
+        <span class="pill pill-privacy">12 Rules (HTA001&ndash;HTA012) &middot; Live Redirect Chain Loop Simulator</span>
+      </div>
+      <h1>Apache <code>.htaccess</code> Redirect Loop, Sensitive File Exposure &amp; Security Headers Auditor</h1>
+      <p>Audit <strong>Apache <code>.htaccess</code></strong> configurations completely offline across <strong>12 security &amp; technical SEO rules</strong> (<code>HTA001&ndash;HTA012</code>): trace live <strong><code>mod_rewrite</code> redirect chains</strong> to catch infinite <code>301/302</code> loops, expose <code>Options +Indexes</code> directory listings, detect missing <code>.env</code>/<code>.git</code> dotfile blocks, verify <code>HSTS</code>/<code>X-Content-Type-Options</code>/<code>X-Frame-Options</code>/<code>Referrer-Policy</code>, and generate a hardened <code>.htaccess</code> drop-in.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Upload Apache Config Review:</strong> Rewrite rules, internal routes, and header policies stay 100% local in your browser.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">MOD_REWRITE SIMULATOR &middot; DOTFILE GUARD &middot; OWASP HEADERS</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Config Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('redirect_loop', this)">Infinite www/HTTPS Loop + Open Indexes (Critical)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('cors_and_302', this)">Wildcard CORS Credentials + SEO 302 Leaks</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('legacy_wp', this)">Legacy CMS Missing Dotfile Block &amp; HSTS</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('hardened_apache', this)">Hardened Production HTTPS + OWASP Headers</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Apache <code>.htaccess</code> Configuration</span>
+            <span id="ruleCountLbl" class="mono" style="font-size:11px;color:var(--sky);">0 directives</span>
+          </div>
+          <textarea id="htInput" spellcheck="false" oninput="runAudit()"></textarea>
+
+          <div style="margin-top:12px;">
+            <div style="font-size:11.5px;font-weight:700;color:var(--text-secondary);">Live Redirect Chain &amp; Loop Simulator (Test URL)</div>
+            <div class="sim-row">
+              <input type="text" id="testUrl" value="http://example.com/pricing" oninput="runAudit()" placeholder="http://example.com/path">
+              <button type="button" class="btn btn-primary" onclick="runAudit()">Trace Hops</button>
+            </div>
+            <div class="sim-out" id="simTrace">Waiting for URL trace...</div>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+            <button type="button" class="btn btn-primary" onclick="downloadHardened()">Download Hardened .htaccess</button>
+            <button type="button" class="btn" onclick="copyHardened()">Copy Hardened Rules</button>
+            <button type="button" class="btn" onclick="downloadReport()">Export Audit (.md)</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Security &amp; Redirect Scorecard</span>
+            <span id="verdictBadge" class="badge b-crit">LOOP &amp; EXPOSURE RISK</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Hardening Score</div>
+              <div class="kpi-val" id="kpiScore">-</div>
+              <div class="kpi-sub" id="kpiGrade">Out of 100</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Redirect Loop Check</div>
+              <div class="kpi-val" id="kpiLoop">-</div>
+              <div class="kpi-sub" id="kpiHops">0 hops traced</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Dotfile / Index Guard</div>
+              <div class="kpi-val" id="kpiFiles">-</div>
+              <div class="kpi-sub">.env / .git / Indexes</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Security Headers</div>
+              <div class="kpi-val" id="kpiHeaders">-</div>
+              <div class="kpi-sub">Of 5 core headers</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="chartWrap"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:74px;">Rule</th>
+                  <th style="width:76px;">Severity</th>
+                  <th style="width:82px;">Area</th>
+                  <th>Finding &amp; Apache Fix</th>
+                </tr>
+              </thead>
+              <tbody id="findingsBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Production-Hardened <code>.htaccess</code> Template (Zero Loop + OWASP Headers)</div>
+          <pre class="code-box" id="hardenedBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate HTTP CORS, Security Headers &amp; Origin Reflection Gates in CI/CD?</h2>
+        <p>Pair this offline Apache <code>.htaccess</code> auditor with <strong>LS-58 CORSGuard Pro ($89)</strong> for automated HTTP CORS &amp; origin-reflection CI checks &mdash; or unlock all zero-dependency Python security CLIs and 600+ studio assets in the flagship <strong>LS-72 600-SKU 50-Seat Enterprise Master Vault ($499)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/bJecN77aTfoD88HgmbfQI0V" target="_blank" rel="noopener noreferrer">Direct Checkout LS-58 ($89) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/14A4gBbr9gsHagP7PFfQI19" target="_blank" rel="noopener noreferrer">Unlock LS-72 600-SKU Vault ($499) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 144 of 148 &middot; Zero Backend &middot; 100% Offline (37&times;4 Matrix v37.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 148 Free Tools</a> &middot; <a href="./tool_145_github_dependabot_renovate_config_linter.html">Tool 145: Dependabot/Renovate Linter</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      redirect_loop: `Options +Indexes
+ServerSignature On
+
+RewriteEngine On
+# Conflicting apex <-> www redirect rules cause infinite loop!
+RewriteCond %{HTTP_HOST} ^example\\.com$ [NC]
+RewriteRule ^(.*)$ https://www.example.com/$1 [R=301,L]
+
+RewriteCond %{HTTP_HOST} ^www\\.example\\.com$ [NC]
+RewriteRule ^(.*)$ https://example.com/$1 [R=301,L]
+
+# Missing [L] flag & temporary 302 on permanent SEO route
+RewriteRule ^old-blog/(.*)$ /blog/$1 [R=302]`,
+      cors_and_302: `RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteRule ^(.*)$ https://example.com/$1 [R=302,L]
+
+Header always set Access-Control-Allow-Origin "*"
+Header always set Access-Control-Allow-Credentials "true"
+Redirect 302 /legacy-docs https://example.com/docs`,
+      legacy_wp: `RewriteEngine On
+RewriteBase /
+RewriteRule ^index\\.php$ - [L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . /index.php [L]`,
+      hardened_apache: `Options -Indexes -MultiViews
+ServerSignature Off
+
+<FilesMatch "(^\\.|\\.(env|git|sql|bak|swp|log|ini)$)">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTPS} !=on [OR]
+  RewriteCond %{HTTP_HOST} ^www\\.example\\.com$ [NC]
+  RewriteRule ^(.*)$ https://example.com/$1 [R=301,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+  Header always set Content-Security-Policy "default-src 'self'; frame-ancestors 'none'"
+</IfModule>`
+    };
+
+    let lastAudit = null;
+
+    function escHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("htInput").value = PRESETS[key];
+      runAudit();
+    }
+
+    function parseRewriteBlocks(text) {
+      const lines = text.split(/\r?\n/);
+      const rules = [];
+      let pendingConds = [];
+      lines.forEach((raw, idx) => {
+        const line = raw.trim();
+        if (!line || line.startsWith("#")) return;
+        const ln = idx + 1;
+        if (/^RewriteCond\s+/i.test(line)) {
+          const m = line.match(/^RewriteCond\s+(\S+)\s+(\S+)(?:\s+\[([^\]]+)\])?/i);
+          if (m) pendingConds.push({ testStr: m[1], condPat: m[2], flags: (m[3] || "").toUpperCase(), ln });
+        } else if (/^RewriteRule\s+/i.test(line)) {
+          const m = line.match(/^RewriteRule\s+(\S+)\s+(\S+)(?:\s+\[([^\]]+)\])?/i);
+          if (m) {
+            rules.push({ pattern: m[1], subst: m[2], flags: (m[3] || "").toUpperCase(), conds: pendingConds, ln });
+          }
+          pendingConds = [];
+        } else if (/^Redirect(Match)?\s+/i.test(line)) {
+          const m = line.match(/^Redirect(?:Match)?\s+(?:(\d{3}|permanent|temp)\s+)?(\S+)\s+(\S+)/i);
+          if (m) {
+            rules.push({
+              isRedirect: true,
+              status: m[1] || "302",
+              pattern: "^" + m[2].replace(/^\//, ""),
+              subst: m[3],
+              flags: "R=" + (m[1] === "permanent" ? "301" : (m[1] === "temp" ? "302" : (m[1] || "302"))) + ",L",
+              conds: [],
+              ln
+            });
+          }
+          pendingConds = [];
+        } else {
+          pendingConds = [];
+        }
+      });
+      return rules;
+    }
+
+    function simulateRedirects(urlStr, rules) {
+      let cur;
+      try { cur = new URL(urlStr); } catch (_) { return { hops: [], loop: false, err: "Enter a valid http:// or https:// test URL." }; }
+      const hops = [{ url: cur.href, status: "START", note: "Initial client request" }];
+      const visited = new Set([cur.href]);
+      let loop = false;
+
+      for (let step = 0; step < 8; step++) {
+        let matched = false;
+        for (const r of rules) {
+          if (!/R(=|\b)/.test(r.flags)) continue;
+          const relPath = cur.pathname.replace(/^\//, "");
+          let patRe;
+          try { patRe = new RegExp(r.pattern, r.flags.includes("NC") ? "i" : ""); } catch (_) { continue; }
+          const m = relPath.match(patRe);
+          if (!m) continue;
+
+          // Evaluate RewriteConds (AND / OR chains)
+          let condPass = true;
+          if (r.conds.length > 0) {
+            let groupRes = true;
+            let inOr = false;
+            for (const c of r.conds) {
+              let val = "";
+              if (/HTTP_HOST/i.test(c.testStr)) val = cur.host;
+              else if (/HTTPS/i.test(c.testStr)) val = cur.protocol === "https:" ? "on" : "off";
+              else if (/REQUEST_URI/i.test(c.testStr)) val = cur.pathname;
+              else val = cur.href;
+
+              let neg = c.condPat.startsWith("!");
+              let pStr = neg ? c.condPat.slice(1) : c.condPat;
+              let cHit = false;
+              if (pStr.startsWith("=")) {
+                cHit = (val.toLowerCase() === pStr.slice(1).toLowerCase());
+              } else {
+                try { cHit = new RegExp(pStr, c.flags.includes("NC") ? "i" : "").test(val); } catch (_) { cHit = false; }
+              }
+              if (neg) cHit = !cHit;
+              if (inOr) groupRes = groupRes || cHit;
+              else groupRes = groupRes && cHit;
+              inOr = c.flags.includes("OR");
+            }
+            condPass = groupRes;
+          }
+          if (!condPass) continue;
+
+          let target = r.subst.replace(/\$(\d)/g, (_, d) => m[Number(d)] !== undefined ? m[Number(d)] : "");
+          if (target.startsWith("/")) target = cur.origin + target;
+          let nextUrl;
+          try { nextUrl = new URL(target, cur.origin); } catch (_) { continue; }
+          const stMatch = r.flags.match(/R=(\d{3})/);
+          const status = stMatch ? stMatch[1] : "302";
+          hops.push({ url: nextUrl.href, status: "HTTP " + status, note: "Line " + r.ln + " (" + r.pattern + ")" });
+          if (visited.has(nextUrl.href)) {
+            loop = true;
+            matched = true;
+            break;
+          }
+          visited.add(nextUrl.href);
+          cur = nextUrl;
+          matched = true;
+          break;
+        }
+        if (!matched || loop) break;
+      }
+      return { hops, loop, err: null };
+    }
+
+    function runAudit() {
+      const text = document.getElementById("htInput").value;
+      const lines = text.split(/\r?\n/).filter(l => l.trim() && !l.trim().startsWith("#"));
+      document.getElementById("ruleCountLbl").textContent = lines.length + " directives";
+
+      const rules = parseRewriteBlocks(text);
+      const trace = simulateRedirects(document.getElementById("testUrl").value.trim(), rules);
+      const findings = [];
+
+      if (trace.loop) {
+        findings.push({ rule: "HTA001", sev: "CRITICAL", area: "Redirects", msg: "Infinite redirect loop detected for test URL (" + trace.hops.map(h => h.url).join(" -> ") + "). Unify HTTPS + canonical host into one single 301 rule." });
+      } else if (trace.hops.length > 2) {
+        findings.push({ rule: "HTA002", sev: "WARN", area: "SEO Chain", msg: "Multi-hop redirect chain (" + (trace.hops.length - 1) + " hops) wastes crawl budget and adds latency. Collapse into 1 direct 301 hop." });
+      }
+
+      if (/Options\s+[^\n]*\+Indexes/i.test(text) || (!/Options\s+[^\n]*-Indexes/i.test(text))) {
+        const explicitPlus = /Options\s+[^\n]*\+Indexes/i.test(text);
+        findings.push({
+          rule: "HTA003", sev: explicitPlus ? "CRITICAL" : "HIGH", area: "Exposure",
+          msg: explicitPlus ? "Options +Indexes explicitly enables public directory listing! Switch to Options -Indexes." : "Missing Options -Indexes directive; directories without index files may expose file listings."
+        });
+      }
+
+      if (!/<FilesMatch[^>]*(\.env|\.git|\^\\\.)/i.test(text)) {
+        findings.push({ rule: "HTA004", sev: "CRITICAL", area: "Dotfiles", msg: "No <FilesMatch> block denying direct HTTP downloads of .env, .git, .sql, or .bak files." });
+      }
+
+      if (/ServerSignature\s+On/i.test(text)) {
+        findings.push({ rule: "HTA005", sev: "WARN", area: "Fingerprint", msg: "ServerSignature On leaks Apache version and OS build on error pages. Set ServerSignature Off." });
+      }
+
+      const hasWildCors = /Access-Control-Allow-Origin\s+["']\*["']/i.test(text);
+      const hasCorsCreds = /Access-Control-Allow-Credentials\s+["']true["']/i.test(text);
+      if (hasWildCors && hasCorsCreds) {
+        findings.push({ rule: "HTA006", sev: "CRITICAL", area: "CORS", msg: "Invalid/dangerous CORS combination: Access-Control-Allow-Origin \"*\" paired with Allow-Credentials \"true\". Pin explicit trusted origin." });
+      }
+
+      rules.forEach(r => {
+        if (/R=302/i.test(r.flags)) {
+          findings.push({ rule: "HTA007", sev: "WARN", area: "SEO 302", msg: "Line " + r.ln + ": Temporary 302 redirect used. For permanent URL migrations and HTTPS canonicalization, use R=301." });
+        }
+        if (/R(=|\b)/i.test(r.flags) && !/\bL\b/.test(r.flags) && !r.isRedirect) {
+          findings.push({ rule: "HTA008", sev: "HIGH", area: "Rewrite", msg: "Line " + r.ln + ": Redirect RewriteRule missing [L] (Last) flag; subsequent rules may rewrite the redirected target unexpectedly." });
+        }
+      });
+
+      const headers = [
+        { key: "Strict-Transport-Security", rule: "HTA009", sev: "HIGH", label: "HSTS" },
+        { key: "X-Content-Type-Options", rule: "HTA010", sev: "HIGH", label: "nosniff" },
+        { key: "X-Frame-Options", rule: "HTA011", sev: "HIGH", label: "Clickjacking" },
+        { key: "Referrer-Policy", rule: "HTA012", sev: "WARN", label: "Referrer" },
+        { key: "Content-Security-Policy", rule: "HTA012", sev: "WARN", label: "CSP" }
+      ];
+      let headerHits = 0;
+      headers.forEach(h => {
+        if (new RegExp(h.key, "i").test(text)) {
+          headerHits++;
+        } else {
+          findings.push({ rule: h.rule, sev: h.sev, area: "Headers", msg: "Missing recommended security response header: " + h.key + "." });
+        }
+      });
+
+      const crit = findings.filter(f => f.sev === "CRITICAL").length;
+      const high = findings.filter(f => f.sev === "HIGH").length;
+      const warn = findings.filter(f => f.sev === "WARN").length;
+      const score = Math.max(0, Math.min(100, 100 - crit * 20 - high * 9 - warn * 4));
+
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiGrade").textContent = score >= 85 ? "Hardened Apache" : (score >= 60 ? "Needs Headers" : "High Exposure");
+      document.getElementById("kpiLoop").textContent = trace.loop ? "LOOP!" : "CLEAN";
+      document.getElementById("kpiLoop").style.color = trace.loop ? "var(--rose)" : "var(--emerald)";
+      document.getElementById("kpiHops").textContent = Math.max(0, trace.hops.length - 1) + " redirect hops";
+      const fileSafe = /Options\s+[^\n]*-Indexes/i.test(text) && /<FilesMatch[^>]*(\.env|\.git|\^\\\.)/i.test(text);
+      document.getElementById("kpiFiles").textContent = fileSafe ? "LOCKED" : "EXPOSED";
+      document.getElementById("kpiFiles").style.color = fileSafe ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiHeaders").textContent = headerHits + " / 5";
+
+      const vb = document.getElementById("verdictBadge");
+      if (crit > 0) { vb.className = "badge b-crit"; vb.textContent = "CRITICAL MISCONFIG"; }
+      else if (high > 0) { vb.className = "badge b-high"; vb.textContent = "HARDENING NEEDED"; }
+      else if (warn > 0) { vb.className = "badge b-warn"; vb.textContent = "SEO / HEADER GAPS"; }
+      else { vb.className = "badge b-pass"; vb.textContent = "HARDENED PASS"; }
+
+      const traceEl = document.getElementById("simTrace");
+      if (trace.err) {
+        traceEl.textContent = trace.err;
+      } else {
+        traceEl.innerHTML = trace.hops.map((h, i) => (i === 0 ? "0. " : i + ". ") + '<strong style="color:' + (h.status.includes("301") ? "var(--emerald)" : (h.status.includes("302") ? "var(--amber)" : "var(--sky)")) + ';">[' + escHtml(h.status) + ']</strong> ' + escHtml(h.url) + ' <span style="color:var(--text-muted);">(' + escHtml(h.note) + ')</span>').join("<br>") +
+          (trace.loop ? '<br><strong style="color:var(--rose);">INFINITE REDIRECT LOOP DETECTED! Browser will abort with ERR_TOO_MANY_REDIRECTS.</strong>' : '');
+      }
+
+      renderFindings(findings);
+      renderChart(score, headerHits, fileSafe, trace.loop);
+      const hardened = PRESETS.hardened_apache;
+      document.getElementById("hardenedBox").textContent = hardened;
+      lastAudit = { score, crit, high, warn, headerHits, trace, findings, hardened };
+    }
+
+    function renderFindings(findings) {
+      const tb = document.getElementById("findingsBody");
+      if (!findings.length) {
+        tb.innerHTML = '<tr><td colspan="4" style="color:var(--emerald);text-align:center;padding:16px;">Zero Apache .htaccess redirect loops or security gaps detected!</td></tr>';
+        return;
+      }
+      tb.innerHTML = findings.map(f => {
+        const cls = f.sev === "CRITICAL" ? "b-crit" : (f.sev === "HIGH" ? "b-high" : "b-warn");
+        return '<tr><td class="mono" style="color:var(--gold-400);font-weight:700;">' + escHtml(f.rule) + '</td>' +
+          '<td><span class="badge ' + cls + '">' + escHtml(f.sev) + '</span></td>' +
+          '<td class="mono" style="color:#CBD5E1;">' + escHtml(f.area) + '</td>' +
+          '<td style="color:var(--text-secondary);">' + escHtml(f.msg) + '</td></tr>';
+      }).join("");
+    }
+
+    function renderChart(score, headerHits, fileSafe, hasLoop) {
+      const bars = [
+        { lbl: "Redirect Stability", val: hasLoop ? 15 : 100 },
+        { lbl: "Dotfile & Index Lock", val: fileSafe ? 100 : 25 },
+        { lbl: "OWASP Headers (" + headerHits + "/5)", val: Math.round((headerHits / 5) * 100) },
+        { lbl: "Overall Hardening", val: score }
+      ];
+      const W = 620, H = 142;
+      let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;font-family:ui-monospace,monospace;">';
+      svg += '<text x="12" y="18" fill="#A6B0C2" font-size="11" font-weight="700">APACHE .HTACCESS SECURITY &amp; SEO POSTURE</text>';
+      bars.forEach((b, i) => {
+        const y = 32 + i * 26;
+        const bw = Math.round((b.val / 100) * 350);
+        const col = b.val >= 80 ? "#4ADE80" : (b.val >= 50 ? "#FBBF24" : "#F87171");
+        svg += '<text x="12" y="' + (y + 12) + '" fill="#CBD5E1" font-size="10.8">' + b.lbl + '</text>';
+        svg += '<rect x="195" y="' + y + '" width="350" height="15" rx="4" fill="rgba(255,255,255,0.06)"/>';
+        svg += '<rect x="195" y="' + y + '" width="' + Math.max(4, bw) + '" height="15" rx="4" fill="' + col + '" opacity="0.88"/>';
+        svg += '<text x="556" y="' + (y + 12) + '" fill="#F5F7FA" font-size="10.8" font-weight="700">' + b.val + '%</text>';
+      });
+      svg += '</svg>';
+      document.getElementById("chartWrap").innerHTML = svg;
+    }
+
+    function copyHardened() {
+      if (!lastAudit) return;
+      navigator.clipboard.writeText(lastAudit.hardened).then(() => showToast("Hardened .htaccess copied!"));
+    }
+
+    function downloadHardened() {
+      if (!lastAudit) return;
+      const blob = new Blob([lastAudit.hardened + "\n"], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "hardened.htaccess";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast("Downloaded hardened.htaccess");
+    }
+
+    function downloadReport() {
+      if (!lastAudit) return;
+      const md = [
+        "# Apache .htaccess Security & Redirect Audit Report",
+        "",
+        "- **Hardening Score**: " + lastAudit.score + "/100",
+        "- **Redirect Loop Detected**: " + (lastAudit.trace.loop ? "YES (CRITICAL)" : "No"),
+        "- **OWASP Security Headers**: " + lastAudit.headerHits + " / 5",
+        "",
+        "## Findings",
+        ...(lastAudit.findings.length ? lastAudit.findings.map(f => "- **[" + f.rule + " | " + f.sev + " | " + f.area + "]** " + f.msg) : ["- All checks passed."])
+      ].join("\n");
+      const blob = new Blob([md + "\n"], { type: "text/markdown;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "htaccess-security-audit.md";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast("Exported htaccess-security-audit.md");
+    }
+
+    loadPreset("redirect_loop");
+  </script>
+</body>
+</html>

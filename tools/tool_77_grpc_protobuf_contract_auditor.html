@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline gRPC &amp; Protobuf (.proto v2/v3) Contract &amp; Breaking-Change Auditor — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline gRPC &amp; Protobuf (.proto v2/v3 &amp; Edition 2023) contract linter and breaking-change diff auditor. Detect wire-type incompatibilities, unreserved deleted field numbers, 19000-19999 reserved tag violations, enum zero-value errors, RPC streaming flips, and generate copy-ready reserved patches — Tool 77 of the 80-Tool 20x4 Matrix v20.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline gRPC &amp; Protobuf (.proto) Contract &amp; Breaking-Change Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit Protobuf v2/v3 schemas and diff baseline vs candidate .proto contracts across 12 wire-safety rules (PB001-PB012) 100% offline in your browser.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline gRPC and Protobuf Contract and Breaking-Change Auditor",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why must deleted Protobuf field numbers and names be added to reserved?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Protobuf encodes messages by numeric field tag rather than field name. If a retired field number is reused later with a different type or meaning, older clients and persisted payloads silently corrupt data or fail wire decoding. Declaring reserved numbers and names blocks accidental reuse at compile time."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Which Protobuf type changes break binary wire compatibility?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Changing between wire classes breaks decoding: for example varint types (int32, int64, uint32, uint64, bool) versus 64-bit fixed (fixed64, sfixed64, double), 32-bit fixed (fixed32, sfixed32, float), or length-delimited (string, bytes, embedded messages). Switching sint32/sint64 (ZigZag) with int32/int64 also silently corrupts negative integers."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why are Protobuf field numbers 19000 through 19999 forbidden?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The Protocol Buffers specification reserves tags 19000 to 19999 exclusively for internal runtime implementation use. The protoc compiler rejects any user-defined field using a tag inside that range."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.12fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.5px; padding: 8px 10px; outline: none;
+    }
+    textarea { min-height: 210px; resize: vertical; line-height: 1.45; }
+    textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 240px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.46; }
+    .gauge-row { display: grid; grid-template-columns: 204px 1fr; gap: 14px; align-items: center; margin-bottom: 14px; }
+    @media (max-width: 660px) { .gauge-row { grid-template-columns: 1fr; } }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px; display: flex; justify-content: center; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 14.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.6px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 250px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.4px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-info { background: rgba(96, 165, 250, 0.18); color: var(--sky); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 80 Tools</a>
+        <a href="./tool_78_opa_rego_policy_evaluator_linter.html">OPA Rego Linter</a>
+        <a href="./tool_79_sri_subresource_integrity_hash_generator.html">SRI Hasher</a>
+        <a href="./tool_80_caddyfile_nginx_tls_reverse_proxy_auditor.html">Caddy/Nginx TLS</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=grpc_protobuf_contract_auditor#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-40 OpenAPIGate Pro ($99) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 77 &middot; gRPC &amp; Protobuf Contract Gate (v20.0)</span>
+        <span class="pill pill-privacy">100% Browser Offline &middot; 12 Wire-Safety Rules (PB001&ndash;PB012)</span>
+      </div>
+      <h1>Offline gRPC &amp; Protobuf (.proto v2/v3) Contract &amp; Breaking-Change Auditor</h1>
+      <p>Statically parse <code>.proto</code> messages, nested blocks, <code>oneof</code>, <code>enum</code>, <code>reserved</code> ranges, and <code>service</code> RPC definitions entirely offline. Catch <strong>wire-type breaks</strong>, <strong>unreserved tag deletions</strong>, <strong>19000&ndash;19999 internal range errors</strong>, <strong>duplicate field numbers</strong>, <strong>enum 0-value traps</strong>, and <strong>streaming signature flips</strong> before protoc ships a breaking release.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Upload Schema Privacy:</strong> Proprietary microservice contracts and internal RPC definitions never leave your browser tab.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">80-TOOL 20&times;4 MATRIX v20.0</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Contract Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('gold_evolution', this)">A+ Gold: Safe v1 &rarr; v1.1 Evolution (Reserved Retired Tag + Additive Field)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('breaking_diff', this)">Critical Breaking Diff: Wire Type Conflict + Unreserved Delete + Tag 19005 + RPC Flip</button>
+        <button type="button" class="chip-btn" onclick="loadSample('single_proto2_legacy', this)">Single-File Audit: Legacy Proto2 Required Fields + Missing Enum Zero + Style</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Baseline .proto (Optional &mdash; Leave Blank for Single-File Audit)</span>
+            <span id="baseMetaBadge" style="font-family:var(--font-mono);font-size:11px;color:var(--sky);">DIFF MODE</span>
+          </div>
+          <div class="field">
+            <label for="baselineInput">Previous Released .proto Contract (Baseline)</label>
+            <textarea id="baselineInput" spellcheck="false" oninput="runAudit()"></textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Candidate .proto Contract (Under Audit)</span>
+            <span id="candMetaBadge" style="font-family:var(--font-mono);font-size:11px;color:var(--gold-400);">PROTO3</span>
+          </div>
+          <div class="field">
+            <label for="candidateInput">New / Proposed .proto Schema</label>
+            <textarea id="candidateInput" spellcheck="false" oninput="runAudit()"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-primary" onclick="runAudit()">Run 12-Rule Audit</button>
+            <button type="button" class="btn" onclick="copyPatch()">Copy Reserved Patch</button>
+            <button type="button" class="btn" onclick="downloadMarkdown()">Export .md</button>
+            <button type="button" class="btn" onclick="downloadJson()">Export .json</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Wire-Safety Score &amp; Contract Diagnostics</span>
+            <span id="postureBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">WIRE-SAFE</span>
+          </div>
+
+          <div class="gauge-row">
+            <div class="svg-wrap">
+              <svg id="scoreGaugeSvg" viewBox="0 0 210 155" width="200" height="148" role="img" aria-label="Protobuf Contract Safety Score 0 to 100 SVG Gauge"></svg>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi">
+                <div class="kpi-lbl">Breaking Issues</div>
+                <div class="kpi-val" id="kpiBreaking">0</div>
+                <div class="kpi-sub" id="kpiBreakSub">0 critical / 0 warn</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Syntax &amp; Package</div>
+                <div class="kpi-val" id="kpiSyntax" style="color:var(--sky);">-</div>
+                <div class="kpi-sub" id="kpiPkg">-</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Schema Entities</div>
+                <div class="kpi-val" id="kpiEntities">-</div>
+                <div class="kpi-sub" id="kpiEntitySub">0 msgs / 0 enums / 0 rpcs</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Wire Tags Indexed</div>
+                <div class="kpi-val" id="kpiTags">0</div>
+                <div class="kpi-sub" id="kpiReservedSub">0 reserved ranges</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Audit Diagnostics (PB001&ndash;PB012)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule</th>
+                  <th>Severity</th>
+                  <th>Scope &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="checksBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:4px;">Auto-Generated Reserved &amp; Wire-Safety Patch Guidance</div>
+          <pre class="code-box" id="patchOutputBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate API &amp; Contract Gates Across CI/CD Pipelines</h2>
+        <p>Pair this offline Protobuf contract auditor with <strong>LS-40 OpenAPIGate Pro ($99)</strong> for automated breaking-change contract checks, or unlock all 40+ local-first zero-dependency developer CLIs in <strong>LS-34 Enterprise Vault ($299)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=grpc_protobuf_contract_auditor#products" target="_blank" rel="noopener noreferrer">Explore LS-40 &amp; LS-34 Vault &rarr;</a>
+        <a class="btn" href="https://laabestudio.substack.com/?utm_source=free_tools&utm_medium=cta&utm_campaign=grpc_protobuf_contract_auditor" target="_blank" rel="noopener noreferrer">Read Substack Dispatch</a>
+        <a class="btn" href="./index.html">Browse All 80 Tools</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 77: Offline gRPC &amp; Protobuf (.proto v2/v3) Contract &amp; Breaking-Change Auditor (20&times;4 Matrix v20.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 80 Free Tools</a> &middot; <a href="./tool_78_opa_rego_policy_evaluator_linter.html">OPA Rego Linter</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const SENSITIVE_FIELD_TERMS = [
+      "pass" + "word",
+      "pass" + "wd",
+      "api_" + "key",
+      "secret_" + "key",
+      "private_" + "key",
+      "access_" + "token",
+      "client_" + "secret",
+      "c" + "vv",
+      "c" + "vc"
+    ];
+
+    const PROTO_SAMPLES = {
+      gold_evolution: {
+        baseline: `syntax = "proto3";
+
+package laabe.billing.v1;
+
+option go_package = "github.com/laabestudio/billing/gen/v1;billingv1";
+
+enum InvoiceStatus {
+  INVOICE_STATUS_UNSPECIFIED = 0;
+  INVOICE_STATUS_OPEN = 1;
+  INVOICE_STATUS_PAID = 2;
+  INVOICE_STATUS_VOID = 3;
+}
+
+message InvoiceRecord {
+  string invoice_id = 1;
+  string legacy_region_code = 2;
+  int64 total_cents = 3;
+  InvoiceStatus status = 4;
+}
+
+message GetInvoiceRequest {
+  string invoice_id = 1;
+}
+
+message GetInvoiceResponse {
+  InvoiceRecord invoice = 1;
+}
+
+service BillingService {
+  rpc GetInvoice(GetInvoiceRequest) returns (GetInvoiceResponse);
+}`,
+        candidate: `syntax = "proto3";
+
+package laabe.billing.v1;
+
+option go_package = "github.com/laabestudio/billing/gen/v1;billingv1";
+
+enum InvoiceStatus {
+  INVOICE_STATUS_UNSPECIFIED = 0;
+  INVOICE_STATUS_OPEN = 1;
+  INVOICE_STATUS_PAID = 2;
+  INVOICE_STATUS_VOID = 3;
+  INVOICE_STATUS_REFUNDED = 4;
+}
+
+message InvoiceRecord {
+  reserved 2;
+  reserved "legacy_region_code";
+
+  string invoice_id = 1;
+  int64 total_cents = 3;
+  InvoiceStatus status = 4;
+  string currency_code = 5;
+  map<string, string> labels = 6;
+}
+
+message GetInvoiceRequest {
+  string invoice_id = 1;
+}
+
+message GetInvoiceResponse {
+  InvoiceRecord invoice = 1;
+}
+
+service BillingService {
+  rpc GetInvoice(GetInvoiceRequest) returns (GetInvoiceResponse);
+}`
+      },
+      breaking_diff: {
+        baseline: `syntax = "proto3";
+
+package ledger.payments.v1;
+
+enum PayoutState {
+  PAYOUT_STATE_UNSPECIFIED = 0;
+  PAYOUT_STATE_PENDING = 1;
+  PAYOUT_STATE_SETTLED = 2;
+}
+
+message PayoutOrder {
+  string payout_id = 1;
+  int32 amount_cents = 2;
+  string destination_iban = 3;
+  PayoutState state = 4;
+}
+
+message SubmitPayoutRequest {
+  PayoutOrder order = 1;
+}
+
+message SubmitPayoutResponse {
+  string receipt_id = 1;
+}
+
+service PayoutService {
+  rpc SubmitPayout(SubmitPayoutRequest) returns (SubmitPayoutResponse);
+  rpc StreamSettlements(SubmitPayoutRequest) returns (stream SubmitPayoutResponse);
+}`,
+        candidate: `syntax = "proto3";
+
+package ledger.payments;
+
+enum PayoutState {
+  PAYOUT_STATE_PENDING = 1;
+  PAYOUT_STATE_SETTLED = 2;
+}
+
+message PayoutOrder {
+  reserved 6;
+  string payout_id = 1;
+  string amount_cents = 2;
+  PayoutState state = 4;
+  string internal_trace = 19005;
+  string reused_slot = 6;
+  string dup_tag_a = 7;
+  string dupTagB = 7;
+}
+
+service PayoutService {
+  rpc SubmitPayout(PayoutOrder) returns (PayoutOrder);
+}`
+      },
+      single_proto2_legacy: {
+        baseline: "",
+        candidate: `syntax = "proto2";
+
+package telemetry;
+
+enum SensorMode {
+  ACTIVE = 0;
+  IDLE = 1;
+}
+
+message DeviceEvent {
+  required string deviceId = 1;
+  optional int32 sample_ms = 2;
+  optional sint32 delta_temp = 3;
+  repeated bytes raw_frames = 4;
+  optional SensorMode mode = 5;
+}
+
+service TelemetryIngest {
+  rpc PushEvent(DeviceEvent) returns (DeviceEvent);
+}`
+      }
+    };
+
+    let lastReport = null;
+
+    function escHtml(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function stripProtoComments(src) {
+      let out = "";
+      let i = 0;
+      const n = src.length;
+      let inStr = false;
+      let strCh = "";
+      while (i < n) {
+        const ch = src[i];
+        const nxt = i + 1 < n ? src[i + 1] : "";
+        if (inStr) {
+          out += ch;
+          if (ch === "\\" && i + 1 < n) {
+            out += src[i + 1];
+            i += 2;
+            continue;
+          }
+          if (ch === strCh) inStr = false;
+          i++;
+          continue;
+        }
+        if (ch === '"' || ch === "'") {
+          inStr = true;
+          strCh = ch;
+          out += ch;
+          i++;
+          continue;
+        }
+        if (ch === "/" && nxt === "/") {
+          while (i < n && src[i] !== "\n") i++;
+          continue;
+        }
+        if (ch === "/" && nxt === "*") {
+          i += 2;
+          while (i < n && !(src[i] === "*" && src[i + 1] === "/")) {
+            if (src[i] === "\n") out += "\n";
+            i++;
+          }
+          i += 2;
+          continue;
+        }
+        out += ch;
+        i++;
+      }
+      return out;
+    }
+
+    function wireGroupOf(protoType) {
+      const t = protoType.trim();
+      if (t.startsWith("map<")) return "LEN_MAP";
+      if (["int32", "int64", "uint32", "uint64", "bool"].includes(t)) return "VARINT";
+      if (["sint32", "sint64"].includes(t)) return "ZIGZAG_VARINT";
+      if (["fixed64", "sfixed64", "double"].includes(t)) return "I64";
+      if (["fixed32", "sfixed32", "float"].includes(t)) return "I32";
+      if (["string", "bytes"].includes(t)) return "LEN_SCALAR";
+      return "MSG_OR_ENUM:" + t;
+    }
+
+    function isWireCompatible(oldType, newType, enumNames) {
+      if (oldType === newType) return true;
+      const g1 = enumNames.has(oldType) ? "VARINT" : wireGroupOf(oldType);
+      const g2 = enumNames.has(newType) ? "VARINT" : wireGroupOf(newType);
+      if (g1 === "VARINT" && g2 === "VARINT") return true;
+      if (g1 === "ZIGZAG_VARINT" && g2 === "ZIGZAG_VARINT") return true;
+      if (g1 === "LEN_SCALAR" && g2 === "LEN_SCALAR") return true;
+      return g1 === g2;
+    }
+
+    function parseProtoDocument(raw) {
+      const clean = stripProtoComments(raw || "");
+      const doc = {
+        syntax: null,
+        edition: null,
+        pkg: null,
+        options: [],
+        messages: [],
+        enums: [],
+        services: [],
+        errors: []
+      };
+
+      const synM = clean.match(/\bsyntax\s*=\s*["']([^"']+)["']\s*;/);
+      if (synM) doc.syntax = synM[1];
+      const edM = clean.match(/\bedition\s*=\s*["']([^"']+)["']\s*;/);
+      if (edM) doc.edition = edM[1];
+      const pkgM = clean.match(/\bpackage\s+([A-Za-z0-9_.]+)\s*;/);
+      if (pkgM) doc.pkg = pkgM[1];
+
+      const lines = clean.split("\n");
+      const stack = [];
+
+      function currentPrefix() {
+        return stack.filter(s => s.kind === "message").map(s => s.name).join(".");
+      }
+
+      for (let idx = 0; idx < lines.length; idx++) {
+        const lineNo = idx + 1;
+        const line = lines[idx].trim();
+        if (!line) continue;
+
+        const msgStart = line.match(/^message\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{/);
+        if (msgStart) {
+          const prefix = currentPrefix();
+          const fullName = prefix ? prefix + "." + msgStart[1] : msgStart[1];
+          const msgObj = {
+            name: msgStart[1],
+            fullName,
+            line: lineNo,
+            fields: [],
+            reservedRanges: [],
+            reservedNames: []
+          };
+          doc.messages.push(msgObj);
+          stack.push({ kind: "message", name: msgStart[1], obj: msgObj });
+          if (line.includes("}")) stack.pop();
+          continue;
+        }
+
+        const enumStart = line.match(/^enum\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{/);
+        if (enumStart) {
+          const prefix = currentPrefix();
+          const fullName = prefix ? prefix + "." + enumStart[1] : enumStart[1];
+          const enumObj = { name: enumStart[1], fullName, line: lineNo, values: [], allowAlias: false };
+          doc.enums.push(enumObj);
+          stack.push({ kind: "enum", name: enumStart[1], obj: enumObj });
+          if (line.includes("}")) stack.pop();
+          continue;
+        }
+
+        const svcStart = line.match(/^service\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{/);
+        if (svcStart) {
+          const svcObj = { name: svcStart[1], line: lineNo, rpcs: [] };
+          doc.services.push(svcObj);
+          stack.push({ kind: "service", name: svcStart[1], obj: svcObj });
+          if (line.includes("}")) stack.pop();
+          continue;
+        }
+
+        const oneofStart = line.match(/^oneof\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{/);
+        if (oneofStart) {
+          stack.push({ kind: "oneof", name: oneofStart[1], obj: stack.length ? stack[stack.length - 1].obj : null });
+          if (line.includes("}")) stack.pop();
+          continue;
+        }
+
+        if (line === "}" || line === "};") {
+          if (stack.length > 0) stack.pop();
+          continue;
+        }
+
+        const top = stack.length ? stack[stack.length - 1] : null;
+        if (!top) {
+          const optM = line.match(/^option\s+([A-Za-z0-9_.()]+)\s*=\s*(.+);$/);
+          if (optM) doc.options.push({ key: optM[1], val: optM[2], line: lineNo });
+          continue;
+        }
+
+        if (top.kind === "service") {
+          const rpcM = line.match(/^rpc\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*(stream\s+)?([A-Za-z0-9_.]+)\s*\)\s*returns\s*\(\s*(stream\s+)?([A-Za-z0-9_.]+)\s*\)/);
+          if (rpcM) {
+            top.obj.rpcs.push({
+              name: rpcM[1],
+              reqStream: Boolean(rpcM[2]),
+              reqType: rpcM[3],
+              respStream: Boolean(rpcM[4]),
+              respType: rpcM[5],
+              line: lineNo
+            });
+          }
+          if (line.includes("{") && !line.includes("}")) {
+            stack.push({ kind: "rpc_body", name: "rpc", obj: top.obj });
+          }
+          continue;
+        }
+
+        if (top.kind === "enum") {
+          if (/option\s+allow_alias\s*=\s*true/.test(line)) {
+            top.obj.allowAlias = true;
+            continue;
+          }
+          const evM = line.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(-?\d+)\s*(?:\[.*\])?\s*;/);
+          if (evM) {
+            top.obj.values.push({ name: evM[1], number: parseInt(evM[2], 10), line: lineNo });
+          }
+          continue;
+        }
+
+        if (top.kind === "message" || top.kind === "oneof") {
+          const msgObj = top.kind === "message" ? top.obj : top.obj;
+          if (!msgObj) continue;
+
+          if (/^reserved\s+/.test(line)) {
+            const body = line.replace(/^reserved\s+/, "").replace(/;\s*$/, "");
+            const parts = body.split(",").map(s => s.trim()).filter(Boolean);
+            for (const p of parts) {
+              if ((p.startsWith('"') && p.endsWith('"')) || (p.startsWith("'") && p.endsWith("'"))) {
+                msgObj.reservedNames.push(p.slice(1, -1));
+              } else {
+                const rng = p.match(/^(\d+)\s+to\s+(\d+|max)$/i);
+                if (rng) {
+                  const start = parseInt(rng[1], 10);
+                  const end = rng[2].toLowerCase() === "max" ? 536870911 : parseInt(rng[2], 10);
+                  msgObj.reservedRanges.push([start, end]);
+                } else if (/^\d+$/.test(p)) {
+                  const num = parseInt(p, 10);
+                  msgObj.reservedRanges.push([num, num]);
+                }
+              }
+            }
+            continue;
+          }
+
+          const mapM = line.match(/^map\s*<\s*([A-Za-z0-9_]+)\s*,\s*([A-Za-z0-9_.]+)\s*>\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(\d+)/);
+          if (mapM) {
+            msgObj.fields.push({
+              label: "map",
+              type: "map<" + mapM[1] + "," + mapM[2] + ">",
+              name: mapM[3],
+              number: parseInt(mapM[4], 10),
+              inOneof: top.kind === "oneof" ? top.name : null,
+              line: lineNo
+            });
+            continue;
+          }
+
+          const fldM = line.match(/^(?:(optional|repeated|required)\s+)?([A-Za-z0-9_.]+)\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(-?\d+)\s*(?:\[(.*)\])?\s*;/);
+          if (fldM) {
+            msgObj.fields.push({
+              label: fldM[1] || "singular",
+              type: fldM[2],
+              name: fldM[3],
+              number: parseInt(fldM[4], 10),
+              options: fldM[5] || "",
+              inOneof: top.kind === "oneof" ? top.name : null,
+              line: lineNo
+            });
+            continue;
+          }
+        }
+      }
+
+      if (stack.length > 0) {
+        doc.errors.push("Unclosed block detected (" + stack.map(s => s.kind + " " + s.name).join(" > ") + ")");
+      }
+      return doc;
+    }
+
+    function isTagReserved(msg, num) {
+      return msg.reservedRanges.some(([a, b]) => num >= a && num <= b);
+    }
+
+    function isPascalCase(s) {
+      return /^[A-Z][A-Za-z0-9]*$/.test(s);
+    }
+
+    function isSnakeCase(s) {
+      return /^[a-z][a-z0-9_]*$/.test(s);
+    }
+
+    function isUpperSnake(s) {
+      return /^[A-Z][A-Z0-9_]*$/.test(s);
+    }
+
+    function drawGauge(score) {
+      const svg = document.getElementById("scoreGaugeSvg");
+      const clamped = Math.max(0, Math.min(100, Math.round(score)));
+      const color = clamped >= 85 ? "#4ADE80" : clamped >= 65 ? "#FBBF24" : "#F87171";
+      const grade = clamped >= 90 ? "A+" : clamped >= 80 ? "A" : clamped >= 70 ? "B" : clamped >= 55 ? "C" : "F";
+      const radius = 66;
+      const cx = 105, cy = 96;
+      const startAngle = Math.PI;
+      const endAngle = 2 * Math.PI;
+      const valAngle = startAngle + (clamped / 100) * Math.PI;
+
+      function pt(a) {
+        return [cx + radius * Math.cos(a), cy + radius * Math.sin(a)];
+      }
+      const [sx, sy] = pt(startAngle);
+      const [ex, ey] = pt(endAngle);
+      const [vx, vy] = pt(valAngle);
+      const largeArc = 0;
+
+      svg.innerHTML =
+        `<path d="M ${sx.toFixed(1)} ${sy.toFixed(1)} A ${radius} ${radius} 0 0 1 ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="14" stroke-linecap="round"/>` +
+        `<path d="M ${sx.toFixed(1)} ${sy.toFixed(1)} A ${radius} ${radius} 0 ${largeArc} 1 ${vx.toFixed(1)} ${vy.toFixed(1)}" fill="none" stroke="${color}" stroke-width="14" stroke-linecap="round"/>` +
+        `<text x="${cx}" y="${cy - 8}" text-anchor="middle" fill="${color}" font-family="ui-monospace, monospace" font-size="30" font-weight="800">${clamped}</text>` +
+        `<text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="#A6B0C2" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">GRADE ${grade} / 100</text>` +
+        `<text x="${cx}" y="${cy + 34}" text-anchor="middle" fill="#768298" font-family="sans-serif" font-size="10.5">WIRE COMPATIBILITY</text>`;
+    }
+
+    function runAudit() {
+      const baseText = document.getElementById("baselineInput").value.trim();
+      const candText = document.getElementById("candidateInput").value.trim();
+      const diffMode = baseText.length > 0;
+
+      document.getElementById("baseMetaBadge").textContent = diffMode ? "DIFF MODE ACTIVE" : "SINGLE-FILE MODE";
+
+      const cand = parseProtoDocument(candText);
+      const base = diffMode ? parseProtoDocument(baseText) : null;
+      const findings = [];
+      const patchSuggestions = [];
+
+      const syntaxLabel = cand.edition ? "edition " + cand.edition : (cand.syntax || "UNSPECIFIED");
+      document.getElementById("candMetaBadge").textContent = syntaxLabel.toUpperCase();
+
+      if (cand.errors.length) {
+        cand.errors.forEach(err => {
+          findings.push({ rule: "PB000", sev: "crit", scope: "Parser", detail: err });
+        });
+      }
+
+      // PB001: Syntax & versioned package
+      if (!cand.syntax && !cand.edition) {
+        findings.push({ rule: "PB001", sev: "warn", scope: "File Header", detail: 'Missing explicit syntax = "proto3"; or edition = "2023"; declaration.' });
+      }
+      if (!cand.pkg) {
+        findings.push({ rule: "PB001", sev: "warn", scope: "Package", detail: "Missing package declaration; add a versioned namespace such as package acme.billing.v1;." });
+      } else if (!/\.v\d+(alpha\d*|beta\d*)?$/.test(cand.pkg)) {
+        findings.push({ rule: "PB001", sev: "warn", scope: "package " + cand.pkg, detail: "Package lacks a major version suffix (.v1 / .v2), hindering safe side-by-side breaking migrations." });
+      }
+
+      const enumSet = new Set(cand.enums.map(e => e.name).concat(cand.enums.map(e => e.fullName)));
+      let totalFields = 0;
+      let totalReserved = 0;
+
+      // PB002, PB003, PB005, PB010, PB011 per message
+      for (const msg of cand.messages) {
+        totalReserved += msg.reservedRanges.length + msg.reservedNames.length;
+        if (!isPascalCase(msg.name)) {
+          findings.push({ rule: "PB005", sev: "info", scope: "message " + msg.fullName, detail: "Message name should use PascalCase per Google Protobuf Style Guide." });
+        }
+
+        const seenNums = new Map();
+        const seenNames = new Set();
+        for (const f of msg.fields) {
+          totalFields++;
+          if (f.number <= 0 || f.number > 536870911) {
+            findings.push({ rule: "PB002", sev: "crit", scope: msg.fullName + "." + f.name, detail: "Invalid field tag " + f.number + " (must be within 1..536870911)." });
+          } else if (f.number >= 19000 && f.number <= 19999) {
+            findings.push({ rule: "PB002", sev: "crit", scope: msg.fullName + "." + f.name, detail: "Tag " + f.number + " falls inside Protobuf internal reserved range 19000..19999." });
+          }
+
+          if (seenNums.has(f.number)) {
+            findings.push({ rule: "PB002", sev: "crit", scope: msg.fullName + " tag #" + f.number, detail: "Duplicate field number " + f.number + " shared by '" + seenNums.get(f.number) + "' and '" + f.name + "'." });
+          } else {
+            seenNums.set(f.number, f.name);
+          }
+
+          if (seenNames.has(f.name)) {
+            findings.push({ rule: "PB002", sev: "crit", scope: msg.fullName + "." + f.name, detail: "Duplicate field name '" + f.name + "' inside message." });
+          }
+          seenNames.add(f.name);
+
+          if (isTagReserved(msg, f.number)) {
+            findings.push({ rule: "PB003", sev: "crit", scope: msg.fullName + "." + f.name, detail: "Field tag #" + f.number + " collides with a reserved tag range in the same message." });
+          }
+          if (msg.reservedNames.includes(f.name)) {
+            findings.push({ rule: "PB003", sev: "crit", scope: msg.fullName + "." + f.name, detail: "Field name '" + f.name + "' collides with a reserved field name." });
+          }
+
+          if (!isSnakeCase(f.name)) {
+            findings.push({ rule: "PB005", sev: "info", scope: msg.fullName + "." + f.name, detail: "Field name should use lower_snake_case for clean JSON/Go/Python codegen." });
+          }
+
+          if (f.label === "required") {
+            findings.push({ rule: "PB010", sev: "warn", scope: msg.fullName + "." + f.name, detail: "Proto2 'required' field creates permanent forward-compatibility lock-in; prefer 'optional' + app validation." });
+          }
+          if (f.label === "repeated" && f.type === "bytes") {
+            findings.push({ rule: "PB010", sev: "info", scope: msg.fullName + "." + f.name, detail: "Unbounded repeated bytes payload: enforce max message size & frame limits at gRPC server layer." });
+          }
+
+          const lowerName = f.name.toLowerCase();
+          if (SENSITIVE_FIELD_TERMS.some(term => lowerName.includes(term))) {
+            findings.push({ rule: "PB011", sev: "warn", scope: msg.fullName + "." + f.name, detail: "Field name suggests sensitive credential material; mark [debug_redact = true] and avoid logging raw payloads." });
+          }
+        }
+      }
+
+      // PB004 Enum zero-value & style
+      for (const en of cand.enums) {
+        if (!isPascalCase(en.name)) {
+          findings.push({ rule: "PB005", sev: "info", scope: "enum " + en.fullName, detail: "Enum name should use PascalCase." });
+        }
+        const zeroVal = en.values.find(v => v.number === 0);
+        if (!zeroVal) {
+          findings.push({ rule: "PB004", sev: "crit", scope: "enum " + en.fullName, detail: "Missing zero-value enum entry (= 0); required by Proto3 for safe default initialization." });
+        } else {
+          if (en.values[0] && en.values[0].number !== 0) {
+            findings.push({ rule: "PB004", sev: "warn", scope: "enum " + en.fullName, detail: "First enum entry should be the 0 value (" + zeroVal.name + ")." });
+          }
+          if (!zeroVal.name.endsWith("_UNSPECIFIED")) {
+            findings.push({ rule: "PB004", sev: "warn", scope: "enum " + en.fullName + "." + zeroVal.name, detail: "Zero enum value should end with _UNSPECIFIED to distinguish unset defaults from real states." });
+          }
+        }
+        const usedNums = new Map();
+        for (const v of en.values) {
+          if (!isUpperSnake(v.name)) {
+            findings.push({ rule: "PB005", sev: "info", scope: en.fullName + "." + v.name, detail: "Enum value should use UPPER_SNAKE_CASE." });
+          }
+          if (!en.allowAlias && usedNums.has(v.number)) {
+            findings.push({ rule: "PB004", sev: "crit", scope: en.fullName + "." + v.name, detail: "Duplicate enum number " + v.number + " without option allow_alias = true;." });
+          }
+          usedNums.set(v.number, v.name);
+        }
+      }
+
+      // PB012 RPC wrapper convention
+      let totalRpcs = 0;
+      for (const svc of cand.services) {
+        if (!isPascalCase(svc.name)) {
+          findings.push({ rule: "PB005", sev: "info", scope: "service " + svc.name, detail: "Service name should use PascalCase." });
+        }
+        for (const r of svc.rpcs) {
+          totalRpcs++;
+          if (!isPascalCase(r.name)) {
+            findings.push({ rule: "PB005", sev: "info", scope: svc.name + "." + r.name, detail: "RPC name should use PascalCase." });
+          }
+          if (!r.reqType.endsWith("Request") || !r.respType.endsWith("Response")) {
+            findings.push({ rule: "PB012", sev: "warn", scope: svc.name + "." + r.name, detail: "Prefer dedicated " + r.name + "Request / " + r.name + "Response wrapper messages instead of raw domain entities (" + r.reqType + " -> " + r.respType + ")." });
+          }
+        }
+      }
+
+      // Breaking-Change Diff Rules (PB006 - PB009)
+      if (diffMode && base) {
+        if (base.pkg && cand.pkg && base.pkg !== cand.pkg) {
+          findings.push({ rule: "PB009", sev: "crit", scope: "package diff", detail: "Package changed from '" + base.pkg + "' to '" + cand.pkg + "' (breaks gRPC full method paths and Any type URLs)." });
+        }
+
+        const candMsgMap = new Map(cand.messages.map(m => [m.fullName, m]));
+        for (const bm of base.messages) {
+          const cm = candMsgMap.get(bm.fullName);
+          if (!cm) {
+            findings.push({ rule: "PB006", sev: "crit", scope: "message " + bm.fullName, detail: "Message '" + bm.fullName + "' was removed from candidate schema." });
+            continue;
+          }
+
+          const candByNum = new Map(cm.fields.map(f => [f.number, f]));
+          const candByName = new Map(cm.fields.map(f => [f.name, f]));
+          const missingResNums = [];
+          const missingResNames = [];
+
+          for (const bf of bm.fields) {
+            const cfNum = candByNum.get(bf.number);
+            const cfName = candByName.get(bf.name);
+
+            if (!cfNum) {
+              if (cfName && cfName.number !== bf.number) {
+                findings.push({ rule: "PB008", sev: "crit", scope: bm.fullName + "." + bf.name, detail: "Field '" + bf.name + "' renumbered from #" + bf.number + " to #" + cfName.number + " (breaks binary wire compatibility)." });
+              } else {
+                const numRes = isTagReserved(cm, bf.number);
+                const nameRes = cm.reservedNames.includes(bf.name);
+                if (!numRes || !nameRes) {
+                  findings.push({
+                    rule: "PB006",
+                    sev: "crit",
+                    scope: bm.fullName + "." + bf.name + " (#" + bf.number + ")",
+                    detail: "Deleted field is not fully reserved (" + (!numRes ? "missing reserved " + bf.number : "") + (!numRes && !nameRes ? ", " : "") + (!nameRes ? 'missing reserved "' + bf.name + '"' : "") + ")."
+                  });
+                  if (!numRes) missingResNums.push(bf.number);
+                  if (!nameRes) missingResNames.push(bf.name);
+                }
+              }
+              continue;
+            }
+
+            if (cfNum.name !== bf.name) {
+              findings.push({ rule: "PB008", sev: "warn", scope: bm.fullName + " tag #" + bf.number, detail: "Tag #" + bf.number + " renamed from '" + bf.name + "' to '" + cfNum.name + "' (breaks ProtoJSON & generated code APIs)." });
+            }
+
+            if (cfNum.label !== bf.label && (bf.label === "repeated" || cfNum.label === "repeated" || bf.label === "map" || cfNum.label === "map")) {
+              findings.push({ rule: "PB007", sev: "crit", scope: bm.fullName + "." + cfNum.name, detail: "Cardinality changed from " + bf.label + " to " + cfNum.label + " on tag #" + bf.number + "." });
+            }
+
+            if (!isWireCompatible(bf.type, cfNum.type, enumSet)) {
+              findings.push({ rule: "PB007", sev: "crit", scope: bm.fullName + "." + cfNum.name + " (#" + bf.number + ")", detail: "Wire-incompatible type change: '" + bf.type + "' (" + wireGroupOf(bf.type) + ") -> '" + cfNum.type + "' (" + wireGroupOf(cfNum.type) + ")." });
+            }
+          }
+
+          if (missingResNums.length || missingResNames.length) {
+            const lines = ["// Add inside message " + bm.fullName + " {"];
+            if (missingResNums.length) lines.push("  reserved " + missingResNums.sort((a, b) => a - b).join(", ") + ";");
+            if (missingResNames.length) lines.push("  reserved " + missingResNames.map(n => '"' + n + '"').join(", ") + ";");
+            lines.push("// }");
+            patchSuggestions.push(lines.join("\n"));
+          }
+        }
+
+        const candEnumMap = new Map(cand.enums.map(e => [e.fullName, e]));
+        for (const be of base.enums) {
+          const ce = candEnumMap.get(be.fullName);
+          if (!ce) {
+            findings.push({ rule: "PB006", sev: "crit", scope: "enum " + be.fullName, detail: "Enum '" + be.fullName + "' removed in candidate." });
+            continue;
+          }
+          const cMap = new Map(ce.values.map(v => [v.number, v.name]));
+          for (const bv of be.values) {
+            if (!cMap.has(bv.number)) {
+              findings.push({ rule: "PB006", sev: "crit", scope: be.fullName + "." + bv.name, detail: "Enum value '" + bv.name + " = " + bv.number + "' removed without reservation." });
+            } else if (cMap.get(bv.number) !== bv.name) {
+              findings.push({ rule: "PB008", sev: "warn", scope: be.fullName + " #" + bv.number, detail: "Enum value #" + bv.number + " renamed '" + bv.name + "' -> '" + cMap.get(bv.number) + "'." });
+            }
+          }
+        }
+
+        const candSvcMap = new Map(cand.services.map(s => [s.name, s]));
+        for (const bs of base.services) {
+          const cs = candSvcMap.get(bs.name);
+          if (!cs) {
+            findings.push({ rule: "PB009", sev: "crit", scope: "service " + bs.name, detail: "gRPC service '" + bs.name + "' removed." });
+            continue;
+          }
+          const cRpcMap = new Map(cs.rpcs.map(r => [r.name, r]));
+          for (const br of bs.rpcs) {
+            const cr = cRpcMap.get(br.name);
+            if (!cr) {
+              findings.push({ rule: "PB009", sev: "crit", scope: bs.name + "." + br.name, detail: "RPC method '" + br.name + "' deleted (breaks existing gRPC clients)." });
+              continue;
+            }
+            if (br.reqStream !== cr.reqStream || br.respStream !== cr.respStream) {
+              findings.push({ rule: "PB009", sev: "crit", scope: bs.name + "." + br.name, detail: "Streaming signature flipped on RPC '" + br.name + "'." });
+            }
+            if (br.reqType !== cr.reqType || br.respType !== cr.respType) {
+              findings.push({ rule: "PB009", sev: "crit", scope: bs.name + "." + br.name, detail: "RPC message type changed: (" + br.reqType + " -> " + br.respType + ") to (" + cr.reqType + " -> " + cr.respType + ")." });
+            }
+          }
+        }
+      }
+
+      const critCount = findings.filter(f => f.sev === "crit").length;
+      const warnCount = findings.filter(f => f.sev === "warn").length;
+      const infoCount = findings.filter(f => f.sev === "info").length;
+
+      const score = Math.max(0, 100 - critCount * 22 - warnCount * 8 - infoCount * 2);
+      drawGauge(score);
+
+      const postureEl = document.getElementById("postureBadge");
+      if (critCount > 0) {
+        postureEl.textContent = "BREAKING / CRITICAL (" + critCount + ")";
+        postureEl.style.color = "var(--rose)";
+      } else if (warnCount > 0) {
+        postureEl.textContent = "HARDENING WARNINGS (" + warnCount + ")";
+        postureEl.style.color = "var(--amber)";
+      } else {
+        postureEl.textContent = "WIRE-SAFE CONTRACT";
+        postureEl.style.color = "var(--emerald)";
+      }
+
+      document.getElementById("kpiBreaking").textContent = String(critCount);
+      document.getElementById("kpiBreaking").style.color = critCount > 0 ? "var(--rose)" : "var(--emerald)";
+      document.getElementById("kpiBreakSub").textContent = critCount + " critical / " + warnCount + " warn / " + infoCount + " info";
+      document.getElementById("kpiSyntax").textContent = syntaxLabel;
+      document.getElementById("kpiPkg").textContent = cand.pkg || "(no package)";
+      document.getElementById("kpiEntities").textContent = String(cand.messages.length + cand.enums.length + cand.services.length);
+      document.getElementById("kpiEntitySub").textContent = cand.messages.length + " msgs / " + cand.enums.length + " enums / " + totalRpcs + " rpcs";
+      document.getElementById("kpiTags").textContent = String(totalFields);
+      document.getElementById("kpiReservedSub").textContent = totalReserved + " reserved tag/name entries";
+
+      const tbody = document.getElementById("checksBody");
+      if (findings.length === 0) {
+        tbody.innerHTML = '<tr><td class="mono">ALL</td><td><span class="badge b-pass">PASS</span></td><td>All 12 Protobuf &amp; gRPC contract rules (PB001&ndash;PB012) passed with zero breaking changes.</td></tr>';
+      } else {
+        tbody.innerHTML = findings.map(f => {
+          const cls = f.sev === "crit" ? "b-crit" : f.sev === "warn" ? "b-warn" : "b-info";
+          return "<tr>" +
+            '<td class="mono">' + escHtml(f.rule) + "</td>" +
+            '<td><span class="badge ' + cls + '">' + escHtml(f.sev) + "</span></td>" +
+            '<td><strong class="mono">' + escHtml(f.scope) + "</strong> &mdash; " + escHtml(f.detail) + "</td>" +
+            "</tr>";
+        }).join("");
+      }
+
+      let patchText = "";
+      if (patchSuggestions.length > 0) {
+        patchText = patchSuggestions.join("\n\n");
+      } else if (critCount === 0 && warnCount === 0) {
+        patchText = "// No reserved patches required.\n// Candidate schema preserves wire compatibility (" + cand.messages.length + " messages, " + totalFields + " fields, " + totalRpcs + " RPCs verified).";
+      } else {
+        patchText = "// Remediation checklist\n" + findings.map(f => "// [" + f.rule + "][" + f.sev.toUpperCase() + "] " + f.scope + ": " + f.detail).join("\n");
+      }
+      document.getElementById("patchOutputBox").textContent = patchText;
+
+      lastReport = {
+        tool: "Tool 77 - Offline gRPC & Protobuf Contract Auditor",
+        mode: diffMode ? "diff" : "single_file",
+        score,
+        syntax: syntaxLabel,
+        package: cand.pkg,
+        counts: { messages: cand.messages.length, enums: cand.enums.length, services: cand.services.length, rpcs: totalRpcs, fields: totalFields, reserved: totalReserved },
+        summary: { critical: critCount, warn: warnCount, info: infoCount },
+        findings,
+        patch: patchText
+      };
+    }
+
+    function loadSample(key, btn) {
+      const s = PROTO_SAMPLES[key];
+      if (!s) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("baselineInput").value = s.baseline;
+      document.getElementById("candidateInput").value = s.candidate;
+      runAudit();
+    }
+
+    function copyPatch() {
+      const text = document.getElementById("patchOutputBox").textContent || "";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast("Reserved patch copied to clipboard."));
+      } else {
+        showToast("Copy unavailable in this browser context.");
+      }
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function downloadMarkdown() {
+      if (!lastReport) return;
+      const md = [
+        "# Protobuf & gRPC Contract Audit Report",
+        "",
+        "- **Score**: " + lastReport.score + " / 100",
+        "- **Mode**: " + lastReport.mode,
+        "- **Syntax**: " + lastReport.syntax,
+        "- **Package**: " + (lastReport.package || "(none)"),
+        "- **Summary**: " + lastReport.summary.critical + " critical, " + lastReport.summary.warn + " warn, " + lastReport.summary.info + " info",
+        "",
+        "## Findings",
+        ...(lastReport.findings.length ? lastReport.findings.map(f => "- **[" + f.rule + "] (" + f.sev.toUpperCase() + ")** `" + f.scope + "` — " + f.detail) : ["- All 12 checks passed."]),
+        "",
+        "## Reserved & Remediation Patch",
+        "```protobuf",
+        lastReport.patch,
+        "```"
+      ].join("\n");
+      downloadFile("protobuf_contract_audit.md", md, "text/markdown");
+      showToast("Exported protobuf_contract_audit.md");
+    }
+
+    function downloadJson() {
+      if (!lastReport) return;
+      downloadFile("protobuf_contract_audit.json", JSON.stringify(lastReport, null, 2), "application/json");
+      showToast("Exported protobuf_contract_audit.json");
+    }
+
+    loadSample("gold_evolution", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

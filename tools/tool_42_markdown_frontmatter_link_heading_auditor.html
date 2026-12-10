@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline Markdown Frontmatter, Heading, Link &amp; Alt-Text Auditor — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline Markdown document auditor: validate YAML frontmatter fields, H1-H6 heading hierarchy skips, broken internal anchor links, relative paths, missing image alt text, bilingual word count &amp; reading time, and export Markdown/JSON reports.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Markdown Frontmatter, Link &amp; Heading Hierarchy Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit YAML frontmatter, heading outline hierarchy, relative/external links, image alt-text accessibility, and bilingual reading time offline with instant Markdown and JSON report exports.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Markdown Frontmatter, Heading Hierarchy, Link and Image Alt Auditor",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What Markdown issues does this offline auditor catch?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "It validates YAML frontmatter completeness (title, description, date), flags H1-H6 heading level skips and duplicate slugs, detects broken #anchor links, unencoded relative paths, insecure http:// links, generic anchor labels, and images missing descriptive alt text."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does the auditor ignore headings and links inside fenced code blocks?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Triple-backtick and tilde fenced code blocks as well as inline code spans are stripped before heading and link extraction so shell comments like # install never trigger false positives."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How is reading time calculated for bilingual English and CJK Markdown documents?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Latin words are timed at 220 words per minute and CJK characters at 380 characters per minute, combined into a unified estimated reading time."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.14), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(74, 222, 128, 0.08), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.1);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; align-items: center; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-right: 4px; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 0.98fr 1.12fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15.5px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 10.6px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    textarea {
+      width: 100%; min-height: 410px; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12.2px; padding: 10px 12px; outline: none; resize: vertical; line-height: 1.55; color-scheme: dark;
+    }
+    textarea:focus { border-color: var(--gold-500); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 660px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); padding: 11px 12px;
+    }
+    .kpi-lbl { font-size: 10.2px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 19px; font-weight: 800; color: var(--gold-400); margin-top: 3px; }
+    .kpi-sub { font-size: 10.6px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 14px; }
+    .finding-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; max-height: 220px; overflow-y: auto; }
+    .finding {
+      padding: 8px 11px; border-radius: var(--radius-sm); font-size: 12px;
+      border: 1px solid var(--border-subtle); background: #0B1017;
+      display: flex; align-items: flex-start; gap: 9px;
+    }
+    .f-err { border-color: rgba(248, 113, 113, 0.45); background: rgba(248, 113, 113, 0.08); }
+    .f-warn { border-color: rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.08); }
+    .f-ok { border-color: rgba(74, 222, 128, 0.35); background: rgba(74, 222, 128, 0.07); }
+    .f-tag { font-family: var(--font-mono); font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+    .t-err { background: rgba(248, 113, 113, 0.22); color: var(--rose); }
+    .t-warn { background: rgba(251, 191, 36, 0.2); color: var(--amber); }
+    .t-ok { background: rgba(74, 222, 128, 0.18); color: var(--emerald); }
+    .tab-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .tab-btn {
+      padding: 5px 11px; border-radius: 999px; font-size: 11.4px; font-weight: 600;
+      background: var(--bg-input); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer;
+    }
+    .tab-btn.active, .tab-btn:hover { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; max-height: 220px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.7px; font-family: var(--font-mono); }
+    th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border-subtle); }
+    th { font-size: 10.2px; color: var(--text-muted); text-transform: uppercase; background: #101620; position: sticky; top: 0; }
+    tr:last-child td { border-bottom: none; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .b-ok { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-warn { background: rgba(251, 191, 36, 0.18); color: var(--amber); }
+    .b-err { background: rgba(248, 113, 113, 0.2); color: var(--rose); }
+    .b-info { background: rgba(96, 165, 250, 0.18); color: var(--sky); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-xs { padding: 5px 10px; font-size: 11.2px; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.14), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 680px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 56 Tools</a>
+        <a href="./tool_14_markdown_to_clean_epub_xhtml_sanitizer.html">MD to EPUB3</a>
+        <a href="./tool_33_html_meta_og_jsonld_seo_previewer.html">SERP &amp; OG Previewer</a>
+        <a href="./tool_41_cron_expression_humanizer_overlap_simulator.html">Cron Overlap</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=markdown_frontmatter_auditor#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-32 MarkdownGate Pro &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 42 &middot; Docs, Blog &amp; Publishing QA</span>
+        <span class="pill pill-privacy">YAML Frontmatter + Heading Tree + Link &amp; Alt-Text Gate</span>
+      </div>
+      <h1>Offline Markdown Frontmatter, Link &amp; Heading Auditor</h1>
+      <p>Paste any Markdown article, Astro/Hugo/Docusaurus doc, or EPUB chapter to validate <strong>YAML frontmatter</strong>, catch <strong>H1–H6 heading hierarchy skips</strong>, detect <strong>broken <code>#anchor</code> &amp; relative links</strong>, audit <strong>missing image <code>alt</code> text</strong>, compute <strong>bilingual reading time</strong>, and export <strong>Markdown</strong> or <strong>JSON</strong> QA reports locally.</p>
+      <div class="sample-strip">
+        <span class="sample-lbl">Sample Docs:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('docs_issues', this)">Release Docs (Broken Anchor &amp; Alt Bugs)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('clean_guide', this)">Clean 100/100 SEO Guide</button>
+        <button type="button" class="chip-btn" onclick="loadSample('bilingual_book', this)">Bilingual EN/ZH Chapter</button>
+        <button type="button" class="chip-btn" onclick="loadSample('no_frontmatter', this)">Raw README (No Frontmatter)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          <span>1. Markdown Document Input</span>
+          <div style="display:flex;gap:7px;">
+            <button type="button" class="btn btn-xs" onclick="clearDoc()">Clear</button>
+            <button type="button" class="btn btn-xs btn-primary" onclick="runAudit()">Re-Audit</button>
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:8px;">
+          <label for="mdInput">Paste Markdown with optional <code>---</code> YAML frontmatter (code blocks ignored automatically)</label>
+          <textarea id="mdInput" oninput="runAudit()" spellcheck="false"></textarea>
+        </div>
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:11.6px;color:var(--text-muted);" id="inputMetaLine">
+          <span>0 lines · 0 bytes</span>
+          <span>100% browser local</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>2. Quality Score &amp; Audit Findings</span>
+          <div style="display:flex;gap:7px;">
+            <button type="button" class="btn btn-xs btn-primary" onclick="exportMarkdownReport()">Export .md Report</button>
+            <button type="button" class="btn btn-xs" onclick="exportJsonReport()">Export .json</button>
+            <button type="button" class="btn btn-xs" onclick="copyMarkdownReport()">Copy Report</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-lbl">QA Score</div>
+            <div class="kpi-val" id="kpiScore">100</div>
+            <div class="kpi-sub" id="kpiGradeSub">Grade A+</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">Word Count</div>
+            <div class="kpi-val" id="kpiWords" style="color:var(--sky);">0</div>
+            <div class="kpi-sub" id="kpiReadTime">1 min read</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">Links &amp; Images</div>
+            <div class="kpi-val" id="kpiLinks" style="color:var(--emerald);">0 / 0</div>
+            <div class="kpi-sub" id="kpiAltSub">0 missing alt</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">Issues</div>
+            <div class="kpi-val" id="kpiIssues" style="color:var(--rose);">0</div>
+            <div class="kpi-sub" id="kpiIssueSplit">0 err · 0 warn</div>
+          </div>
+        </div>
+
+        <div class="svg-wrap">
+          <svg id="scoreSvg" viewBox="0 0 660 132" width="100%" height="132" role="img" aria-label="Markdown Quality Pillar Breakdown"></svg>
+        </div>
+
+        <div class="finding-list" id="findingsList"></div>
+
+        <div class="tab-row" id="detailTabs">
+          <button type="button" class="tab-btn active" onclick="setDetailTab('headings', this)">Heading Tree</button>
+          <button type="button" class="tab-btn" onclick="setDetailTab('links', this)">Links Audit</button>
+          <button type="button" class="tab-btn" onclick="setDetailTab('images', this)">Images &amp; Alt</button>
+          <button type="button" class="tab-btn" onclick="setDetailTab('frontmatter', this)">Frontmatter</button>
+        </div>
+
+        <div class="table-wrap">
+          <table id="detailTable">
+            <thead id="detailHead"></thead>
+            <tbody id="detailBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Gate Every Docs Repo &amp; Publishing Pipeline Before Merge</h2>
+        <p>Automate these exact frontmatter, heading, relative-link, and image-alt checks across hundreds of Markdown files in CI/CD with <strong>LS-32 MarkdownGate Pro</strong> — a zero-dependency offline Python linter built for static docs sites, Hugo/Astro blogs, and EPUB3 books.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=markdown_frontmatter_auditor#products" target="_blank" rel="noopener noreferrer">Explore LS-32 MarkdownGate Pro &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=markdown_frontmatter_auditor#products" target="_blank" rel="noopener noreferrer">Browse LS-15 DocForge ($79)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 42: Offline Markdown Frontmatter, Link &amp; Heading Auditor.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 56 Free Tools</a> &middot; <a href="./tool_43_jwt_payload_header_inspector_offline.html">JWT Inspector</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast">Copied</div>
+
+  <script>
+    const SAMPLES = {
+      docs_issues: [
+        "---",
+        "title: Deploy Static Docs in 5 Minutes",
+        "date: 2026-12-09",
+        "tags: [docs, markdown, ci]",
+        "---",
+        "",
+        "# Deploying Static Docs Fast",
+        "",
+        "Welcome to the release guide. Jump directly to [Deployment Checklist](#missing-anchor) or [click here](http://insecure.example.com/guide).",
+        "",
+        "## Prerequisites",
+        "",
+        "Make sure you review the [Architecture Diagram](../assets/diagram v2.png) before shipping.",
+        "",
+        "![Architecture overview](./images/arch.png)",
+        "![](images/pipeline_missing_alt.png)",
+        "",
+        "#### Skipped Heading Level Example",
+        "",
+        "```bash",
+        "# This shell comment inside a code fence must NOT be flagged as an H1!",
+        "python3 -m markdowngate ./docs",
+        "```",
+        "",
+        "## Verification",
+        "",
+        "Confirm links point back to [Prerequisites](#prerequisites) and [Laabe Studio](https://laabe-studio.pages.dev/)."
+      ].join("\n"),
+      clean_guide: [
+        "---",
+        "title: Offline-First Engineering Handbook for Indie Studios",
+        "description: Practical architecture guide for zero-dependency static sites, SQLite tooling, and deterministic CI publishing gates.",
+        "date: 2026-12-09",
+        "slug: offline-first-engineering-handbook",
+        "tags: [engineering, sqlite, publishing]",
+        "---",
+        "",
+        "# Offline-First Engineering Handbook",
+        "",
+        "Building local-first digital toolkits eliminates third-party runtime outages and keeps user data inside the browser sandbox. Start with [Core Principles](#core-principles) or jump to [Release Verification](#release-verification).",
+        "",
+        "## Core Principles",
+        "",
+        "Every static documentation bundle should ship valid metadata, clean heading hierarchy, and accessible visual media.",
+        "",
+        "![Local-first static publishing pipeline diagram](./assets/local-pipeline.svg)",
+        "",
+        "### Deterministic Asset Integrity",
+        "",
+        "Read the [Laabe Studio Catalog](https://laabe-studio.pages.dev/) and inspect [relative build notes](./build-notes.md) prior to cutting a release.",
+        "",
+        "## Release Verification",
+        "",
+        "Run automated link, alt-text, and frontmatter audits on every commit so broken anchors never reach production readers."
+      ].join("\n"),
+      bilingual_book: [
+        "---",
+        "title: 第 1 章：离线优先架构设计 (Chapter 1: Offline-First Architecture)",
+        "description: 中英双语技术出版物样例章节，演示中英文混合阅读时长计算与标题层级审计。",
+        "date: 2026-12-09",
+        "tags: [bilingual, epub3, architecture]",
+        "---",
+        "",
+        "# 第 1 章：离线优先架构设计",
+        "",
+        "在独立开发与数字出版工作流中，零外部依赖的本地工具链能够保证长期可复现性与零隐私泄露风险。Offline-first toolchains guarantee deterministic builds and fast local feedback loops.",
+        "",
+        "## 核心设计目标",
+        "",
+        "我们坚持纯标准库实现、结构化 JSON 报告导出与自动化回归校验。请参阅 [官方发布清单](https://laabe-studio.pages.dev/) 与 [附录词汇表](./appendix-glossary.md)。",
+        "",
+        "![离线出版流水线架构图](./images/publishing-flow.png)",
+        "",
+        "## 发布前自检清单",
+        "",
+        "确保所有章节均包含规范的 Frontmatter、连续的标题层级以及完整的图片 Alt 描述。"
+      ].join("\n"),
+      no_frontmatter: [
+        "# Project README",
+        "",
+        "# Second H1 Heading (Duplicate H1)",
+        "",
+        "Install the CLI and read [Setup](#setup) or [Broken Ref](#nonexistent-section).",
+        "",
+        "### Skipped from H1 to H3",
+        "",
+        "![](cover.png)"
+      ].join("\n")
+    };
+
+    let latestAudit = null;
+    let activeDetailTab = "headings";
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      if (typeof document === "undefined") return;
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function slugifyHeading(text) {
+      return String(text || "")
+        .toLowerCase()
+        .replace(/[`*_~]/g, "")
+        .replace(/[^\p{L}\p{N}\s-]/gu, "")
+        .trim()
+        .replace(/\s+/g, "-");
+    }
+
+    function parseFrontmatter(mdText) {
+      const text = String(mdText || "");
+      const lines = text.split(/\r?\n/);
+      if (lines.length === 0 || lines[0].trim() !== "---") {
+        return { present: false, fields: {}, raw: "", bodyStartLine: 1, body: text };
+      }
+      let endIdx = -1;
+      for (let i = 1; i < lines.length; i++) {
+        const t = lines[i].trim();
+        if (t === "---" || t === "...") {
+          endIdx = i;
+          break;
+        }
+      }
+      if (endIdx === -1) {
+        return { present: false, unclosed: true, fields: {}, raw: "", bodyStartLine: 1, body: text };
+      }
+      const fmLines = lines.slice(1, endIdx);
+      const fields = {};
+      let currentArrayKey = null;
+      fmLines.forEach(line => {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith("#")) return;
+        if (trimmed.startsWith("- ") && currentArrayKey) {
+          if (!Array.isArray(fields[currentArrayKey])) fields[currentArrayKey] = [];
+          fields[currentArrayKey].push(trimmed.slice(2).trim().replace(/^["']|["']$/g, ""));
+          return;
+        }
+        const colonIdx = trimmed.indexOf(":");
+        if (colonIdx > 0) {
+          const key = trimmed.slice(0, colonIdx).trim();
+          let val = trimmed.slice(colonIdx + 1).trim();
+          if (val === "") {
+            fields[key] = [];
+            currentArrayKey = key;
+          } else if (val.startsWith("[") && val.endsWith("]")) {
+            fields[key] = val.slice(1, -1).split(",").map(s => s.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
+            currentArrayKey = null;
+          } else {
+            fields[key] = val.replace(/^["']|["']$/g, "");
+            currentArrayKey = null;
+          }
+        }
+      });
+      return {
+        present: true,
+        unclosed: false,
+        fields,
+        raw: fmLines.join("\n"),
+        bodyStartLine: endIdx + 2,
+        body: lines.slice(endIdx + 1).join("\n")
+      };
+    }
+
+    function stripInlineCode(line) {
+      return String(line).replace(/`[^`]*`/g, "");
+    }
+
+    function auditMarkdownDocument(mdText) {
+      const fm = parseFrontmatter(mdText);
+      const bodyLines = fm.body.split(/\r?\n/);
+
+      const headings = [];
+      const links = [];
+      const images = [];
+      const findings = [];
+
+      let inFence = false;
+      let fenceMarker = "";
+      let codeBlocks = 0;
+      const proseLines = [];
+
+      const slugCounts = {};
+
+      bodyLines.forEach((rawLine, idx) => {
+        const lineNo = fm.bodyStartLine + idx;
+        const trimmed = rawLine.trim();
+
+        if (!inFence && (trimmed.startsWith("```") || trimmed.startsWith("~~~"))) {
+          inFence = true;
+          fenceMarker = trimmed.slice(0, 3);
+          codeBlocks++;
+          return;
+        }
+        if (inFence) {
+          if (trimmed.startsWith(fenceMarker)) {
+            inFence = false;
+            fenceMarker = "";
+          }
+          return;
+        }
+
+        const headingMatch = rawLine.match(/^(#{1,6})\s+(.+?)\s*#*$/);
+        if (headingMatch) {
+          const level = headingMatch[1].length;
+          const text = headingMatch[2].trim();
+          const baseSlug = slugifyHeading(text);
+          const seen = slugCounts[baseSlug] || 0;
+          slugCounts[baseSlug] = seen + 1;
+          const slug = seen === 0 ? baseSlug : (baseSlug + "-" + seen);
+          headings.push({ line: lineNo, level, text, slug, duplicate: seen > 0 });
+        }
+
+        const cleanLine = stripInlineCode(rawLine);
+        proseLines.push(cleanLine);
+
+        // Extract images first: ![alt](src)
+        const imgRe = /!\[([^\]]*)\]\(([^)]*)\)/g;
+        let im;
+        while ((im = imgRe.exec(cleanLine)) !== null) {
+          const alt = im[1].trim();
+          const src = im[2].trim().split(/\s+/)[0] || "";
+          images.push({ line: lineNo, alt, src });
+        }
+
+        // Extract links excluding images: (?<!!) replaced with manual index check for broad compatibility
+        const linkRe = /\[([^\]]*)\]\(([^)]*)\)/g;
+        let lm;
+        while ((lm = linkRe.exec(cleanLine)) !== null) {
+          if (lm.index > 0 && cleanLine[lm.index - 1] === "!") continue;
+          const text = lm[1].trim();
+          const rawHref = lm[2].trim();
+          const href = rawHref.split(/\s+/)[0] || "";
+          const low = href.toLowerCase();
+          let kind = "relative";
+          if (!href) kind = "empty";
+          else if (low.startsWith("https://")) kind = "https";
+          else if (low.startsWith("http://")) kind = "http";
+          else if (low.startsWith("mailto:")) kind = "mailto";
+          else if (low.startsWith("#")) kind = "anchor";
+          links.push({ line: lineNo, text, href, rawHref, kind });
+        }
+      });
+
+      // Pillar scores
+      let fmScore = 25;
+      let headingScore = 25;
+      let linkScore = 25;
+      let mediaScore = 25;
+
+      // 1. Frontmatter checks
+      if (fm.unclosed) {
+        fmScore -= 25;
+        findings.push({ severity: "error", pillar: "Frontmatter", text: "Unclosed YAML frontmatter delimiter (missing closing ---)." });
+      } else if (!fm.present) {
+        fmScore -= 18;
+        findings.push({ severity: "warn", pillar: "Frontmatter", text: "No YAML frontmatter block found at top of document (recommended: title, description, date)." });
+      } else {
+        if (!fm.fields.title || String(fm.fields.title).trim().length === 0) {
+          fmScore -= 10;
+          findings.push({ severity: "error", pillar: "Frontmatter", text: "Missing required frontmatter field: title." });
+        } else if (String(fm.fields.title).length > 70) {
+          fmScore -= 3;
+          findings.push({ severity: "warn", pillar: "Frontmatter", text: "Frontmatter title is " + String(fm.fields.title).length + " chars (recommended <= 65-70 for SERP)." });
+        }
+        if (!fm.fields.description || String(fm.fields.description).trim().length === 0) {
+          fmScore -= 8;
+          findings.push({ severity: "warn", pillar: "Frontmatter", text: "Missing recommended frontmatter field: description." });
+        }
+        if (!fm.fields.date && !fm.fields.updated) {
+          fmScore -= 5;
+          findings.push({ severity: "warn", pillar: "Frontmatter", text: "Missing frontmatter date (YYYY-MM-DD)." });
+        } else {
+          const dVal = String(fm.fields.date || fm.fields.updated);
+          if (!/^\d{4}-\d{2}-\d{2}/.test(dVal)) {
+            fmScore -= 4;
+            findings.push({ severity: "warn", pillar: "Frontmatter", text: "Frontmatter date '" + dVal + "' does not start with ISO YYYY-MM-DD." });
+          }
+        }
+      }
+
+      // 2. Heading hierarchy checks
+      const h1s = headings.filter(h => h.level === 1);
+      if (h1s.length === 0) {
+        headingScore -= 10;
+        findings.push({ severity: "warn", pillar: "Headings", text: "Document has no H1 (#) heading." });
+      } else if (h1s.length > 1) {
+        headingScore -= 8;
+        findings.push({ severity: "error", pillar: "Headings", text: "Found " + h1s.length + " H1 headings (expected exactly 1 primary H1)." });
+      }
+      for (let i = 1; i < headings.length; i++) {
+        const prev = headings[i - 1];
+        const curr = headings[i];
+        if (curr.level > prev.level + 1) {
+          headingScore -= 8;
+          findings.push({ severity: "error", pillar: "Headings", text: "Line " + curr.line + ": Heading level skip H" + prev.level + " -> H" + curr.level + " ('" + curr.text + "')." });
+        }
+      }
+      headings.filter(h => h.duplicate).forEach(h => {
+        headingScore -= 4;
+        findings.push({ severity: "warn", pillar: "Headings", text: "Line " + h.line + ": Duplicate heading slug '" + h.text + "'." });
+      });
+
+      // 3. Link checks
+      const validSlugs = new Set(headings.map(h => h.slug));
+      const genericAnchors = new Set(["click here", "here", "read more", "link", "more"]);
+      links.forEach(l => {
+        l.status = "OK";
+        l.issue = "";
+        if (l.kind === "empty") {
+          l.status = "ERROR";
+          l.issue = "Empty href";
+          linkScore -= 8;
+          findings.push({ severity: "error", pillar: "Links", text: "Line " + l.line + ": Link '[" + l.text + "]()' has an empty target URL." });
+        } else if (l.kind === "anchor") {
+          const targetSlug = l.href.slice(1).toLowerCase();
+          if (!validSlugs.has(targetSlug)) {
+            l.status = "ERROR";
+            l.issue = "Broken #anchor";
+            linkScore -= 8;
+            findings.push({ severity: "error", pillar: "Links", text: "Line " + l.line + ": Broken internal anchor '" + l.href + "' (no matching heading slug)." });
+          }
+        } else if (l.kind === "http") {
+          l.status = "WARN";
+          l.issue = "Insecure http://";
+          linkScore -= 5;
+          findings.push({ severity: "warn", pillar: "Links", text: "Line " + l.line + ": Insecure http:// link '" + l.href + "' — upgrade to https://." });
+        } else if (l.kind === "relative") {
+          if (l.rawHref.includes(" ") && !l.rawHref.includes('"') && !l.rawHref.includes("'")) {
+            l.status = "ERROR";
+            l.issue = "Unencoded space";
+            linkScore -= 7;
+            findings.push({ severity: "error", pillar: "Links", text: "Line " + l.line + ": Relative link '" + l.rawHref + "' contains unencoded space(s)." });
+          } else if (l.href.startsWith("../")) {
+            l.status = "WARN";
+            l.issue = "Parent traversal ../";
+            linkScore -= 2;
+            findings.push({ severity: "warn", pillar: "Links", text: "Line " + l.line + ": Parent traversal relative path '" + l.href + "' — verify target exists in build output." });
+          }
+        }
+        if (genericAnchors.has(l.text.toLowerCase())) {
+          if (l.status === "OK") l.status = "WARN";
+          l.issue = (l.issue ? l.issue + "; " : "") + "Generic anchor text";
+          linkScore -= 4;
+          findings.push({ severity: "warn", pillar: "Links", text: "Line " + l.line + ": Generic anchor label '" + l.text + "' hurts SEO & screen readers." });
+        }
+      });
+
+      // 4. Image alt-text checks
+      let missingAltCount = 0;
+      images.forEach(img => {
+        img.status = "OK";
+        img.issue = "";
+        if (!img.alt) {
+          missingAltCount++;
+          img.status = "ERROR";
+          img.issue = "Missing alt text";
+          mediaScore -= 12;
+          findings.push({ severity: "error", pillar: "Images", text: "Line " + img.line + ": Image '" + img.src + "' is missing alt text." });
+        } else if (img.alt.length < 4) {
+          img.status = "WARN";
+          img.issue = "Short alt text";
+          mediaScore -= 4;
+          findings.push({ severity: "warn", pillar: "Images", text: "Line " + img.line + ": Image alt text '" + img.alt + "' is too brief." });
+        }
+        if (!img.src) {
+          img.status = "ERROR";
+          img.issue = "Empty image src";
+          mediaScore -= 10;
+          findings.push({ severity: "error", pillar: "Images", text: "Line " + img.line + ": Image has empty source path." });
+        }
+      });
+
+      if (inFence) {
+        headingScore -= 10;
+        findings.push({ severity: "error", pillar: "Syntax", text: "Unclosed fenced code block detected at end of document." });
+      }
+
+      fmScore = Math.max(0, fmScore);
+      headingScore = Math.max(0, headingScore);
+      linkScore = Math.max(0, linkScore);
+      mediaScore = Math.max(0, mediaScore);
+      const score = fmScore + headingScore + linkScore + mediaScore;
+      const grade = score >= 95 ? "A+" : (score >= 85 ? "A" : (score >= 75 ? "B" : (score >= 60 ? "C" : (score >= 45 ? "D" : "F"))));
+
+      if (findings.length === 0) {
+        findings.push({ severity: "ok", pillar: "All Gates", text: "Zero errors or warnings — document passes all Markdown frontmatter, heading, link, and alt-text checks." });
+      }
+
+      // Word count & bilingual reading time
+      const plainText = proseLines.join(" ")
+        .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+        .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+        .replace(/[#>*_~|]/g, " ");
+      const cjkChars = (plainText.match(/[\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]/g) || []).length;
+      const latinText = plainText.replace(/[\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]/g, " ");
+      const latinWords = (latinText.match(/[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g) || []).length;
+      const totalWordUnits = latinWords + cjkChars;
+      const readingMinutes = Math.max(1, Math.ceil((latinWords / 220) + (cjkChars / 380)));
+
+      const errorCount = findings.filter(f => f.severity === "error").length;
+      const warnCount = findings.filter(f => f.severity === "warn").length;
+
+      return {
+        score,
+        grade,
+        pillars: { frontmatter: fmScore, headings: headingScore, links: linkScore, media: mediaScore },
+        frontmatter: fm,
+        headings,
+        links,
+        images,
+        missingAltCount,
+        codeBlocks,
+        latinWords,
+        cjkChars,
+        totalWordUnits,
+        readingMinutes,
+        errorCount,
+        warnCount,
+        findings
+      };
+    }
+
+    function buildMarkdownAuditReport(audit) {
+      const lines = [
+        "# Markdown Quality Audit Report (Laabe Studio)",
+        "",
+        "- **Overall Score**: " + audit.score + "/100 (Grade " + audit.grade + ")",
+        "- **Word Units**: " + audit.totalWordUnits + " (Latin words: " + audit.latinWords + ", CJK chars: " + audit.cjkChars + ")",
+        "- **Estimated Reading Time**: " + audit.readingMinutes + " min",
+        "- **Headings**: " + audit.headings.length + " | **Links**: " + audit.links.length + " | **Images**: " + audit.images.length + " (" + audit.missingAltCount + " missing alt)",
+        "- **Errors**: " + audit.errorCount + " | **Warnings**: " + audit.warnCount,
+        "",
+        "## Findings",
+        ""
+      ];
+      audit.findings.forEach(f => {
+        lines.push("- **[" + f.severity.toUpperCase() + "] (" + f.pillar + ")** " + f.text);
+      });
+      lines.push("", "## Heading Outline", "");
+      audit.headings.forEach(h => {
+        lines.push("  ".repeat(h.level - 1) + "- H" + h.level + " `" + h.slug + "` — " + h.text + " (line " + h.line + ")");
+      });
+      return lines.join("\n") + "\n";
+    }
+
+    function renderScoreSvg(audit) {
+      const svg = document.getElementById("scoreSvg");
+      const bars = [
+        { label: "Frontmatter", val: audit.pillars.frontmatter, max: 25, color: "#F3CF8A" },
+        { label: "Headings", val: audit.pillars.headings, max: 25, color: "#60A5FA" },
+        { label: "Links", val: audit.pillars.links, max: 25, color: "#4ADE80" },
+        { label: "Image Alt", val: audit.pillars.media, max: 25, color: "#FBBF24" }
+      ];
+      let out = '<text x="12" y="18" fill="#A6B0C2" font-size="11" font-weight="700" font-family="ui-monospace, monospace">MARKDOWN QA PILLAR SCORECARD (25 PTS EACH)</text>';
+      bars.forEach((b, i) => {
+        const y = 30 + i * 24;
+        const pct = Math.round((b.val / b.max) * 100);
+        const w = Math.round((b.val / b.max) * 440);
+        out += '<text x="12" y="' + (y + 13) + '" fill="#A6B0C2" font-size="11" font-family="ui-monospace, monospace">' + b.label + '</text>';
+        out += '<rect x="116" y="' + (y + 2) + '" width="440" height="14" rx="7" fill="#161E2B"/>';
+        out += '<rect x="116" y="' + (y + 2) + '" width="' + Math.max(4, w) + '" height="14" rx="7" fill="' + b.color + '"/>';
+        out += '<text x="568" y="' + (y + 13) + '" fill="#F5F7FA" font-size="11" font-weight="700" font-family="ui-monospace, monospace">' + b.val + '/' + b.max + ' (' + pct + '%)</text>';
+      });
+      svg.innerHTML = out;
+    }
+
+    function renderDetailTable(audit) {
+      const head = document.getElementById("detailHead");
+      const body = document.getElementById("detailBody");
+      if (activeDetailTab === "headings") {
+        head.innerHTML = "<tr><th>Line</th><th>Level</th><th>Heading Text</th><th>Generated #slug</th></tr>";
+        body.innerHTML = audit.headings.length === 0
+          ? '<tr><td colspan="4" style="color:var(--text-muted);">No headings detected.</td></tr>'
+          : audit.headings.map(h =>
+              "<tr><td>" + h.line + "</td><td><span class='badge b-info'>H" + h.level + "</span></td>" +
+              "<td style='padding-left:" + (10 + (h.level - 1) * 12) + "px;color:var(--text-primary);'>" + escapeHtml(h.text) + "</td>" +
+              "<td style='color:var(--gold-400);'>#" + escapeHtml(h.slug) + "</td></tr>"
+            ).join("");
+      } else if (activeDetailTab === "links") {
+        head.innerHTML = "<tr><th>Line</th><th>Type</th><th>Status</th><th>Anchor &amp; Target</th></tr>";
+        body.innerHTML = audit.links.length === 0
+          ? '<tr><td colspan="4" style="color:var(--text-muted);">No Markdown links detected.</td></tr>'
+          : audit.links.map(l => {
+              const cls = l.status === "ERROR" ? "b-err" : (l.status === "WARN" ? "b-warn" : "b-ok");
+              return "<tr><td>" + l.line + "</td><td>" + l.kind + "</td>" +
+                "<td><span class='badge " + cls + "'>" + escapeHtml(l.issue || l.status) + "</span></td>" +
+                "<td style='color:var(--text-primary);'>" + escapeHtml(l.text || "(empty)") + " &rarr; <span style='color:var(--text-secondary);'>" + escapeHtml(l.rawHref) + "</span></td></tr>";
+            }).join("");
+      } else if (activeDetailTab === "images") {
+        head.innerHTML = "<tr><th>Line</th><th>Status</th><th>Alt Text</th><th>Source Path</th></tr>";
+        body.innerHTML = audit.images.length === 0
+          ? '<tr><td colspan="4" style="color:var(--text-muted);">No Markdown images detected.</td></tr>'
+          : audit.images.map(img => {
+              const cls = img.status === "ERROR" ? "b-err" : (img.status === "WARN" ? "b-warn" : "b-ok");
+              return "<tr><td>" + img.line + "</td>" +
+                "<td><span class='badge " + cls + "'>" + escapeHtml(img.issue || img.status) + "</span></td>" +
+                "<td style='color:var(--text-primary);'>" + escapeHtml(img.alt || "(MISSING)") + "</td>" +
+                "<td style='color:var(--text-secondary);'>" + escapeHtml(img.src) + "</td></tr>";
+            }).join("");
+      } else {
+        head.innerHTML = "<tr><th>YAML Key</th><th>Parsed Value</th></tr>";
+        const keys = Object.keys(audit.frontmatter.fields || {});
+        body.innerHTML = keys.length === 0
+          ? '<tr><td colspan="2" style="color:var(--text-muted);">No YAML frontmatter keys parsed.</td></tr>'
+          : keys.map(k => {
+              const val = audit.frontmatter.fields[k];
+              return "<tr><td style='color:var(--gold-400);'>" + escapeHtml(k) + "</td>" +
+                "<td style='color:var(--text-primary);'>" + escapeHtml(Array.isArray(val) ? val.join(", ") : String(val)) + "</td></tr>";
+            }).join("");
+      }
+    }
+
+    function runAudit() {
+      const md = document.getElementById("mdInput").value;
+      const audit = auditMarkdownDocument(md);
+      latestAudit = audit;
+
+      const lineCount = md ? md.split(/\r?\n/).length : 0;
+      const byteCount = new Blob([md]).size;
+      document.getElementById("inputMetaLine").innerHTML = "<span>" + lineCount + " lines &middot; " + byteCount + " bytes &middot; " + audit.codeBlocks + " code fence(s)</span><span>100% browser local</span>";
+
+      const scoreEl = document.getElementById("kpiScore");
+      scoreEl.textContent = audit.score + "/100";
+      scoreEl.style.color = audit.score >= 85 ? "var(--emerald)" : (audit.score >= 65 ? "var(--amber)" : "var(--rose)");
+      document.getElementById("kpiGradeSub").textContent = "Grade " + audit.grade;
+      document.getElementById("kpiWords").textContent = String(audit.totalWordUnits);
+      document.getElementById("kpiReadTime").textContent = audit.readingMinutes + " min read (" + audit.latinWords + " EN / " + audit.cjkChars + " CJK)";
+      document.getElementById("kpiLinks").textContent = audit.links.length + " / " + audit.images.length;
+      document.getElementById("kpiAltSub").textContent = audit.missingAltCount + " missing alt";
+      document.getElementById("kpiIssues").textContent = String(audit.errorCount + audit.warnCount);
+      document.getElementById("kpiIssues").style.color = audit.errorCount > 0 ? "var(--rose)" : (audit.warnCount > 0 ? "var(--amber)" : "var(--emerald)");
+      document.getElementById("kpiIssueSplit").textContent = audit.errorCount + " err · " + audit.warnCount + " warn";
+
+      renderScoreSvg(audit);
+
+      document.getElementById("findingsList").innerHTML = audit.findings.map(f => {
+        const boxCls = f.severity === "error" ? "f-err" : (f.severity === "warn" ? "f-warn" : "f-ok");
+        const tagCls = f.severity === "error" ? "t-err" : (f.severity === "warn" ? "t-warn" : "t-ok");
+        return '<div class="finding ' + boxCls + '">' +
+          '<span class="f-tag ' + tagCls + '">' + f.severity.toUpperCase() + '</span>' +
+          '<span><strong style="color:var(--text-primary);">' + escapeHtml(f.pillar) + ':</strong> ' + escapeHtml(f.text) + '</span>' +
+          '</div>';
+      }).join("");
+
+      renderDetailTable(audit);
+    }
+
+    function setDetailTab(tab, btn) {
+      activeDetailTab = tab;
+      document.querySelectorAll("#detailTabs .tab-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      if (latestAudit) renderDetailTable(latestAudit);
+    }
+
+    function loadSample(key, btn) {
+      if (!SAMPLES[key]) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("mdInput").value = SAMPLES[key];
+      runAudit();
+    }
+
+    function clearDoc() {
+      document.getElementById("mdInput").value = "";
+      runAudit();
+    }
+
+    function copyMarkdownReport() {
+      if (!latestAudit) return;
+      navigator.clipboard.writeText(buildMarkdownAuditReport(latestAudit))
+        .then(() => showToast("Copied Markdown audit report"));
+    }
+
+    function exportMarkdownReport() {
+      if (!latestAudit) return;
+      const blob = new Blob([buildMarkdownAuditReport(latestAudit)], { type: "text/markdown" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "laabe_markdown_audit_report.md";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported laabe_markdown_audit_report.md");
+    }
+
+    function exportJsonReport() {
+      if (!latestAudit) return;
+      const blob = new Blob([JSON.stringify(latestAudit, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "laabe_markdown_audit_report.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported laabe_markdown_audit_report.json");
+    }
+
+    if (typeof document !== "undefined") {
+      loadSample("docs_issues");
+    }
+  </script>
+</body>
+</html>

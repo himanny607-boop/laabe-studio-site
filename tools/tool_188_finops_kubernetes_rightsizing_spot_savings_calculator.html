@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline FinOps Kubernetes Rightsizing, Spot/Preemptible &amp; Karpenter Savings Calculator — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline Kubernetes FinOps cost optimizer: quantify CPU/RAM request over-provisioning waste, Spot/Preemptible node mix, and Karpenter bin-packing consolidation on a live SVG Savings Waterfall Chart plus Karpenter NodePool YAML.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline FinOps Kubernetes Rightsizing, Spot &amp; Karpenter Savings Calculator — Laabe Studio">
+  <meta property="og:description" content="Calculate Kubernetes CPU/RAM rightsizing savings, Spot/Preemptible discounts, and Karpenter consolidation ROI 100% offline with an interactive SVG FinOps Waterfall Chart.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline FinOps Kubernetes Rightsizing, Spot Node and Karpenter Cost Savings Calculator",
+  "applicationCategory": "FinanceApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why do Kubernetes clusters typically waste 40% to 65% of compute spend?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Engineering teams set conservative CPU and memory requests far above P95 actual utilization, then run stateless workloads on 100% On-Demand fixed node groups instead of Spot/Preemptible instances managed by Karpenter consolidation."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How does Karpenter consolidation differ from Cluster Autoscaler?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Karpenter continuously bin-packs pods onto optimal instance families and sizes, replaces under-utilized nodes with smaller or Spot alternatives, and terminates empty nodes within seconds rather than waiting on fixed node-group boundaries."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Are my cluster size or cloud billing rates sent to any external server?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All rightsizing math, Spot discount waterfalls, SVG charts, Karpenter NodePool YAML, and CSV exports execute 100% locally offline."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 250px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 310px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 210px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .check-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 8px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); margin-bottom: 6px; font-size: 11.8px; cursor: pointer; }
+    .check-row:hover { border-color: var(--border-gold); }
+    .check-row input[type="checkbox"] { accent-color: #D9A75A; width: 15px; height: 15px; flex-shrink: 0; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 11.8px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 188 Tools</a>
+        <a href="./tool_187_docker_oci_image_layer_bloat_analyzer.html">Tool 187: Docker OCI Bloat</a>
+        <a href="./tool_181_istio_cilium_mtls_policy_auditor.html">Tool 181: Istio/Cilium</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=k8s_finops_rightsizing_spot_ls87#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-87 100-Seat Vault ($599) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 188 &middot; 47&times;4 Matrix (v47.0) &middot; Kubernetes FinOps &amp; Karpenter</span>
+        <span class="pill pill-privacy">Rightsizing + Spot + Karpenter &middot; SVG Savings Waterfall</span>
+      </div>
+      <h1>Offline FinOps Kubernetes Rightsizing, Spot / Preemptible &amp; Karpenter Cost Savings Calculator</h1>
+      <p>Eliminate Kubernetes cloud compute waste 100% locally: quantify <strong>CPU &amp; RAM Request slack</strong>, model <strong>VPA/HPA rightsizing with safety headroom</strong>, blend <strong>AWS Spot / GCP Preemptible capacity</strong>, and layer <strong>Karpenter bin-packing consolidation</strong> on an executive <strong>SVG Cost-Reduction Waterfall Chart</strong> + ready-to-apply Karpenter <code>NodePool</code> YAML.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Runtime Privacy:</strong> Cluster vCPU/RAM reservations, cloud unit pricing, and FinOps savings forecasts stay 100% inside browser memory.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">K8S RIGHTSIZING &middot; SPOT + KARPENTER WATERFALL &middot; NODEPOOL YAML + CSV</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Cluster Archetypes:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('overprovisioned_eks', this)">Over-Provisioned EKS (240 vCPU · 60%+ Savings)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('balanced_karpenter', this)">Growth GKE/EKS Cluster (120 vCPU · Spot Mix)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('lean_spot_first', this)">Lean Spot-First Cluster (80 vCPU · Optimized)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Cluster Requests, Utilization &amp; Spot / Karpenter Levers</span>
+            <span id="slackBadge" class="mono" style="font-size:11px;color:var(--amber);">Idle Slack: 0%</span>
+          </div>
+
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="reqVcpu">Provisioned vCPU Requests</label>
+              <input type="number" id="reqVcpu" value="240" min="4" max="50000" step="4" oninput="calcFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="cpuUtil">Actual P95 vCPU Utilization (%)</label>
+              <input type="number" id="cpuUtil" value="24" min="5" max="95" step="1" oninput="calcFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="reqRam">Provisioned RAM Requests (GiB)</label>
+              <input type="number" id="reqRam" value="960" min="8" max="200000" step="16" oninput="calcFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="ramUtil">Actual P95 RAM Utilization (%)</label>
+              <input type="number" id="ramUtil" value="34" min="5" max="95" step="1" oninput="calcFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="vcpuRate">On-Demand Rate ($/vCPU-hr)</label>
+              <input type="number" id="vcpuRate" value="0.036" min="0.005" max="0.3" step="0.002" oninput="calcFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="ramRate">On-Demand Rate ($/GiB-hr)</label>
+              <input type="number" id="ramRate" value="0.0045" min="0.001" max="0.08" step="0.0005" oninput="calcFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="headroomPct">Rightsizing Safety Headroom (%)</label>
+              <input type="number" id="headroomPct" value="30" min="10" max="80" step="5" oninput="calcFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="spotSharePct">Stateless Spot / Preemptible Mix (%)</label>
+              <input type="number" id="spotSharePct" value="55" min="0" max="95" step="5" oninput="calcFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="spotDiscPct">Average Spot Discount (%)</label>
+              <input type="number" id="spotDiscPct" value="65" min="20" max="85" step="1" oninput="calcFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="karpenterPct">Karpenter Bin-Packing &amp; Off-Hours (%)</label>
+              <input type="number" id="karpenterPct" value="15" min="0" max="45" step="1" oninput="calcFinops()">
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-primary" onclick="downloadReportMd()">Export FinOps Brief (.md)</button>
+            <button type="button" class="btn" onclick="downloadCsv()">Export Savings Breakdown (.csv)</button>
+            <button type="button" class="btn" onclick="copyYaml()">Copy Karpenter NodePool YAML</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Monthly &amp; Annual Savings Waterfall (Rightsizing + Spot + Karpenter)</span>
+            <span id="saveBadge" class="badge b-pass">TOTAL CUT 0%</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Annual Savings</div>
+              <div class="kpi-val" id="kpiAnnual">$0k/yr</div>
+              <div class="kpi-sub" id="kpiPctSub">0% cost cut</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Baseline Spend</div>
+              <div class="kpi-val" id="kpiBase" style="color:var(--rose);">$0/mo</div>
+              <div class="kpi-sub">Current On-Demand</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Optimized Spend</div>
+              <div class="kpi-val" id="kpiOpt" style="color:var(--emerald);">$0/mo</div>
+              <div class="kpi-sub" id="kpiOptSub">Post-FinOps net</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Target Requests</div>
+              <div class="kpi-val" id="kpiTargetCpu" style="color:var(--sky);">0 vCPU</div>
+              <div class="kpi-sub" id="kpiTargetRam">0 GiB RAM</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="waterfallSvg"></div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--gold-400);margin-bottom:6px;">Generated Karpenter Spot + Consolidation <code>NodePool</code> YAML</div>
+          <pre class="code-box" id="yamlBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate Multi-Region DR, Cloud FinOps &amp; Kubernetes Resilience Audits?</h2>
+        <p>Pair this FinOps calculator with <strong>LS-84 MultiRegionDR &amp; FinOps Guard Pro</strong> &mdash; or equip up to 100 engineers with every DevSecOps &amp; FinOps toolkit in <strong>LS-87 100-Seat Enterprise Master Vault ($599 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=k8s_finops_rightsizing_spot_ls84#products" target="_blank" rel="noopener noreferrer">Explore LS-84 MultiRegionDR Guard &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=k8s_finops_rightsizing_spot_ls87#products" target="_blank" rel="noopener noreferrer">Unlock LS-87 100-Seat Vault ($599) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 188 of 188 &middot; Zero Backend &middot; 100% Offline (47&times;4 Matrix v47.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 188 Free Tools</a> &middot; <a href="./tool_181_istio_cilium_mtls_policy_auditor.html">Tool 181: Istio/Cilium mTLS</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      overprovisioned_eks: { reqVcpu: 240, cpuUtil: 24, reqRam: 960, ramUtil: 34, vcpuRate: 0.036, ramRate: 0.0045, headroomPct: 30, spotSharePct: 55, spotDiscPct: 65, karpenterPct: 16 },
+      balanced_karpenter: { reqVcpu: 120, cpuUtil: 44, reqRam: 480, ramUtil: 52, vcpuRate: 0.036, ramRate: 0.0045, headroomPct: 25, spotSharePct: 50, spotDiscPct: 62, karpenterPct: 14 },
+      lean_spot_first: { reqVcpu: 80, cpuUtil: 68, reqRam: 320, ramUtil: 72, vcpuRate: 0.034, ramRate: 0.0042, headroomPct: 20, spotSharePct: 65, spotDiscPct: 68, karpenterPct: 12 }
+    };
+
+    let lastFinops = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function fmtUsd(n) {
+      return "$" + Math.round(n).toLocaleString();
+    }
+
+    function calcFinops() {
+      const reqVcpu = Math.max(1, parseFloat(document.getElementById("reqVcpu").value) || 100);
+      const cpuUtil = Math.min(98, Math.max(5, parseFloat(document.getElementById("cpuUtil").value) || 30));
+      const reqRam = Math.max(4, parseFloat(document.getElementById("reqRam").value) || 400);
+      const ramUtil = Math.min(98, Math.max(5, parseFloat(document.getElementById("ramUtil").value) || 40));
+      const vcpuRate = Math.max(0.001, parseFloat(document.getElementById("vcpuRate").value) || 0.036);
+      const ramRate = Math.max(0.0005, parseFloat(document.getElementById("ramRate").value) || 0.0045);
+      const headroom = Math.max(0, parseFloat(document.getElementById("headroomPct").value) || 25) / 100;
+      const spotShare = Math.min(100, Math.max(0, parseFloat(document.getElementById("spotSharePct").value) || 50)) / 100;
+      const spotDisc = Math.min(90, Math.max(0, parseFloat(document.getElementById("spotDiscPct").value) || 65)) / 100;
+      const karpenter = Math.min(50, Math.max(0, parseFloat(document.getElementById("karpenterPct").value) || 15)) / 100;
+
+      const hrsMo = 730;
+      const baseCpuMo = reqVcpu * vcpuRate * hrsMo;
+      const baseRamMo = reqRam * ramRate * hrsMo;
+      const baselineMo = baseCpuMo + baseRamMo;
+
+      const targetVcpu = Math.min(reqVcpu, Math.ceil(reqVcpu * (cpuUtil / 100) * (1 + headroom)));
+      const targetRam = Math.min(reqRam, Math.ceil(reqRam * (ramUtil / 100) * (1 + headroom)));
+      const afterRightMo = (targetVcpu * vcpuRate + targetRam * ramRate) * hrsMo;
+      const rightSaveMo = Math.max(0, baselineMo - afterRightMo);
+
+      const spotSaveMo = afterRightMo * spotShare * spotDisc;
+      const afterSpotMo = Math.max(0, afterRightMo - spotSaveMo);
+
+      const karpSaveMo = afterSpotMo * karpenter;
+      const optimizedMo = Math.max(0, afterSpotMo - karpSaveMo);
+
+      const totalSaveMo = baselineMo - optimizedMo;
+      const totalSaveYr = totalSaveMo * 12;
+      const cutPct = baselineMo > 0 ? (totalSaveMo / baselineMo) * 100 : 0;
+      const avgSlack = 100 - ((cpuUtil + ramUtil) / 2);
+
+      document.getElementById("slackBadge").textContent = "Avg Idle Slack: " + avgSlack.toFixed(0) + "%";
+      document.getElementById("kpiAnnual").textContent = "$" + (totalSaveYr / 1000).toFixed(1) + "k/yr";
+      document.getElementById("kpiPctSub").textContent = "-" + cutPct.toFixed(1) + "% total reduction";
+      document.getElementById("kpiBase").textContent = fmtUsd(baselineMo) + "/mo";
+      document.getElementById("kpiOpt").textContent = fmtUsd(optimizedMo) + "/mo";
+      document.getElementById("kpiOptSub").textContent = "Saves " + fmtUsd(totalSaveMo) + "/mo";
+      document.getElementById("kpiTargetCpu").textContent = targetVcpu + " vCPU";
+      document.getElementById("kpiTargetRam").textContent = targetRam + " GiB RAM";
+
+      const sb = document.getElementById("saveBadge");
+      sb.className = cutPct >= 45 ? "badge b-pass" : (cutPct >= 25 ? "badge b-med" : "badge b-high");
+      sb.textContent = "TOTAL CUT -" + cutPct.toFixed(1) + "%";
+
+      const yml = buildKarpenterYaml(targetVcpu, targetRam, Math.round(spotShare * 100));
+      document.getElementById("yamlBox").textContent = yml;
+      renderWaterfallSvg({ baselineMo, rightSaveMo, spotSaveMo, karpSaveMo, optimizedMo, cutPct });
+
+      lastFinops = { reqVcpu, reqRam, targetVcpu, targetRam, baselineMo, rightSaveMo, spotSaveMo, karpSaveMo, optimizedMo, totalSaveMo, totalSaveYr, cutPct, yml };
+    }
+
+    function renderWaterfallSvg(d) {
+      const W = 680, H = 258;
+      const padL = 54, padR = 20, padT = 42, padB = 42;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const maxVal = Math.max(100, d.baselineMo * 1.12);
+      const yFn = v => padT + plotH - Math.max(0, Math.min(1, v / maxVal)) * plotH;
+
+      const s1 = d.baselineMo;
+      const s2 = s1 - d.rightSaveMo;
+      const s3 = s2 - d.spotSaveMo;
+      const s4 = d.optimizedMo;
+
+      const bars = [
+        { lbl: "Baseline", top: s1, bot: 0, val: fmtUsd(s1), col: "#F87171", sub: "On-Demand" },
+        { lbl: "Rightsizing", top: s1, bot: s2, val: "-" + fmtUsd(d.rightSaveMo), col: "#60A5FA", sub: "CPU/RAM Fit" },
+        { lbl: "Spot Mix", top: s2, bot: s3, val: "-" + fmtUsd(d.spotSaveMo), col: "#A78BFA", sub: "Preemptible" },
+        { lbl: "Karpenter", top: s3, bot: s4, val: "-" + fmtUsd(d.karpSaveMo), col: "#FBBF24", sub: "Consolidate" },
+        { lbl: "Optimized", top: s4, bot: 0, val: fmtUsd(s4), col: "#4ADE80", sub: "Net Monthly" }
+      ];
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-height:262px;" xmlns="http://www.w3.org/2000/svg">`;
+      svg += `<rect width="${W}" height="${H}" rx="10" fill="#0A0F18"/>`;
+      svg += `<text x="16" y="22" fill="#F3CF8A" font-size="11.2" font-weight="700" font-family="ui-monospace,monospace">KUBERNETES FINOPS MONTHLY SAVINGS WATERFALL (-${d.cutPct.toFixed(1)}% TOTAL CUT)</text>`;
+
+      [0, 0.25, 0.5, 0.75, 1].forEach(f => {
+        const yy = padT + plotH * (1 - f);
+        svg += `<line x1="${padL}" y1="${yy.toFixed(1)}" x2="${W - padR}" y2="${yy.toFixed(1)}" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>`;
+        svg += `<text x="${padL - 6}" y="${(yy + 3).toFixed(1)}" text-anchor="end" fill="#768298" font-size="8.4" font-family="ui-monospace,monospace">$${Math.round((maxVal * f) / 1000)}k</text>`;
+      });
+
+      const colW = plotW / bars.length;
+      const bw = Math.min(76, colW * 0.58);
+      bars.forEach((b, i) => {
+        const cx = padL + colW * i + colW / 2;
+        const yTop = yFn(b.top);
+        const yBot = yFn(b.bot);
+        const h = Math.max(3, yBot - yTop);
+        svg += `<rect x="${(cx - bw / 2).toFixed(1)}" y="${yTop.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="5" fill="${b.col}" fill-opacity="0.82" stroke="${b.col}" stroke-width="1.2"/>`;
+        svg += `<text x="${cx.toFixed(1)}" y="${(yTop - 6).toFixed(1)}" text-anchor="middle" fill="${b.col}" font-size="9.4" font-weight="800" font-family="ui-monospace,monospace">${b.val}</text>`;
+        svg += `<text x="${cx.toFixed(1)}" y="${H - 22}" text-anchor="middle" fill="#E2E8F0" font-size="9.5" font-weight="700">${b.lbl}</text>`;
+        svg += `<text x="${cx.toFixed(1)}" y="${H - 9}" text-anchor="middle" fill="#768298" font-size="8.4" font-family="ui-monospace,monospace">${b.sub}</text>`;
+        if (i < bars.length - 1) {
+          const nextCx = padL + colW * (i + 1) + colW / 2;
+          const connY = yFn(i === 0 ? b.top : b.bot);
+          svg += `<line x1="${(cx + bw / 2).toFixed(1)}" y1="${connY.toFixed(1)}" x2="${(nextCx - bw / 2).toFixed(1)}" y2="${connY.toFixed(1)}" stroke="rgba(255,255,255,0.22)" stroke-width="1" stroke-dasharray="3,2"/>`;
+        }
+      });
+
+      svg += `</svg>`;
+      document.getElementById("waterfallSvg").innerHTML = svg;
+    }
+
+    function buildKarpenterYaml(cpuLimit, ramLimit, spotPct) {
+      return [
+        "# Karpenter v1 NodePool (Spot-First + Underutilized Consolidation)",
+        "apiVersion: karpenter.sh/v1",
+        "kind: NodePool",
+        "metadata:",
+        "  name: finops-spot-general",
+        "spec:",
+        "  template:",
+        "    spec:",
+        "      requirements:",
+        "        - key: karpenter.sh/capacity-type",
+        "          operator: In",
+        "          values: " + (spotPct > 0 ? '["spot", "on-demand"]' : '["on-demand"]'),
+        "        - key: kubernetes.io/arch",
+        "          operator: In",
+        '          values: ["arm64", "amd64"]',
+        "  limits:",
+        '    cpu: "' + cpuLimit + '"',
+        '    memory: "' + ramLimit + 'Gi"',
+        "  disruption:",
+        "    consolidationPolicy: WhenEmptyOrUnderutilized",
+        "    consolidateAfter: 30s"
+      ].join("\n");
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const p = PRESETS[key];
+      Object.keys(p).forEach(k => { const el = document.getElementById(k); if (el) el.value = p[k]; });
+      calcFinops();
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadReportMd() {
+      if (!lastFinops) return;
+      const f = lastFinops;
+      const lines = [
+        "# Kubernetes FinOps Rightsizing, Spot & Karpenter Savings Brief",
+        "",
+        "- **Baseline Monthly Spend**: " + fmtUsd(f.baselineMo) + "/mo",
+        "- **Rightsizing Savings**: -" + fmtUsd(f.rightSaveMo) + "/mo (" + f.reqVcpu + " -> " + f.targetVcpu + " vCPU, " + f.reqRam + " -> " + f.targetRam + " GiB)",
+        "- **Spot/Preemptible Savings**: -" + fmtUsd(f.spotSaveMo) + "/mo",
+        "- **Karpenter Consolidation Savings**: -" + fmtUsd(f.karpSaveMo) + "/mo",
+        "- **Optimized Monthly Spend**: " + fmtUsd(f.optimizedMo) + "/mo (-" + f.cutPct.toFixed(1) + "%)",
+        "- **Projected Annual Savings**: " + fmtUsd(f.totalSaveYr) + "/yr",
+        "",
+        "```yaml",
+        f.yml,
+        "```"
+      ];
+      downloadFile("k8s_finops_savings_brief.md", lines.join("\n"), "text/markdown;charset=utf-8");
+      showToast("Exported FinOps Brief (.md)");
+    }
+
+    function downloadCsv() {
+      if (!lastFinops) return;
+      const f = lastFinops;
+      const rows = [
+        "Stage,MonthlyUSD,AnnualUSD",
+        "BaselineOnDemand," + Math.round(f.baselineMo) + "," + Math.round(f.baselineMo * 12),
+        "RightsizingSavings,-" + Math.round(f.rightSaveMo) + ",-" + Math.round(f.rightSaveMo * 12),
+        "SpotSavings,-" + Math.round(f.spotSaveMo) + ",-" + Math.round(f.spotSaveMo * 12),
+        "KarpenterSavings,-" + Math.round(f.karpSaveMo) + ",-" + Math.round(f.karpSaveMo * 12),
+        "OptimizedNetSpend," + Math.round(f.optimizedMo) + "," + Math.round(f.optimizedMo * 12)
+      ];
+      downloadFile("k8s_finops_waterfall.csv", rows.join("\n"), "text/csv;charset=utf-8");
+      showToast("Exported Savings Breakdown (.csv)");
+    }
+
+    function copyYaml() {
+      if (!lastFinops) return;
+      navigator.clipboard.writeText(lastFinops.yml).then(() => showToast("Copied Karpenter NodePool YAML"));
+    }
+
+    loadPreset("overprovisioned_eks", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

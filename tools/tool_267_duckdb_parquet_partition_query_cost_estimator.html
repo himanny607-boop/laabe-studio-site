@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline DuckDB / Apache Iceberg / Parquet Row-Group, ZSTD Compression &amp; S3 Query Cost Estimator — Laabe Studio</title>
+  <meta name="description" content="100% offline DuckDB, Apache Iceberg, and Parquet storage and S3 scan cost estimator modeling row-group size, ZSTD vs Snappy compression, small-file S3 GET overhead, and warehouse cost savings with interactive SVG Storage Comparison Chart.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline DuckDB / Iceberg / Parquet Row-Group, ZSTD &amp; S3 Cost Estimator — Laabe Studio">
+  <meta property="og:description" content="Optimize Parquet file size, row-group rows, ZSTD compression ratio, S3 GET API fees, and DuckDB vs Cloud Warehouse query scan costs 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline DuckDB Apache Iceberg Parquet Partition Row-Group ZSTD and S3 Query Cost Estimator",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is the optimal Parquet file size and Row Group size for DuckDB and Apache Iceberg on S3?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Target 128 MB to 512 MB per Parquet file with 100,000 to 500,000 rows per row group and ZSTD compression. Tiny 1-5 MB Parquet files multiply S3 GET requests and destroy min/max zone-map pruning efficiency."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why is ZSTD usually superior to Snappy for cloud object-storage Parquet lakes?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "ZSTD Level 3 achieves 25%-45% smaller Parquet files than Snappy at near-identical decompression throughput, lowering both S3 monthly storage bills and network bytes read by DuckDB or Trino."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this DuckDB and Parquet cost estimator upload schemas or metrics to any server?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All compression math, S3 API cost estimates, DuckDB COPY SQL generation, SVG charts, and exports run 100% locally in your browser."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 340px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 11.6px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 268 Tools</a>
+        <a href="./tool_261_clickhouse_vector_security_config_auditor.html">Tool 261: ClickHouse + Vector</a>
+        <a href="./tool_251_clickhouse_partition_ttl_storage_cost_calculator.html">Tool 251: ClickHouse TTL</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=duckdb_parquet_ls115#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 267 &middot; 67&times;4 Matrix (v67.0) &middot; DuckDB &amp; Iceberg Parquet</span>
+        <span class="pill pill-privacy">Row-Group + ZSTD + S3 Scan FinOps &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline DuckDB / Apache Iceberg / Parquet Row-Group Size, ZSTD Compression &amp; S3 Query Cost Estimator</h1>
+      <p>Model <strong>DuckDB &amp; Apache Iceberg Parquet lakehouse layouts</strong> 100% offline: compare <strong>Raw CSV vs Snappy vs ZSTD-3/6</strong> compression, detect the <strong>S3 Small-File Problem</strong> (GET API explosion), quantify <strong>partition + column projection pruning</strong> against serverless cloud warehouses ($5–$6.25/TB), and generate copy-ready <code>COPY ... TO ... (FORMAT PARQUET)</code> SQL on a live <strong>SVG Storage &amp; Cost Comparison Chart</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Lakehouse FinOps:</strong> Your dataset sizes, query frequencies, and Iceberg partition blueprints stay 100% in local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">SMALL-FILE GUARD &middot; ZSTD VS SNAPPY &middot; COPY-READY DUCKDB SQL</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">Parquet Lakehouse Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('tiny_parquet_anti_pattern', this)">4MB Small-File Anti-Pattern + Snappy + Poor Pruning (Warning)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('balanced_zstd_lakehouse', this)">256MB Files + 128K Row Groups + ZSTD-3 + 85% Pruning (Balanced)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('sovereign_iceberg_zstd_gold', this)">512MB Compaction + 500K Row Groups + ZSTD-6 + 96% Iceberg Pruning (Gold)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Parquet Layout, Compression &amp; S3 Query Parameters</span>
+            <span id="dkPill" class="mono" style="font-size:11px;color:var(--gold-400);">0 TB Parquet</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="rawTb">Raw Uncompressed Data (TB)</label>
+              <input id="rawTb" type="number" min="0.1" max="5000" step="0.5" value="40" oninput="calcDuck()">
+            </div>
+            <div>
+              <label class="field-lbl" for="codec">Parquet Compression Codec</label>
+              <select id="codec" onchange="calcDuck()">
+                <option value="uncompressed">Uncompressed (1.0x)</option>
+                <option value="snappy">Snappy (3.4x)</option>
+                <option value="gzip">GZIP (4.6x)</option>
+                <option value="zstd3" selected>ZSTD Level 3 (5.6x)</option>
+                <option value="zstd6">ZSTD Level 6 (6.4x)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="fileMb">Target Parquet File Size (MB)</label>
+              <input id="fileMb" type="number" min="1" max="2048" step="4" value="256" oninput="calcDuck()">
+            </div>
+            <div>
+              <label class="field-lbl" for="rgRows">Row Group Size (Rows)</label>
+              <input id="rgRows" type="number" min="10000" max="5000000" step="10000" value="122880" oninput="calcDuck()">
+            </div>
+            <div>
+              <label class="field-lbl" for="queriesDay">Analytical Queries / Day</label>
+              <input id="queriesDay" type="number" min="1" max="200000" step="50" value="1200" oninput="calcDuck()">
+            </div>
+            <div>
+              <label class="field-lbl" for="prunePct">Partition + Zone-Map Pruning (%)</label>
+              <input id="prunePct" type="number" min="0" max="99.5" step="1" value="85" oninput="calcDuck()">
+            </div>
+            <div>
+              <label class="field-lbl" for="colPct">Columns Projected per Query (%)</label>
+              <input id="colPct" type="number" min="2" max="100" step="2" value="18" oninput="calcDuck()">
+            </div>
+            <div>
+              <label class="field-lbl" for="whRate">Baseline Warehouse Rate ($/TB)</label>
+              <input id="whRate" type="number" min="1" max="25" step="0.25" value="6.25" oninput="calcDuck()">
+            </div>
+          </div>
+          <label class="field-lbl">Auto-Generated DuckDB Compaction &amp; Iceberg Partition SQL</label>
+          <pre class="code-box" id="duckSqlBox"></pre>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadDuckMd()">Export FinOps Report (.md)</button>
+            <button type="button" class="btn" onclick="downloadDuckCsv()">Export Codec Matrix (.csv)</button>
+            <button type="button" class="btn" onclick="downloadDuckSql()">Export DuckDB SQL (.sql)</button>
+            <button type="button" class="btn" onclick="copyDuckSql()">Copy DuckDB COPY SQL</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Storage &amp; S3 Scan Cost Comparison Verdict</span>
+            <span id="dkBadge" class="badge b-pass">OPTIMAL PARQUET LAYOUT</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Parquet Footprint</div>
+              <div class="kpi-val" id="kpiCompTb">0 TB</div>
+              <div class="kpi-sub" id="kpiRatioSub">0.0x reduction</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">S3 Object Count</div>
+              <div class="kpi-val" id="kpiFiles" style="color:var(--sky);">0</div>
+              <div class="kpi-sub" id="kpiSmallSub">Small-file check</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">S3 + DuckDB / Mo</div>
+              <div class="kpi-val" id="kpiDuckMo" style="color:var(--emerald);">$0</div>
+              <div class="kpi-sub" id="kpiGetSub">Incl. S3 GETs</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Annual Savings</div>
+              <div class="kpi-val" id="kpiSaveYr" style="color:var(--gold-400);">$0</div>
+              <div class="kpi-sub" id="kpiWhSub">vs Cloud WH</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="dkSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Compression Codec</th>
+                  <th>Stored TB</th>
+                  <th>S3 Store / Mo</th>
+                  <th>Avg Scan / Query</th>
+                  <th>DuckDB+S3 / Mo</th>
+                </tr>
+              </thead>
+              <tbody id="dkBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate Parquet Compaction, Iceberg Partition Governance &amp; Lakehouse FinOps Gates?</h2>
+        <p>Pair this offline DuckDB/Parquet estimator with <strong>LS-116 Lakehouse, Databricks &amp; Parquet Cost/Security Guard</strong> (zero-dependency Python CLI auditing Parquet small-file bloat, ZSTD codecs, Iceberg retention snapshots, and S3 bucket encryption policies with SARIF output) &mdash; or unlock every toolkit for 300 seats in <strong>LS-115 300-Seat Enterprise Master Vault ($799 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=duckdb_parquet_ls116#products" target="_blank" rel="noopener noreferrer">Explore LS-116 Lakehouse Guard &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=duckdb_parquet_ls115#products" target="_blank" rel="noopener noreferrer">Unlock LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 267 of 268 &middot; Zero Backend &middot; 100% Offline (67&times;4 Matrix v67.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 268 Free Tools</a> &middot; <a href="./tool_268_csp_cors_sri_security_headers_builder_auditor.html">Tool 268: CSP/CORS/SRI Auditor</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    const CODECS = {
+      uncompressed: { label: "Uncompressed", ratio: 1.0, sql: "UNCOMPRESSED" },
+      snappy: { label: "Snappy", ratio: 3.4, sql: "SNAPPY" },
+      gzip: { label: "GZIP", ratio: 4.6, sql: "GZIP" },
+      zstd3: { label: "ZSTD-3", ratio: 5.6, sql: "ZSTD" },
+      zstd6: { label: "ZSTD-6", ratio: 6.4, sql: "ZSTD" }
+    };
+
+    const PRESETS = {
+      tiny_parquet_anti_pattern: { rawTb: 45, codec: "snappy", fileMb: 4, rgRows: 20000, queriesDay: 2400, prunePct: 40, colPct: 35, whRate: 6.25 },
+      balanced_zstd_lakehouse: { rawTb: 40, codec: "zstd3", fileMb: 256, rgRows: 122880, queriesDay: 1200, prunePct: 85, colPct: 18, whRate: 6.25 },
+      sovereign_iceberg_zstd_gold: { rawTb: 120, codec: "zstd6", fileMb: 512, rgRows: 500000, queriesDay: 3000, prunePct: 96, colPct: 12, whRate: 6.25 }
+    };
+
+    let lastDuck = null;
+
+    function fmtUsd(n) {
+      return "$" + Math.round(n).toLocaleString("en-US");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      Object.keys(p).forEach(k => {
+        const el = document.getElementById(k);
+        if (el) el.value = p[k];
+      });
+      calcDuck();
+    }
+
+    function evalCodec(rawTb, codecKey, fileMb, queriesDay, prunePct, colPct, whRate) {
+      const c = CODECS[codecKey];
+      const compTb = rawTb / c.ratio;
+      const files = Math.max(1, Math.ceil((compTb * 1024 * 1024) / fileMb));
+      const s3StoreMo = compTb * 1024 * 0.023;
+      const scanFactor = (1 - prunePct / 100) * (colPct / 100);
+      const scanGbPerQ = Math.max(0.01, compTb * 1024 * scanFactor);
+      const filesTouchedPerQ = Math.max(1, Math.ceil(files * (1 - prunePct / 100)));
+      const getsPerMo = filesTouchedPerQ * 2 * queriesDay * 30;
+      const s3GetMo = (getsPerMo / 1000) * 0.0004;
+      const monthlyScanTb = (scanGbPerQ * queriesDay * 30) / 1024;
+      const duckComputeMo = Math.max(45, monthlyScanTb * 0.35);
+      const duckTotalMo = s3StoreMo + s3GetMo + duckComputeMo;
+      const whTotalMo = s3StoreMo + (monthlyScanTb * whRate);
+      return { key: codecKey, label: c.label, ratio: c.ratio, compTb, files, s3StoreMo, scanGbPerQ, s3GetMo, monthlyScanTb, duckTotalMo, whTotalMo };
+    }
+
+    function renderDuckSvg(rows, sel) {
+      const maxTb = Math.max(1, rows[0].compTb);
+      const maxCost = Math.max(100, sel.whTotalMo, sel.duckTotalMo);
+      let leftBars = "", rightBars = "";
+      const cols = ["#F87171", "#FBBF24", "#60A5FA", "#4ADE80", "#34D399"];
+      rows.forEach((r, i) => {
+        const y = 44 + i * 32;
+        const w = Math.max(8, (r.compTb / maxTb) * 195);
+        const hi = r.key === sel.key ? " stroke='#F3CF8A' stroke-width='1.5'" : "";
+        leftBars += '<text x="16" y="' + (y + 13) + '" fill="#D9E1EE" font-size="8.6" font-family="ui-monospace,monospace">' + r.label + '</text>' +
+          '<rect x="92" y="' + y + '" width="' + w.toFixed(1) + '" height="18" rx="4" fill="' + cols[i] + '" fill-opacity="0.82"' + hi + '/>' +
+          '<text x="' + (98 + w).toFixed(1) + '" y="' + (y + 13) + '" fill="#F5F7FA" font-size="8.6" font-weight="700" font-family="ui-monospace,monospace">' + r.compTb.toFixed(1) + ' TB</text>';
+      });
+
+      const costItems = [
+        { lbl: "Serverless WH", val: sel.whTotalMo, col: "#F87171" },
+        { lbl: "DuckDB + S3", val: sel.duckTotalMo, col: "#4ADE80" },
+        { lbl: "S3 Store Only", val: sel.s3StoreMo, col: "#60A5FA" },
+        { lbl: "S3 GET API", val: sel.s3GetMo, col: "#FBBF24" }
+      ];
+      costItems.forEach((c, i) => {
+        const y = 48 + i * 38;
+        const w = Math.max(6, (c.val / maxCost) * 170);
+        rightBars += '<text x="356" y="' + (y + 13) + '" fill="#A6B0C2" font-size="8.5" font-family="ui-monospace,monospace">' + c.lbl + '</text>' +
+          '<rect x="444" y="' + y + '" width="' + w.toFixed(1) + '" height="18" rx="4" fill="' + c.col + '" fill-opacity="0.86"/>' +
+          '<text x="' + (450 + w).toFixed(1) + '" y="' + (y + 13) + '" fill="#F5F7FA" font-size="8.6" font-weight="700" font-family="ui-monospace,monospace">' + fmtUsd(c.val) + '</text>';
+      });
+
+      return '<svg viewBox="0 0 640 232" width="100%" role="img" aria-label="DuckDB Parquet Compression and S3 Scan Cost Chart">' +
+        '<rect width="640" height="232" rx="8" fill="#0B1017"/>' +
+        '<text x="16" y="20" fill="#F3CF8A" font-size="10.8" font-weight="700" font-family="ui-monospace,monospace">STORAGE FOOTPRINT BY CODEC (TB)</text>' +
+        '<text x="356" y="20" fill="#F3CF8A" font-size="10.8" font-weight="700" font-family="ui-monospace,monospace">MONTHLY COST: DUCKDB+S3 VS CLOUD WH</text>' +
+        '<line x1="340" y1="30" x2="340" y2="202" stroke="rgba(255,255,255,0.12)" stroke-dasharray="3,3"/>' +
+        leftBars + rightBars +
+        '<text x="16" y="220" fill="#A6B0C2" font-size="9" font-family="ui-monospace,monospace">Selected: ' + sel.label + ' | Monthly Effective Scan: ' + sel.monthlyScanTb.toFixed(1) + ' TB | Annual Savings vs WH: ' + fmtUsd(Math.max(0, (sel.whTotalMo - sel.duckTotalMo) * 12)) + '/yr</text>' +
+      '</svg>';
+    }
+
+    function calcDuck() {
+      const rawTb = Math.max(0.1, Number(document.getElementById("rawTb").value) || 10);
+      const codec = document.getElementById("codec").value || "zstd3";
+      const fileMb = Math.max(1, Number(document.getElementById("fileMb").value) || 256);
+      const rgRows = Math.max(10000, Number(document.getElementById("rgRows").value) || 122880);
+      const queriesDay = Math.max(1, Number(document.getElementById("queriesDay").value) || 100);
+      const prunePct = Math.min(99.5, Math.max(0, Number(document.getElementById("prunePct").value) || 80));
+      const colPct = Math.min(100, Math.max(2, Number(document.getElementById("colPct").value) || 20));
+      const whRate = Math.max(1, Number(document.getElementById("whRate").value) || 6.25);
+
+      const rows = Object.keys(CODECS).map(k => evalCodec(rawTb, k, fileMb, queriesDay, prunePct, colPct, whRate));
+      const sel = rows.find(r => r.key === codec) || rows[3];
+      const annualSave = Math.max(0, (sel.whTotalMo - sel.duckTotalMo) * 12);
+      const smallFileAlert = fileMb < 32 || sel.files > 100000;
+
+      document.getElementById("dkPill").textContent = sel.compTb.toFixed(1) + " TB (" + sel.label + ")";
+      document.getElementById("kpiCompTb").textContent = sel.compTb.toFixed(1) + " TB";
+      document.getElementById("kpiRatioSub").textContent = sel.ratio.toFixed(1) + "x vs " + rawTb.toFixed(1) + "TB raw";
+      document.getElementById("kpiFiles").textContent = sel.files.toLocaleString("en-US");
+      document.getElementById("kpiFiles").style.color = smallFileAlert ? "var(--rose)" : "var(--sky)";
+      document.getElementById("kpiSmallSub").textContent = smallFileAlert ? "SMALL-FILE BLOAT!" : fileMb + " MB/file optimal";
+      document.getElementById("kpiDuckMo").textContent = fmtUsd(sel.duckTotalMo);
+      document.getElementById("kpiGetSub").textContent = "S3 GET: " + fmtUsd(sel.s3GetMo) + "/mo";
+      document.getElementById("kpiSaveYr").textContent = fmtUsd(annualSave);
+      document.getElementById("kpiWhSub").textContent = "WH: " + fmtUsd(sel.whTotalMo) + "/mo";
+
+      const badge = document.getElementById("dkBadge");
+      if (smallFileAlert || prunePct < 60) {
+        badge.className = "badge b-crit";
+        badge.textContent = "SMALL-FILE / SCAN BLOAT ALERT";
+      } else if (codec === "snappy" || codec === "uncompressed" || rgRows < 100000) {
+        badge.className = "badge b-med";
+        badge.textContent = "SWITCH TO ZSTD & LARGER ROW GROUP";
+      } else {
+        badge.className = "badge b-pass";
+        badge.textContent = "OPTIMAL ICEBERG / DUCKDB LAYOUT";
+      }
+
+      const sql = [
+        "-- DuckDB Optimized Parquet Compaction & Hive/Iceberg Partition Export",
+        "COPY (",
+        "  SELECT * FROM read_parquet('s3://corp-lake-raw/events/*.parquet')",
+        "  ORDER BY event_date, tenant_id",
+        ") TO 's3://corp-lake-curated/events_zstd/' (",
+        "  FORMAT PARQUET,",
+        "  COMPRESSION '" + CODECS[codec].sql + "',",
+        "  ROW_GROUP_SIZE " + rgRows + ",",
+        "  FILE_SIZE_BYTES '" + Math.max(128, fileMb) + "MB',",
+        "  PARTITION_BY (event_date),",
+        "  OVERWRITE_OR_IGNORE 1",
+        ");"
+      ].join(NL);
+      document.getElementById("duckSqlBox").textContent = sql;
+
+      document.getElementById("dkBody").innerHTML = rows.map(r =>
+        "<tr" + (r.key === sel.key ? " style='background:rgba(217,167,90,0.12);font-weight:700;'" : "") + "><td>" + r.label + " (" + r.ratio + "x)</td><td class='mono'>" + r.compTb.toFixed(1) + " TB</td><td class='mono'>" + fmtUsd(r.s3StoreMo) + "</td><td class='mono'>" + r.scanGbPerQ.toFixed(2) + " GB</td><td class='mono' style='color:var(--emerald);'>" + fmtUsd(r.duckTotalMo) + "</td></tr>"
+      ).join("");
+
+      document.getElementById("dkSvg").innerHTML = renderDuckSvg(rows, sel);
+      lastDuck = { rawTb, fileMb, rgRows, queriesDay, prunePct, colPct, sel, annualSave, sql, rows };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadDuckMd() {
+      if (!lastDuck) return;
+      const s = lastDuck.sel;
+      const lines = [
+        "# DuckDB / Apache Iceberg Parquet Storage & S3 Query FinOps Report",
+        "",
+        "- Raw Data: " + lastDuck.rawTb + " TB -> Compressed (" + s.label + "): " + s.compTb.toFixed(2) + " TB",
+        "- Target File Size: " + lastDuck.fileMb + " MB (" + s.files + " files) | Row Group: " + lastDuck.rgRows + " rows",
+        "- DuckDB + S3 Total: " + fmtUsd(s.duckTotalMo) + "/mo vs Cloud WH: " + fmtUsd(s.whTotalMo) + "/mo (Savings: " + fmtUsd(lastDuck.annualSave) + "/yr)",
+        "",
+        "```sql",
+        lastDuck.sql,
+        "```"
+      ];
+      downloadBlob("duckdb_parquet_finops_report.md", lines.join(NL), "text/markdown");
+      showToast("Exported DuckDB FinOps Report (.md)");
+    }
+
+    function downloadDuckCsv() {
+      if (!lastDuck) return;
+      const rows = ["codec,ratio,stored_tb,s3_store_mo,scan_gb_query,duckdb_s3_mo,cloud_wh_mo"];
+      lastDuck.rows.forEach(r => rows.push([r.label, r.ratio, r.compTb.toFixed(2), r.s3StoreMo.toFixed(2), r.scanGbPerQ.toFixed(3), r.duckTotalMo.toFixed(2), r.whTotalMo.toFixed(2)].join(",")));
+      downloadBlob("duckdb_parquet_codec_matrix.csv", rows.join(NL), "text/csv");
+      showToast("Exported Codec Matrix (.csv)");
+    }
+
+    function downloadDuckSql() {
+      if (!lastDuck) return;
+      downloadBlob("duckdb_parquet_compaction.sql", lastDuck.sql, "text/plain");
+      showToast("Exported DuckDB COPY SQL (.sql)");
+    }
+
+    function copyDuckSql() {
+      if (!lastDuck) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastDuck.sql).then(() => showToast("Copied DuckDB COPY SQL"));
+      } else {
+        showToast("DuckDB COPY SQL ready");
+      }
+    }
+
+    loadPreset("tiny_parquet_anti_pattern", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

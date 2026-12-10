@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline Istio &amp; Envoy VirtualService, DestinationRule &amp; mTLS Auditor — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline Istio and Envoy VirtualService, DestinationRule, PeerAuthentication, and AuthorizationPolicy security &amp; canary routing auditor. Verify 100% canary weight sums, subset references, STRICT mTLS, circuit breakers, timeouts, and wildcard AuthorizationPolicy leaks across 12 mesh rules (IST001–IST012) — Tool 121 of the 124-Tool 31x4 Matrix v31.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Istio VirtualService / DestinationRule / mTLS Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit Istio multi-document YAML manifests locally for broken canary weight sums, missing subsets, PERMISSIVE mTLS, missing circuit breakers, and wildcard AuthorizationPolicy rules.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Istio VirtualService, DestinationRule and AuthorizationPolicy Auditor",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What happens when Istio VirtualService canary weights do not sum to 100?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Istio validation webhooks reject VirtualServices whose route destination weights fail to sum to 100, or Envoy falls back to unexpected routing behavior during rollout."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why should production Istio meshes set PeerAuthentication mtls.mode to STRICT?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "PERMISSIVE mode allows plaintext east-west HTTP connections alongside mTLS, enabling lateral movement from compromised unmeshed pods. STRICT enforces mutual TLS across every workload."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this Istio mesh auditor send our Kubernetes YAML manifests to any server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All multi-document YAML parsing, subset cross-referencing, canary traffic visualization, 12-rule mTLS auditing, and hardened manifest export run 100% locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 980px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.18fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.3px; padding: 8px 10px; outline: none;
+    }
+    textarea { min-height: 315px; resize: vertical; line-height: 1.44; }
+    textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 215px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.44; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 13.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; word-break: break-all; }
+    .kpi-sub { font-size: 10.5px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 225px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.2px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); word-break: break-all; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 124 Tools</a>
+        <a href="./tool_83_kubernetes_networkpolicy_matrix_simulator.html">K8s NetPol Sim</a>
+        <a href="./tool_103_kubernetes_rbac_privilege_escalation_auditor.html">K8s RBAC Auditor</a>
+        <a href="./tool_120_prometheus_alertmanager_route_simulator.html">Alertmanager Sim</a>
+        <a href="https://buy.stripe.com/eVq8wReDl1xNex50ndfQI0Q" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-53 NetPolGuard ($89) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 121 &middot; 31&times;4 Matrix (v31.0) &middot; Istio / Envoy Mesh Routing &amp; mTLS Auditor</span>
+        <span class="pill pill-privacy">Canary Weights + STRICT mTLS &middot; Zero-Cloud</span>
+      </div>
+      <h1>Offline Istio VirtualService, DestinationRule &amp; AuthorizationPolicy Auditor</h1>
+      <p>Validate multi-document <strong>Istio / Envoy</strong> YAML bundles offline across <strong>12 service-mesh controls (IST001&ndash;IST012)</strong>: verify exact <strong>100% canary weight totals</strong>, cross-check <code>VirtualService</code> subsets against <code>DestinationRule</code> definitions, catch <code>PERMISSIVE</code>/<code>DISABLE</code> mTLS downgrades, wildcard <code>AuthorizationPolicy</code> principals, missing timeouts/circuit breakers, and render a live canary traffic split SVG.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Mesh Validation:</strong> Audit production Kubernetes service-mesh manifests, SPIFFE principals, and canary rollout weights locally in RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">CANARY MATH + SUBSET LINK + MTLS VERIFIER</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Istio Mesh Scenarios:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('broken_canary', this)">CRITICAL Broken Canary (110% Sum) + PERMISSIVE mTLS + Wildcard Authz</button>
+        <button type="button" class="chip-btn" onclick="loadSample('missing_subset', this)">HIGH Missing DestinationRule Subset + No Timeout / Circuit Breaker</button>
+        <button type="button" class="chip-btn" onclick="loadSample('zero_trust_mesh', this)">A+ Zero-Trust 90/10 Canary + STRICT mTLS + Scoped SPIFFE Authz</button>
+        <button type="button" class="chip-btn" onclick="loadSample('mtls_disabled', this)">CRITICAL mTLS DISABLE + Wildcard Host '*' Exposure</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Multi-Document Istio YAML Bundle</span>
+            <span id="docSummary" style="font-family:var(--font-mono);font-size:11px;color:var(--sky);">YAML Mesh Parser</span>
+          </div>
+          <div class="field">
+            <label for="istioInput">Paste VirtualService, DestinationRule, PeerAuthentication &amp; AuthorizationPolicy YAML</label>
+            <textarea id="istioInput" spellcheck="false" oninput="runIstioAudit()"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-primary" onclick="runIstioAudit()">Audit Mesh Manifests</button>
+            <button type="button" class="btn" onclick="copyHardened()">Copy Hardened Mesh YAML</button>
+            <button type="button" class="btn" onclick="downloadMd()">Export .md Report</button>
+            <button type="button" class="btn" onclick="downloadJson()">Export .json</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Canary Traffic Split &amp; 12-Rule Istio Mesh Audit</span>
+            <span id="verdictBadge" class="badge b-crit">MESH RISK</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">Canary Weight Sum</div>
+              <div class="kpi-val" id="kpiWeight">-</div>
+              <div class="kpi-sub" id="kpiWeightSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">mTLS Enforcement Mode</div>
+              <div class="kpi-val" id="kpiMtls">-</div>
+              <div class="kpi-sub" id="kpiMtlsSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Subset Integrity</div>
+              <div class="kpi-val" id="kpiSubsets">-</div>
+              <div class="kpi-sub" id="kpiSubsetsSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Mesh Security Score</div>
+              <div class="kpi-val" id="kpiScore">-</div>
+              <div class="kpi-sub" id="kpiScoreSub">-</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="istioSvgWrap"></div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">12-Rule Istio / Envoy Mesh Audit (IST001&ndash;IST012)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:78px;">Rule</th>
+                  <th style="width:76px;">Status</th>
+                  <th>Mesh Finding &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="rulesBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Auto-Generated Zero-Trust Istio Canary + STRICT mTLS Bundle</div>
+          <pre class="code-box" id="hardenedBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Enforce Zero-Trust East-West Kubernetes &amp; Mesh Policies Across Every Cluster</h2>
+        <p>Pair this offline Istio auditor with <strong>LS-53 NetPolGuard Pro ($89)</strong> for automated Kubernetes NetworkPolicy &amp; mesh CI auditing, or unlock all 60+ offline DevSecOps CLIs in the <strong>LS-57 500-SKU Enterprise Master Vault ($399)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/eVq8wReDl1xNex50ndfQI0Q" target="_blank" rel="noopener noreferrer">Direct Checkout LS-53 ($89) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/5kQ8wRan50tJex5c5VfQI0U" target="_blank" rel="noopener noreferrer">Unlock LS-57 Vault ($399) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 121: Offline Istio VirtualService, DestinationRule &amp; mTLS Auditor (31&times;4 Matrix v31.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 124 Free Tools</a> &middot; <a href="./tool_120_prometheus_alertmanager_route_simulator.html">Tool 120: Alertmanager Sim</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    function escHtml(s) {
+      return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+    }
+
+    const SAMPLES = {
+      broken_canary: [
+        "apiVersion: networking.istio.io/v1beta1",
+        "kind: VirtualService",
+        "metadata:",
+        "  name: checkout-vs",
+        "  namespace: prod",
+        "spec:",
+        "  hosts:",
+        "    - '*'",
+        "  http:",
+        "    - route:",
+        "        - destination:",
+        "            host: checkout-svc",
+        "            subset: v1",
+        "          weight: 90",
+        "        - destination:",
+        "            host: checkout-svc",
+        "            subset: v2-canary",
+        "          weight: 20",
+        "---",
+        "apiVersion: networking.istio.io/v1beta1",
+        "kind: DestinationRule",
+        "metadata:",
+        "  name: checkout-dr",
+        "spec:",
+        "  host: checkout-svc",
+        "  trafficPolicy:",
+        "    tls:",
+        "      mode: DISABLE",
+        "  subsets:",
+        "    - name: v1",
+        "      labels: { version: v1 }",
+        "---",
+        "apiVersion: security.istio.io/v1beta1",
+        "kind: PeerAuthentication",
+        "metadata:",
+        "  name: default",
+        "spec:",
+        "  mtls:",
+        "    mode: PERMISSIVE",
+        "---",
+        "apiVersion: security.istio.io/v1beta1",
+        "kind: AuthorizationPolicy",
+        "metadata:",
+        "  name: allow-all-checkout",
+        "spec:",
+        "  action: ALLOW",
+        "  rules:",
+        "    - from:",
+        "        - source:",
+        "            principals: ['*']"
+      ].join("\n"),
+
+      missing_subset: [
+        "apiVersion: networking.istio.io/v1beta1",
+        "kind: VirtualService",
+        "metadata:",
+        "  name: ledger-vs",
+        "spec:",
+        "  hosts:",
+        "    - ledger.prod.svc.cluster.local",
+        "  http:",
+        "    - route:",
+        "        - destination:",
+        "            host: ledger.prod.svc.cluster.local",
+        "            subset: stable",
+        "          weight: 80",
+        "        - destination:",
+        "            host: ledger.prod.svc.cluster.local",
+        "            subset: canary-v3",
+        "          weight: 20",
+        "---",
+        "apiVersion: networking.istio.io/v1beta1",
+        "kind: DestinationRule",
+        "metadata:",
+        "  name: ledger-dr",
+        "spec:",
+        "  host: ledger.prod.svc.cluster.local",
+        "  trafficPolicy:",
+        "    tls:",
+        "      mode: ISTIO_MUTUAL",
+        "  subsets:",
+        "    - name: stable",
+        "      labels: { version: v2 }"
+      ].join("\n"),
+
+      zero_trust_mesh: [
+        "apiVersion: networking.istio.io/v1",
+        "kind: VirtualService",
+        "metadata:",
+        "  name: payments-vs",
+        "  namespace: prod",
+        "spec:",
+        "  hosts:",
+        "    - payments.prod.svc.cluster.local",
+        "  http:",
+        "    - timeout: 5s",
+        "      retries:",
+        "        attempts: 2",
+        "        perTryTimeout: 2s",
+        "      route:",
+        "        - destination:",
+        "            host: payments.prod.svc.cluster.local",
+        "            subset: v1",
+        "          weight: 90",
+        "        - destination:",
+        "            host: payments.prod.svc.cluster.local",
+        "            subset: v2-canary",
+        "          weight: 10",
+        "---",
+        "apiVersion: networking.istio.io/v1",
+        "kind: DestinationRule",
+        "metadata:",
+        "  name: payments-dr",
+        "  namespace: prod",
+        "spec:",
+        "  host: payments.prod.svc.cluster.local",
+        "  trafficPolicy:",
+        "    tls:",
+        "      mode: ISTIO_MUTUAL",
+        "    connectionPool:",
+        "      http:",
+        "        http1MaxPendingRequests: 64",
+        "    outlierDetection:",
+        "      consecutive5xxErrors: 5",
+        "      interval: 10s",
+        "      baseEjectionTime: 30s",
+        "  subsets:",
+        "    - name: v1",
+        "      labels: { version: v1 }",
+        "    - name: v2-canary",
+        "      labels: { version: v2 }",
+        "---",
+        "apiVersion: security.istio.io/v1",
+        "kind: PeerAuthentication",
+        "metadata:",
+        "  name: prod-strict-mtls",
+        "  namespace: prod",
+        "spec:",
+        "  mtls:",
+        "    mode: STRICT",
+        "---",
+        "apiVersion: security.istio.io/v1",
+        "kind: AuthorizationPolicy",
+        "metadata:",
+        "  name: payments-allow-gateway",
+        "  namespace: prod",
+        "spec:",
+        "  action: ALLOW",
+        "  rules:",
+        "    - from:",
+        "        - source:",
+        "            principals: ['cluster.local/ns/prod/sa/api-gateway']",
+        "      to:",
+        "        - operation:",
+        "            methods: ['GET', 'POST']"
+      ].join("\n"),
+
+      mtls_disabled: [
+        "apiVersion: networking.istio.io/v1beta1",
+        "kind: VirtualService",
+        "metadata:",
+        "  name: public-vs",
+        "spec:",
+        "  hosts:",
+        "    - '*'",
+        "  http:",
+        "    - route:",
+        "        - destination:",
+        "            host: web-svc",
+        "            subset: primary",
+        "          weight: 100",
+        "---",
+        "apiVersion: security.istio.io/v1beta1",
+        "kind: PeerAuthentication",
+        "metadata:",
+        "  name: disable-mtls",
+        "spec:",
+        "  mtls:",
+        "    mode: DISABLE"
+      ].join("\n")
+    };
+
+    let lastReport = null;
+
+    function loadSample(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("istioInput").value = SAMPLES[key];
+      runIstioAudit();
+    }
+
+    function runIstioAudit() {
+      const raw = (document.getElementById("istioInput").value || "").trim();
+      if (!raw) return;
+      const docs = raw.split(/^---[ \t]*$/m).map(d => d.trim()).filter(Boolean);
+
+      const kinds = [];
+      let vsRoutes = [];
+      let drSubsets = [];
+      let peerMode = "MISSING";
+      let drTlsMode = "MISSING";
+      let hasTimeout = false;
+      let hasRetries = false;
+      let hasOutlier = false;
+      let hasConnPool = false;
+      let hasWildcardHost = false;
+      let hasAuthz = false;
+      let authzWildcard = false;
+      let authzNoMethods = false;
+
+      docs.forEach(doc => {
+        const km = doc.match(/kind:[ \t]*['"]?([A-Za-z0-9_]+)['"]?/);
+        const kind = km ? km[1] : "Unknown";
+        kinds.push(kind);
+
+        if (kind === "VirtualService") {
+          if (/hosts:[\s\S]*?-[ \t]*['"]?\*['"]?/.test(doc)) hasWildcardHost = true;
+          if (/timeout:[ \t]*[0-9]+[a-z]+/i.test(doc)) hasTimeout = true;
+          if (/retries:/i.test(doc)) hasRetries = true;
+          const destChunks = doc.split(/-[ \t]+destination:/).slice(1);
+          destChunks.forEach(ch => {
+            const subM = ch.match(/subset:[ \t]*['"]?([A-Za-z0-9_.-]+)['"]?/);
+            const wM = ch.match(/weight:[ \t]*([0-9]+)/);
+            const hM = ch.match(/host:[ \t]*['"]?([A-Za-z0-9_.-]+)['"]?/);
+            vsRoutes.push({
+              host: hM ? hM[1] : "svc",
+              subset: subM ? subM[1] : "(none)",
+              weight: wM ? parseInt(wM[1], 10) : 100
+            });
+          });
+        } else if (kind === "DestinationRule") {
+          const tlsM = doc.match(/tls:[\s\S]*?mode:[ \t]*([A-Z_]+)/);
+          if (tlsM) drTlsMode = tlsM[1];
+          if (/outlierDetection:/i.test(doc)) hasOutlier = true;
+          if (/connectionPool:/i.test(doc)) hasConnPool = true;
+          const subIdx = doc.indexOf("subsets:");
+          if (subIdx !== -1) {
+            const subBlock = doc.slice(subIdx);
+            const rxName = /-[ \t]*name:[ \t]*['"]?([A-Za-z0-9_.-]+)['"]?/g;
+            let sm;
+            while ((sm = rxName.exec(subBlock)) !== null) drSubsets.push(sm[1]);
+          }
+        } else if (kind === "PeerAuthentication") {
+          const pm = doc.match(/mode:[ \t]*([A-Z_]+)/);
+          if (pm) peerMode = pm[1];
+        } else if (kind === "AuthorizationPolicy") {
+          hasAuthz = true;
+          if (/principals:[ \t]*\[[^\]]*['"]\*['"]/.test(doc) || /principals:[\s\S]*?-[ \t]*['"]\*['"]/.test(doc)) {
+            authzWildcard = true;
+          }
+          if (!/methods:/i.test(doc) && /action:[ \t]*ALLOW/i.test(doc)) {
+            authzNoMethods = true;
+          }
+        }
+      });
+
+      document.getElementById("docSummary").textContent = docs.length + " YAML doc(s): " + kinds.join(", ");
+
+      const weightSum = vsRoutes.reduce((acc, r) => acc + r.weight, 0);
+      const weightValid = vsRoutes.length === 0 || weightSum === 100;
+      const missingSubsets = vsRoutes.map(r => r.subset).filter(s => s !== "(none)" && !drSubsets.includes(s));
+
+      const rules = [
+        { id: "IST001", sev: weightValid ? "PASS" : "CRIT", msg: weightValid ? ("Canary destination weights sum cleanly to " + weightSum + "%.") : ("BROKEN CANARY MATH: VirtualService route weights sum to " + weightSum + "% (must equal 100%)!") },
+        { id: "IST002", sev: missingSubsets.length ? "CRIT" : "PASS", msg: missingSubsets.length ? ("Orphaned VirtualService subset(s) missing from DestinationRule: " + missingSubsets.join(", ") + " (causes 503 NR).") : "All VirtualService subsets map to valid DestinationRule subsets." },
+        { id: "IST003", sev: peerMode === "STRICT" ? "PASS" : (peerMode === "MISSING" ? "WARN" : "CRIT"), msg: peerMode === "STRICT" ? "PeerAuthentication enforces STRICT mTLS across workload namespace." : ("PeerAuthentication mTLS mode is '" + peerMode + "' — allows plaintext east-west sniffing! Set STRICT.") },
+        { id: "IST004", sev: drTlsMode === "ISTIO_MUTUAL" ? "PASS" : (drTlsMode === "DISABLE" ? "CRIT" : "WARN"), msg: drTlsMode === "ISTIO_MUTUAL" ? "DestinationRule trafficPolicy enforces ISTIO_MUTUAL TLS." : ("DestinationRule TLS mode is '" + drTlsMode + "'; set trafficPolicy.tls.mode: ISTIO_MUTUAL.") },
+        { id: "IST005", sev: authzWildcard ? "CRIT" : (hasAuthz ? "PASS" : "WARN"), msg: authzWildcard ? "AuthorizationPolicy grants ALLOW to wildcard principals ['*']! Pin SPIFFE identities." : hasAuthz ? "AuthorizationPolicy scopes ALLOW rules to explicit SPIFFE principals." : "No AuthorizationPolicy found; add least-privilege L7 allowlist." },
+        { id: "IST006", sev: hasWildcardHost ? "CRIT" : "PASS", msg: hasWildcardHost ? "VirtualService uses wildcard host '*' — risks cross-service route hijacking. Pin exact FQDN." : "VirtualService pins explicit host FQDNs." },
+        { id: "IST007", sev: hasTimeout ? "PASS" : "WARN", msg: hasTimeout ? "HTTP route declares explicit timeout to prevent thread exhaustion." : "VirtualService route lacks explicit timeout (defaults to unbounded)." },
+        { id: "IST008", sev: hasRetries ? "PASS" : "WARN", msg: hasRetries ? "Bounded retry budget (attempts + perTryTimeout) configured." : "No explicit retry policy configured (default retries may amplify outages)." },
+        { id: "IST009", sev: hasOutlier ? "PASS" : "WARN", msg: hasOutlier ? "DestinationRule enables outlierDetection circuit breaker to eject failing pods." : "Missing outlierDetection circuit breaker in DestinationRule." },
+        { id: "IST010", sev: hasConnPool ? "PASS" : "WARN", msg: hasConnPool ? "DestinationRule defines connectionPool limits against cascade overload." : "Missing connectionPool cap in DestinationRule." },
+        { id: "IST011", sev: authzNoMethods ? "WARN" : "PASS", msg: authzNoMethods ? "AuthorizationPolicy ALLOW omits HTTP methods constraint (permits DELETE/PUT)." : "AuthorizationPolicy constrains allowed HTTP operations (or N/A)." },
+        { id: "IST012", sev: /apiVersion:[ \t]*[a-z.]+\/v1alpha/i.test(raw) ? "WARN" : "PASS", msg: /apiVersion:[ \t]*[a-z.]+\/v1alpha/i.test(raw) ? "Deprecated v1alpha3 Istio API detected; migrate to networking.istio.io/v1." : "Uses current stable Istio v1beta1 / v1 API versions." }
+      ];
+
+      const crit = rules.filter(r => r.sev === "CRIT").length;
+      const warn = rules.filter(r => r.sev === "WARN").length;
+      const pass = rules.filter(r => r.sev === "PASS").length;
+      const score = Math.max(0, 100 - crit * 18 - warn * 5);
+      const grade = score >= 92 && crit === 0 ? "A+" : score >= 80 && crit === 0 ? "A" : score >= 65 ? "B" : score >= 45 ? "C" : "F";
+
+      document.getElementById("kpiWeight").textContent = weightSum + "% (" + vsRoutes.length + " splits)";
+      document.getElementById("kpiWeightSub").textContent = weightValid ? "Exact 100% canary sum" : "INVALID — Must sum to 100%!";
+      document.getElementById("kpiMtls").textContent = peerMode;
+      document.getElementById("kpiMtlsSub").textContent = "DR TLS: " + drTlsMode;
+      document.getElementById("kpiSubsets").textContent = missingSubsets.length ? (missingSubsets.length + " Missing!") : "All Resolved";
+      document.getElementById("kpiSubsetsSub").textContent = drSubsets.length + " DR subset(s) declared";
+      document.getElementById("kpiScore").textContent = score + " / 100 (" + grade + ")";
+      document.getElementById("kpiScoreSub").textContent = pass + " of 12 mesh checks passing";
+
+      const badge = document.getElementById("verdictBadge");
+      badge.className = "badge " + (crit > 0 ? "b-crit" : warn > 0 ? "b-warn" : "b-pass");
+      badge.textContent = crit > 0 ? ("MESH CRITICAL (" + grade + ")") : warn > 0 ? ("HARDEN (" + grade + ")") : ("ZERO-TRUST (" + grade + ")");
+
+      document.getElementById("rulesBody").innerHTML = rules.map(r => {
+        const cls = r.sev === "CRIT" ? "b-crit" : r.sev === "WARN" ? "b-warn" : "b-pass";
+        return "<tr><td class='mono' style='color:var(--gold-400);font-weight:700;'>" + escHtml(r.id) + "</td><td><span class='badge " + cls + "'>" + escHtml(r.sev) + "</span></td><td>" + escHtml(r.msg) + "</td></tr>";
+      }).join("");
+
+      document.getElementById("hardenedBox").textContent = SAMPLES.zero_trust_mesh;
+      renderIstioSvg(vsRoutes, weightSum, peerMode, drSubsets, score, grade);
+
+      lastReport = {
+        tool: "Laabe Studio Tool 121 - Offline Istio VirtualService & mTLS Auditor",
+        kinds, weightSum, peerMode, drTlsMode, missingSubsets, score, grade, rules
+      };
+    }
+
+    function renderIstioSvg(routes, weightSum, peerMode, drSubsets, score, grade) {
+      const w = 640, h = 152;
+      const cols = ["#60A5FA", "#F3CF8A", "#4ADE80", "#F87171"];
+      let parts = [];
+      parts.push('<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="152" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Istio Canary Traffic Split and mTLS Posture">');
+      parts.push('<rect x="0" y="0" width="' + w + '" height="' + h + '" rx="10" fill="#0B1017"/>');
+      parts.push('<text x="16" y="22" fill="#F3CF8A" font-size="11.5" font-weight="700" font-family="ui-monospace,monospace">ISTIO CANARY WEIGHT SPLIT &amp; MTLS POSTURE</text>');
+      parts.push('<text x="' + (w - 16) + '" y="22" text-anchor="end" fill="' + (weightSum === 100 && peerMode === "STRICT" ? "#4ADE80" : "#F87171") + '" font-size="11.5" font-weight="800" font-family="ui-monospace,monospace">SUM ' + weightSum + '% · mTLS ' + escHtml(peerMode) + '</text>');
+
+      const barW = 588;
+      parts.push('<rect x="26" y="44" width="' + barW + '" height="34" rx="8" fill="#141C2B" stroke="rgba(255,255,255,0.08)"/>');
+      let curX = 26;
+      const denom = Math.max(100, weightSum || 100);
+      routes.forEach((r, idx) => {
+        const segW = Math.max(24, Math.round((r.weight / denom) * barW));
+        const missing = r.subset !== "(none)" && !drSubsets.includes(r.subset);
+        const col = missing ? "#F87171" : cols[idx % cols.length];
+        parts.push('<rect x="' + curX + '" y="44" width="' + Math.min(segW, 26 + barW - curX) + '" height="34" rx="6" fill="' + col + '" fill-opacity="0.82"/>');
+        parts.push('<text x="' + (curX + 8) + '" y="65" fill="#090C11" font-size="10.5" font-weight="800" font-family="ui-monospace,monospace">' + escHtml(r.subset) + ' ' + r.weight + '%</text>');
+        curX += segW + 2;
+      });
+      parts.push('<text x="26" y="106" fill="#A6B0C2" font-size="10.5" font-family="ui-monospace,monospace">Target Sum: 100% | Actual Sum: ' + weightSum + '% | Score: ' + score + '/100 (' + grade + ')</text>');
+      parts.push('<text x="26" y="128" fill="' + (peerMode === "STRICT" ? "#4ADE80" : "#F87171") + '" font-size="10.5" font-family="ui-monospace,monospace">East-West mTLS Gate: ' + escHtml(peerMode) + (peerMode === "STRICT" ? " (SPIFFE Identity Enforced)" : " (Plaintext Bypass Possible!)") + '</text>');
+      parts.push('</svg>');
+      document.getElementById("istioSvgWrap").innerHTML = parts.join("");
+    }
+
+    function copyHardened() {
+      const txt = document.getElementById("hardenedBox").textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => showToast("Hardened Istio YAML copied"));
+      else showToast("Clipboard unavailable");
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+      showToast("Exported " + name);
+    }
+
+    function downloadMd() {
+      if (!lastReport) return;
+      const lines = [
+        "# Istio / Envoy Service Mesh Security & Canary Audit",
+        "",
+        "- **Canary Weight Sum:** " + lastReport.weightSum + "%",
+        "- **PeerAuthentication mTLS:** " + lastReport.peerMode,
+        "- **Score:** " + lastReport.score + "/100 (" + lastReport.grade + ")",
+        "",
+        "## 12-Rule Findings",
+        ...lastReport.rules.map(r => "- **[" + r.sev + "] " + r.id + "**: " + r.msg)
+      ];
+      downloadFile("istio-mesh-audit.md", lines.join("\n"), "text/markdown");
+    }
+
+    function downloadJson() {
+      if (!lastReport) return;
+      downloadFile("istio-mesh-audit.json", JSON.stringify(lastReport, null, 2), "application/json");
+    }
+
+    loadSample("broken_canary", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

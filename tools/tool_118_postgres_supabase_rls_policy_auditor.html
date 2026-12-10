@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline PostgreSQL &amp; Supabase RLS Policy Auditor &amp; Patch Generator — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline PostgreSQL and Supabase DDL Row-Level Security (RLS) policy auditor and SQL patch generator. Detect unprotected public tables, USING (true) leaks, anon GRANT exposures, user_metadata spoofing, missing WITH CHECK clauses, and uncached auth.uid() plans across 12 rules (RLS001–RLS012) — Tool 118 of the 124-Tool 31x4 Matrix v31.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline PostgreSQL / Supabase DDL &amp; RLS Policy Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit PostgreSQL &amp; Supabase Row-Level Security DDL offline, simulate anon vs authenticated table access, and generate zero-trust SQL remediation migrations.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline PostgreSQL and Supabase DDL Row-Level Security Policy Auditor",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why is referencing user_metadata inside a Supabase RLS policy insecure?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "End users can self-update their own raw_user_meta_data via client auth APIs, so checking auth.jwt() -> 'user_metadata' for admin roles allows trivial privilege escalation. Always read roles from app_metadata or a locked server-managed table."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why should Supabase RLS policies wrap auth.uid() in a scalar subquery (SELECT auth.uid())?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Wrapping auth.uid() inside (SELECT auth.uid()) allows PostgreSQL's planner to cache the value as a per-statement InitPlan instead of re-evaluating the function for every scanned row, often improving query speed by 10x or more."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this PostgreSQL RLS auditor send our SQL schema or table names to any server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All DDL parsing, 12-rule RLS exposure auditing, SVG table-matrix rendering, and SQL remediation migration generation run 100% locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 980px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.18fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .form-row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 10px; }
+    @media (max-width: 600px) { .form-row-2 { grid-template-columns: 1fr; } }
+    select, textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.3px; padding: 8px 10px; outline: none;
+    }
+    textarea { min-height: 290px; resize: vertical; line-height: 1.44; }
+    select:focus, textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.44; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 13.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; word-break: break-all; }
+    .kpi-sub { font-size: 10.5px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 240px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.2px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); word-break: break-all; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 124 Tools</a>
+        <a href="./tool_113_sql_query_plan_index_advisor_offline.html">SQL Plan Advisor</a>
+        <a href="./tool_46_sql_query_formatter_explainer_linter.html">SQL Linter</a>
+        <a href="./tool_117_saml_oidc_federation_trust_auditor.html">SAML/OIDC Auditor</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=postgres_supabase_rls_policy_auditor#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-68 &amp; LS-57 Vault &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 118 &middot; 31&times;4 Matrix (v31.0) &middot; PostgreSQL &amp; Supabase RLS Auditor</span>
+        <span class="pill pill-privacy">12-Rule DDL &amp; Patch Engine &middot; Zero-Cloud</span>
+      </div>
+      <h1>Offline PostgreSQL &amp; Supabase DDL Row-Level Security Policy Auditor</h1>
+      <p>Audit <strong>PostgreSQL</strong> and <strong>Supabase</strong> schema migrations offline across <strong>12 multi-tenant isolation checks (RLS001&ndash;RLS012)</strong>: catch public tables without <code>ENABLE ROW LEVEL SECURITY</code>, blanket <code>USING (true)</code> leaks, dangerous <code>anon</code> grants, spoofable <code>user_metadata</code> JWT checks, unsafe <code>SECURITY DEFINER</code> functions, and uncached <code>auth.uid()</code> predicates — plus 1-click SQL remediation migrations.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Schema Security:</strong> Audit production PostgreSQL / Supabase migrations and tenant isolation rules locally in RAM with zero database connections.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">ENABLE + FORCE RLS + INITPLAN PATCHER</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">DDL &amp; RLS Scenarios:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('unprotected_public', this)">CRITICAL Unprotected Supabase Public Tables + Anon Grants</button>
+        <button type="button" class="chip-btn" onclick="loadSample('broken_rls_metadata', this)">CRITICAL USING (true) + user_metadata Spoof + Missing WITH CHECK</button>
+        <button type="button" class="chip-btn" onclick="loadSample('perf_drift', this)">WARN Uncached auth.uid() &amp; Missing Tenant Index</button>
+        <button type="button" class="chip-btn" onclick="loadSample('zero_trust_rls', this)">A+ Hardened Multi-Tenant Supabase RLS + InitPlan</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. PostgreSQL / Supabase Migration SQL</span>
+            <span id="tblSummary" style="font-family:var(--font-mono);font-size:11px;color:var(--sky);">DDL Parser Ready</span>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field" style="margin-bottom:0;">
+              <label for="simRole">Simulated PostgREST Role</label>
+              <select id="simRole" onchange="runRlsAudit()">
+                <option value="anon">anon (Unauthenticated API Client)</option>
+                <option value="authenticated">authenticated (Signed-In Tenant)</option>
+                <option value="public">public (Default PG Role)</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="tenantCol">Expected Owner / Tenant Column</label>
+              <select id="tenantCol" onchange="runRlsAudit()">
+                <option value="user_id">user_id</option>
+                <option value="tenant_id">tenant_id</option>
+                <option value="org_id">org_id</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="sqlInput">Paste CREATE TABLE, ALTER TABLE, GRANT &amp; CREATE POLICY SQL</label>
+            <textarea id="sqlInput" spellcheck="false" oninput="runRlsAudit()"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-primary" onclick="runRlsAudit()">Audit RLS Policies</button>
+            <button type="button" class="btn" onclick="copyPatch()">Copy SQL Patch</button>
+            <button type="button" class="btn" onclick="downloadSql()">Export .sql Patch</button>
+            <button type="button" class="btn" onclick="downloadMd()">Export .md</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Table Exposure Matrix &amp; 12-Rule RLS Security Audit</span>
+            <span id="verdictBadge" class="badge b-crit">DATA LEAK RISK</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">RLS Table Coverage</div>
+              <div class="kpi-val" id="kpiCov">-</div>
+              <div class="kpi-sub" id="kpiCovSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Simulated Role Exposure</div>
+              <div class="kpi-val" id="kpiRole">-</div>
+              <div class="kpi-sub" id="kpiRoleSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Critical / Warn Findings</div>
+              <div class="kpi-val" id="kpiCounts">-</div>
+              <div class="kpi-sub" id="kpiCountsSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">RLS Isolation Score</div>
+              <div class="kpi-val" id="kpiScore">-</div>
+              <div class="kpi-sub" id="kpiScoreSub">-</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="rlsSvgWrap"></div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">12-Rule PostgreSQL / Supabase RLS Audit (RLS001&ndash;RLS012)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:78px;">Rule</th>
+                  <th style="width:76px;">Status</th>
+                  <th>Isolation Finding &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="rulesBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Auto-Generated Zero-Trust RLS Remediation Migration (.sql)</div>
+          <pre class="code-box" id="patchBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Gate Every Supabase &amp; PostgreSQL Migration Before Deploy</h2>
+        <p>Pair this offline RLS policy auditor with <strong>LS-68 Postgres &amp; Supabase RLS CI Guard</strong> for automated PR migration linting, or unlock all 60+ offline DevSecOps CLIs in the flagship <strong>LS-57 500-SKU Enterprise Master Vault ($399)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/5kQ8wRan50tJex5c5VfQI0U" target="_blank" rel="noopener noreferrer">Unlock LS-57 Vault ($399) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=postgres_supabase_rls_policy_auditor#products" target="_blank" rel="noopener noreferrer">Explore LS-68 &amp; Pro Toolkits &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 118: Offline PostgreSQL &amp; Supabase RLS Policy Auditor (31&times;4 Matrix v31.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 124 Free Tools</a> &middot; <a href="./tool_117_saml_oidc_federation_trust_auditor.html">Tool 117: SAML/OIDC Auditor</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    function escHtml(s) {
+      return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+    }
+
+    const SAMPLES = {
+      unprotected_public: [
+        "CREATE TABLE public.invoices (",
+        "  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),",
+        "  user_id uuid NOT NULL,",
+        "  amount_cents integer NOT NULL,",
+        "  customer_email text NOT NULL",
+        ");",
+        "",
+        "CREATE TABLE public.audit_events (",
+        "  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,",
+        "  user_id uuid NOT NULL,",
+        "  payload jsonb",
+        ");",
+        "",
+        "GRANT SELECT, INSERT, UPDATE, DELETE ON public.invoices TO anon;",
+        "",
+        "CREATE OR REPLACE FUNCTION public.mark_paid(inv_id uuid)",
+        "RETURNS void LANGUAGE plpgsql SECURITY DEFINER AS $$",
+        "BEGIN",
+        "  UPDATE public.invoices SET amount_cents = 0 WHERE id = inv_id;",
+        "END;",
+        "$$;"
+      ].join("\n"),
+
+      broken_rls_metadata: [
+        "CREATE TABLE public.profiles (",
+        "  id uuid PRIMARY KEY,",
+        "  user_id uuid NOT NULL,",
+        "  plan_tier text DEFAULT 'free'",
+        ");",
+        "",
+        "ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;",
+        "",
+        "CREATE POLICY \"allow_all_read_write\" ON public.profiles",
+        "  FOR ALL TO public",
+        "  USING (true);",
+        "",
+        "CREATE POLICY \"admin_override\" ON public.profiles",
+        "  FOR UPDATE TO authenticated",
+        "  USING ((auth.jwt() -> 'user_metadata' ->> 'role') = 'admin');"
+      ].join("\n"),
+
+      perf_drift: [
+        "CREATE TABLE public.documents (",
+        "  id uuid PRIMARY KEY,",
+        "  user_id uuid NOT NULL,",
+        "  title text NOT NULL",
+        ");",
+        "",
+        "ALTER TABLE public.documents ENABLE ROW LEVEL SECURITY;",
+        "",
+        "CREATE POLICY \"owner_all\" ON public.documents",
+        "  FOR ALL TO authenticated",
+        "  USING (auth.uid() = user_id)",
+        "  WITH CHECK (auth.uid() = user_id);"
+      ].join("\n"),
+
+      zero_trust_rls: [
+        "CREATE TABLE public.documents (",
+        "  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),",
+        "  user_id uuid NOT NULL,",
+        "  title text NOT NULL",
+        ");",
+        "",
+        "CREATE INDEX idx_documents_user_id ON public.documents (user_id);",
+        "REVOKE ALL ON public.documents FROM anon, public;",
+        "ALTER TABLE public.documents ENABLE ROW LEVEL SECURITY;",
+        "ALTER TABLE public.documents FORCE ROW LEVEL SECURITY;",
+        "",
+        "CREATE POLICY \"documents_select_own\" ON public.documents",
+        "  FOR SELECT TO authenticated",
+        "  USING ((SELECT auth.uid()) = user_id);",
+        "",
+        "CREATE POLICY \"documents_insert_own\" ON public.documents",
+        "  FOR INSERT TO authenticated",
+        "  WITH CHECK ((SELECT auth.uid()) = user_id);",
+        "",
+        "CREATE POLICY \"documents_update_own\" ON public.documents",
+        "  FOR UPDATE TO authenticated",
+        "  USING ((SELECT auth.uid()) = user_id)",
+        "  WITH CHECK ((SELECT auth.uid()) = user_id);",
+        "",
+        "CREATE POLICY \"documents_delete_own\" ON public.documents",
+        "  FOR DELETE TO authenticated",
+        "  USING ((SELECT auth.uid()) = user_id);",
+        "",
+        "CREATE OR REPLACE FUNCTION public.safe_summary()",
+        "RETURNS integer LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$",
+        "  SELECT count(*)::integer FROM public.documents WHERE user_id = (SELECT auth.uid());",
+        "$$;"
+      ].join("\n")
+    };
+
+    let lastReport = null;
+
+    function loadSample(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("sqlInput").value = SAMPLES[key];
+      runRlsAudit();
+    }
+
+    function normTable(name) {
+      return String(name || "").replace(/["`]/g, "").trim().toLowerCase();
+    }
+
+    function runRlsAudit() {
+      const sql = (document.getElementById("sqlInput").value || "");
+      const simRole = document.getElementById("simRole").value;
+      const tenantCol = document.getElementById("tenantCol").value;
+
+      const tables = {};
+      const tblRx = /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([a-zA-Z0-9_."`]+)/gi;
+      let m;
+      while ((m = tblRx.exec(sql)) !== null) {
+        const t = normTable(m[1]);
+        if (!tables[t]) tables[t] = { name: t, rlsEnabled: false, rlsForced: false, policies: [], anonGrant: false, indexed: false };
+      }
+
+      const enableRx = /ALTER\s+TABLE\s+(?:ONLY\s+)?([a-zA-Z0-9_."`]+)\s+ENABLE\s+ROW\s+LEVEL\s+SECURITY/gi;
+      while ((m = enableRx.exec(sql)) !== null) {
+        const t = normTable(m[1]);
+        if (!tables[t]) tables[t] = { name: t, rlsEnabled: true, rlsForced: false, policies: [], anonGrant: false, indexed: false };
+        else tables[t].rlsEnabled = true;
+      }
+
+      const forceRx = /ALTER\s+TABLE\s+(?:ONLY\s+)?([a-zA-Z0-9_."`]+)\s+FORCE\s+ROW\s+LEVEL\s+SECURITY/gi;
+      while ((m = forceRx.exec(sql)) !== null) {
+        const t = normTable(m[1]);
+        if (tables[t]) tables[t].rlsForced = true;
+      }
+
+      const grantRx = /GRANT\s+[^;]+\bON\s+(?:TABLE\s+)?([a-zA-Z0-9_."`]+)\s+TO\s+([^;]+)/gi;
+      while ((m = grantRx.exec(sql)) !== null) {
+        const t = normTable(m[1]);
+        const target = m[2].toLowerCase();
+        if (tables[t] && (/\banon\b/.test(target) || /\bpublic\b/.test(target))) {
+          tables[t].anonGrant = true;
+        }
+      }
+
+      const idxRx = /CREATE\s+(?:UNIQUE\s+)?INDEX\s+[^;]*\bON\s+([a-zA-Z0-9_."`]+)\s*\(([^)]+)\)/gi;
+      while ((m = idxRx.exec(sql)) !== null) {
+        const t = normTable(m[1]);
+        const cols = m[2].toLowerCase();
+        if (tables[t] && (cols.includes(tenantCol) || cols.includes("user_id") || cols.includes("tenant_id") || cols.includes("org_id"))) {
+          tables[t].indexed = true;
+        }
+      }
+
+      const policies = [];
+      const polRx = /CREATE\s+POLICY\s+["']?([^"'\n]+?)["']?\s+ON\s+([a-zA-Z0-9_."`]+)([\s\S]*?);/gi;
+      while ((m = polRx.exec(sql)) !== null) {
+        const name = m[1].trim();
+        const tbl = normTable(m[2]);
+        const body = m[3];
+        const forMatch = body.match(/\bFOR\s+(ALL|SELECT|INSERT|UPDATE|DELETE)\b/i);
+        const cmd = forMatch ? forMatch[1].toUpperCase() : "ALL";
+        const toMatch = body.match(/\bTO\s+([a-zA-Z0-9_,\s]+)/i);
+        const roles = toMatch ? toMatch[1].split(/\s*,\s*/).map(r => r.trim().toLowerCase().split(/\s+/)[0]).filter(Boolean) : ["public"];
+        const usingMatch = body.match(/\bUSING\s*\(([\s\S]*?)\)(?:\s+WITH\s+CHECK|\s*$)/i);
+        const checkMatch = body.match(/\bWITH\s+CHECK\s*\(([\s\S]*?)\)\s*$/i);
+        const pObj = {
+          name, tbl, cmd, roles,
+          usingExpr: usingMatch ? usingMatch[1].trim() : "",
+          checkExpr: checkMatch ? checkMatch[1].trim() : "",
+          raw: body
+        };
+        policies.push(pObj);
+        if (!tables[tbl]) tables[tbl] = { name: tbl, rlsEnabled: false, rlsForced: false, policies: [], anonGrant: false, indexed: false };
+        tables[tbl].policies.push(pObj);
+      }
+
+      const tblList = Object.values(tables);
+      document.getElementById("tblSummary").textContent = tblList.length + " table(s) · " + policies.length + " policy(ies)";
+
+      const missingRlsTbls = tblList.filter(t => !t.rlsEnabled);
+      const unforcedTbls = tblList.filter(t => t.rlsEnabled && !t.rlsForced);
+      const anonGrantTbls = tblList.filter(t => t.anonGrant);
+      const blanketTruePols = policies.filter(p => /^\s*true\s*$/i.test(p.usingExpr) || /^\s*true\s*$/i.test(p.checkExpr));
+      const missingWithCheckPols = policies.filter(p => (p.cmd === "ALL" || p.cmd === "INSERT" || p.cmd === "UPDATE") && !p.checkExpr);
+      const publicRolePols = policies.filter(p => p.roles.includes("public") || p.roles.includes("anon"));
+      const userMetadataBug = /user_metadata/i.test(sql);
+      const secDefinerNoSearchPath = /SECURITY\s+DEFINER/i.test(sql) && !/SET\s+search_path\s*=/i.test(sql);
+      const uncachedAuthUid = policies.some(p => /auth\.(uid|jwt)\(\)/i.test(p.raw) && !/\(\s*SELECT\s+auth\.(uid|jwt)\(\)\s*\)/i.test(p.raw));
+      const broadForAll = policies.some(p => p.cmd === "ALL");
+      const missingTenantPred = policies.some(p => !new RegExp(tenantCol + "|user_id|tenant_id|org_id|owner_id", "i").test(p.raw));
+      const unindexedTbls = tblList.filter(t => !t.indexed);
+
+      const exposedForSimRole = tblList.filter(t => {
+        if (!t.rlsEnabled) return true;
+        return t.policies.some(p => (p.roles.includes(simRole) || p.roles.includes("public")) && /^\s*true\s*$/i.test(p.usingExpr));
+      });
+
+      const rules = [
+        { id: "RLS001", sev: missingRlsTbls.length ? "CRIT" : "PASS", msg: missingRlsTbls.length ? ("RLS DISABLED on " + missingRlsTbls.map(t => t.name).join(", ") + " — PostgREST exposes all rows!") : "All discovered tables enable Row-Level Security." },
+        { id: "RLS002", sev: blanketTruePols.length ? "CRIT" : "PASS", msg: blanketTruePols.length ? ("Blanket USING(true) / WITH CHECK(true) policy detected: " + blanketTruePols.map(p => p.name).join(", ") + ".") : "No blanket USING (true) bypass policies detected." },
+        { id: "RLS003", sev: anonGrantTbls.length ? "CRIT" : "PASS", msg: anonGrantTbls.length ? ("Dangerous GRANT TO anon/public on " + anonGrantTbls.map(t => t.name).join(", ") + ". REVOKE ALL from anon.") : "No overly permissive anon/public table GRANTs found." },
+        { id: "RLS004", sev: missingWithCheckPols.length ? "CRIT" : "PASS", msg: missingWithCheckPols.length ? ("Write policy missing explicit WITH CHECK: " + missingWithCheckPols.map(p => p.name).join(", ") + " (allows cross-tenant row insertion/reassignment).") : "All INSERT/UPDATE/ALL policies define explicit WITH CHECK guards." },
+        { id: "RLS005", sev: publicRolePols.length ? "WARN" : "PASS", msg: publicRolePols.length ? ("Policy targets TO public/anon (" + publicRolePols.map(p => p.name).join(", ") + "); scope strictly TO authenticated.") : "Policies scope explicitly to authenticated roles." },
+        { id: "RLS006", sev: userMetadataBug ? "CRIT" : "PASS", msg: userMetadataBug ? "CRITICAL Supabase privilege escalation: user_metadata is client-editable! Switch to app_metadata or server roles table." : "No insecure user_metadata authorization checks detected." },
+        { id: "RLS007", sev: secDefinerNoSearchPath ? "CRIT" : "PASS", msg: secDefinerNoSearchPath ? "SECURITY DEFINER function lacks 'SET search_path = \"\"' — vulnerable to schema shadowing!" : "All SECURITY DEFINER functions lock search_path (or none present)." },
+        { id: "RLS008", sev: unforcedTbls.length ? "WARN" : "PASS", msg: unforcedTbls.length ? ("Missing FORCE ROW LEVEL SECURITY on " + unforcedTbls.map(t => t.name).join(", ") + " (table owners bypass RLS).") : "FORCE ROW LEVEL SECURITY active across RLS-enabled tables." },
+        { id: "RLS009", sev: uncachedAuthUid ? "WARN" : "PASS", msg: uncachedAuthUid ? "Performance trap: raw auth.uid()/auth.jwt() evaluates per row! Wrap as (SELECT auth.uid()) for InitPlan caching." : "Auth helpers use InitPlan-cached (SELECT auth.uid()) pattern." },
+        { id: "RLS010", sev: broadForAll ? "WARN" : "PASS", msg: broadForAll ? "Coarse FOR ALL policy detected; split into granular SELECT, INSERT, UPDATE, and DELETE policies." : "Policies use granular per-command (SELECT/INSERT/UPDATE/DELETE) scopes." },
+        { id: "RLS011", sev: (policies.length > 0 && missingTenantPred) ? "CRIT" : "PASS", msg: (policies.length > 0 && missingTenantPred) ? ("Policy lacks tenant ownership predicate (" + tenantCol + " / user_id / org_id).") : "Policies reference explicit owner/tenant isolation columns." },
+        { id: "RLS012", sev: unindexedTbls.length ? "WARN" : "PASS", msg: unindexedTbls.length ? ("No B-tree index found on RLS column for " + unindexedTbls.map(t => t.name).join(", ") + " (risk of Seq Scan under RLS).") : "RLS predicate columns carry supporting indexes." }
+      ];
+
+      const crit = rules.filter(r => r.sev === "CRIT").length;
+      const warn = rules.filter(r => r.sev === "WARN").length;
+      const pass = rules.filter(r => r.sev === "PASS").length;
+      const score = Math.max(0, 100 - crit * 17 - warn * 5);
+      const grade = score >= 92 && crit === 0 ? "A+" : score >= 80 && crit === 0 ? "A" : score >= 65 ? "B" : score >= 45 ? "C" : "F";
+      const rlsOnCount = tblList.filter(t => t.rlsEnabled).length;
+
+      document.getElementById("kpiCov").textContent = rlsOnCount + " / " + tblList.length + " Tables";
+      document.getElementById("kpiCovSub").textContent = missingRlsTbls.length ? (missingRlsTbls.length + " table(s) unprotected") : "100% RLS enabled";
+      document.getElementById("kpiRole").textContent = exposedForSimRole.length ? ("EXPOSED (" + exposedForSimRole.length + ")") : "ISOLATED";
+      document.getElementById("kpiRoleSub").textContent = "Role: " + simRole;
+      document.getElementById("kpiCounts").textContent = crit + " CRIT / " + warn + " WARN";
+      document.getElementById("kpiCountsSub").textContent = pass + " of 12 checks passing";
+      document.getElementById("kpiScore").textContent = score + " / 100 (" + grade + ")";
+      document.getElementById("kpiScoreSub").textContent = crit === 0 ? "Multi-tenant boundary verified" : "Fix critical leaks before deploy";
+
+      const badge = document.getElementById("verdictBadge");
+      badge.className = "badge " + (crit > 0 ? "b-crit" : warn > 0 ? "b-warn" : "b-pass");
+      badge.textContent = exposedForSimRole.length ? "TENANT LEAK RISK" : crit > 0 ? ("CRITICAL (" + grade + ")") : ("ISOLATED (" + grade + ")");
+
+      document.getElementById("rulesBody").innerHTML = rules.map(r => {
+        const cls = r.sev === "CRIT" ? "b-crit" : r.sev === "WARN" ? "b-warn" : "b-pass";
+        return "<tr><td class='mono' style='color:var(--gold-400);font-weight:700;'>" + escHtml(r.id) + "</td><td><span class='badge " + cls + "'>" + escHtml(r.sev) + "</span></td><td>" + escHtml(r.msg) + "</td></tr>";
+      }).join("");
+
+      const patchLines = ["-- Auto-Generated PostgreSQL / Supabase Zero-Trust RLS Remediation Patch", "BEGIN;"];
+      (tblList.length ? tblList : [{ name: "public.app_records" }]).forEach(t => {
+        const shortName = t.name.split(".").pop();
+        patchLines.push("");
+        patchLines.push("-- Harden table: " + t.name);
+        patchLines.push("REVOKE ALL ON " + t.name + " FROM anon, public;");
+        patchLines.push("ALTER TABLE " + t.name + " ENABLE ROW LEVEL SECURITY;");
+        patchLines.push("ALTER TABLE " + t.name + " FORCE ROW LEVEL SECURITY;");
+        patchLines.push("CREATE INDEX IF NOT EXISTS idx_" + shortName + "_" + tenantCol + " ON " + t.name + " (" + tenantCol + ");");
+        patchLines.push("CREATE POLICY \"" + shortName + "_select_own\" ON " + t.name + " FOR SELECT TO authenticated USING ((SELECT auth.uid()) = " + tenantCol + ");");
+        patchLines.push("CREATE POLICY \"" + shortName + "_insert_own\" ON " + t.name + " FOR INSERT TO authenticated WITH CHECK ((SELECT auth.uid()) = " + tenantCol + ");");
+        patchLines.push("CREATE POLICY \"" + shortName + "_update_own\" ON " + t.name + " FOR UPDATE TO authenticated USING ((SELECT auth.uid()) = " + tenantCol + ") WITH CHECK ((SELECT auth.uid()) = " + tenantCol + ");");
+        patchLines.push("CREATE POLICY \"" + shortName + "_delete_own\" ON " + t.name + " FOR DELETE TO authenticated USING ((SELECT auth.uid()) = " + tenantCol + ");");
+      });
+      patchLines.push("");
+      patchLines.push("COMMIT;");
+      const patchText = patchLines.join("\n");
+      document.getElementById("patchBox").textContent = patchText;
+
+      renderRlsSvg(tblList, simRole, score, grade);
+      lastReport = {
+        tool: "Laabe Studio Tool 118 - Offline PostgreSQL & Supabase RLS Auditor",
+        simRole, tenantCol, score, grade,
+        tables: tblList.map(t => ({ name: t.name, rlsEnabled: t.rlsEnabled, rlsForced: t.rlsForced, policyCount: t.policies.length, anonGrant: t.anonGrant, indexed: t.indexed })),
+        rules, patchText
+      };
+    }
+
+    function renderRlsSvg(tblList, simRole, score, grade) {
+      const rows = (tblList.length ? tblList.slice(0, 4) : [{ name: "(no tables)", rlsEnabled: false, rlsForced: false, policies: [], indexed: false }]);
+      const w = 640, h = 58 + rows.length * 32;
+      let parts = [];
+      parts.push('<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="' + h + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PostgreSQL RLS Table Isolation Matrix">');
+      parts.push('<rect x="0" y="0" width="' + w + '" height="' + h + '" rx="10" fill="#0B1017"/>');
+      parts.push('<text x="16" y="22" fill="#F3CF8A" font-size="11.5" font-weight="700" font-family="ui-monospace,monospace">POSTGRESQL / SUPABASE RLS TABLE ISOLATION MATRIX</text>');
+      parts.push('<text x="' + (w - 16) + '" y="22" text-anchor="end" fill="' + (score >= 85 ? "#4ADE80" : score >= 60 ? "#FBBF24" : "#F87171") + '" font-size="11.5" font-weight="800" font-family="ui-monospace,monospace">SCORE ' + score + '/100 (' + grade + ')</text>');
+      parts.push('<text x="16" y="44" fill="#768298" font-size="9.5" font-family="ui-monospace,monospace">TABLE</text>');
+      parts.push('<text x="235" y="44" fill="#768298" font-size="9.5" font-family="ui-monospace,monospace">RLS</text>');
+      parts.push('<text x="315" y="44" fill="#768298" font-size="9.5" font-family="ui-monospace,monospace">FORCE</text>');
+      parts.push('<text x="395" y="44" fill="#768298" font-size="9.5" font-family="ui-monospace,monospace">POLICIES</text>');
+      parts.push('<text x="485" y="44" fill="#768298" font-size="9.5" font-family="ui-monospace,monospace">INDEX</text>');
+      parts.push('<text x="555" y="44" fill="#768298" font-size="9.5" font-family="ui-monospace,monospace">' + escHtml(simRole.toUpperCase()) + '</text>');
+
+      rows.forEach((t, idx) => {
+        const y = 52 + idx * 32;
+        const exposed = !t.rlsEnabled || t.policies.some(p => /^\s*true\s*$/i.test(p.usingExpr));
+        parts.push('<rect x="12" y="' + y + '" width="' + (w - 24) + '" height="26" rx="6" fill="#131B28" stroke="rgba(255,255,255,0.06)"/>');
+        parts.push('<text x="20" y="' + (y + 17) + '" fill="#F5F7FA" font-size="10.5" font-family="ui-monospace,monospace">' + escHtml(t.name.slice(0, 28)) + '</text>');
+        parts.push('<text x="235" y="' + (y + 17) + '" fill="' + (t.rlsEnabled ? "#4ADE80" : "#F87171") + '" font-size="10.2" font-weight="700" font-family="ui-monospace,monospace">' + (t.rlsEnabled ? "ON" : "OFF") + '</text>');
+        parts.push('<text x="315" y="' + (y + 17) + '" fill="' + (t.rlsForced ? "#4ADE80" : "#FBBF24") + '" font-size="10.2" font-weight="700" font-family="ui-monospace,monospace">' + (t.rlsForced ? "YES" : "NO") + '</text>');
+        parts.push('<text x="395" y="' + (y + 17) + '" fill="#60A5FA" font-size="10.2" font-weight="700" font-family="ui-monospace,monospace">' + t.policies.length + ' rules</text>');
+        parts.push('<text x="485" y="' + (y + 17) + '" fill="' + (t.indexed ? "#4ADE80" : "#FBBF24") + '" font-size="10.2" font-weight="700" font-family="ui-monospace,monospace">' + (t.indexed ? "OK" : "NONE") + '</text>');
+        parts.push('<text x="555" y="' + (y + 17) + '" fill="' + (exposed ? "#F87171" : "#4ADE80") + '" font-size="10.2" font-weight="700" font-family="ui-monospace,monospace">' + (exposed ? "LEAK!" : "SAFE") + '</text>');
+      });
+      parts.push('</svg>');
+      document.getElementById("rlsSvgWrap").innerHTML = parts.join("");
+    }
+
+    function copyPatch() {
+      const txt = document.getElementById("patchBox").textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => showToast("SQL RLS patch copied"));
+      else showToast("Clipboard unavailable");
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+      showToast("Exported " + name);
+    }
+
+    function downloadSql() {
+      if (!lastReport) return;
+      downloadFile("rls-zero-trust-patch.sql", lastReport.patchText, "text/sql");
+    }
+
+    function downloadMd() {
+      if (!lastReport) return;
+      const lines = [
+        "# PostgreSQL & Supabase RLS Policy Audit",
+        "",
+        "- **Simulated Role:** " + lastReport.simRole,
+        "- **Score:** " + lastReport.score + "/100 (" + lastReport.grade + ")",
+        "",
+        "## 12-Rule Findings",
+        ...lastReport.rules.map(r => "- **[" + r.sev + "] " + r.id + "**: " + r.msg)
+      ];
+      downloadFile("postgres-rls-audit.md", lines.join("\n"), "text/markdown");
+    }
+
+    loadSample("unprotected_public", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

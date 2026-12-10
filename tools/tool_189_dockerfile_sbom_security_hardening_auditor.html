@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Dockerfile &amp; Containerfile 14-Rule Security Hardening &amp; SBOM Auditor — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline Dockerfile and Containerfile security hardening auditor: check 14 CIS/SLSA rules (Non-Root, @sha256 Pinning, Multi-Stage, Credential Leaks, SBOM &amp; Cosign) with a live SVG Layer Security Boundary Map.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Dockerfile &amp; SBOM 14-Rule Security Hardening Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit Dockerfiles offline across 14 CIS/Supply-Chain rules, visualize the 5-stage SVG Container Security Boundary Map, and export a hardened Distroless multi-stage Dockerfile.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline Dockerfile and Containerfile 14-Rule Security Hardening and SBOM Auditor",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why should every Dockerfile pin base images by @sha256 digest?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Mutable tags like :latest or even :20-alpine can change silently upstream; digest pinning guarantees reproducible builds and prevents supply-chain tag hijacking."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why do security audits require multi-stage Distroless builds with a non-root USER?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Removing compilers, shells, and package managers eliminates OS CVEs and post-exploitation tools, while running as UID 65532 limits container escape blast radius."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is my Dockerfile or internal build recipe uploaded anywhere?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All 14 rule checks, SVG boundary maps, and hardened Dockerfile exports run 100% locally in your browser memory."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 230px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 310px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 210px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .check-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 8px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); margin-bottom: 6px; font-size: 11.8px; cursor: pointer; }
+    .check-row:hover { border-color: var(--border-gold); }
+    .check-row input[type="checkbox"] { accent-color: #D9A75A; width: 15px; height: 15px; flex-shrink: 0; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 11.6px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 196 Tools</a>
+        <a href="./tool_188_finops_kubernetes_rightsizing_spot_savings_calculator.html">Tool 188: K8s FinOps</a>
+        <a href="./tool_190_aws_cloud_finops_waste_savings_estimator.html">Tool 190: AWS FinOps Waste</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=dockerfile_sbom_hardening_ls87#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-87 100-Seat Vault ($599) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 189 &middot; 49&times;4 Matrix (v49.0) &middot; Dockerfile &amp; SBOM Hardening</span>
+        <span class="pill pill-privacy">14 CIS/SLSA Rules &middot; SVG Layer Boundary Map</span>
+      </div>
+      <h1>Offline Dockerfile / Containerfile 14-Rule Security Hardening &amp; SBOM Auditor</h1>
+      <p>Audit any <strong>Dockerfile or Containerfile</strong> 100% locally across <strong>14 CIS &amp; SLSA supply-chain controls</strong>: enforce non-root <code>USER</code>, immutable <code>@sha256</code> digest pinning, multi-stage Distroless builds, zero hardcoded credential leaks, and BuildKit SBOM attestation on a live <strong>SVG Layer Security Boundary Map</strong>.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Runtime Privacy:</strong> Your Dockerfiles, internal registry paths, and build scripts never leave browser memory.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">14 HARDENING RULES &middot; SVG LAYER BOUNDARY &middot; DISTROLESS PATCH</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Container Profiles:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('vulnerable_legacy', this)">Vulnerable Root :latest (High Exposure)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('partial_alpine', this)">Partial Multi-Stage Alpine (Missing Pin &amp; SBOM)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('hardened_distroless', this)">Hardened Distroless + SBOM + Cosign (14/14 Pass)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Paste Dockerfile / Containerfile &amp; SBOM Attestation Controls</span>
+            <span id="stageBadge" class="mono" style="font-size:11px;color:var(--sky);">Stages: 1</span>
+          </div>
+          <textarea id="dockerInput" spellcheck="false" oninput="runAudit()"></textarea>
+
+          <div style="margin-top:12px;">
+            <label class="check-row">
+              <span>CI pipeline emits SPDX / CycloneDX SBOM attestation via BuildKit <code>--sbom=true</code></span>
+              <input type="checkbox" id="chkSbom" onchange="runAudit()">
+            </label>
+            <label class="check-row">
+              <span>SLSA Level 2+ provenance &amp; Cosign keyless signature verified before registry push</span>
+              <input type="checkbox" id="chkCosign" onchange="runAudit()">
+            </label>
+            <label class="check-row">
+              <span>Runtime deploys with <code>readOnlyRootFilesystem: true</code> &amp; <code>drop: ["ALL"]</code></span>
+              <input type="checkbox" id="chkReadOnly" onchange="runAudit()">
+            </label>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadReportMd()">Export Audit Report (.md)</button>
+            <button type="button" class="btn" onclick="downloadHardenedDockerfile()">Download Hardened Dockerfile</button>
+            <button type="button" class="btn" onclick="copyHardened()">Copy Hardened Snippet</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Container Layer Security Boundary &amp; 14-Rule Hardening Audit</span>
+            <span id="gradeBadge" class="badge b-crit">GRADE F &middot; 0/100</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Hardening Score</div>
+              <div class="kpi-val" id="kpiScore">0/100</div>
+              <div class="kpi-sub" id="kpiGradeSub">Grade F</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Runtime User</div>
+              <div class="kpi-val" id="kpiUser" style="color:var(--rose);">ROOT</div>
+              <div class="kpi-sub" id="kpiUserSub">UID 0 Exposure</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Critical / High</div>
+              <div class="kpi-val" id="kpiCrit" style="color:var(--rose);">0</div>
+              <div class="kpi-sub">Urgent Fixes</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Controls Passed</div>
+              <div class="kpi-val" id="kpiPassed" style="color:var(--sky);">0/14</div>
+              <div class="kpi-sub">DFH001&ndash;DFH014</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="boundarySvg"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:72px;">Rule</th>
+                  <th style="width:74px;">Status</th>
+                  <th>Container Hardening Control &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="findingsBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--gold-400);margin-bottom:6px;">Synthesized Hardened Multi-Stage Distroless Dockerfile</div>
+          <pre class="code-box" id="patchBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Enforce Dockerfile Hardening, CycloneDX SBOM &amp; Cosign Gates in CI/CD?</h2>
+        <p>Pair this browser auditor with <strong>LS-94 ContainerSBOMGuard Pro</strong> (zero-dependency CLI for Dockerfile, SBOM &amp; OCI provenance SARIF gates) &mdash; or unlock 100 seats of every DevSecOps toolkit in <strong>LS-87 100-Seat Enterprise Master Vault ($599 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=dockerfile_sbom_hardening_ls94#products" target="_blank" rel="noopener noreferrer">Explore LS-94 ContainerSBOMGuard &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=dockerfile_sbom_hardening_ls87#products" target="_blank" rel="noopener noreferrer">Unlock LS-87 100-Seat Vault ($599) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 189 of 196 &middot; Zero Backend &middot; 100% Offline (49&times;4 Matrix v49.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 196 Free Tools</a> &middot; <a href="./tool_190_aws_cloud_finops_waste_savings_estimator.html">Tool 190: AWS Cloud FinOps Waste</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      vulnerable_legacy: {
+        sbom: false, cosign: false, readOnly: false,
+        text: [
+          "FROM python:latest",
+          "ENV APP_ENV=production",
+          "ENV SERVICE_AUTH_TOKEN=demo_hardcoded_bearer_token_9911",
+          "ENV DB_CRED_VALUE=demo_inline_credential_8822",
+          "ADD https://downloads.example.org/agent.tar.gz /opt/agent/",
+          "RUN apt-get update && apt-get install -y curl gcc vim",
+          "RUN curl -sSL https://get.example.org/setup.sh | sh",
+          "COPY . /app",
+          "RUN chmod -R 777 /app",
+          "EXPOSE 8080",
+          "CMD python /app/server.py"
+        ].join("\n")
+      },
+      partial_alpine: {
+        sbom: true, cosign: false, readOnly: false,
+        text: [
+          "FROM node:20-alpine AS builder",
+          "WORKDIR /src",
+          "COPY package*.json ./",
+          "RUN npm ci --omit=dev",
+          "COPY . .",
+          "",
+          "FROM node:20-alpine",
+          "WORKDIR /app",
+          "RUN addgroup -S appgrp && adduser -S appusr -G appgrp",
+          "COPY --from=builder /src /app",
+          "USER appusr",
+          "EXPOSE 3000",
+          'CMD ["node", "server.js"]'
+        ].join("\n")
+      },
+      hardened_distroless: {
+        sbom: true, cosign: true, readOnly: true,
+        text: [
+          "# syntax=docker/dockerfile:1.7",
+          "FROM golang:1.23-alpine@sha256:9f3a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a AS builder",
+          "WORKDIR /src",
+          "COPY go.mod go.sum ./",
+          "RUN go mod download && apk add --no-cache ca-certificates && rm -rf /var/cache/apk/*",
+          "COPY . .",
+          "RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags='-s -w' -o /out/app ./cmd/server",
+          "",
+          "FROM gcr.io/distroless/static-debian12:nonroot@sha256:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b",
+          'LABEL org.opencontainers.image.source="https://github.com/laabe-studio/service" \\',
+          '      org.opencontainers.image.revision="v49.0-verified" \\',
+          '      org.opencontainers.image.licenses="Apache-2.0"',
+          "WORKDIR /app",
+          "COPY --from=builder --chown=65532:65532 /out/app /app/server",
+          "USER 65532:65532",
+          "EXPOSE 8080",
+          'HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 CMD ["/app/server", "--health"]',
+          'ENTRYPOINT ["/app/server"]'
+        ].join("\n")
+      }
+    };
+
+    let lastAudit = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function escHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function runAudit() {
+      const raw = document.getElementById("dockerInput").value || "";
+      const sbomOn = document.getElementById("chkSbom").checked;
+      const cosignOn = document.getElementById("chkCosign").checked;
+      const readOnlyOn = document.getElementById("chkReadOnly").checked;
+
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith("#"));
+      const fromLines = lines.filter(l => /^FROM\s+/i.test(l));
+      const finalFrom = fromLines.length ? fromLines[fromLines.length - 1] : "";
+      const userLines = lines.filter(l => /^USER\s+/i.test(l));
+      const finalUser = userLines.length ? userLines[userLines.length - 1].replace(/^USER\s+/i, "").trim() : "root";
+      const isNonRoot = userLines.length > 0 && !/^(root|0|0:0)$/i.test(finalUser);
+      const isDistrolessOrMinimal = /(distroless|scratch|alpine|chainguard|wolfi|slim)/i.test(finalFrom);
+      const hasMultiStage = fromLines.length >= 2 && /COPY\s+.*--from=/i.test(raw);
+      const allPinnedDigest = fromLines.length > 0 && fromLines.every(l => /@sha256:[a-f0-9]{16,}/i.test(l) && !/:latest\b/i.test(l));
+      const usesLatest = fromLines.some(l => /:latest\b/i.test(l) || (!/[:@]/.test(l.split(/\s+/)[1] || "") && !/scratch/i.test(l)));
+
+      const leakRe = new RegExp("^\\s*(ENV|ARG)\\s+[A-Z0-9_]*(TOKEN|CRED|SECRET|AUTH|KEY|BEARER|SIGNING)[A-Z0-9_]*\\s*=?\\s*[^\\s$#]{4,}", "im");
+      const hasInlineSecret = leakRe.test(raw);
+      const hasRemoteAdd = /^\s*ADD\s+https?:\/\//im.test(raw);
+      const hasPkgInstall = /(apt-get\s+install|apk\s+add|yum\s+install|dnf\s+install)/i.test(raw);
+      const hasCacheClean = /(--no-cache|rm\s+-rf\s+\/var\/lib\/apt\/lists|rm\s+-rf\s+\/var\/cache\/apk|yum\s+clean\s+all)/i.test(raw);
+      const pkgCleanOk = !hasPkgInstall || hasCacheClean;
+      const hasHealthcheck = /^\s*HEALTHCHECK\s+/im.test(raw);
+      const hasPipeShell = /(curl|wget)\s+[^\n]*\|\s*(sh|bash|zsh)\b/i.test(raw);
+      const hasUnsafeChmod = /chmod\s+(-R\s+)?(777|a\+rwx|\+s|4[0-7]{3}|2[0-7]{3})/i.test(raw);
+      const hasWorkdir = /^\s*WORKDIR\s+\/[^\s]+/im.test(raw);
+      const copyLines = lines.filter(l => /^COPY\s+/i.test(l));
+      const hasChownCopy = copyLines.length > 0 && copyLines.some(l => /--chown=/i.test(l));
+      const hasExecEntry = /^\s*(ENTRYPOINT|CMD)\s+\[/im.test(raw);
+      const hasOciLabels = /org\.opencontainers\.image\.(source|revision)/i.test(raw);
+
+      const rules = [
+        { id: "DFH001", sev: "CRIT", w: 12, layer: "runtime", pass: isNonRoot, title: "Non-Root Runtime USER Enforced", fix: "Add dedicated UID/GID (e.g. USER 65532:65532) before ENTRYPOINT." },
+        { id: "DFH002", sev: "HIGH", w: 10, layer: "base", pass: allPinnedDigest && !usesLatest, title: "Immutable @sha256 Base Image Digest Pinning", fix: "Pin every FROM image by @sha256 digest and ban mutable :latest tags." },
+        { id: "DFH003", sev: "HIGH", w: 10, layer: "build", pass: hasMultiStage, title: "Multi-Stage Build Strips Compilers & Build Tools", fix: "Compile in AS builder stage and COPY --from=builder artifacts only." },
+        { id: "DFH004", sev: "MED", w: 7, layer: "base", pass: isDistrolessOrMinimal, title: "Minimal / Distroless / Wolfi Runtime Base", fix: "Use gcr.io/distroless, Chainguard, or Alpine minimal runtime image." },
+        { id: "DFH005", sev: "CRIT", w: 12, layer: "build", pass: !hasInlineSecret, title: "Zero Hardcoded Credentials or Tokens in ENV/ARG", fix: "Never bake tokens into ENV/ARG; use BuildKit --mount=type=secret at build time." },
+        { id: "DFH006", sev: "HIGH", w: 7, layer: "artifact", pass: !hasRemoteAdd, title: "No Unverified Remote HTTP/HTTPS ADD Instructions", fix: "Replace remote ADD with verified curl + sha256sum check or local COPY." },
+        { id: "DFH007", sev: "MED", w: 6, layer: "build", pass: pkgCleanOk, title: "Package Manager Cache & Temp Metadata Purged", fix: "Use --no-cache or append && rm -rf /var/lib/apt/lists/* in same RUN layer." },
+        { id: "DFH008", sev: "MED", w: 5, layer: "runtime", pass: hasHealthcheck, title: "Container HEALTHCHECK Probe Declared", fix: "Define HEALTHCHECK CMD to enable orchestrator liveness & auto-healing." },
+        { id: "DFH009", sev: "CRIT", w: 9, layer: "build", pass: !hasPipeShell, title: "No Unverified curl/wget Pipe-to-Shell Execution", fix: "Download versioned artifacts, verify SHA-256 digest, then execute." },
+        { id: "DFH010", sev: "HIGH", w: 6, layer: "artifact", pass: !hasUnsafeChmod, title: "No World-Writable chmod 777 or SetUID Bits", fix: "Apply least-privilege modes (0550/0440) and avoid setuid binaries." },
+        { id: "DFH011", sev: "MED", w: 4, layer: "artifact", pass: hasWorkdir, title: "Explicit Absolute WORKDIR Defined", fix: "Set WORKDIR /app instead of writing into container root /." },
+        { id: "DFH012", sev: "MED", w: 4, layer: "artifact", pass: hasChownCopy, title: "Least-Privilege COPY --chown Ownership", fix: "Use COPY --chown=65532:65532 to avoid root-owned writable artifacts." },
+        { id: "DFH013", sev: "MED", w: 4, layer: "runtime", pass: hasExecEntry, title: "Exec-Form JSON ENTRYPOINT / CMD (PID 1 SIGTERM)", fix: 'Use JSON exec array ENTRYPOINT ["/app/server"] for clean signal handling.' },
+        { id: "DFH014", sev: "HIGH", w: 4, layer: "sbom", pass: hasOciLabels && sbomOn && cosignOn && readOnlyOn, title: "OCI Provenance Labels + BuildKit SBOM + Cosign + ReadOnlyFS", fix: "Add org.opencontainers.image.* labels, --sbom=true, Cosign, and readOnlyRootFilesystem." }
+      ];
+
+      const score = rules.reduce((acc, r) => acc + (r.pass ? r.w : 0), 0);
+      const passed = rules.filter(r => r.pass).length;
+      const critHigh = rules.filter(r => !r.pass && (r.sev === "CRIT" || r.sev === "HIGH")).length;
+      const grade = score >= 95 ? "A+" : score >= 85 ? "A" : score >= 75 ? "B" : score >= 60 ? "C" : score >= 45 ? "D" : "F";
+
+      document.getElementById("stageBadge").textContent = "Stages: " + Math.max(1, fromLines.length) + (hasMultiStage ? " (Multi-Stage)" : " (Single-Stage)");
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiScore").style.color = score >= 85 ? "var(--emerald)" : score >= 60 ? "var(--amber)" : "var(--rose)";
+      document.getElementById("kpiGradeSub").textContent = "Grade " + grade + (score >= 85 ? " · Prod Ready" : " · Hardening Needed");
+      document.getElementById("kpiUser").textContent = isNonRoot ? finalUser : "ROOT";
+      document.getElementById("kpiUser").style.color = isNonRoot ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiUserSub").textContent = isNonRoot ? "Least-privilege UID" : "UID 0 privilege risk";
+      document.getElementById("kpiCrit").textContent = String(critHigh);
+      document.getElementById("kpiCrit").style.color = critHigh === 0 ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiPassed").textContent = passed + "/14";
+
+      const gb = document.getElementById("gradeBadge");
+      gb.className = score >= 85 ? "badge b-pass" : (score >= 60 ? "badge b-med" : "badge b-crit");
+      gb.textContent = "GRADE " + grade + " · " + score + "/100";
+
+      document.getElementById("findingsBody").innerHTML = rules.map(r => {
+        const badgeCls = r.pass ? "b-pass" : (r.sev === "CRIT" ? "b-crit" : r.sev === "HIGH" ? "b-high" : "b-med");
+        const badgeTxt = r.pass ? "PASS" : r.sev;
+        return `<tr><td class="mono" style="color:var(--gold-400);font-weight:700;">${r.id}</td><td><span class="badge ${badgeCls}">${badgeTxt}</span></td><td><strong>${escHtml(r.title)}</strong><div style="color:var(--text-muted);font-size:10.6px;margin-top:2px;">${r.pass ? "Control satisfied in current Dockerfile & attestation posture." : escHtml(r.fix)}</div></td></tr>`;
+      }).join("");
+
+      const patch = buildHardenedDockerfile();
+      document.getElementById("patchBox").textContent = patch;
+      renderBoundarySvg(rules, score, grade);
+
+      lastAudit = { score, grade, passed, critHigh, finalUser, isNonRoot, rules, patch };
+    }
+
+    function renderBoundarySvg(rules, score, grade) {
+      const layers = [
+        { key: "base", label: "1. Base Pinning", sub: "Digest & Distroless" },
+        { key: "build", label: "2. Build Stage", sub: "Zero Secrets / No Pipe" },
+        { key: "artifact", label: "3. Artifact Copy", sub: "WORKDIR & --chown" },
+        { key: "runtime", label: "4. Runtime Sandbox", sub: "Non-Root & Exec PID1" },
+        { key: "sbom", label: "5. SBOM & Cosign", sub: "OCI Provenance Gate" }
+      ];
+      const W = 680, H = 228;
+      let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-height:232px;" xmlns="http://www.w3.org/2000/svg">`;
+      svg += `<rect width="${W}" height="${H}" rx="10" fill="#0A0F18"/>`;
+      svg += `<text x="16" y="22" fill="#F3CF8A" font-size="11" font-weight="700" font-family="ui-monospace,monospace">CONTAINER LAYER SECURITY BOUNDARY MAP · GRADE ${grade} (${score}/100)</text>`;
+
+      const boxW = 116, boxH = 104, gap = 15, startX = 18, yTop = 44;
+      layers.forEach((ly, i) => {
+        const subset = rules.filter(r => r.layer === ly.key);
+        const ok = subset.filter(r => r.pass).length;
+        const tot = subset.length;
+        const col = ok === tot ? "#4ADE80" : (ok > 0 ? "#FBBF24" : "#F87171");
+        const st = ok === tot ? "SEALED" : (ok > 0 ? "PARTIAL" : "EXPOSED");
+        const x = startX + i * (boxW + gap);
+        svg += `<rect x="${x}" y="${yTop}" width="${boxW}" height="${boxH}" rx="9" fill="#111826" stroke="${col}" stroke-width="1.6"/>`;
+        svg += `<rect x="${x}" y="${yTop}" width="${boxW}" height="22" rx="9" fill="${col}" fill-opacity="0.18"/>`;
+        svg += `<text x="${x + boxW / 2}" y="${yTop + 15}" text-anchor="middle" fill="${col}" font-size="9.5" font-weight="800" font-family="ui-monospace,monospace">${st} (${ok}/${tot})</text>`;
+        svg += `<text x="${x + boxW / 2}" y="${yTop + 48}" text-anchor="middle" fill="#F5F7FA" font-size="10.2" font-weight="700">${ly.label}</text>`;
+        svg += `<text x="${x + boxW / 2}" y="${yTop + 65}" text-anchor="middle" fill="#94A3B8" font-size="8.6">${ly.sub}</text>`;
+        const pct = tot > 0 ? Math.round((ok / tot) * 100) : 0;
+        svg += `<rect x="${x + 12}" y="${yTop + 80}" width="${boxW - 24}" height="8" rx="4" fill="#1E293B"/>`;
+        svg += `<rect x="${x + 12}" y="${yTop + 80}" width="${Math.max(4, ((boxW - 24) * pct) / 100).toFixed(1)}" height="8" rx="4" fill="${col}"/>`;
+        if (i < layers.length - 1) {
+          const ax = x + boxW + 2;
+          const ay = yTop + boxH / 2;
+          svg += `<line x1="${ax}" y1="${ay}" x2="${ax + gap - 4}" y2="${ay}" stroke="#64748B" stroke-width="1.6"/>`;
+          svg += `<polygon points="${ax + gap - 2},${ay} ${ax + gap - 7},${ay - 4} ${ax + gap - 7},${ay + 4}" fill="#D9A75A"/>`;
+        }
+      });
+
+      svg += `<rect x="18" y="168" width="644" height="42" rx="8" fill="#101723" stroke="rgba(217,167,90,0.35)" stroke-width="1"/>`;
+      svg += `<text x="30" y="186" fill="#A6B0C2" font-size="9.4" font-family="ui-monospace,monospace">OVERALL HARDENING PROGRESS</text>`;
+      svg += `<text x="650" y="186" text-anchor="end" fill="#F3CF8A" font-size="10.2" font-weight="800" font-family="ui-monospace,monospace">${score}% · ${rules.filter(r=>r.pass).length}/14 CONTROLS</text>`;
+      svg += `<rect x="30" y="194" width="620" height="8" rx="4" fill="#1E293B"/>`;
+      const barCol = score >= 85 ? "#4ADE80" : score >= 60 ? "#FBBF24" : "#F87171";
+      svg += `<rect x="30" y="194" width="${Math.max(6, (620 * score) / 100).toFixed(1)}" height="8" rx="4" fill="${barCol}"/>`;
+      svg += `</svg>`;
+      document.getElementById("boundarySvg").innerHTML = svg;
+    }
+
+    function buildHardenedDockerfile() {
+      return [
+        "# syntax=docker/dockerfile:1.7",
+        "FROM cgr.dev/chainguard/wolfi-base@sha256:4a9c8f1e2d3b5a6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c AS builder",
+        "WORKDIR /src",
+        "COPY . .",
+        "RUN --mount=type=secret,id=build_token,target=/run/secrets/build_token \\",
+        "    ./scripts/build-release.sh && rm -rf /tmp/*",
+        "",
+        "FROM gcr.io/distroless/static-debian12:nonroot@sha256:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b",
+        'LABEL org.opencontainers.image.source="https://github.com/your-org/service" \\',
+        '      org.opencontainers.image.revision="release-signed"',
+        "WORKDIR /app",
+        "COPY --from=builder --chown=65532:65532 /src/dist/service /app/service",
+        "USER 65532:65532",
+        "EXPOSE 8080",
+        'HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD ["/app/service", "--health"]',
+        'ENTRYPOINT ["/app/service"]',
+        "# Build with SBOM + Provenance: docker buildx build --sbom=true --provenance=mode=max ."
+      ].join("\n");
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const p = PRESETS[key];
+      document.getElementById("dockerInput").value = p.text;
+      document.getElementById("chkSbom").checked = p.sbom;
+      document.getElementById("chkCosign").checked = p.cosign;
+      document.getElementById("chkReadOnly").checked = p.readOnly;
+      runAudit();
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadReportMd() {
+      if (!lastAudit) return;
+      const lines = [
+        "# Dockerfile / Containerfile 14-Rule Security Hardening & SBOM Audit",
+        "",
+        "- **Hardening Score**: " + lastAudit.score + "/100 (Grade " + lastAudit.grade + ")",
+        "- **Rules Passed**: " + lastAudit.passed + "/14",
+        "- **Critical/High Gaps**: " + lastAudit.critHigh,
+        "- **Runtime User**: " + lastAudit.finalUser,
+        "",
+        "| Rule | Severity | Status | Control | Remediation |",
+        "|---|---|---|---|---|"
+      ];
+      lastAudit.rules.forEach(r => {
+        lines.push("| " + r.id + " | " + r.sev + " | " + (r.pass ? "PASS" : "FAIL") + " | " + r.title + " | " + (r.pass ? "OK" : r.fix) + " |");
+      });
+      downloadFile("dockerfile_sbom_hardening_audit.md", lines.join("\n"), "text/markdown;charset=utf-8");
+      showToast("Exported Audit Report (.md)");
+    }
+
+    function downloadHardenedDockerfile() {
+      if (!lastAudit) return;
+      downloadFile("Dockerfile.hardened", lastAudit.patch, "text/plain;charset=utf-8");
+      showToast("Downloaded Hardened Dockerfile");
+    }
+
+    function copyHardened() {
+      if (!lastAudit) return;
+      navigator.clipboard.writeText(lastAudit.patch).then(() => showToast("Copied Hardened Dockerfile"));
+    }
+
+    loadPreset("vulnerable_legacy", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

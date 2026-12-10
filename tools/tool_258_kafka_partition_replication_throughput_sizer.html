@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Apache Kafka Partition Count, ISR Replica Storage, Disk Throughput & Broker Capacity Sizer — Laabe Studio</title>
+  <meta name="description" content="100% offline Apache Kafka capacity sizer calculating partition counts, ISR durability (RF vs min.insync.replicas), compressed disk retention storage, NIC throughput, and broker counts with SVG chart.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Apache Kafka Partition, ISR Storage & Broker Capacity Sizer — Laabe Studio">
+  <meta property="og:description" content="Size Apache Kafka topic partitions, ISR replica storage, consumer fan-out throughput, and broker node counts 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline Apache Kafka Partition Replication Throughput and Broker Capacity Sizer",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why is RF=3 with min.insync.replicas=2 the gold standard in Apache Kafka?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "With RF=3 and min.insync.replicas=2 alongside acks=all, Kafka survives a single broker failure without losing committed writes or stalling producers."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What happens if min.insync.replicas equals replication.factor?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "If min.insync.replicas equals RF (such as RF=2, min.ISR=2), losing even a single broker for maintenance immediately rejects all acks=all producer writes."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this Kafka sizer send cluster architecture numbers externally?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All throughput formulas, storage projections, SVG charts, and CLI outputs execute 100% locally in your browser."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .pill-crown { background: linear-gradient(135deg, rgba(243, 207, 138, 0.3), rgba(217, 167, 90, 0.14)); border-color: rgba(243, 207, 138, 0.85); color: #FDE68A; box-shadow: 0 0 18px rgba(217, 167, 90, 0.25); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 340px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 11.6px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+    .crown-card { border-color: rgba(243, 207, 138, 0.65); background: linear-gradient(165deg, rgba(243, 207, 138, 0.08), var(--bg-card)); }
+
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 260 Tools</a>
+        <a href="./tool_251_clickhouse_partition_ttl_storage_cost_calculator.html">Tool 251: ClickHouse TTL</a><a href="./tool_260_260th_tool_kubernetes_networkpolicy_egress_visualizer.html">Tool 260: K8s NetPol Visualizer</a><a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=kafka_sizer_ls115#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 258 &middot; 65&times;4 Matrix (v65.0) &middot; Apache Kafka SRE Capacity</span>
+        <span class="pill pill-privacy">Partitions &middot; ISR Durability &middot; Storage &amp; Broker Sizer &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline Apache Kafka Partition Count, ISR Replica Storage, Disk Throughput &amp; Broker Capacity Sizer</h1>
+      <p>Size production <strong>Apache Kafka / KRaft clusters</strong> deterministically: calculate <strong>optimal topic partition counts</strong>, <strong>compressed ingress vs replication &amp; consumer fan-out egress MB/s</strong>, <strong>ISR durability risk (<code>RF</code> vs <code>min.insync.replicas</code>)</strong>, <strong>NVMe disk footprint with retention overhead</strong>, and <strong>minimum Broker node counts</strong> on a live <strong>SVG Partition Throughput &amp; Bottleneck Chart</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud SRE Privacy:</strong> Your event throughput rates, payload sizes, retention windows, and broker hardware specs stay 100% in local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">PARTITION &amp; BROKER SIZER &middot; ISR HA GUARD &middot; KAFKA-TOPICS.SH GENERATOR</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">Kafka Workload Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('fintech_ledger_strict_isr', this)">FinTech Payment Ledger (20k msg/s · RF=3 · min.ISR=2)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('clickstream_high_fanout', this)">High-Fanout Clickstream (120k msg/s · 5 Consumer Groups)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('misconfigured_rf2_isr2_risk', this)">Write-Stall Risk Profile (RF=2 · min.ISR=2 · 168h Retention)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Kafka Topic Throughput, Retention &amp; Broker Hardware</span>
+            <span id="kfkPill" class="mono" style="font-size:11px;color:var(--gold-400);">KRaft Ready</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="msgPerSec">Peak Messages / Second</label>
+              <input id="msgPerSec" type="number" min="100" max="5000000" step="1000" value="45000" oninput="calcKafka()">
+            </div>
+            <div>
+              <label class="field-lbl" for="avgMsgKb">Avg Message Payload (KB)</label>
+              <input id="avgMsgKb" type="number" min="0.1" max="1024" step="0.1" value="2.0" oninput="calcKafka()">
+            </div>
+            <div>
+              <label class="field-lbl" for="compressionRatio">Compression Ratio (e.g. LZ4=2.5, ZSTD=3.2)</label>
+              <input id="compressionRatio" type="number" min="1.0" max="8.0" step="0.1" value="2.5" oninput="calcKafka()">
+            </div>
+            <div>
+              <label class="field-lbl" for="retentionHours">Retention Window (Hours · 168=7d)</label>
+              <input id="retentionHours" type="number" min="1" max="8760" step="12" value="168" oninput="calcKafka()">
+            </div>
+            <div>
+              <label class="field-lbl" for="replicationFactor">Replication Factor (RF)</label>
+              <input id="replicationFactor" type="number" min="1" max="5" step="1" value="3" oninput="calcKafka()">
+            </div>
+            <div>
+              <label class="field-lbl" for="minInsyncReplicas">min.insync.replicas</label>
+              <input id="minInsyncReplicas" type="number" min="1" max="5" step="1" value="2" oninput="calcKafka()">
+            </div>
+            <div>
+              <label class="field-lbl" for="prodMbPerPart">Target Producer MB/s per Partition</label>
+              <input id="prodMbPerPart" type="number" min="1" max="100" step="1" value="10" oninput="calcKafka()">
+            </div>
+            <div>
+              <label class="field-lbl" for="consMbPerPart">Target Consumer MB/s per Partition</label>
+              <input id="consMbPerPart" type="number" min="1" max="150" step="1" value="15" oninput="calcKafka()">
+            </div>
+            <div>
+              <label class="field-lbl" for="consumerGroups">Concurrent Consumer Groups</label>
+              <input id="consumerGroups" type="number" min="1" max="40" step="1" value="3" oninput="calcKafka()">
+            </div>
+            <div>
+              <label class="field-lbl" for="brokerDiskTb">Usable Disk per Broker (TB)</label>
+              <input id="brokerDiskTb" type="number" min="0.5" max="64" step="0.5" value="4.0" oninput="calcKafka()">
+            </div>
+            <div>
+              <label class="field-lbl" for="brokerNicGbps">Broker NIC Link Speed (Gbps)</label>
+              <input id="brokerNicGbps" type="number" min="1" max="100" step="1" value="10" oninput="calcKafka()">
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+            <button type="button" class="btn btn-primary" onclick="downloadKfkMd()">Export Capacity Plan (.md)</button>
+            <button type="button" class="btn" onclick="downloadKfkCsv()">Export Sizing Table (.csv)</button>
+            <button type="button" class="btn" onclick="downloadKfkJson()">Export JSON (.json)</button>
+            <button type="button" class="btn" onclick="copyKfkCli()">Copy kafka-topics.sh CLI</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Generated Topic CLI &amp; Broker Config</span>
+            <span class="mono" style="font-size:11px;color:var(--emerald);">acks=all + LZ4/ZSTD</span>
+          </div>
+          <pre class="code-box" id="kfkCliBox"></pre>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Partition Throughput &amp; Broker Bottleneck Diagram</span>
+            <span id="kfkBadge" class="badge b-pass">HA ISR DURABLE</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Target Partitions</div>
+              <div class="kpi-val" id="kpiParts">0</div>
+              <div class="kpi-sub" id="kpiRepSub">Total replicas</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Recommended Brokers</div>
+              <div class="kpi-val" id="kpiBrokers" style="color:var(--sky);">0</div>
+              <div class="kpi-sub" id="kpiDriverSub">Bottleneck</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Total Storage (RF)</div>
+              <div class="kpi-val" id="kpiStorage" style="color:var(--amber);">0 TB</div>
+              <div class="kpi-sub">Incl. 25% index headroom</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Cluster Traffic</div>
+              <div class="kpi-val" id="kpiTraffic" style="color:var(--emerald);">0 MB/s</div>
+              <div class="kpi-sub" id="kpiIsrSub">ISR status</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="kfkSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Capacity Dimension</th>
+                  <th>Calculated Value</th>
+                  <th>Status</th>
+                  <th>SRE Sizing Guidance</th>
+                </tr>
+              </thead>
+              <tbody id="kfkBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Audit Kafka ACLs, SASL/SCRAM-mTLS, ISR Configs &amp; Broker Security in CI/CD?</h2>
+        <p>Pair this offline partition &amp; broker sizer with <strong>LS-114 KafkaSecurityGuard Pro</strong> (zero-dependency Python CLI auditing Kafka <code>server.properties</code>, KRaft quorum ACLs, TLS cipher suites, topic retention &amp; ISR durability rules offline) &mdash; or unlock every toolkit for 300 seats in <strong>LS-115 300-Seat Enterprise Master Vault ($799 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=kafka_sizer_ls114#products" target="_blank" rel="noopener noreferrer">Explore LS-114 Kafka Security Guard &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=kafka_sizer_ls115#products" target="_blank" rel="noopener noreferrer">Unlock LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 258 of 260 &middot; Zero Backend &middot; 100% Offline (65&times;4 Matrix v65.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 260 Free Tools</a> &middot; <a href="./tool_251_clickhouse_partition_ttl_storage_cost_calculator.html">Tool 251: ClickHouse TTL Calc</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    const PRESETS = {
+      fintech_ledger_strict_isr: { msgPerSec: 20000, avgMsgKb: 1.5, compressionRatio: 2.5, retentionHours: 168, replicationFactor: 3, minInsyncReplicas: 2, prodMbPerPart: 10, consMbPerPart: 15, consumerGroups: 3, brokerDiskTb: 4.0, brokerNicGbps: 10 },
+      clickstream_high_fanout: { msgPerSec: 120000, avgMsgKb: 1.2, compressionRatio: 3.0, retentionHours: 72, replicationFactor: 3, minInsyncReplicas: 2, prodMbPerPart: 12, consMbPerPart: 18, consumerGroups: 5, brokerDiskTb: 6.0, brokerNicGbps: 25 },
+      misconfigured_rf2_isr2_risk: { msgPerSec: 25000, avgMsgKb: 2.0, compressionRatio: 1.8, retentionHours: 168, replicationFactor: 2, minInsyncReplicas: 2, prodMbPerPart: 10, consMbPerPart: 12, consumerGroups: 4, brokerDiskTb: 4.0, brokerNicGbps: 10 }
+    };
+
+    let lastKfk = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      Object.keys(p).forEach(k => {
+        const el = document.getElementById(k);
+        if (el) el.value = p[k];
+      });
+      calcKafka();
+    }
+
+    function renderKfkSvg(st) {
+      const maxFlow = Math.max(10, st.rawIngress, st.compIngress, st.repTraffic, st.consEgress, st.totalTraffic);
+      const flows = [
+        { label: "Raw Uncompressed In", val: st.rawIngress, col: "#60A5FA" },
+        { label: "Compressed Broker In", val: st.compIngress, col: "#4ADE80" },
+        { label: "Inter-Broker Rep (RF-1)", val: st.repTraffic, col: "#F3CF8A" },
+        { label: "Consumer Fan-Out Out", val: st.consEgress, col: "#A78BFA" },
+        { label: "Total Cluster Wire MB/s", val: st.totalTraffic, col: "#FBBF24" }
+      ];
+      let bars = "";
+      flows.forEach((f, i) => {
+        const y = 40 + i * 27;
+        const w = Math.max(8, (f.val / maxFlow) * 340);
+        bars += '<text x="14" y="' + (y + 13) + '" fill="#D9E1EE" font-size="9.2" font-family="ui-monospace,monospace">' + f.label + '</text>' +
+          '<rect x="192" y="' + y + '" width="' + w.toFixed(1) + '" height="17" rx="4" fill="' + f.col + '" fill-opacity="0.88"/>' +
+          '<text x="' + (200 + w).toFixed(1) + '" y="' + (y + 12.5) + '" fill="#F5F7FA" font-size="9.2" font-weight="700" font-family="ui-monospace,monospace">' + f.val.toFixed(1) + ' MB/s</text>';
+      });
+
+      const diskPct = Math.min(100, (st.diskPerBroker / Math.max(0.1, st.brokerDiskTb)) * 100);
+      const nicPct = Math.min(100, (st.trafficPerBroker / Math.max(1, st.brokerNicGbps * 125)) * 100);
+      const isrCol = st.isrOk ? "#4ADE80" : "#F87171";
+
+      return '<svg viewBox="0 0 640 236" width="100%" role="img" aria-label="Apache Kafka Partition Throughput and Broker Utilization Chart">' +
+        '<rect width="640" height="236" rx="8" fill="#0B1017"/>' +
+        '<text x="14" y="20" fill="#F3CF8A" font-size="11" font-weight="700" font-family="ui-monospace,monospace">KAFKA THROUGHPUT BREAKDOWN &amp; PER-BROKER UTILIZATION (' + st.partitions + ' PARTITIONS · ' + st.brokers + ' BROKERS)</text>' +
+        bars +
+        '<line x1="14" y1="184" x2="626" y2="184" stroke="rgba(255,255,255,0.12)"/>' +
+        '<text x="14" y="203" fill="#A6B0C2" font-size="9" font-family="ui-monospace,monospace">Disk/Broker: ' + st.diskPerBroker.toFixed(2) + ' / ' + st.brokerDiskTb.toFixed(1) + ' TB (' + diskPct.toFixed(0) + '%)</text>' +
+        '<text x="242" y="203" fill="#A6B0C2" font-size="9" font-family="ui-monospace,monospace">NIC/Broker: ' + st.trafficPerBroker.toFixed(1) + ' MB/s (' + nicPct.toFixed(0) + '%)</text>' +
+        '<text x="456" y="203" fill="' + isrCol + '" font-size="9" font-weight="700" font-family="ui-monospace,monospace">ISR: RF=' + st.rf + ' / min=' + st.minIsr + '</text>' +
+        '<text x="14" y="224" fill="#768298" font-size="8.7" font-family="ui-monospace,monospace">Sizing Driver: ' + st.driver + ' · Per-Broker Replicas: ' + Math.ceil((st.partitions * st.rf) / st.brokers) + ' (Target <= 3000/broker)</text>' +
+      '</svg>';
+    }
+
+    function calcKafka() {
+      const msgPerSec = Math.max(10, Number(document.getElementById("msgPerSec").value) || 1000);
+      const avgMsgKb = Math.max(0.05, Number(document.getElementById("avgMsgKb").value) || 1);
+      const comp = Math.max(1, Number(document.getElementById("compressionRatio").value) || 1);
+      const retHrs = Math.max(1, Number(document.getElementById("retentionHours").value) || 24);
+      const rf = Math.min(5, Math.max(1, Math.round(Number(document.getElementById("replicationFactor").value) || 3)));
+      const minIsr = Math.min(5, Math.max(1, Math.round(Number(document.getElementById("minInsyncReplicas").value) || 2)));
+      const prodCap = Math.max(1, Number(document.getElementById("prodMbPerPart").value) || 10);
+      const consCap = Math.max(1, Number(document.getElementById("consMbPerPart").value) || 15);
+      const cGroups = Math.max(1, Math.round(Number(document.getElementById("consumerGroups").value) || 1));
+      const brokerDiskTb = Math.max(0.2, Number(document.getElementById("brokerDiskTb").value) || 2);
+      const brokerNicGbps = Math.max(1, Number(document.getElementById("brokerNicGbps").value) || 10);
+
+      const rawIngress = (msgPerSec * avgMsgKb) / 1024;
+      const compIngress = rawIngress / comp;
+      const repTraffic = compIngress * Math.max(0, rf - 1);
+      const consEgress = compIngress * cGroups;
+      const totalTraffic = compIngress + repTraffic + consEgress;
+
+      const pProd = Math.ceil(compIngress / prodCap);
+      const pCons = Math.ceil(consEgress / consCap);
+      let partitions = Math.max(pProd, pCons, rf * 2);
+      if (partitions % rf !== 0) partitions += (rf - (partitions % rf));
+
+      const totalStorageTb = (compIngress * 3600 * retHrs * rf * 1.25) / (1024 * 1024);
+      const bDisk = Math.ceil(totalStorageTb / (brokerDiskTb * 0.70));
+      const brokerNicMBs = brokerNicGbps * 125;
+      const bNic = Math.ceil(totalTraffic / (brokerNicMBs * 0.60));
+      const bPart = Math.ceil((partitions * rf) / 3000);
+      const brokers = Math.max(rf, bDisk, bNic, bPart);
+
+      let driver = "Replication Floor (RF)";
+      if (brokers === bDisk && bDisk >= bNic && bDisk >= rf) driver = "Disk Retention Storage (70% Cap)";
+      else if (brokers === bNic && bNic >= rf) driver = "NIC Bandwidth (60% Cap)";
+      else if (brokers === bPart && bPart >= rf) driver = "Partition Replica Limit";
+
+      const isrOk = rf >= 3 && minIsr >= 2 && minIsr < rf;
+      const isrMsg = isrOk ? "HA Durable (tolerates 1 broker outage)" : (minIsr >= rf ? "WRITE-STALL RISK (min.ISR >= RF halts writes on 1 node loss)" : "DATA-LOSS RISK (RF < 3 or min.ISR < 2)");
+      const diskPerBroker = totalStorageTb / brokers;
+      const trafficPerBroker = totalTraffic / brokers;
+
+      document.getElementById("kfkPill").textContent = partitions + " Partitions · " + brokers + " Brokers";
+      document.getElementById("kpiParts").textContent = String(partitions);
+      document.getElementById("kpiRepSub").textContent = (partitions * rf) + " total replicas (RF=" + rf + ")";
+      document.getElementById("kpiBrokers").textContent = String(brokers);
+      document.getElementById("kpiDriverSub").textContent = driver.split(" ")[0] + " bound";
+      document.getElementById("kpiStorage").textContent = totalStorageTb.toFixed(2) + " TB";
+      document.getElementById("kpiTraffic").textContent = totalTraffic.toFixed(0) + " MB/s";
+      document.getElementById("kpiIsrSub").textContent = isrOk ? "ISR HA Safe" : "ISR Risk";
+
+      const badge = document.getElementById("kfkBadge");
+      if (!isrOk) {
+        badge.className = "badge b-crit";
+        badge.textContent = minIsr >= rf ? "ISR WRITE-STALL RISK" : "LOW DURABILITY RISK";
+      } else if (diskPerBroker / brokerDiskTb > 0.75) {
+        badge.className = "badge b-med";
+        badge.textContent = "DISK HEADROOM TIGHT";
+      } else {
+        badge.className = "badge b-pass";
+        badge.textContent = "HA ISR CAPACITY READY";
+      }
+
+      const rows = [
+        { dim: "Recommended Topic Partitions", val: partitions + " partitions", ok: partitions <= 1000, msg: "Max(Producer=" + pProd + ", Consumer=" + pCons + ") aligned to RF=" + rf + " for even leader balance." },
+        { dim: "ISR Durability & Availability", val: "RF=" + rf + " / min.ISR=" + minIsr, ok: isrOk, msg: isrMsg },
+        { dim: "Cluster Storage Footprint (incl. 25% overhead)", val: totalStorageTb.toFixed(2) + " TB", ok: diskPerBroker <= brokerDiskTb * 0.72, msg: diskPerBroker.toFixed(2) + " TB/broker across " + brokers + " brokers (" + ((diskPerBroker / brokerDiskTb) * 100).toFixed(0) + "% disk used)." },
+        { dim: "Cluster Wire Throughput (In+Rep+Out)", val: totalTraffic.toFixed(1) + " MB/s", ok: trafficPerBroker <= brokerNicMBs * 0.65, msg: trafficPerBroker.toFixed(1) + " MB/s per broker vs " + brokerNicMBs + " MB/s NIC ceiling." },
+        { dim: "Brokers Required & Primary Bottleneck", val: brokers + " brokers", ok: true, msg: "Driven by: " + driver + " (Storage=" + bDisk + ", NIC=" + bNic + ", RF=" + rf + ")." }
+      ];
+
+      document.getElementById("kfkBody").innerHTML = rows.map(r =>
+        "<tr><td><strong>" + r.dim + "</strong></td><td class='mono'>" + r.val + "</td><td><span class='badge " + (r.ok ? "b-pass" : "b-crit") + "'>" + (r.ok ? "OPTIMAL" : "RISK") + "</span></td><td>" + r.msg + "</td></tr>"
+      ).join("");
+
+      const cli = [
+        "# Recommended Production Kafka Topic Creation",
+        "kafka-topics.sh --bootstrap-server kafka-broker-1:9092 --create \\",
+        "  --topic prod.events.v1 \\",
+        "  --partitions " + partitions + " \\",
+        "  --replication-factor " + rf + " \\",
+        "  --config min.insync.replicas=" + Math.min(Math.max(2, minIsr), Math.max(1, rf - 1)) + " \\",
+        "  --config retention.ms=" + (retHrs * 3600000) + " \\",
+        "  --config compression.type=" + (comp >= 2.8 ? "zstd" : "lz4") + " \\",
+        "  --config unclean.leader.election.enable=false",
+        "",
+        "# Recommended Producer Guarantee: acks=all | enable.idempotence=true"
+      ].join(NL);
+      document.getElementById("kfkCliBox").textContent = cli;
+
+      document.getElementById("kfkSvg").innerHTML = renderKfkSvg({
+        rawIngress, compIngress, repTraffic, consEgress, totalTraffic,
+        partitions, brokers, rf, minIsr, isrOk, diskPerBroker, brokerDiskTb, trafficPerBroker, brokerNicGbps, driver
+      });
+
+      lastKfk = { partitions, brokers, totalStorageTb: Number(totalStorageTb.toFixed(2)), totalTraffic: Number(totalTraffic.toFixed(1)), rf, minIsr, isrOk, driver, cli, rows };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadKfkMd() {
+      if (!lastKfk) return;
+      const lines = [
+        "# Apache Kafka Partition, ISR & Broker Capacity Plan",
+        "",
+        "- Partitions: " + lastKfk.partitions + " | Brokers: " + lastKfk.brokers + " (" + lastKfk.driver + ")",
+        "- Total Storage: " + lastKfk.totalStorageTb + " TB | Wire Traffic: " + lastKfk.totalTraffic + " MB/s",
+        "- ISR Config: RF=" + lastKfk.rf + ", min.insync.replicas=" + lastKfk.minIsr,
+        "",
+        "```bash",
+        lastKfk.cli,
+        "```"
+      ];
+      downloadBlob("kafka_capacity_plan.md", lines.join(NL), "text/markdown");
+      showToast("Exported Kafka Capacity Plan (.md)");
+    }
+
+    function downloadKfkCsv() {
+      if (!lastKfk) return;
+      const rows = ["dimension,value,status,guidance"];
+      lastKfk.rows.forEach(r => rows.push(['"' + r.dim + '"', '"' + r.val + '"', r.ok ? "OPTIMAL" : "RISK", '"' + r.msg + '"'].join(",")));
+      downloadBlob("kafka_sizing_matrix.csv", rows.join(NL), "text/csv");
+      showToast("Exported Kafka Sizing Matrix (.csv)");
+    }
+
+    function downloadKfkJson() {
+      if (!lastKfk) return;
+      downloadBlob("kafka_capacity_model.json", JSON.stringify(lastKfk, null, 2), "application/json");
+      showToast("Exported Kafka JSON (.json)");
+    }
+
+    function copyKfkCli() {
+      if (!lastKfk) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastKfk.cli).then(() => showToast("Copied kafka-topics.sh CLI"));
+      } else {
+        showToast("kafka-topics.sh CLI ready");
+      }
+    }
+
+    loadPreset("fintech_ledger_strict_isr", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

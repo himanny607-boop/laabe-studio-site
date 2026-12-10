@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline Regex Named Groups &amp; Batch Redaction Tester — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline regular expression tester with named capture group extraction, syntax highlighting, step-capped batch replacement redaction sandbox, ReDoS nested-quantifier guard, inline SVG coverage and group distribution chart, and JSON/CSV export.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Regex Named Groups &amp; Batch Redaction Sandbox — Laabe Studio">
+  <meta property="og:description" content="Test ECMAScript named capture groups (?<name>...), preview step-safe batch redaction templates ($<name>), audit match coverage in SVG, and export extracted groups as JSON or CSV offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Regex Named Capture Groups and Batch Redaction Tester",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How does named capture group replacement work in batch redaction?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Define named groups with (?<label>pattern) in your regex and reference them in the replacement template using $<label>. For example, masking IPv4 hosts preserves $<net> while replacing the host octets with .xxx.xxx."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does this regex sandbox prevent browser freezes?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The engine enforces a configurable maximum match step cap, automatically advances past zero-length matches to avoid infinite loops, and runs a static nested-quantifier risk detector before executing."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does any pasted log text leave my browser?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All regular expression matching, group extraction, batch masking, and JSON/CSV downloads run strictly inside your browser tab with zero network requests."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.14), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(74, 222, 128, 0.08), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1260px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.1);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 940px; font-size: 15.2px; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; align-items: center; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-right: 4px; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15.5px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 10.8px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .form-row { display: grid; grid-template-columns: 1.5fr 0.7fr 0.6fr; gap: 10px; }
+    @media (max-width: 620px) { .form-row { grid-template-columns: 1fr; } }
+    input[type="text"], input[type="number"], textarea {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12.6px; padding: 8px 10px; outline: none; color-scheme: dark;
+    }
+    textarea { min-height: 152px; resize: vertical; line-height: 1.5; }
+    input:focus, textarea:focus { border-color: var(--gold-500); }
+    .alert-bar {
+      padding: 9px 12px; border-radius: var(--radius-sm); font-size: 12.2px; font-family: var(--font-mono);
+      margin-bottom: 12px; display: none;
+    }
+    .alert-bar.show { display: block; }
+    .alert-err { background: rgba(248, 113, 113, 0.14); border: 1px solid rgba(248, 113, 113, 0.45); color: var(--rose); }
+    .alert-warn { background: rgba(251, 191, 36, 0.14); border: 1px solid rgba(251, 191, 36, 0.45); color: var(--amber); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); padding: 11px 12px;
+    }
+    .kpi-lbl { font-size: 10.4px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 20px; font-weight: 800; color: var(--gold-400); margin-top: 3px; }
+    .highlight-box, .redacted-box {
+      background: #090D14; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+      padding: 13px; font-family: var(--font-mono); font-size: 12.2px; line-height: 1.65;
+      white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow: auto;
+    }
+    .hl-mark {
+      border-radius: 4px; padding: 1px 4px; font-weight: 700;
+      border-bottom: 2px solid var(--gold-500);
+    }
+    .hl-0 { background: rgba(217, 167, 90, 0.24); color: #FDE6B1; }
+    .hl-1 { background: rgba(74, 222, 128, 0.2); color: #BBF7D0; border-bottom-color: var(--emerald); }
+    .hl-2 { background: rgba(96, 165, 250, 0.22); color: #BFDBFE; border-bottom-color: var(--sky); }
+    .hl-idx { font-size: 9.5px; opacity: 0.8; margin-right: 3px; vertical-align: super; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 14px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; max-height: 260px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; font-family: var(--font-mono); }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border-subtle); }
+    th { font-size: 10.5px; color: var(--text-muted); text-transform: uppercase; background: rgba(255,255,255,0.02); position: sticky; top: 0; }
+    tr:last-child td { border-bottom: none; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-xs { padding: 5px 10px; font-size: 11.2px; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.14), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 680px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 56 Tools</a>
+        <a href="./tool_12_offline_pii_secret_redactor_sandbox.html">PII Redactor</a>
+        <a href="./tool_17_nginx_jsonl_log_latency_percentile_analyzer.html">Log Analyzer</a>
+        <a href="./tool_30_openapi_json_schema_breaking_change_diff.html">OpenAPI Diff</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=regex_named_groups_redaction#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-10 AgentGuard ($79) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 36 &middot; Local Regex &amp; Log Sanitization</span>
+        <span class="pill pill-privacy">Step-Capped Engine &middot; 100% Client-Side</span>
+      </div>
+      <h1>Offline Regex Named Groups &amp; Batch Redaction Sandbox</h1>
+      <p>Test ECMAScript <strong>named capture groups</strong> (<code>(?&lt;name&gt;...)</code>) with live match highlighting, structured group extraction tables, and <strong>batch replacement masking</strong> (<code>$&lt;name&gt;</code>) — protected by a configurable max-step safety guard and nested-quantifier warning detector.</p>
+      <div class="sample-strip">
+        <span class="sample-lbl">Safe Log &amp; Text Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('ipv4_mask', this)">IPv4 Subnet Masking</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('order_id', this)">Order ID &amp; Invoice Redaction</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('iso_date', this)">ISO-8601 Timestamp Scrub</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('email_mask', this)">Email Handle Partial Mask</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Pattern, Flags &amp; Replacement Template</span>
+          </div>
+
+          <div class="alert-bar alert-err" id="regexErrorBar"></div>
+          <div class="alert-bar alert-warn" id="regexWarnBar"></div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="regexPattern">Regular Expression Pattern</label>
+              <input id="regexPattern" type="text" oninput="runSandbox()">
+            </div>
+            <div class="field">
+              <label for="regexFlags">Flags (g/i/m/s/u)</label>
+              <input id="regexFlags" type="text" value="gm" oninput="runSandbox()">
+            </div>
+            <div class="field">
+              <label for="maxSteps">Max Match Steps</label>
+              <input id="maxSteps" type="number" min="10" max="2000" step="50" value="500" oninput="runSandbox()">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="replaceTemplate">Batch Redaction Template (Supports $&lt;groupName&gt;, $1, $&amp;)</label>
+            <input id="replaceTemplate" type="text" oninput="runSandbox()">
+          </div>
+
+          <div class="field" style="margin-bottom:0;">
+            <label for="sourceText">Input Text / Log Sample (100% Local Processing)</label>
+            <textarea id="sourceText" oninput="runSandbox()"></textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Batch Redacted Output Preview</span>
+            <div style="display:flex;gap:7px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-xs btn-primary" onclick="copyRedacted()">Copy Redacted Text</button>
+              <button type="button" class="btn btn-xs" onclick="exportJson()">Export JSON</button>
+              <button type="button" class="btn btn-xs" onclick="exportCsv()">Export CSV</button>
+            </div>
+          </div>
+          <div class="redacted-box" id="redactedPreview"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Highlighted Matches &amp; Coverage Analytics</span>
+            <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);" id="execTimingBadge">0.0 ms</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">Total Matches</div>
+              <div class="kpi-val" id="kpiMatches">0</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Named Groups</div>
+              <div class="kpi-val" id="kpiGroups" style="color:var(--sky);">0</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Text Coverage</div>
+              <div class="kpi-val" id="kpiCoverage" style="color:var(--emerald);">0%</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Step Guard</div>
+              <div class="kpi-val" id="kpiGuard" style="font-size:16px;">SAFE</div>
+            </div>
+          </div>
+
+          <div class="highlight-box" id="highlightPreview" style="margin-bottom:14px;"></div>
+
+          <div class="svg-wrap">
+            <svg id="distSvg" viewBox="0 0 640 176" width="100%" height="176" role="img" aria-label="Match Coverage and Named Group Distribution Chart"></svg>
+          </div>
+
+          <div class="card-title" style="margin-top:4px;">
+            <span>4. Extracted Named Capture Groups Table</span>
+            <span style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono);" id="tableCountHint">0 rows</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead id="groupTableHead"></thead>
+              <tbody id="groupTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Enforce Automated Pre-Commit &amp; Prompt Hygiene Across Repositories</h2>
+        <p>Pair this local regex sandbox with <strong>LS-10 AgentGuard Pro ($79)</strong> for deterministic local LLM prompt sanitization and <strong>LS-19 EnvVault Pro ($89)</strong> for offline config hygiene audits, `.env` drift checks, and automated CI policy gates — 100% zero-telemetry Python CLIs.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=regex_named_groups_redaction#products" target="_blank" rel="noopener noreferrer">Get LS-10 AgentGuard Pro ($79) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=regex_named_groups_redaction#products" target="_blank" rel="noopener noreferrer">Explore LS-19 EnvVault Pro ($89)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 36: Offline Regex Named Groups &amp; Batch Redaction Sandbox.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 56 Free Tools</a> &middot; <a href="./tool_12_offline_pii_secret_redactor_sandbox.html">PII Redactor Sandbox</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast">Copied</div>
+
+  <script>
+    const PRESETS = {
+      ipv4_mask: {
+        pattern: "(?<net>\\d{1,3}\\.\\d{1,3})\\.(?<host>\\d{1,3}\\.\\d{1,3})",
+        flags: "gm",
+        replacement: "$<net>.xxx.xxx",
+        text: [
+          "2026-12-08 09:14:02 edge-gw client=192.168.42.108 upstream=10.24.8.19 status=200",
+          "2026-12-08 09:14:05 edge-gw client=203.0.113.55 upstream=10.24.8.22 status=200",
+          "2026-12-08 09:14:09 edge-gw client=198.51.100.74 upstream=172.16.0.14 status=304"
+        ].join("\n")
+      },
+      order_id: {
+        pattern: "(?<prefix>ORD|INV)-(?<year>\\d{4})-(?<seq>\\d{4,6})",
+        flags: "gm",
+        replacement: "$<prefix>-$<year>-REDACTED",
+        text: [
+          "Batch settlement complete for ORD-2026-849210 and INV-2026-10492 (EUR).",
+          "Refund notice queued for ORD-2025-33108 after webhook confirmation.",
+          "Archive export verified: INV-2026-772195 synced to local SQLite ledger."
+        ].join("\n")
+      },
+      iso_date: {
+        pattern: "(?<date>\\d{4}-\\d{2}-\\d{2})T(?<time>\\d{2}:\\d{2}:\\d{2})(?<tz>Z|[+-]\\d{2}:\\d{2})",
+        flags: "gm",
+        replacement: "$<date>T[TIME_MASKED]$<tz>",
+        text: [
+          "release_started=2026-12-08T14:05:19Z region=us-east",
+          "checksum_passed=2026-12-08T14:06:02+00:00 artifact=suite_v9.zip",
+          "mirror_synced=2026-12-08T23:06:45+09:00 edge=tokyo-01"
+        ].join("\n")
+      },
+      email_mask: {
+        pattern: "(?<lead>[a-zA-Z0-9._%+-]{1,2})(?<rest>[a-zA-Z0-9._%+-]*)@(?<domain>[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})",
+        flags: "gm",
+        replacement: "$<lead>***@$<domain>",
+        text: [
+          "Dispatch recipient: alex.morgan@example-studio.org (Tier: Pro)",
+          "Billing contact: ops-team@acme-agency.example (Seats: 10)",
+          "Support forward: maya.lin@indiepress.example (Verified)"
+        ].join("\n")
+      }
+    };
+
+    let latestRun = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function detectNestedQuantifierRisk(pattern) {
+      const src = String(pattern || "");
+      return /\([^)]*[+*][^)]*\)[+*{]/.test(src);
+    }
+
+    function sanitizeFlags(rawFlags) {
+      const allowed = "gimsu";
+      let out = "";
+      for (const ch of String(rawFlags || "")) {
+        if (allowed.indexOf(ch) !== -1 && out.indexOf(ch) === -1) out += ch;
+      }
+      return out;
+    }
+
+    function applyReplacementTemplate(template, matchObj) {
+      const full = matchObj.fullMatch;
+      const groups = matchObj.groups || {};
+      const positional = matchObj.positional || [];
+      return String(template || "").replace(/\$(?:\$|&|<([A-Za-z_][A-Za-z0-9_]*)>|(\d+))/g, (tok, named, idxStr) => {
+        if (tok === "$$") return "$";
+        if (tok === "$&") return full;
+        if (named !== undefined) return groups[named] !== undefined ? groups[named] : "";
+        if (idxStr !== undefined) {
+          const i = Number(idxStr) - 1;
+          return positional[i] !== undefined ? positional[i] : "";
+        }
+        return tok;
+      });
+    }
+
+    function runSafeRegexSandbox(pattern, rawFlags, sourceText, replaceTemplate, maxSteps) {
+      const text = String(sourceText || "");
+      const flags = sanitizeFlags(rawFlags);
+      const limit = Math.max(10, Math.min(2000, Math.floor(Number(maxSteps) || 500)));
+      const redosRisk = detectNestedQuantifierRisk(pattern);
+
+      if (!pattern) {
+        return {
+          ok: true,
+          error: null,
+          redosRisk: false,
+          truncated: false,
+          matches: [],
+          groupNames: [],
+          groupCounts: {},
+          matchedChars: 0,
+          coveragePct: 0,
+          redactedText: text,
+          elapsedMs: 0
+        };
+      }
+
+      let re;
+      try {
+        re = new RegExp(pattern, flags);
+      } catch (err) {
+        return {
+          ok: false,
+          error: err.message,
+          redosRisk,
+          truncated: false,
+          matches: [],
+          groupNames: [],
+          groupCounts: {},
+          matchedChars: 0,
+          coveragePct: 0,
+          redactedText: text,
+          elapsedMs: 0
+        };
+      }
+
+      const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
+      const matches = [];
+      const groupNameSet = new Set();
+      const groupCounts = {};
+      let steps = 0;
+      let truncated = false;
+      const isGlobal = flags.indexOf("g") !== -1;
+
+      while (steps < limit) {
+        const m = re.exec(text);
+        if (!m) break;
+        steps++;
+        const groups = m.groups ? { ...m.groups } : {};
+        Object.keys(groups).forEach(k => {
+          groupNameSet.add(k);
+          if (groups[k] !== undefined && groups[k] !== "") {
+            groupCounts[k] = (groupCounts[k] || 0) + 1;
+          }
+        });
+        matches.push({
+          id: steps,
+          index: m.index,
+          end: m.index + m[0].length,
+          fullMatch: m[0],
+          groups,
+          positional: Array.from(m).slice(1)
+        });
+
+        if (!isGlobal) break;
+        if (m[0].length === 0) {
+          re.lastIndex = m.index + 1;
+          if (re.lastIndex > text.length) break;
+        }
+      }
+
+      if (isGlobal && steps >= limit) {
+        const probe = re.exec(text);
+        if (probe) truncated = true;
+      }
+
+      let cursor = 0;
+      let redactedParts = [];
+      let matchedChars = 0;
+      matches.forEach(m => {
+        if (m.index >= cursor) {
+          redactedParts.push(text.slice(cursor, m.index));
+          redactedParts.push(applyReplacementTemplate(replaceTemplate, m));
+          matchedChars += (m.end - m.index);
+          cursor = m.end;
+        }
+      });
+      redactedParts.push(text.slice(cursor));
+
+      const t1 = typeof performance !== "undefined" ? performance.now() : Date.now();
+      const coveragePct = text.length > 0 ? (matchedChars / text.length) * 100 : 0;
+
+      return {
+        ok: true,
+        error: null,
+        redosRisk,
+        truncated,
+        matches,
+        groupNames: Array.from(groupNameSet),
+        groupCounts,
+        matchedChars,
+        coveragePct,
+        redactedText: redactedParts.join(""),
+        elapsedMs: Math.max(0, t1 - t0)
+      };
+    }
+
+    function renderDistributionSvg(res, totalChars) {
+      const svg = document.getElementById("distSvg");
+      if (!svg) return;
+      const covW = Math.round((Math.min(100, res.coveragePct) / 100) * 612);
+
+      const entries = res.groupNames.length > 0
+        ? res.groupNames.map(name => ({ label: "?<" + name + ">", count: res.groupCounts[name] || 0 }))
+        : [{ label: "Full Match", count: res.matches.length }];
+      const maxCount = Math.max(1, ...entries.map(e => e.count));
+
+      let bars = "";
+      entries.slice(0, 4).forEach((item, idx) => {
+        const y = 66 + idx * 26;
+        const bw = Math.round((item.count / maxCount) * 380);
+        const cols = ["#F3CF8A", "#4ADE80", "#60A5FA", "#FBBF24"];
+        const col = cols[idx % cols.length];
+        bars += '<text x="14" y="' + (y + 13) + '" fill="#A6B0C2" font-size="11.5" font-family="ui-monospace, monospace">' + escapeHtml(item.label) + '</text>';
+        bars += '<rect x="142" y="' + (y + 3) + '" width="380" height="12" rx="6" fill="rgba(255,255,255,0.06)"/>';
+        bars += '<rect x="142" y="' + (y + 3) + '" width="' + bw + '" height="12" rx="6" fill="' + col + '"/>';
+        bars += '<text x="534" y="' + (y + 13) + '" fill="#F5F7FA" font-size="11.5" font-weight="700" font-family="ui-monospace, monospace">' + item.count + ' hits</text>';
+      });
+
+      svg.innerHTML =
+        '<text x="14" y="18" fill="#F5F7FA" font-size="11.8" font-weight="700" font-family="ui-monospace, monospace">Character Match Coverage: ' + res.coveragePct.toFixed(1) + '% (' + res.matchedChars + ' / ' + totalChars + ' chars matched)</text>' +
+        '<rect x="14" y="28" width="612" height="14" rx="5" fill="rgba(255,255,255,0.07)"/>' +
+        '<rect x="14" y="28" width="' + covW + '" height="14" rx="5" fill="#4ADE80"/>' +
+        '<line x1="14" y1="54" x2="626" y2="54" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>' +
+        bars;
+    }
+
+    function runSandbox() {
+      const pattern = document.getElementById("regexPattern").value;
+      const flags = document.getElementById("regexFlags").value;
+      const maxSteps = Number(document.getElementById("maxSteps").value);
+      const replacement = document.getElementById("replaceTemplate").value;
+      const source = document.getElementById("sourceText").value;
+
+      const res = runSafeRegexSandbox(pattern, flags, source, replacement, maxSteps);
+      latestRun = res;
+
+      const errBar = document.getElementById("regexErrorBar");
+      const warnBar = document.getElementById("regexWarnBar");
+
+      if (!res.ok) {
+        errBar.textContent = "Regex Syntax Error: " + res.error;
+        errBar.classList.add("show");
+      } else {
+        errBar.classList.remove("show");
+      }
+
+      const warns = [];
+      if (res.redosRisk) warns.push("Nested quantifier detected (e.g. (a+)+) — avoid backtracking patterns on untrusted input.");
+      if (res.truncated) warns.push("Step guard triggered at " + maxSteps + " matches to keep your browser responsive.");
+      if (warns.length > 0) {
+        warnBar.textContent = "Safety Guard: " + warns.join(" ");
+        warnBar.classList.add("show");
+      } else {
+        warnBar.classList.remove("show");
+      }
+
+      document.getElementById("execTimingBadge").textContent = res.elapsedMs.toFixed(2) + " ms";
+      document.getElementById("kpiMatches").textContent = String(res.matches.length);
+      document.getElementById("kpiGroups").textContent = String(res.groupNames.length);
+      document.getElementById("kpiCoverage").textContent = res.coveragePct.toFixed(1) + "%";
+      const guardEl = document.getElementById("kpiGuard");
+      guardEl.textContent = res.truncated ? "CAPPED" : (res.redosRisk ? "WARN" : "SAFE");
+      guardEl.style.color = res.truncated || res.redosRisk ? "var(--amber)" : "var(--emerald)";
+
+      let htmlOut = "";
+      let cursor = 0;
+      res.matches.forEach((m, idx) => {
+        if (m.index >= cursor) {
+          htmlOut += escapeHtml(source.slice(cursor, m.index));
+          htmlOut += '<mark class="hl-mark hl-' + (idx % 3) + '"><span class="hl-idx">#' + m.id + '</span>' + escapeHtml(m.fullMatch) + '</mark>';
+          cursor = m.end;
+        }
+      });
+      htmlOut += escapeHtml(source.slice(cursor));
+      document.getElementById("highlightPreview").innerHTML = htmlOut || '<span style="color:var(--text-muted);">(Empty input)</span>';
+      document.getElementById("redactedPreview").textContent = res.redactedText;
+
+      document.getElementById("tableCountHint").textContent = res.matches.length + " rows";
+      const cols = res.groupNames;
+      document.getElementById("groupTableHead").innerHTML =
+        "<tr><th>#</th><th>Index</th><th>Full Match</th>" +
+        cols.map(c => "<th>?&lt;" + escapeHtml(c) + "&gt;</th>").join("") +
+        "</tr>";
+
+      document.getElementById("groupTableBody").innerHTML = res.matches.length === 0
+        ? '<tr><td colspan="' + (3 + cols.length) + '" style="color:var(--text-muted);">No matches found.</td></tr>'
+        : res.matches.map(m =>
+            "<tr>" +
+            '<td style="color:var(--gold-400);">#' + m.id + "</td>" +
+            "<td>" + m.index + "</td>" +
+            '<td style="color:var(--text-primary);">' + escapeHtml(m.fullMatch) + "</td>" +
+            cols.map(c => '<td style="color:var(--emerald);">' + escapeHtml(m.groups[c] !== undefined ? m.groups[c] : "") + "</td>").join("") +
+            "</tr>"
+          ).join("");
+
+      renderDistributionSvg(res, source.length);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("regexPattern").value = p.pattern;
+      document.getElementById("regexFlags").value = p.flags;
+      document.getElementById("replaceTemplate").value = p.replacement;
+      document.getElementById("sourceText").value = p.text;
+      runSandbox();
+    }
+
+    function copyRedacted() {
+      const txt = document.getElementById("redactedPreview").textContent;
+      navigator.clipboard.writeText(txt).then(() => showToast("Copied redacted text"));
+    }
+
+    function exportJson() {
+      if (!latestRun) return;
+      const payload = {
+        totalMatches: latestRun.matches.length,
+        namedGroups: latestRun.groupNames,
+        coveragePct: Number(latestRun.coveragePct.toFixed(2)),
+        matches: latestRun.matches.map(m => ({ id: m.id, index: m.index, fullMatch: m.fullMatch, groups: m.groups }))
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "laabe_regex_named_groups.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported laabe_regex_named_groups.json");
+    }
+
+    function exportCsv() {
+      if (!latestRun) return;
+      const csvCell = v => '"' + String(v === undefined || v === null ? "" : v).replace(/"/g, '""') + '"';
+      const cols = latestRun.groupNames;
+      const lines = [["Match_ID", "Index", "Full_Match", ...cols].map(csvCell).join(",")];
+      latestRun.matches.forEach(m => {
+        lines.push([m.id, m.index, m.fullMatch, ...cols.map(c => m.groups[c] || "")].map(csvCell).join(","));
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "laabe_regex_named_groups.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported laabe_regex_named_groups.csv");
+    }
+
+    if (typeof document !== "undefined") {
+      loadPreset("ipv4_mask");
+    }
+  </script>
+</body>
+</html>

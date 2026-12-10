@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline GraphQL Query Depth, Alias Amplification &amp; Complexity Budget Auditor — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline GraphQL query AST parser and DoS complexity budget auditor. Measure true fragment-expanded nesting depth, detect circular fragments, alias amplification brute-force batching, introspection leaks, and unbounded list cost multipliers across 12 rules (GQL001-GQL012) — Tool 84 of the 84-Tool 21x4 Matrix v21.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline GraphQL Query Depth, Alias Amplification &amp; Complexity Budget Auditor — Laabe Studio">
+  <meta property="og:description" content="Parse GraphQL queries into an AST offline, calculate maximum nesting depth, detect circular fragment loops and alias amplification attacks, and enforce query complexity cost budgets.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline GraphQL Query Depth, Alias Amplification and Complexity Budget Auditor",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why is a GraphQL query depth limit alone insufficient to stop DoS and brute-force attacks?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Attackers can keep nesting depth at 1 or 2 while using GraphQL field aliases (a1: verifyOtp, a2: verifyOtp, ..., a100: verifyOtp) to execute hundreds of expensive resolvers in a single HTTP request, bypassing naive rate limiters. Enforcing both alias limits and multiplicative complexity cost budgets closes this gap."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How do circular GraphQL fragments cause server CPU exhaustion?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "When named fragments reference each other cyclically (for example, fragment A spreads ...B and fragment B spreads ...A), naive AST walkers or custom validation rules without cycle detection can enter infinite recursion or trigger exponential expansion."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this GraphQL complexity auditor send my queries to any remote endpoint?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. The GraphQL tokenizer, recursive-descent AST parser, fragment cycle detector, and complexity budget calculator run 100% locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.14fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .form-row-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (max-width: 600px) { .form-row-4 { grid-template-columns: 1fr; } }
+    input[type="text"], input[type="number"], textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.4px; padding: 8px 10px; outline: none;
+    }
+    textarea { min-height: 245px; resize: vertical; line-height: 1.44; }
+    textarea.compact { min-height: 105px; }
+    input:focus, textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.45; }
+    .gauge-row { display: grid; grid-template-columns: 204px 1fr; gap: 14px; align-items: center; margin-bottom: 14px; }
+    @media (max-width: 660px) { .gauge-row { grid-template-columns: 1fr; } }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px; display: flex; justify-content: center; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 14.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.6px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 240px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); word-break: break-all; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-info { background: rgba(96, 165, 250, 0.18); color: var(--sky); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn-sm { padding: 4px 10px; font-size: 11px; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 84 Tools</a>
+        <a href="./tool_81_csp_nonce_hash_policy_builder.html">CSP3 Nonce/Hash</a>
+        <a href="./tool_82_dnssec_ds_dnskey_record_verifier.html">DNSSEC Verifier</a>
+        <a href="./tool_83_kubernetes_networkpolicy_matrix_simulator.html">K8s NetPol Matrix</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=graphql_query_depth_complexity_budget_auditor#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-50 ReDoSGuard Pro ($99) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 84 &middot; 21&times;4 Matrix Finale &middot; GraphQL AST Security (v21.0)</span>
+        <span class="pill pill-privacy">Recursive-Descent AST &middot; Complexity Budget &middot; 100% Offline</span>
+      </div>
+      <h1>Offline GraphQL Query Depth, Alias Amplification &amp; Complexity Budget Auditor</h1>
+      <p>Parse GraphQL operations, fragments, and inline selections into an in-memory AST offline. Compute true fragment-expanded <strong>maximum nesting depth</strong>, catch <strong>circular fragment DoS loops</strong>, expose <strong>alias amplification brute-force batching</strong>, and enforce multiplicative <strong>query complexity cost budgets</strong> across <strong>12 AppSec rules (GQL001&ndash;GQL012)</strong>.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Backend GraphQL AST Engine:</strong> Inspect sensitive internal GraphQL documents, persisted queries, and red-team DoS payloads purely in browser RAM.</span>
+        <span id="astBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">AST PARSER READY</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">GraphQL Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('hardened_query', this)">A+ Hardened Paginated Query (Within Budget)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('alias_attack', this)">Alias Amplification Brute-Force Batching Attack</button>
+        <button type="button" class="chip-btn" onclick="loadSample('circular_deep', this)">Circular Fragment Loop + Deep Nesting DoS</button>
+        <button type="button" class="chip-btn" onclick="loadSample('introspection_bomb', this)">Introspection Leak + Unbounded List Cost Bomb</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. GraphQL Query / Mutation Document</span>
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">Supports Fragments &amp; Directives</span>
+          </div>
+          <div class="field">
+            <label for="gqlInput">Paste GraphQL Operation &amp; Fragment Definitions</label>
+            <textarea id="gqlInput" spellcheck="false" oninput="runAudit()"></textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Security Gate Budgets &amp; Field Cost Weights</span>
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">Custom Policy Thresholds</span>
+          </div>
+          <div class="form-row-4">
+            <div class="field">
+              <label for="maxDepthLimit">Max Allowed Depth</label>
+              <input type="number" id="maxDepthLimit" value="6" min="1" max="30" oninput="runAudit()">
+            </div>
+            <div class="field">
+              <label for="maxCostBudget">Complexity Cost Budget</label>
+              <input type="number" id="maxCostBudget" value="500" min="10" max="100000" oninput="runAudit()">
+            </div>
+            <div class="field">
+              <label for="maxAliasLimit">Max Total Aliases / Req</label>
+              <input type="number" id="maxAliasLimit" value="8" min="0" max="500" oninput="runAudit()">
+            </div>
+            <div class="field">
+              <label for="defaultListMult">Unbounded List Multiplier</label>
+              <input type="number" id="defaultListMult" value="25" min="1" max="500" oninput="runAudit()">
+            </div>
+          </div>
+          <div class="field">
+            <label for="weightsJson">Field Cost &amp; List-Field Hint Map (JSON: { "fieldName": baseCost })</label>
+            <textarea id="weightsJson" class="compact" spellcheck="false" oninput="runAudit()"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+            <button type="button" class="btn btn-primary" onclick="copyCostTree()">Copy AST Cost Tree</button>
+            <button type="button" class="btn" onclick="downloadJsonReport()">Export Audit .json</button>
+            <button type="button" class="btn" onclick="downloadMdReport()">Export Report .md</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. AST Depth, Alias Amplification &amp; Complexity Budget Gate</span>
+            <span id="postureBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">A+ WITHIN BUDGET</span>
+          </div>
+
+          <div class="gauge-row">
+            <div class="svg-wrap">
+              <svg id="scoreGaugeSvg" viewBox="0 0 210 155" width="200" height="148" role="img" aria-label="GraphQL Query Security Score Gauge"></svg>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi">
+                <div class="kpi-lbl">Max Expanded Depth</div>
+                <div class="kpi-val" id="kpiDepth">0</div>
+                <div class="kpi-sub" id="kpiDepthSub">Budget &le; 6</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Estimated Cost Score</div>
+                <div class="kpi-val" id="kpiCost" style="color:var(--sky);">0</div>
+                <div class="kpi-sub" id="kpiCostSub">Budget &le; 500</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Aliases / Max Repeat</div>
+                <div class="kpi-val" id="kpiAliases">0 / 0x</div>
+                <div class="kpi-sub" id="kpiAliasSub">Amplification check</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Fragment Cycles</div>
+                <div class="kpi-val" id="kpiCycles" style="color:var(--emerald);">0</div>
+                <div class="kpi-sub" id="kpiOpsSub">1 operation parsed</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">GraphQL DoS &amp; Query Security Rules (GQL001&ndash;GQL012)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule</th>
+                  <th>Status</th>
+                  <th>AST Diagnostic &amp; Mitigation</th>
+                </tr>
+              </thead>
+              <tbody id="checksBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:4px;">Expanded AST Cost Tree &amp; Deepest Execution Path</div>
+          <pre class="code-box" id="costTreeBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Stop Algorithmic Complexity, ReDoS &amp; Parser DoS Attacks Before Production</h2>
+        <p>Pair this offline GraphQL AST complexity auditor with <strong>LS-50 ReDoSGuard Pro ($99)</strong> for automated regex &amp; input-complexity AST auditing in CI/CD, or unlock all 40+ local-first AppSec CLIs inside <strong>LS-34 Enterprise Vault ($299)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=graphql_query_depth_complexity_budget_auditor#products" target="_blank" rel="noopener noreferrer">Explore LS-50 &amp; LS-34 Vault &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/aFa00l66Pekz74D5HxfQI0N" target="_blank" rel="noopener noreferrer">Direct Checkout LS-50 ($99)</a>
+        <a class="btn" href="./index.html">Browse All 84 Tools</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 84: Offline GraphQL Query Depth &amp; Complexity Budget Auditor (21&times;4 Matrix v21.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 84 Free Tools</a> &middot; <a href="./tool_81_csp_nonce_hash_policy_builder.html">Tool 81: CSP3 Builder</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const DEFAULT_WEIGHTS = {
+      organization: 2,
+      members: 5,
+      orders: 6,
+      lineItems: 4,
+      invoices: 5,
+      verifyOtpCode: 20,
+      searchCatalog: 12,
+      auditEvents: 8
+    };
+
+    const LIST_FIELD_HINTS = new Set([
+      "members", "orders", "lineItems", "items", "posts",
+      "comments", "invoices", "auditEvents", "transactions", "records", "searchCatalog", "friends"
+    ]);
+
+    const GQL_SAMPLES = {
+      hardened_query: [
+        "query GetWorkspaceOrders($orgId: ID!) {",
+        "  organization(id: $orgId) {",
+        "    id",
+        "    displayName",
+        "    orders(first: 10) {",
+        "      edges {",
+        "        node {",
+        "          ...OrderSummary",
+        "        }",
+        "      }",
+        "    }",
+        "  }",
+        "}",
+        "",
+        "fragment OrderSummary on Order {",
+        "  id",
+        "  totalCents",
+        "  currency",
+        "  createdAt",
+        "}"
+      ].join("\n"),
+      alias_attack: [
+        "mutation BatchOtpBruteForce {",
+        "  a01: verifyOtpCode(code: \"000101\") { ok sessionId }",
+        "  a02: verifyOtpCode(code: \"000102\") { ok sessionId }",
+        "  a03: verifyOtpCode(code: \"000103\") { ok sessionId }",
+        "  a04: verifyOtpCode(code: \"000104\") { ok sessionId }",
+        "  a05: verifyOtpCode(code: \"000105\") { ok sessionId }",
+        "  a06: verifyOtpCode(code: \"000106\") { ok sessionId }",
+        "  a07: verifyOtpCode(code: \"000107\") { ok sessionId }",
+        "  a08: verifyOtpCode(code: \"000108\") { ok sessionId }",
+        "  a09: verifyOtpCode(code: \"000109\") { ok sessionId }",
+        "  a10: verifyOtpCode(code: \"000110\") { ok sessionId }",
+        "  a11: verifyOtpCode(code: \"000111\") { ok sessionId }",
+        "  a12: verifyOtpCode(code: \"000112\") { ok sessionId }",
+        "}"
+      ].join("\n"),
+      circular_deep: [
+        "query DeepCyclePayload {",
+        "  organization(id: \"org_9001\") {",
+        "    members(first: 50) {",
+        "      ...MemberLoopA",
+        "      orders(first: 40) {",
+        "        lineItems(first: 20) {",
+        "          product {",
+        "            vendor {",
+        "              region {",
+        "                complianceTier",
+        "              }",
+        "            }",
+        "          }",
+        "        }",
+        "      }",
+        "    }",
+        "  }",
+        "}",
+        "",
+        "fragment MemberLoopA on Member {",
+        "  id",
+        "  ...MemberLoopB",
+        "}",
+        "",
+        "fragment MemberLoopB on Member {",
+        "  displayName",
+        "  ...MemberLoopA",
+        "}"
+      ].join("\n"),
+      introspection_bomb: [
+        "{",
+        "  __schema {",
+        "    types {",
+        "      name",
+        "      fields {",
+        "        name",
+        "        type { name ofType { name ofType { name } } }",
+        "      }",
+        "    }",
+        "  }",
+        "  searchCatalog @include(if: true) @skip(if: false) @include(if: true) @skip(if: false) @include(if: true) {",
+        "    id",
+        "    auditEvents {",
+        "      id",
+        "      invoices {",
+        "        id",
+        "        lineItems {",
+        "          sku",
+        "        }",
+        "      }",
+        "    }",
+        "  }",
+        "}"
+      ].join("\n")
+    };
+
+    let lastAudit = null;
+
+    // Recursive-descent GraphQL Lexer
+    function tokenizeGraphql(source) {
+      const tokens = [];
+      let i = 0;
+      const n = source.length;
+      while (i < n) {
+        const ch = source[i];
+        if (ch === " " || ch === "\t" || ch === "\r" || ch === "\n" || ch === ",") { i++; continue; }
+        if (ch === "#") {
+          while (i < n && source[i] !== "\n") i++;
+          continue;
+        }
+        if (ch === "." && source.slice(i, i + 3) === "...") {
+          tokens.push({ type: "SPREAD", value: "...", pos: i });
+          i += 3; continue;
+        }
+        if ("{}()[]:=@$!".indexOf(ch) !== -1) {
+          tokens.push({ type: "PUNCT", value: ch, pos: i });
+          i++; continue;
+        }
+        if (ch === '"') {
+          if (source.slice(i, i + 3) === '"""') {
+            let end = source.indexOf('"""', i + 3);
+            if (end === -1) end = n;
+            tokens.push({ type: "STRING", value: source.slice(i + 3, end), pos: i });
+            i = end + 3; continue;
+          }
+          let j = i + 1;
+          let str = "";
+          while (j < n && source[j] !== '"') {
+            if (source[j] === "\\" && j + 1 < n) { str += source[j + 1]; j += 2; continue; }
+            str += source[j++];
+          }
+          tokens.push({ type: "STRING", value: str, pos: i });
+          i = j + 1; continue;
+        }
+        if (ch === "-" || (ch >= "0" && ch <= "9")) {
+          let j = i;
+          if (source[j] === "-") j++;
+          while (j < n && source[j] >= "0" && source[j] <= "9") j++;
+          let isFloat = false;
+          if (j < n && source[j] === ".") {
+            isFloat = true; j++;
+            while (j < n && source[j] >= "0" && source[j] <= "9") j++;
+          }
+          const rawNum = source.slice(i, j);
+          tokens.push({ type: isFloat ? "FLOAT" : "INT", value: isFloat ? parseFloat(rawNum) : parseInt(rawNum, 10), pos: i });
+          i = j; continue;
+        }
+        if ((ch >= "A" && ch <= "Z") || (ch >= "a" && ch <= "z") || ch === "_") {
+          let j = i + 1;
+          while (j < n && /[A-Za-z0-9_]/.test(source[j])) j++;
+          tokens.push({ type: "NAME", value: source.slice(i, j), pos: i });
+          i = j; continue;
+        }
+        throw new Error("Unexpected character '" + ch + "' at offset " + i);
+      }
+      return tokens;
+    }
+
+    function parseGraphqlDocument(source) {
+      const tokens = tokenizeGraphql(source);
+      let pos = 0;
+
+      function peek(offset) { return tokens[pos + (offset || 0)] || null; }
+      function eat(expectedVal) {
+        const tok = tokens[pos];
+        if (!tok) throw new Error("Unexpected end of GraphQL document" + (expectedVal ? " (expected " + expectedVal + ")" : ""));
+        if (expectedVal && tok.value !== expectedVal) throw new Error("Expected '" + expectedVal + "', found '" + tok.value + "'");
+        pos++;
+        return tok;
+      }
+
+      function parseValue() {
+        const tok = peek();
+        if (!tok) return null;
+        if (tok.value === "$") { eat("$"); const v = eat(); return { kind: "Variable", name: v.value }; }
+        if (tok.type === "INT" || tok.type === "FLOAT" || tok.type === "STRING") { pos++; return { kind: tok.type, value: tok.value }; }
+        if (tok.type === "NAME") { pos++; return { kind: "EnumOrBool", value: tok.value }; }
+        if (tok.value === "[") {
+          eat("[");
+          const arr = [];
+          while (peek() && peek().value !== "]") arr.push(parseValue());
+          eat("]");
+          return { kind: "List", values: arr };
+        }
+        if (tok.value === "{") {
+          eat("{");
+          const obj = {};
+          while (peek() && peek().value !== "}") {
+            const k = eat().value;
+            eat(":");
+            obj[k] = parseValue();
+          }
+          eat("}");
+          return { kind: "Object", fields: obj };
+        }
+        pos++;
+        return { kind: "Unknown", value: tok.value };
+      }
+
+      function parseArguments() {
+        const args = {};
+        if (!peek() || peek().value !== "(") return args;
+        eat("(");
+        while (peek() && peek().value !== ")") {
+          const name = eat().value;
+          eat(":");
+          args[name] = parseValue();
+        }
+        eat(")");
+        return args;
+      }
+
+      function parseDirectives() {
+        const dirs = [];
+        while (peek() && peek().value === "@") {
+          eat("@");
+          const name = eat().value;
+          const args = parseArguments();
+          dirs.push({ name, args });
+        }
+        return dirs;
+      }
+
+      function parseTypeRef() {
+        if (peek() && peek().value === "[") {
+          eat("[");
+          parseTypeRef();
+          if (peek() && peek().value === "]") eat("]");
+        } else if (peek() && peek().type === "NAME") {
+          eat();
+        }
+        if (peek() && peek().value === "!") eat("!");
+      }
+
+      function parseVarDefs() {
+        if (!peek() || peek().value !== "(") return;
+        eat("(");
+        while (peek() && peek().value !== ")") {
+          if (peek().value === "$") eat("$");
+          if (peek()) eat();
+          if (peek() && peek().value === ":") { eat(":"); parseTypeRef(); }
+          if (peek() && peek().value === "=") { eat("="); parseValue(); }
+          parseDirectives();
+        }
+        eat(")");
+      }
+
+      function parseSelectionSet() {
+        eat("{");
+        const selections = [];
+        while (peek() && peek().value !== "}") {
+          if (peek().type === "SPREAD") {
+            eat("...");
+            if (peek() && peek().value === "on") {
+              eat("on");
+              const typeCond = eat().value;
+              const directives = parseDirectives();
+              const sub = parseSelectionSet();
+              selections.push({ kind: "InlineFragment", typeCondition: typeCond, directives, selections: sub });
+            } else if (peek() && (peek().value === "@" || peek().value === "{")) {
+              const directives = parseDirectives();
+              const sub = parseSelectionSet();
+              selections.push({ kind: "InlineFragment", typeCondition: null, directives, selections: sub });
+            } else {
+              const fragName = eat().value;
+              const directives = parseDirectives();
+              selections.push({ kind: "FragmentSpread", name: fragName, directives });
+            }
+          } else {
+            const first = eat().value;
+            let alias = null;
+            let fieldName = first;
+            if (peek() && peek().value === ":") {
+              eat(":");
+              alias = first;
+              fieldName = eat().value;
+            }
+            const args = parseArguments();
+            const directives = parseDirectives();
+            const sub = (peek() && peek().value === "{") ? parseSelectionSet() : [];
+            selections.push({ kind: "Field", alias, name: fieldName, args, directives, selections: sub });
+          }
+        }
+        eat("}");
+        return selections;
+      }
+
+      const operations = [];
+      const fragments = {};
+
+      while (pos < tokens.length) {
+        const tok = peek();
+        if (tok.value === "fragment") {
+          eat("fragment");
+          const fragName = eat().value;
+          eat("on");
+          const onType = eat().value;
+          const directives = parseDirectives();
+          const sels = parseSelectionSet();
+          fragments[fragName] = { name: fragName, onType, directives, selections: sels };
+        } else if (tok.value === "query" || tok.value === "mutation" || tok.value === "subscription") {
+          const opType = eat().value;
+          let opName = null;
+          if (peek() && peek().type === "NAME") opName = eat().value;
+          parseVarDefs();
+          const directives = parseDirectives();
+          const sels = parseSelectionSet();
+          operations.push({ opType, name: opName, anonymous: !opName, directives, selections: sels });
+        } else if (tok.value === "{") {
+          const sels = parseSelectionSet();
+          operations.push({ opType: "query", name: null, anonymous: true, directives: [], selections: sels });
+        } else {
+          throw new Error("Unexpected top-level token '" + tok.value + "'");
+        }
+      }
+      return { operations, fragments };
+    }
+
+    function extractPaginationMultiplier(field, defaultListMult) {
+      const args = field.args || {};
+      const limitKeys = ["first", "last", "limit", "take", "pageSize", "count", "maxResults"];
+      for (let i = 0; i < limitKeys.length; i++) {
+        const k = limitKeys[i];
+        if (args[k] && (args[k].kind === "INT" || args[k].kind === "FLOAT")) {
+          const v = Math.max(1, Math.min(10000, Number(args[k].value)));
+          return { mult: v, bounded: true, argName: k };
+        }
+      }
+      if (LIST_FIELD_HINTS.has(field.name) && field.selections && field.selections.length > 0) {
+        return { mult: defaultListMult, bounded: false, argName: null };
+      }
+      return { mult: 1, bounded: true, argName: null };
+    }
+
+    function analyzeAst(doc, config) {
+      const { operations, fragments } = doc;
+      const weights = config.weights || {};
+      const defaultListMult = config.defaultListMult || 25;
+
+      let maxDepth = 0;
+      let deepestPath = [];
+      let totalCost = 0;
+      let totalAliases = 0;
+      let maxSameFieldAlias = 0;
+      let maxAliasTarget = "";
+      let maxDirectivesOnNode = 0;
+      let totalDirectives = 0;
+      let mutationAliases = 0;
+      const introspectionFields = [];
+      const unboundedLists = [];
+      const cycles = [];
+      const undefinedFragments = [];
+      const duplicateFields = [];
+      const treeLines = [];
+
+      function walkSelections(selections, depth, path, activeFrags, indent, opType) {
+        let localCost = 0;
+        const fieldAliasCounts = {};
+        const plainFieldCounts = {};
+
+        for (let i = 0; i < selections.length; i++) {
+          const node = selections[i];
+          const dCount = (node.directives || []).length;
+          totalDirectives += dCount;
+          if (dCount > maxDirectivesOnNode) maxDirectivesOnNode = dCount;
+
+          if (node.kind === "Field") {
+            const nextDepth = depth + 1;
+            const nextPath = path.concat([node.alias ? (node.alias + ":" + node.name) : node.name]);
+            if (nextDepth > maxDepth) {
+              maxDepth = nextDepth;
+              deepestPath = nextPath;
+            }
+            if (node.name === "__schema" || node.name === "__type") {
+              introspectionFields.push(node.name);
+            }
+            if (node.alias) {
+              totalAliases++;
+              if (opType === "mutation" && depth === 0) mutationAliases++;
+              fieldAliasCounts[node.name] = (fieldAliasCounts[node.name] || 0) + 1;
+              if (fieldAliasCounts[node.name] > maxSameFieldAlias) {
+                maxSameFieldAlias = fieldAliasCounts[node.name];
+                maxAliasTarget = node.name;
+              }
+            } else {
+              plainFieldCounts[node.name] = (plainFieldCounts[node.name] || 0) + 1;
+              if (plainFieldCounts[node.name] === 3) {
+                duplicateFields.push(node.name + " (repeated >= 3x in same selection)");
+              }
+            }
+
+            const baseCost = weights[node.name] !== undefined ? Number(weights[node.name]) : (node.selections.length > 0 ? 2 : 1);
+            const pag = extractPaginationMultiplier(node, defaultListMult);
+            if (!pag.bounded) {
+              unboundedLists.push(nextPath.join("."));
+            }
+
+            const childCost = node.selections.length > 0
+              ? walkSelections(node.selections, nextDepth, nextPath, activeFrags, indent + "  ", opType)
+              : 0;
+            const nodeTotal = baseCost + childCost * pag.mult;
+            localCost += nodeTotal;
+
+            if (treeLines.length < 70) {
+              const multTag = pag.mult > 1 ? (" x" + pag.mult + (pag.bounded ? ("(" + pag.argName + ")") : "(UNBOUNDED!)")) : "";
+              const lbl = (node.alias ? node.alias + ": " : "") + node.name;
+              treeLines.push(indent + "- " + lbl + " [depth=" + nextDepth + ", base=" + baseCost + multTag + ", subtreeCost=" + nodeTotal + "]");
+            }
+          } else if (node.kind === "InlineFragment") {
+            const c = walkSelections(node.selections, depth, path, activeFrags, indent, opType);
+            localCost += c;
+          } else if (node.kind === "FragmentSpread") {
+            const fname = node.name;
+            if (!fragments[fname]) {
+              undefinedFragments.push(fname);
+            } else if (activeFrags.indexOf(fname) !== -1) {
+              const cycPath = activeFrags.slice(activeFrags.indexOf(fname)).concat([fname]).join(" -> ");
+              if (cycles.indexOf(cycPath) === -1) cycles.push(cycPath);
+              if (treeLines.length < 70) treeLines.push(indent + "! CYCLE DETECTED: ..." + fname + " (" + cycPath + ")");
+            } else {
+              const c = walkSelections(fragments[fname].selections, depth, path, activeFrags.concat([fname]), indent, opType);
+              localCost += c;
+            }
+          }
+        }
+        return localCost;
+      }
+
+      for (let o = 0; o < operations.length; o++) {
+        const op = operations[o];
+        const header = (op.opType || "query").toUpperCase() + " " + (op.name || "<anonymous>");
+        treeLines.push("=== Operation #" + (o + 1) + ": " + header + " ===");
+        totalCost += walkSelections(op.selections, 0, [op.opType || "query"], [], "  ", op.opType);
+      }
+
+      return {
+        opCount: operations.length,
+        hasAnonymousOp: operations.some(o => o.anonymous),
+        fragmentCount: Object.keys(fragments).length,
+        maxDepth,
+        deepestPath,
+        totalCost,
+        totalAliases,
+        maxSameFieldAlias,
+        maxAliasTarget,
+        mutationAliases,
+        maxDirectivesOnNode,
+        totalDirectives,
+        introspectionFields: Array.from(new Set(introspectionFields)),
+        unboundedLists: Array.from(new Set(unboundedLists)),
+        cycles,
+        undefinedFragments: Array.from(new Set(undefinedFragments)),
+        duplicateFields: Array.from(new Set(duplicateFields)),
+        treeLines
+      };
+    }
+
+    function renderGauge(score) {
+      const svg = document.getElementById("scoreGaugeSvg");
+      const r = 74;
+      const cx = 105;
+      const circ = Math.PI * r;
+      const offset = circ * (1 - score / 100);
+      const stroke = score >= 90 ? "#4ADE80" : score >= 70 ? "#FBBF24" : "#F87171";
+      const grade = score >= 95 ? "A+" : score >= 85 ? "A" : score >= 70 ? "B" : score >= 50 ? "C" : "F";
+      svg.innerHTML =
+        '<path d="M 31 112 A 74 74 0 0 1 179 112" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="14" stroke-linecap="round"/>' +
+        '<path d="M 31 112 A 74 74 0 0 1 179 112" fill="none" stroke="' + stroke + '" stroke-width="14" stroke-linecap="round" stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="' + offset.toFixed(1) + '"/>' +
+        '<text x="' + cx + '" y="96" text-anchor="middle" fill="#F5F7FA" font-size="30" font-weight="800" font-family="ui-monospace,monospace">' + score + '</text>' +
+        '<text x="' + cx + '" y="118" text-anchor="middle" fill="' + stroke + '" font-size="13" font-weight="700" font-family="ui-monospace,monospace">GRADE ' + grade + '</text>' +
+        '<text x="' + cx + '" y="140" text-anchor="middle" fill="#768298" font-size="10.5" font-family="sans-serif">QUERY BUDGET SCORE</text>';
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function runAudit() {
+      const src = document.getElementById("gqlInput").value;
+      const maxDepthLimit = parseInt(document.getElementById("maxDepthLimit").value, 10) || 6;
+      const maxCostBudget = parseInt(document.getElementById("maxCostBudget").value, 10) || 500;
+      const maxAliasLimit = parseInt(document.getElementById("maxAliasLimit").value, 10) || 8;
+      const defaultListMult = parseInt(document.getElementById("defaultListMult").value, 10) || 25;
+
+      let weights = DEFAULT_WEIGHTS;
+      try {
+        weights = JSON.parse(document.getElementById("weightsJson").value);
+      } catch (e) {
+        weights = DEFAULT_WEIGHTS;
+      }
+
+      let doc;
+      try {
+        doc = parseGraphqlDocument(src);
+      } catch (err) {
+        document.getElementById("astBadge").textContent = "SYNTAX ERROR";
+        document.getElementById("astBadge").style.color = "var(--rose)";
+        document.getElementById("costTreeBox").textContent = "GraphQL Parse Error: " + err.message;
+        return;
+      }
+
+      const m = analyzeAst(doc, { weights, defaultListMult });
+      document.getElementById("astBadge").textContent = "AST OK · " + m.opCount + " OP · " + m.fragmentCount + " FRAG";
+      document.getElementById("astBadge").style.color = "var(--emerald)";
+
+      const checks = [];
+      // GQL001: Max nesting depth
+      if (m.maxDepth > maxDepthLimit) {
+        checks.push({ id: "GQL001", severity: "CRIT", penalty: 20, detail: "Expanded nesting depth is " + m.maxDepth + " (budget <= " + maxDepthLimit + "). Deepest path: " + m.deepestPath.join(" -> ") + "." });
+      } else {
+        checks.push({ id: "GQL001", severity: "PASS", penalty: 0, detail: "Max expanded nesting depth (" + m.maxDepth + ") stays within configured cap (" + maxDepthLimit + ")." });
+      }
+
+      // GQL002: Total complexity cost budget
+      if (m.totalCost > maxCostBudget) {
+        checks.push({ id: "GQL002", severity: "CRIT", penalty: 22, detail: "Estimated complexity score is " + m.totalCost + " (exceeds budget " + maxCostBudget + " by " + (m.totalCost - maxCostBudget) + "). Reject query before resolver execution." });
+      } else {
+        checks.push({ id: "GQL002", severity: "PASS", penalty: 0, detail: "Estimated complexity score (" + m.totalCost + ") is within budget (" + maxCostBudget + ")." });
+      }
+
+      // GQL003: Circular fragment DoS
+      if (m.cycles.length > 0) {
+        checks.push({ id: "GQL003", severity: "CRIT", penalty: 28, detail: "Circular fragment cycle(s) detected: " + m.cycles.join("; ") + ". Invalid per GraphQL spec §5.5.2.2 and causes recursive parser DoS." });
+      } else {
+        checks.push({ id: "GQL003", severity: "PASS", penalty: 0, detail: "Fragment dependency graph is acyclic (0 cycles)." });
+      }
+
+      // GQL004: Alias amplification / brute-force batching
+      if (m.totalAliases > maxAliasLimit || m.maxSameFieldAlias >= 5) {
+        checks.push({ id: "GQL004", severity: "CRIT", penalty: 22, detail: "Alias amplification detected: " + m.totalAliases + " total aliases (cap " + maxAliasLimit + "), target '" + m.maxAliasTarget + "' repeated " + m.maxSameFieldAlias + "x in one request." });
+      } else {
+        checks.push({ id: "GQL004", severity: "PASS", penalty: 0, detail: "Alias usage (" + m.totalAliases + " total, max repeat " + m.maxSameFieldAlias + "x) within safe limits." });
+      }
+
+      // GQL005: Mutation alias batching
+      if (m.mutationAliases >= 3) {
+        checks.push({ id: "GQL005", severity: "CRIT", penalty: 18, detail: m.mutationAliases + " aliased root mutation calls in a single HTTP request (classic OTP/coupon brute-force bypass)." });
+      } else {
+        checks.push({ id: "GQL005", severity: "PASS", penalty: 0, detail: "No multi-alias root mutation batching detected." });
+      }
+
+      // GQL006: Introspection exposure
+      if (m.introspectionFields.length > 0) {
+        checks.push({ id: "GQL006", severity: "CRIT", penalty: 14, detail: "Schema introspection field(s) requested: " + m.introspectionFields.join(", ") + ". Disable introspection on public production endpoints." });
+      } else {
+        checks.push({ id: "GQL006", severity: "PASS", penalty: 0, detail: "No __schema / __type introspection queries present." });
+      }
+
+      // GQL007: Unbounded list fields
+      if (m.unboundedLists.length > 0) {
+        checks.push({ id: "GQL007", severity: "WARN", penalty: 12, detail: "List-like field(s) missing explicit pagination arguments (first/limit): " + m.unboundedLists.join(", ") + "." });
+      } else {
+        checks.push({ id: "GQL007", severity: "PASS", penalty: 0, detail: "All detected list fields carry bounded pagination limits." });
+      }
+
+      // GQL008: Directive overloading attack
+      if (m.maxDirectivesOnNode >= 4 || m.totalDirectives >= 12) {
+        checks.push({ id: "GQL008", severity: "CRIT", penalty: 14, detail: "Directive overloading detected (" + m.maxDirectivesOnNode + " directives stacked on a single node, " + m.totalDirectives + " total). Cap directives per field to <= 2." });
+      } else {
+        checks.push({ id: "GQL008", severity: "PASS", penalty: 0, detail: "Directive density (" + m.totalDirectives + " total) is within normal bounds." });
+      }
+
+      // GQL009: Multi-operation document check
+      if (m.opCount > 1) {
+        checks.push({ id: "GQL009", severity: "WARN", penalty: 8, detail: "Document contains " + m.opCount + " operations. Enforce single-operation requests or strict operationName allowlists." });
+      } else {
+        checks.push({ id: "GQL009", severity: "PASS", penalty: 0, detail: "Single operation document (" + m.opCount + " op)." });
+      }
+
+      // GQL010: Anonymous operation hygiene
+      if (m.hasAnonymousOp) {
+        checks.push({ id: "GQL010", severity: "WARN", penalty: 6, detail: "Anonymous shorthand operation detected. Named operations are required for persisted-query allowlists and APM tracing." });
+      } else {
+        checks.push({ id: "GQL010", severity: "PASS", penalty: 0, detail: "All operations are explicitly named for observability and persisted-query hashing." });
+      }
+
+      // GQL011: Undefined fragment references
+      if (m.undefinedFragments.length > 0) {
+        checks.push({ id: "GQL011", severity: "WARN", penalty: 8, detail: "Undefined fragment spread(s): " + m.undefinedFragments.join(", ") + "." });
+      } else {
+        checks.push({ id: "GQL011", severity: "PASS", penalty: 0, detail: "All fragment spreads resolve to valid fragment definitions." });
+      }
+
+      // GQL012: Duplicate field flooding
+      if (m.duplicateFields.length > 0) {
+        checks.push({ id: "GQL012", severity: "WARN", penalty: 8, detail: "Duplicate unaliased field flooding detected: " + m.duplicateFields.join(", ") + "." });
+      } else {
+        checks.push({ id: "GQL012", severity: "PASS", penalty: 0, detail: "No duplicate field flooding detected inside selection sets." });
+      }
+
+      let score = 100;
+      let critCount = 0;
+      let warnCount = 0;
+      checks.forEach(c => {
+        score -= c.penalty;
+        if (c.severity === "CRIT") critCount++;
+        if (c.severity === "WARN") warnCount++;
+      });
+      score = Math.max(0, Math.min(100, score));
+
+      lastAudit = { score, critCount, warnCount, metrics: m, checks, limits: { maxDepthLimit, maxCostBudget, maxAliasLimit, defaultListMult } };
+
+      renderGauge(score);
+      const badge = document.getElementById("postureBadge");
+      if (score >= 90) { badge.textContent = "A+ WITHIN BUDGET"; badge.style.color = "var(--emerald)"; }
+      else if (score >= 70) { badge.textContent = "BUDGET WARNING"; badge.style.color = "var(--amber)"; }
+      else { badge.textContent = "DOS / ABUSE BLOCK"; badge.style.color = "var(--rose)"; }
+
+      document.getElementById("kpiDepth").textContent = String(m.maxDepth);
+      document.getElementById("kpiDepth").style.color = m.maxDepth > maxDepthLimit ? "var(--rose)" : "var(--gold-400)";
+      document.getElementById("kpiDepthSub").textContent = "Budget <= " + maxDepthLimit;
+      document.getElementById("kpiCost").textContent = String(m.totalCost);
+      document.getElementById("kpiCost").style.color = m.totalCost > maxCostBudget ? "var(--rose)" : "var(--sky)";
+      document.getElementById("kpiCostSub").textContent = "Budget <= " + maxCostBudget;
+      document.getElementById("kpiAliases").textContent = m.totalAliases + " / " + m.maxSameFieldAlias + "x";
+      document.getElementById("kpiAliases").style.color = (m.totalAliases > maxAliasLimit || m.maxSameFieldAlias >= 5) ? "var(--rose)" : "var(--gold-400)";
+      document.getElementById("kpiAliasSub").textContent = m.maxAliasTarget ? ("Peak target: " + m.maxAliasTarget) : "No alias amplification";
+      document.getElementById("kpiCycles").textContent = String(m.cycles.length);
+      document.getElementById("kpiCycles").style.color = m.cycles.length > 0 ? "var(--rose)" : "var(--emerald)";
+      document.getElementById("kpiOpsSub").textContent = m.opCount + " op · " + m.fragmentCount + " fragments";
+
+      document.getElementById("checksBody").innerHTML = checks.map(c => {
+        const cls = c.severity === "CRIT" ? "b-crit" : c.severity === "WARN" ? "b-warn" : c.severity === "PASS" ? "b-pass" : "b-info";
+        return '<tr><td class="mono"><strong>' + escapeHtml(c.id) + '</strong></td>' +
+          '<td><span class="badge ' + cls + '">' + escapeHtml(c.severity) + '</span></td>' +
+          '<td>' + escapeHtml(c.detail) + '</td></tr>';
+      }).join("");
+
+      const summaryHeader =
+        "Deepest Path (" + m.maxDepth + "): " + (m.deepestPath.join(" -> ") || "N/A") + "\n" +
+        "Total Estimated Cost: " + m.totalCost + " (Budget: " + maxCostBudget + ")\n" +
+        "------------------------------------------------------------\n";
+      document.getElementById("costTreeBox").textContent = summaryHeader + m.treeLines.join("\n");
+    }
+
+    function copyCostTree() {
+      copyTextValue(document.getElementById("costTreeBox").textContent, "Copied GraphQL AST cost tree");
+    }
+
+    function copyTextValue(text, msg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+      } else {
+        fallbackCopy(text, msg);
+      }
+    }
+
+    function fallbackCopy(text, msg) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast(msg);
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Downloaded " + filename);
+    }
+
+    function downloadJsonReport() {
+      if (!lastAudit) return;
+      downloadFile("graphql-complexity-budget-report.json", JSON.stringify({
+        tool: "Laabe Studio Tool 84 — GraphQL Query Depth & Complexity Budget Auditor",
+        generatedAt: new Date().toISOString(),
+        ...lastAudit
+      }, null, 2), "application/json");
+    }
+
+    function downloadMdReport() {
+      if (!lastAudit) return;
+      const m = lastAudit.metrics;
+      const lines = [
+        "# GraphQL Query Depth & Complexity Budget Report",
+        "",
+        "- **Security Score:** " + lastAudit.score + " / 100",
+        "- **Max Expanded Depth:** " + m.maxDepth + " (Limit: " + lastAudit.limits.maxDepthLimit + ")",
+        "- **Estimated Complexity Cost:** " + m.totalCost + " (Budget: " + lastAudit.limits.maxCostBudget + ")",
+        "- **Aliases / Peak Repeat:** " + m.totalAliases + " / " + m.maxSameFieldAlias + "x",
+        "- **Deepest Path:** `" + m.deepestPath.join(" -> ") + "`",
+        "",
+        "## Audit Findings (GQL001-GQL012)",
+        "| Rule | Severity | Diagnostic |",
+        "|---|---|---|"
+      ];
+      lastAudit.checks.forEach(c => {
+        lines.push("| " + c.id + " | " + c.severity + " | " + c.detail.replace(/\|/g, "\\|") + " |");
+      });
+      downloadFile("graphql-complexity-budget-report.md", lines.join("\n"), "text/markdown");
+    }
+
+    function loadSample(key, btn) {
+      const s = GQL_SAMPLES[key];
+      if (!s) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("gqlInput").value = s;
+      document.getElementById("weightsJson").value = JSON.stringify(DEFAULT_WEIGHTS, null, 2);
+      runAudit();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    loadSample("hardened_query", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

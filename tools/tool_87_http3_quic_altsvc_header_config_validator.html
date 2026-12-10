@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline HTTP/3 QUIC Alt-Svc Header &amp; 0-RTT Replay Config Validator — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline HTTP/3 QUIC Alt-Svc header parser (RFC 7838 / RFC 9114), ma= TTL bounds checker, h3 draft detector, TLS 1.3 0-RTT Early-Data replay risk auditor (RFC 8470), and Nginx / Caddy / Cloudflare edge config generator across 12 rules (H3Q001-H3Q012) — Tool 87 of the 88-Tool 22x4 Matrix v22.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline HTTP/3 QUIC Alt-Svc Header &amp; 0-RTT Replay Config Validator — Laabe Studio">
+  <meta property="og:description" content="Parse HTTP/3 Alt-Svc headers offline, audit h3 version negotiation, ma= cache lifetimes, and 0-RTT Early-Data replay vulnerabilities, and generate hardened Nginx, Caddy, and Cloudflare Workers edge snippets.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline HTTP/3 QUIC Alt-Svc Header Validator and 0-RTT Replay Auditor",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why is TLS 1.3 0-RTT Early-Data dangerous on non-idempotent HTTP/3 routes?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "0-RTT Early-Data packets lack forward replay protection across network retries or active attackers. If POST /api/checkout or POST /api/transfers accepts 0-RTT requests without returning HTTP 425 Too Early, an attacker can replay a captured payment or state-mutating request."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What is the recommended RFC 9114 Alt-Svc header format for production HTTP/3?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Serve Alt-Svc: h3=\":443\"; ma=86400 over HTTPS alongside Strict-Transport-Security. Avoid obsolete draft tokens such as h3-29 or h3-Q050 and keep ma= between 3600 and 2592000 seconds so rollback remains agile."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this HTTP/3 Alt-Svc validator send my edge headers or routes to any remote server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. The RFC 7838 grammar parser, 0-RTT replay analyzer, and Nginx/Caddy/Cloudflare config generator execute 100% locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.15fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .form-row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (max-width: 600px) { .form-row-2 { grid-template-columns: 1fr; } }
+    input[type="text"], input[type="number"], select, textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.3px; padding: 8px 10px; outline: none;
+    }
+    textarea { min-height: 170px; resize: vertical; line-height: 1.44; }
+    textarea.compact { min-height: 92px; }
+    input:focus, select:focus, textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 245px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.45; }
+    .gauge-row { display: grid; grid-template-columns: 204px 1fr; gap: 14px; align-items: center; margin-bottom: 14px; }
+    @media (max-width: 660px) { .gauge-row { grid-template-columns: 1fr; } }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px; display: flex; justify-content: center; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 14.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.6px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 225px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.2px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); word-break: break-all; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-info { background: rgba(96, 165, 250, 0.18); color: var(--sky); }
+    .tab-row { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 88 Tools</a>
+        <a href="./tool_85_sbom_cyclonedx_spdx_diff_auditor.html">SBOM Diff Auditor</a>
+        <a href="./tool_86_terraform_iam_least_privilege_policy_linter.html">IAM Least-Privilege</a>
+        <a href="./tool_88_sqlite_wal_pragma_tuning_calculator.html">SQLite WAL Tuner</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=http3_quic_altsvc_header_config_validator#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-42 HeaderShield Pro ($99) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 87 &middot; HTTP/3 QUIC &amp; Edge Security (v22.0)</span>
+        <span class="pill pill-privacy">RFC 7838 / 9114 / 8470 &middot; 0-RTT Replay Guard &middot; 100% Offline</span>
+      </div>
+      <h1>Offline HTTP/3 QUIC Alt-Svc Header &amp; 0-RTT Early-Data Config Validator</h1>
+      <p>Parse HTTP/3 <strong><code>Alt-Svc</code></strong> response headers locally against <strong>RFC 7838 &amp; RFC 9114</strong>. Audit <strong><code>h3</code> vs deprecated draft tokens</strong>, validate <strong><code>ma=</code> cache bounds</strong>, detect <strong>TLS 1.3 0-RTT Early-Data replay attacks (RFC 8470)</strong> on mutating routes across <strong>12 rules (H3Q001&ndash;H3Q012)</strong>, and generate production <strong>Nginx, Caddy, and Cloudflare Workers</strong> configs.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Telemetry Edge Header Lab:</strong> Audit internal origin headers, QUIC rollouts, and 0-RTT payment route policies purely in browser memory.</span>
+        <span id="quicBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">RFC 9114 + RFC 8470 ENGINE READY</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">HTTP/3 Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('hardened_h3', this)">A+ Production RFC 9114 h3 + 425 Guard</button>
+        <button type="button" class="chip-btn" onclick="loadSample('zero_rtt_replay', this)">0-RTT Early-Data Replay Risk on POST</button>
+        <button type="button" class="chip-btn" onclick="loadSample('legacy_draft_syntax', this)">Deprecated h3-29 Draft + Unquoted Syntax</button>
+        <button type="button" class="chip-btn" onclick="loadSample('rollback_clear', this)">Emergency Alt-Svc: clear QUIC Rollback</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. HTTP Response Headers &amp; Alt-Svc Value</span>
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--sky);">Raw Headers or Alt-Svc Line</span>
+          </div>
+          <div class="field">
+            <label for="headersInput">Paste Response Headers (e.g. curl -sI output) or Alt-Svc Value</label>
+            <textarea id="headersInput" spellcheck="false" oninput="runAudit()"></textarea>
+          </div>
+          <div class="form-row-2">
+            <div class="field">
+              <label for="originHost">Primary Origin Hostname</label>
+              <input type="text" id="originHost" value="api.laabe-studio.example" oninput="runAudit()">
+            </div>
+            <div class="field">
+              <label for="quicPort">UDP QUIC Port</label>
+              <input type="number" id="quicPort" value="443" min="1" max="65535" oninput="runAudit()">
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. TLS 1.3 0-RTT Early-Data &amp; Edge Policy</span>
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">RFC 8470 Replay Guard</span>
+          </div>
+          <div class="form-row-2">
+            <div class="field">
+              <label for="earlyDataMode">TLS 1.3 0-RTT Early-Data Mode</label>
+              <select id="earlyDataMode" onchange="runAudit()">
+                <option value="disabled">Disabled (Safest Default)</option>
+                <option value="enabled_425">Enabled + Enforce 425 Too Early on Non-GET</option>
+                <option value="enabled_unguarded">Enabled WITHOUT 425 Too Early / Replay Filter</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="quicRetry">QUIC Retry / Anti-Amplification</label>
+              <select id="quicRetry" onchange="runAudit()">
+                <option value="on">Enabled (quic_retry on + GSO)</option>
+                <option value="off">Disabled</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="routesInput">Sensitive Routes Served Behind Edge (one per line: METHOD /path)</label>
+            <textarea id="routesInput" class="compact" spellcheck="false" oninput="runAudit()"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+            <button type="button" class="btn btn-primary" onclick="copyEdgeConfig()">Copy Edge Config</button>
+            <button type="button" class="btn" onclick="downloadJsonReport()">Export Audit .json</button>
+            <button type="button" class="btn" onclick="downloadMdReport()">Export Report .md</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Alt-Svc Grammar, QUIC Negotiation &amp; 0-RTT Gate</span>
+            <span id="postureBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">A+ EDGE HARDENED</span>
+          </div>
+
+          <div class="gauge-row">
+            <div class="svg-wrap">
+              <svg id="scoreGaugeSvg" viewBox="0 0 210 155" width="200" height="148" role="img" aria-label="HTTP3 QUIC Edge Score Gauge"></svg>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi">
+                <div class="kpi-lbl">Parsed Alt-Svc Entries</div>
+                <div class="kpi-val" id="kpiEntries">0</div>
+                <div class="kpi-sub" id="kpiEntriesSub">h3 status</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Effective ma= TTL</div>
+                <div class="kpi-val" id="kpiMa" style="color:var(--sky);">0s</div>
+                <div class="kpi-sub" id="kpiMaSub">Default 86400s (24h)</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">0-RTT Replay Risk</div>
+                <div class="kpi-val" id="kpiReplay" style="color:var(--emerald);">LOW</div>
+                <div class="kpi-sub" id="kpiReplaySub">0 exposed write routes</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">HSTS / Draft Tokens</div>
+                <div class="kpi-val" id="kpiHsts">ON / 0</div>
+                <div class="kpi-sub" id="kpiHstsSub">RFC 9114 compliance</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Parsed Alt-Svc Service Entries</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Protocol</th>
+                  <th>Authority (Host:Port)</th>
+                  <th>ma= / persist</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="entriesBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">HTTP/3 QUIC &amp; 0-RTT Edge Rules (H3Q001&ndash;H3Q012)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule</th>
+                  <th>Status</th>
+                  <th>Diagnostic &amp; Hardening Advice</th>
+                </tr>
+              </thead>
+              <tbody id="checksBody"></tbody>
+            </table>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:8px;">
+            <span style="font-size:12px;font-weight:700;color:var(--text-primary);">Production Edge Config Generator</span>
+            <div class="tab-row" style="margin-bottom:0;">
+              <button type="button" class="chip-btn active" id="tabNginx" onclick="setEdgeTab('nginx', this)">Nginx 1.25+</button>
+              <button type="button" class="chip-btn" id="tabCaddy" onclick="setEdgeTab('caddy', this)">Caddy v2</button>
+              <button type="button" class="chip-btn" id="tabCloudflare" onclick="setEdgeTab('cloudflare', this)">Cloudflare Worker</button>
+            </div>
+          </div>
+          <pre class="code-box" id="configBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate HTTP/3, HSTS, CSP3 &amp; Edge Security Header Audits Across Every Release</h2>
+        <p>Pair this offline HTTP/3 &amp; 0-RTT validator with <strong>LS-42 HeaderShield Pro ($99)</strong> for zero-dependency Python CI/CD HTTP security header &amp; CSP auditing, or unlock all 50+ local-first engineering CLIs inside <strong>LS-34 Enterprise Vault ($299)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=http3_quic_altsvc_header_config_validator#products" target="_blank" rel="noopener noreferrer">Explore LS-42 &amp; LS-34 Vault &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/00w5kF3YH7Wb4Wv6LBfQI0F" target="_blank" rel="noopener noreferrer">Direct Checkout LS-42 ($99)</a>
+        <a class="btn" href="https://buy.stripe.com/fZu28t52L4JZ9cLfi7fQI0x" target="_blank" rel="noopener noreferrer">LS-34 Enterprise Vault ($299)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 87: Offline HTTP/3 QUIC Alt-Svc Header &amp; 0-RTT Config Validator (22&times;4 Matrix v22.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 88 Free Tools</a> &middot; <a href="./tool_88_sqlite_wal_pragma_tuning_calculator.html">Tool 88: SQLite WAL Tuner</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const H3_SAMPLES = {
+      hardened_h3: {
+        host: "api.laabe-studio.example",
+        port: 443,
+        earlyData: "enabled_425",
+        retry: "on",
+        headers: [
+          "HTTP/2 200",
+          "Alt-Svc: h3=\":443\"; ma=86400",
+          "Strict-Transport-Security: max-age=63072000; includeSubDomains; preload",
+          "Vary: Accept-Encoding",
+          "X-Content-Type-Options: nosniff"
+        ].join("\n"),
+        routes: [
+          "GET /api/catalog",
+          "POST /api/checkout",
+          "PUT /accounts/profile",
+          "DELETE /api/sessions/current"
+        ].join("\n")
+      },
+      zero_rtt_replay: {
+        host: "pay.laabe-studio.example",
+        port: 443,
+        earlyData: "enabled_unguarded",
+        retry: "off",
+        headers: [
+          "HTTP/2 200",
+          "Alt-Svc: h3=\":443\"; ma=86400; persist=1",
+          "Early-Data: 1"
+        ].join("\n"),
+        routes: [
+          "POST /api/payments/charge",
+          "POST /api/transfers/execute",
+          "PUT /accounts/billing"
+        ].join("\n")
+      },
+      legacy_draft_syntax: {
+        host: "edge.laabe-studio.example",
+        port: 443,
+        earlyData: "disabled",
+        retry: "on",
+        headers: [
+          "HTTP/2 200",
+          "Alt-Svc: h3-29=\":443\"; ma=99999999, h3-Q050=:8443; ma=120, h3=\"alt-cdn.otherdomain.example:443\"; ma=604800"
+        ].join("\n"),
+        routes: [
+          "GET /assets/app.js",
+          "GET /docs/index.html"
+        ].join("\n")
+      },
+      rollback_clear: {
+        host: "api.laabe-studio.example",
+        port: 443,
+        earlyData: "disabled",
+        retry: "on",
+        headers: [
+          "HTTP/2 200",
+          "Alt-Svc: clear",
+          "Strict-Transport-Security: max-age=31536000; includeSubDomains"
+        ].join("\n"),
+        routes: [
+          "GET /healthz",
+          "POST /api/checkout"
+        ].join("\n")
+      }
+    };
+
+    let currentEdgeTab = "nginx";
+    let lastAudit = null;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.remove("show"), 2400);
+    }
+
+    function escapeHtml(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function parseRawHeaders(raw) {
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const map = {};
+      let altSvcRaw = "";
+      if (lines.length === 1 && !lines[0].toLowerCase().startsWith("alt-svc:") && !lines[0].startsWith("HTTP/")) {
+        altSvcRaw = lines[0];
+        map["alt-svc"] = [altSvcRaw];
+      } else {
+        lines.forEach(line => {
+          if (line.startsWith("HTTP/")) return;
+          const idx = line.indexOf(":");
+          if (idx <= 0) return;
+          const k = line.slice(0, idx).trim().toLowerCase();
+          const v = line.slice(idx + 1).trim();
+          if (!map[k]) map[k] = [];
+          map[k].push(v);
+        });
+        if (map["alt-svc"]) altSvcRaw = map["alt-svc"].join(", ");
+      }
+      return { map, altSvcRaw };
+    }
+
+    function parseAltSvc(val) {
+      const s = String(val || "").trim();
+      if (!s) return { isClear: false, entries: [], syntaxErrors: ["Missing Alt-Svc header value."] };
+      if (s.toLowerCase() === "clear") return { isClear: true, entries: [], syntaxErrors: [] };
+
+      const parts = [];
+      let cur = "";
+      let inQ = false;
+      for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        if (ch === '"' && s[i - 1] !== "\\") inQ = !inQ;
+        if (ch === "," && !inQ) {
+          if (cur.trim()) parts.push(cur.trim());
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      if (cur.trim()) parts.push(cur.trim());
+
+      const entries = [];
+      const syntaxErrors = [];
+
+      parts.forEach((rawPart, idx) => {
+        const segs = rawPart.split(";").map(x => x.trim()).filter(Boolean);
+        const first = segs[0] || "";
+        const eqIdx = first.indexOf("=");
+        if (eqIdx <= 0) {
+          syntaxErrors.push("Entry #" + (idx + 1) + " missing protocol=authority syntax.");
+          return;
+        }
+        const proto = first.slice(0, eqIdx).trim();
+        const authRaw = first.slice(eqIdx + 1).trim();
+        const quoted = authRaw.startsWith('"') && authRaw.endsWith('"') && authRaw.length >= 2;
+        if (!quoted) {
+          syntaxErrors.push("Entry '" + proto + "' alt-authority (" + authRaw + ") must be double-quoted per RFC 7838.");
+        }
+        const auth = quoted ? authRaw.slice(1, -1) : authRaw;
+        const colonIdx = auth.lastIndexOf(":");
+        const host = colonIdx >= 0 ? auth.slice(0, colonIdx) : "";
+        const portNum = colonIdx >= 0 ? parseInt(auth.slice(colonIdx + 1), 10) : NaN;
+        if (isNaN(portNum) || portNum < 1 || portNum > 65535) {
+          syntaxErrors.push("Entry '" + proto + "' has invalid port in authority '" + auth + "'.");
+        }
+
+        let ma = 86400;
+        let maExplicit = false;
+        let persist = false;
+        segs.slice(1).forEach(param => {
+          const pEq = param.indexOf("=");
+          if (pEq <= 0) {
+            syntaxErrors.push("Malformed parameter '" + param + "' in entry '" + proto + "'.");
+            return;
+          }
+          const pk = param.slice(0, pEq).trim().toLowerCase();
+          const pv = param.slice(pEq + 1).trim();
+          if (pk === "ma") {
+            const n = Number(pv);
+            if (!Number.isInteger(n) || n < 0) syntaxErrors.push("Invalid ma=" + pv + " (must be non-negative integer seconds).");
+            else { ma = n; maExplicit = true; }
+          } else if (pk === "persist") {
+            if (pv === "1") persist = true;
+            else syntaxErrors.push("Invalid persist=" + pv + " (RFC 7838 only defines persist=1).");
+          }
+        });
+
+        const isDraft = /^h3-(?:2\d|3\d|Q\d+)/i.test(proto) || /^quic/i.test(proto);
+        entries.push({
+          proto,
+          auth,
+          host,
+          port: isNaN(portNum) ? 0 : portNum,
+          quoted,
+          ma,
+          maExplicit,
+          persist,
+          isDraft,
+          isStandardH3: proto === "h3"
+        });
+      });
+
+      return { isClear: false, entries, syntaxErrors };
+    }
+
+    function generateEdgeConfigs(host, port, maSec, earlyDataMode, retryMode, hasWriteRoutes) {
+      const cleanHost = (host.trim() || "api.example.com").replace(/[^a-zA-Z0-9.-]/g, "");
+      const p = Math.max(1, Math.min(65535, parseInt(port, 10) || 443));
+      const ma = Math.max(3600, Math.min(2592000, maSec || 86400));
+      const allow0rtt = earlyDataMode !== "disabled";
+
+      const nginx = [
+        "# Nginx 1.25+ Production HTTP/3 QUIC + RFC 8470 0-RTT Replay Guard",
+        "server {",
+        "    listen " + p + " quic reuseport;",
+        "    listen [::]:" + p + " quic reuseport;",
+        "    listen " + p + " ssl;",
+        "    listen [::]:" + p + " ssl;",
+        "    http2 on;",
+        "    server_name " + cleanHost + ";",
+        "",
+        "    ssl_protocols TLSv1.3;",
+        "    ssl_early_data " + (allow0rtt ? "on" : "off") + ";",
+        "    quic_retry " + (retryMode === "on" ? "on" : "off") + ";",
+        "    quic_gso on;",
+        "",
+        "    add_header Alt-Svc 'h3=\":" + p + "\"; ma=" + ma + "' always;",
+        "    add_header Strict-Transport-Security \"max-age=63072000; includeSubDomains; preload\" always;",
+        "",
+        "    location /api/ {",
+        allow0rtt
+          ? "        # Block replayed 0-RTT Early-Data on non-idempotent write methods (RFC 8470)\n        if ($ssl_early_data = \"1\") {\n            set $early_write \"E\";\n        }\n        if ($request_method !~ ^(GET|HEAD|OPTIONS)$) {\n            set $early_write \"${early_write}W\";\n        }\n        if ($early_write = \"EW\") {\n            return 425;\n        }\n        proxy_set_header Early-Data $ssl_early_data;"
+          : "        # TLS 1.3 0-RTT Early-Data disabled for maximum replay safety",
+        "        proxy_pass http://127.0.0.1:8080;",
+        "    }",
+        "}"
+      ].join("\n");
+
+      const caddy = [
+        "# Caddy v2 Production HTTP/3 QUIC Configuration",
+        "{",
+        "    servers :" + p + " {",
+        "        protocols h1 h2 h3",
+        "    }",
+        "}",
+        "",
+        cleanHost + " {",
+        "    encode zstd gzip",
+        "    header {",
+        "        Alt-Svc \"h3=\\\"" + ":" + p + "\\\"; ma=" + ma + "\"",
+        "        Strict-Transport-Security \"max-age=63072000; includeSubDomains; preload\"",
+        "        X-Content-Type-Options \"nosniff\"",
+        "    }",
+        "    reverse_proxy 127.0.0.1:8080",
+        "}"
+      ].join("\n");
+
+      const cloudflare = [
+        "// Cloudflare Worker: RFC 8470 0-RTT Replay Guard + HTTP/3 Alt-Svc Enforcer",
+        "export default {",
+        "  async fetch(request, env) {",
+        "    const method = request.method.toUpperCase();",
+        "    const isEarly = request.headers.get(\"Early-Data\") === \"1\" || (request.cf && request.cf.tlsVersion === \"TLSv1.3\" && request.headers.get(\"cf-early-data\") === \"1\");",
+        "    const isSafeMethod = method === \"GET\" || method === \"HEAD\" || method === \"OPTIONS\";",
+        "    if (isEarly && !isSafeMethod) {",
+        "      return new Response(\"Too Early: retry over full 1-RTT handshake\", { status: 425 });",
+        "    }",
+        "    const resp = await fetch(request);",
+        "    const out = new Response(resp.body, resp);",
+        "    out.headers.set(\"Alt-Svc\", 'h3=\":" + p + "\"; ma=" + ma + "');",
+        "    out.headers.set(\"Strict-Transport-Security\", \"max-age=63072000; includeSubDomains; preload\");",
+        "    return out;",
+        "  }",
+        "};"
+      ].join("\n");
+
+      return { nginx, caddy, cloudflare };
+    }
+
+    function renderGauge(score, grade, color) {
+      const svg = document.getElementById("scoreGaugeSvg");
+      const r = 68;
+      const circ = Math.PI * r;
+      const dash = ((Math.max(0, Math.min(100, score)) / 100) * circ).toFixed(1);
+      svg.innerHTML = [
+        '<path d="M 37 104 A 68 68 0 0 1 173 104" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="14" stroke-linecap="round"/>',
+        '<path d="M 37 104 A 68 68 0 0 1 173 104" fill="none" stroke="' + color + '" stroke-width="14" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + circ.toFixed(1) + '"/>',
+        '<text x="105" y="92" text-anchor="middle" fill="' + color + '" font-family="ui-monospace,monospace" font-size="28" font-weight="800">' + score + '</text>',
+        '<text x="105" y="114" text-anchor="middle" fill="#F5F7FA" font-family="ui-monospace,monospace" font-size="13" font-weight="700">GRADE ' + grade + '</text>',
+        '<text x="105" y="136" text-anchor="middle" fill="#768298" font-family="sans-serif" font-size="10">HTTP/3 EDGE SCORE</text>'
+      ].join("");
+    }
+
+    function runAudit() {
+      const rawHeaders = document.getElementById("headersInput").value;
+      const host = document.getElementById("originHost").value;
+      const port = parseInt(document.getElementById("quicPort").value, 10) || 443;
+      const earlyDataMode = document.getElementById("earlyDataMode").value;
+      const retryMode = document.getElementById("quicRetry").value;
+      const routeLines = document.getElementById("routesInput").value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+      const { map, altSvcRaw } = parseRawHeaders(rawHeaders);
+      const parsed = parseAltSvc(altSvcRaw);
+      const hstsVals = map["strict-transport-security"] || [];
+      const hasHsts = hstsVals.length > 0 && /max-age=\d+/i.test(hstsVals.join(";"));
+      const earlyHeaderPresent = (map["early-data"] || []).some(v => v.trim() === "1");
+
+      const writeRoutes = routeLines.filter(r => /^(POST|PUT|PATCH|DELETE)\b/i.test(r));
+      const hasStdH3 = parsed.entries.some(e => e.isStandardH3);
+      const draftEntries = parsed.entries.filter(e => e.isDraft);
+      const crossHostEntries = parsed.entries.filter(e => e.host && e.host.toLowerCase() !== host.trim().toLowerCase());
+      const nonStdPortEntries = parsed.entries.filter(e => e.port && e.port !== port);
+      const persistEntries = parsed.entries.filter(e => e.persist);
+      const h3Entry = parsed.entries.find(e => e.isStandardH3) || parsed.entries[0] || null;
+      const effMa = h3Entry ? h3Entry.ma : 0;
+      const maTooShort = !parsed.isClear && parsed.entries.some(e => e.ma < 3600);
+      const maTooLong = !parsed.isClear && parsed.entries.some(e => e.ma > 2592000);
+      const zeroRttReplayVuln = (earlyDataMode === "enabled_unguarded" || (earlyHeaderPresent && earlyDataMode !== "enabled_425")) && writeRoutes.length > 0;
+
+      const checks = [];
+      function addCheck(id, sev, pass, msg) {
+        checks.push({ id, status: pass ? "PASS" : sev, msg });
+      }
+
+      addCheck("H3Q001", "CRITICAL", parsed.syntaxErrors.length === 0,
+        parsed.syntaxErrors.length ? parsed.syntaxErrors.join(" ") : "Valid RFC 7838 Alt-Svc syntax with properly quoted alt-authority.");
+
+      addCheck("H3Q002", parsed.isClear ? "INFO" : "CRITICAL", hasStdH3 || parsed.isClear,
+        parsed.isClear ? "Alt-Svc: clear active (intentional HTTP/3 rollback / cache eviction)." :
+        hasStdH3 ? "Standard RFC 9114 'h3' protocol token advertised." :
+        "Missing standard 'h3' protocol token; modern browsers ignore obsolete drafts.");
+
+      addCheck("H3Q003", "WARN", draftEntries.length === 0,
+        draftEntries.length ? ("Deprecated QUIC draft token(s) found: " + draftEntries.map(d => d.proto).join(", ") + ". Remove legacy drafts.") :
+        "Zero obsolete draft protocol tokens (h3-29 / h3-Q050).");
+
+      addCheck("H3Q004", "WARN", !maTooShort && !maTooLong,
+        maTooShort ? "ma= TTL below 3600s causes frequent HTTP/2 re-discovery overhead." :
+        maTooLong ? "ma= TTL exceeds 30 days (2592000s), slowing emergency QUIC rollbacks." :
+        ("Effective ma=" + effMa + "s sits in the recommended 1h–30d production band."));
+
+      addCheck("H3Q005", "INFO", !parsed.isClear,
+        parsed.isClear ? "Rollback kill-switch (Alt-Svc: clear) detected; confirm UDP/443 health before re-enabling." :
+        "Normal HTTP/3 advertisement mode (use 'Alt-Svc: clear' for instant rollback).");
+
+      addCheck("H3Q006", "CRITICAL", !zeroRttReplayVuln,
+        zeroRttReplayVuln
+          ? ("0-RTT Early-Data replay vulnerability on " + writeRoutes.length + " mutating route(s) (" + writeRoutes.slice(0, 2).join(", ") + ") without 425 Too Early guard!")
+          : ("0-RTT Early-Data posture safe (" + earlyDataMode + ") for " + writeRoutes.length + " mutating route(s)."));
+
+      addCheck("H3Q007", "WARN", earlyDataMode !== "enabled_unguarded",
+        earlyDataMode === "enabled_unguarded"
+          ? "Enable RFC 8470 'return 425' for non-idempotent requests and forward 'Early-Data: 1' to origin."
+          : "RFC 8470 425 Too Early protection verified or 0-RTT disabled.");
+
+      addCheck("H3Q008", "WARN", hasHsts,
+        hasHsts ? "Strict-Transport-Security (HSTS) paired with HTTP/3 Alt-Svc." :
+        "Missing Strict-Transport-Security header; HTTP/3 requires HTTPS origin trust.");
+
+      addCheck("H3Q009", "WARN", nonStdPortEntries.length === 0,
+        nonStdPortEntries.length ? ("Alt-Svc port mismatch vs configured UDP port " + port + "; verify firewall allows UDP/" + nonStdPortEntries[0].port + ".") :
+        ("Alt-Svc authority aligns symmetrically with UDP/" + port + " and TCP/" + port + "."));
+
+      addCheck("H3Q010", "WARN", crossHostEntries.length === 0,
+        crossHostEntries.length ? ("Cross-host alt-authority (" + crossHostEntries.map(e => e.host).join(", ") + ") requires valid TLS SAN for " + host + ".") :
+        "Same-origin alt-authority (\":" + port + "\") avoids cross-host certificate SAN mismatches.");
+
+      addCheck("H3Q011", "INFO", persistEntries.length === 0,
+        persistEntries.length ? "persist=1 retains Alt-Svc across Wi-Fi/cellular switches; validate corporate UDP/443 fallback timers." :
+        "Default non-persistent Alt-Svc safely re-evaluates QUIC reachability on network changes.");
+
+      addCheck("H3Q012", "WARN", retryMode === "on",
+        retryMode === "on" ? "QUIC Retry token validation active to mitigate UDP amplification floods." :
+        "QUIC Retry disabled; enable 'quic_retry on' to prevent UDP reflection/amplification.");
+
+      let score = 100;
+      checks.forEach(c => {
+        if (c.status === "CRITICAL") score -= 22;
+        else if (c.status === "WARN") score -= 8;
+        else if (c.status === "INFO") score -= 2;
+      });
+      score = Math.max(0, Math.min(100, score));
+      const grade = score >= 95 ? "A+" : score >= 85 ? "A" : score >= 70 ? "B" : score >= 50 ? "C" : "F";
+      const color = score >= 85 ? "#4ADE80" : score >= 65 ? "#FBBF24" : "#F87171";
+
+      renderGauge(score, grade, color);
+      const pb = document.getElementById("postureBadge");
+      pb.textContent = "GRADE " + grade + " (" + score + "/100)";
+      pb.style.color = color;
+
+      document.getElementById("kpiEntries").textContent = parsed.isClear ? "CLEAR" : String(parsed.entries.length);
+      document.getElementById("kpiEntriesSub").textContent = hasStdH3 ? "RFC 9114 h3 active" : (parsed.isClear ? "Rollback signal" : "Missing h3");
+      document.getElementById("kpiMa").textContent = parsed.isClear ? "0s (evict)" : (effMa + "s");
+      document.getElementById("kpiMaSub").textContent = parsed.isClear ? "Immediate cache clear" : (Math.round(effMa / 3600) + "h cache window");
+      document.getElementById("kpiReplay").textContent = zeroRttReplayVuln ? "CRITICAL" : (earlyDataMode === "enabled_425" ? "GUARDED" : "NONE");
+      document.getElementById("kpiReplay").style.color = zeroRttReplayVuln ? "var(--rose)" : "var(--emerald)";
+      document.getElementById("kpiReplaySub").textContent = zeroRttReplayVuln ? (writeRoutes.length + " write routes exposed") : (writeRoutes.length + " write routes safe");
+      document.getElementById("kpiHsts").textContent = (hasHsts ? "ON" : "OFF") + " / " + draftEntries.length;
+      document.getElementById("kpiHstsSub").textContent = draftEntries.length ? "Remove legacy drafts" : "Clean RFC 9114";
+
+      const entriesBody = document.getElementById("entriesBody");
+      if (parsed.isClear) {
+        entriesBody.innerHTML = '<tr><td class="mono">clear</td><td class="mono">-</td><td class="mono">0s</td><td><span class="badge b-info">ROLLBACK CLEAR</span></td></tr>';
+      } else if (parsed.entries.length === 0) {
+        entriesBody.innerHTML = '<tr><td colspan="4" style="color:var(--rose);">No valid Alt-Svc entries parsed.</td></tr>';
+      } else {
+        entriesBody.innerHTML = parsed.entries.map(e => {
+          const stCls = (!e.quoted || e.port === 0) ? "b-crit" : (e.isDraft || e.host) ? "b-warn" : "b-pass";
+          const stTxt = !e.quoted ? "UNQUOTED" : e.isDraft ? "DRAFT" : e.host ? "CROSS-HOST" : "RFC 9114 OK";
+          return "<tr>" +
+            "<td class=\"mono\"><strong>" + escapeHtml(e.proto) + "</strong></td>" +
+            "<td class=\"mono\">" + escapeHtml(e.auth) + "</td>" +
+            "<td class=\"mono\">ma=" + e.ma + "s" + (e.persist ? " · persist=1" : "") + "</td>" +
+            "<td><span class=\"badge " + stCls + "\">" + stTxt + "</span></td>" +
+            "</tr>";
+        }).join("");
+      }
+
+      document.getElementById("checksBody").innerHTML = checks.map(c => {
+        const cls = c.status === "PASS" ? "b-pass" : c.status === "CRITICAL" ? "b-crit" : c.status === "WARN" ? "b-warn" : "b-info";
+        return "<tr><td class=\"mono\"><strong>" + escapeHtml(c.id) + "</strong></td><td><span class=\"badge " + cls + "\">" + escapeHtml(c.status) + "</span></td><td>" + escapeHtml(c.msg) + "</td></tr>";
+      }).join("");
+
+      const configs = generateEdgeConfigs(host, port, effMa || 86400, earlyDataMode, retryMode, writeRoutes.length > 0);
+      document.getElementById("configBox").textContent = configs[currentEdgeTab] || configs.nginx;
+
+      lastAudit = {
+        tool: "Tool 87: Offline HTTP/3 QUIC Alt-Svc Header & 0-RTT Validator (v22.0)",
+        host,
+        port,
+        earlyDataMode,
+        score,
+        grade,
+        altSvcRaw,
+        parsed,
+        checks,
+        configs
+      };
+    }
+
+    function setEdgeTab(tab, btn) {
+      currentEdgeTab = tab;
+      ["tabNginx", "tabCaddy", "tabCloudflare"].forEach(id => document.getElementById(id).classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      if (lastAudit && lastAudit.configs) {
+        document.getElementById("configBox").textContent = lastAudit.configs[tab] || "";
+      }
+    }
+
+    function loadSample(key, btn) {
+      const s = H3_SAMPLES[key];
+      if (!s) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("originHost").value = s.host;
+      document.getElementById("quicPort").value = String(s.port);
+      document.getElementById("earlyDataMode").value = s.earlyData;
+      document.getElementById("quicRetry").value = s.retry;
+      document.getElementById("headersInput").value = s.headers;
+      document.getElementById("routesInput").value = s.routes;
+      runAudit();
+    }
+
+    function copyEdgeConfig() {
+      if (!lastAudit) return;
+      navigator.clipboard.writeText(lastAudit.configs[currentEdgeTab]).then(() => showToast("Copied " + currentEdgeTab + " HTTP/3 config"));
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadJsonReport() {
+      if (!lastAudit) return;
+      downloadFile("http3_quic_altsvc_audit.json", JSON.stringify(lastAudit, null, 2), "application/json");
+      showToast("Exported http3_quic_altsvc_audit.json");
+    }
+
+    function downloadMdReport() {
+      if (!lastAudit) return;
+      const md = [
+        "# HTTP/3 QUIC Alt-Svc & 0-RTT Audit Report",
+        "- Host: " + lastAudit.host + ":" + lastAudit.port,
+        "- Score: " + lastAudit.score + "/100 (Grade " + lastAudit.grade + ")",
+        "- Alt-Svc: `" + lastAudit.altSvcRaw + "`",
+        "",
+        "## Rules (H3Q001-H3Q012)",
+        ...lastAudit.checks.map(c => "- [" + c.status + "] **" + c.id + "** - " + c.msg),
+        "",
+        "## Generated " + currentEdgeTab.toUpperCase() + " Config",
+        "```",
+        lastAudit.configs[currentEdgeTab],
+        "```"
+      ].join("\n");
+      downloadFile("http3_quic_altsvc_audit.md", md, "text/markdown");
+      showToast("Exported http3_quic_altsvc_audit.md");
+    }
+
+    loadSample("hardened_h3", document.querySelector(".sample-strip .chip-btn.active"));
+  </script>
+</body>
+</html>

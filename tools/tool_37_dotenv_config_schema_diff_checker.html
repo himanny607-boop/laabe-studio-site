@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free .env &amp; Config Schema Diff Checker — Laabe Studio</title>
+  <meta name="description" content="100% offline dual-environment .env and config template diff checker. Detect missing required keys, extra overrides, empty values, validate port/URL/integer/boolean/enum schema rules, inspect inline SVG compliance charts, and export Markdown or JSON audit reports.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content=".env &amp; Config Schema Diff Checker — Laabe Studio">
+  <meta property="og:description" content="Compare .env.example vs staging or production configs locally in your browser with required-key gates, port/URL/type rule validation, .env patch generation, and Markdown/JSON export.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Dotenv and Config Schema Diff Checker",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Does my .env configuration file leave my browser?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. Every .env parse, dual-environment diff, schema rule validation, and Markdown or JSON report export runs 100% locally inside your browser tab with zero network requests."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What schema validation rules are supported for environment variables?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "You can enforce required keys, string, integer, number, boolean, port (1-65535), http/https URL, email, and allowed enum sets — plus optional min and max numeric bounds."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I generate a patch template for missing keys in production?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. The tool automatically synthesizes a clean .env patch snippet containing every key present in your baseline template or required by schema that is missing from the target environment."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.14), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(74, 222, 128, 0.08), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.1);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; align-items: center; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-right: 4px; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.15fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .env-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 640px) { .env-pair { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15.5px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 10.8px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    textarea {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12px; padding: 9px 11px; outline: none; color-scheme: dark;
+      min-height: 175px; resize: vertical; line-height: 1.5;
+    }
+    textarea:focus { border-color: var(--gold-500); }
+    .schema-area { min-height: 140px; }
+    .alert-bar {
+      padding: 9px 12px; border-radius: var(--radius-sm); font-size: 12px; font-family: var(--font-mono);
+      margin-bottom: 12px; display: none;
+    }
+    .alert-bar.show { display: block; }
+    .alert-err { background: rgba(248, 113, 113, 0.14); border: 1px solid rgba(248, 113, 113, 0.45); color: var(--rose); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); padding: 11px 12px;
+    }
+    .kpi-lbl { font-size: 10.4px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 20px; font-weight: 800; color: var(--gold-400); margin-top: 3px; }
+    .kpi-sub { font-size: 10.8px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 14px; }
+    .filter-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .tab-btn {
+      padding: 5px 11px; border-radius: 999px; font-size: 11.4px; font-weight: 600;
+      background: var(--bg-input); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer;
+    }
+    .tab-btn.active, .tab-btn:hover { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; max-height: 330px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.8px; font-family: var(--font-mono); }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
+    th { font-size: 10.3px; color: var(--text-muted); text-transform: uppercase; background: #101620; position: sticky; top: 0; z-index: 2; }
+    tr:last-child td { border-bottom: none; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10.2px; font-weight: 700; white-space: nowrap;
+    }
+    .b-ok { background: rgba(74, 222, 128, 0.14); color: var(--emerald); }
+    .b-miss { background: rgba(248, 113, 113, 0.18); color: var(--rose); }
+    .b-chg { background: rgba(251, 191, 36, 0.16); color: var(--amber); }
+    .b-ext { background: rgba(96, 165, 250, 0.16); color: var(--sky); }
+    .code-out {
+      background: #090D14; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+      padding: 12px; font-family: var(--font-mono); font-size: 11.6px; color: #D8E2F2;
+      white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow: auto;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-xs { padding: 5px 10px; font-size: 11.2px; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.14), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 680px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 56 Tools</a>
+        <a href="./tool_30_openapi_json_schema_breaking_change_diff.html">OpenAPI Diff</a>
+        <a href="./tool_38_jsonl_log_latency_percentile_analyzer.html">JSONL Log Analyzer</a>
+        <a href="./tool_40_regex_glob_path_matcher_tester.html">Glob &amp; Regex Tester</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=dotenv_schema_diff#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-29 EnvGuard Pro &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 37 &middot; Config Drift &amp; Schema QA</span>
+        <span class="pill pill-privacy">100% Browser-Local &middot; Zero Telemetry</span>
+      </div>
+      <h1>Offline .env &amp; Config Schema Diff Checker</h1>
+      <p>Compare <strong>Baseline (.env.example / Staging)</strong> against <strong>Target (Production)</strong> environment configs offline. Automatically detect missing required keys, extra overrides, empty strings, duplicate definitions, and validate <code>port</code>, <code>url</code>, <code>integer</code>, <code>boolean</code>, <code>email</code>, and <code>enum</code> schema rules before deploying.</p>
+      <div class="sample-strip">
+        <span class="sample-lbl">Config Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('saas_prod', this)">SaaS Staging vs Prod</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('ollama_stack', this)">Local Ollama AI Stack</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('static_edge', this)">Static Edge Deploy</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('broken_audit', this)">Broken Prod Audit Demo</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Dual-Environment .env Inputs</span>
+            <label style="font-size:11.5px;color:var(--text-secondary);display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+              <input id="maskValuesToggle" type="checkbox" onchange="runCheck()"> Mask exported values
+            </label>
+          </div>
+          <div class="env-pair">
+            <div class="field" style="margin-bottom:0;">
+              <label for="baseEnvInput">Baseline (.env.example / Staging)</label>
+              <textarea id="baseEnvInput" spellcheck="false" oninput="runCheck()"></textarea>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="targetEnvInput">Target (Production .env)</label>
+              <textarea id="targetEnvInput" spellcheck="false" oninput="runCheck()"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Schema Validation Rules (JSON)</span>
+            <span style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono);">types: string | integer | number | boolean | port | url | email | enum</span>
+          </div>
+          <div class="alert-bar alert-err" id="schemaErrBar"></div>
+          <div class="field" style="margin-bottom:0;">
+            <textarea id="schemaInput" class="schema-area" spellcheck="false" oninput="runCheck()"></textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>3. Auto-Generated Missing Keys Patch (.env.patch)</span>
+            <div style="display:flex;gap:7px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-xs btn-primary" onclick="copyPatch()">Copy Patch</button>
+              <button type="button" class="btn btn-xs" onclick="exportMarkdown()">Export .md</button>
+              <button type="button" class="btn btn-xs" onclick="exportJson()">Export .json</button>
+            </div>
+          </div>
+          <pre class="code-out" id="patchPreview"></pre>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>4. Environment Drift &amp; Schema Gate Audit</span>
+            <span style="font-family:var(--font-mono);font-size:12px;font-weight:700;" id="gateVerdict">PASS</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">Union Keys</div>
+              <div class="kpi-val" id="kpiTotal">0</div>
+              <div class="kpi-sub" id="kpiBaseTarget">0 base / 0 target</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Missing Keys</div>
+              <div class="kpi-val" id="kpiMissing" style="color:var(--rose);">0</div>
+              <div class="kpi-sub" id="kpiExtra">0 extra in target</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Schema Errors</div>
+              <div class="kpi-val" id="kpiErrors" style="color:var(--amber);">0</div>
+              <div class="kpi-sub" id="kpiDupes">0 duplicate keys</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Health Score</div>
+              <div class="kpi-val" id="kpiScore" style="color:var(--emerald);">100</div>
+              <div class="kpi-sub" id="kpiChanged">0 changed values</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap">
+            <svg id="diffChartSvg" viewBox="0 0 660 156" width="100%" height="156" role="img" aria-label="Environment Key Diff and Schema Validation Breakdown Chart"></svg>
+          </div>
+
+          <div class="filter-tabs" id="diffTabs">
+            <button type="button" class="tab-btn active" onclick="setDiffFilter('all', this)">All Keys</button>
+            <button type="button" class="tab-btn" onclick="setDiffFilter('issues', this)">Issues &amp; Missing</button>
+            <button type="button" class="tab-btn" onclick="setDiffFilter('changed', this)">Changed</button>
+            <button type="button" class="tab-btn" onclick="setDiffFilter('extra', this)">Extra</button>
+            <button type="button" class="tab-btn" onclick="setDiffFilter('schema_fail', this)">Schema Errors</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Key</th>
+                  <th>Diff Status</th>
+                  <th>Baseline &rarr; Target</th>
+                  <th>Schema Audit</th>
+                </tr>
+              </thead>
+              <tbody id="diffTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate .env Schema Gates in CI/CD &amp; Across Client Repos</h2>
+        <p>Upgrade from single-file browser diffs to <strong>LS-29 EnvGuard Pro</strong> (zero-dependency Python CLI for recursive multi-environment <code>.env</code> schema enforcement, drift blocking, and pre-commit hygiene) or bundle your entire team with <strong>LS-28 Agency Vault ($249 one-time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=dotenv_schema_diff#products" target="_blank" rel="noopener noreferrer">Explore LS-29 EnvGuard Pro &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=dotenv_schema_diff#products" target="_blank" rel="noopener noreferrer">Get LS-28 Agency Vault ($249)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 37: Offline .env &amp; Config Schema Diff Checker.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 56 Free Tools</a> &middot; <a href="./tool_38_jsonl_log_latency_percentile_analyzer.html">JSONL Log Analyzer</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast">Copied</div>
+
+  <script>
+    const PRESETS = {
+      saas_prod: {
+        base: [
+          "# Baseline staging configuration template",
+          "APP_ENV=staging",
+          "SERVICE_NAME=laabe-billing-worker",
+          "HTTP_PORT=8080",
+          "PUBLIC_BASE_URL=https://staging.example.org",
+          "DATABASE_POOL_MAX=16",
+          "REDIS_PORT=6379",
+          "ENABLE_CACHE=true",
+          "LOG_LEVEL=debug",
+          "RATE_LIMIT_RPM=120",
+          "SUPPORT_EMAIL=ops@example.org",
+          "METRICS_ENABLED=true"
+        ].join("\n"),
+        target: [
+          "# Production environment config",
+          "APP_ENV=production",
+          "SERVICE_NAME=laabe-billing-worker",
+          "HTTP_PORT=443",
+          "PUBLIC_BASE_URL=https://app.example.org",
+          "DATABASE_POOL_MAX=64",
+          "REDIS_PORT=6379",
+          "ENABLE_CACHE=true",
+          "LOG_LEVEL=info",
+          "RATE_LIMIT_RPM=600",
+          "SUPPORT_EMAIL=ops@example.org",
+          "CDN_EDGE_REGION=us-west"
+        ].join("\n"),
+        schema: {
+          APP_ENV: { type: "enum", required: true, values: ["development", "staging", "production"] },
+          SERVICE_NAME: { type: "string", required: true },
+          HTTP_PORT: { type: "port", required: true },
+          PUBLIC_BASE_URL: { type: "url", required: true },
+          DATABASE_POOL_MAX: { type: "integer", required: true, min: 4, max: 256 },
+          REDIS_PORT: { type: "port", required: true },
+          ENABLE_CACHE: { type: "boolean", required: true },
+          LOG_LEVEL: { type: "enum", required: true, values: ["debug", "info", "warn", "error"] },
+          RATE_LIMIT_RPM: { type: "integer", required: true, min: 10, max: 10000 },
+          SUPPORT_EMAIL: { type: "email", required: true },
+          METRICS_ENABLED: { type: "boolean", required: true }
+        }
+      },
+      ollama_stack: {
+        base: [
+          "OLLAMA_HOST=http://127.0.0.1:11434",
+          "OLLAMA_NUM_PARALLEL=4",
+          "OLLAMA_KV_CACHE_TYPE=q8_0",
+          "LOCAL_GATEWAY_PORT=8090",
+          "RAG_CHUNK_TOKENS=512",
+          "ENABLE_STREAMING=true",
+          "LOG_LEVEL=info"
+        ].join("\n"),
+        target: [
+          "OLLAMA_HOST=http://127.0.0.1:11434",
+          "OLLAMA_NUM_PARALLEL=8",
+          "OLLAMA_KV_CACHE_TYPE=q8_0",
+          "LOCAL_GATEWAY_PORT=8090",
+          "RAG_CHUNK_TOKENS=768",
+          "ENABLE_STREAMING=true",
+          "LOG_LEVEL=warn"
+        ].join("\n"),
+        schema: {
+          OLLAMA_HOST: { type: "url", required: true },
+          OLLAMA_NUM_PARALLEL: { type: "integer", required: true, min: 1, max: 32 },
+          OLLAMA_KV_CACHE_TYPE: { type: "enum", required: true, values: ["f16", "q8_0", "q4_0"] },
+          LOCAL_GATEWAY_PORT: { type: "port", required: true },
+          RAG_CHUNK_TOKENS: { type: "integer", required: true, min: 128, max: 4096 },
+          ENABLE_STREAMING: { type: "boolean", required: true },
+          LOG_LEVEL: { type: "enum", required: true, values: ["debug", "info", "warn", "error"] }
+        }
+      },
+      static_edge: {
+        base: [
+          "SITE_URL=https://laabe-studio.pages.dev",
+          "CDN_CACHE_TTL_SEC=300",
+          "SITEMAP_STRICT_MODE=true",
+          "PREVIEW_PORT=4321",
+          "DEPLOY_ENV=preview"
+        ].join("\n"),
+        target: [
+          "SITE_URL=https://laabe-studio.pages.dev",
+          "CDN_CACHE_TTL_SEC=3600",
+          "SITEMAP_STRICT_MODE=true",
+          "PREVIEW_PORT=4321",
+          "DEPLOY_ENV=production"
+        ].join("\n"),
+        schema: {
+          SITE_URL: { type: "url", required: true },
+          CDN_CACHE_TTL_SEC: { type: "integer", required: true, min: 60, max: 86400 },
+          SITEMAP_STRICT_MODE: { type: "boolean", required: true },
+          PREVIEW_PORT: { type: "port", required: false },
+          DEPLOY_ENV: { type: "enum", required: true, values: ["preview", "production"] }
+        }
+      },
+      broken_audit: {
+        base: [
+          "APP_ENV=staging",
+          "HTTP_PORT=8080",
+          "PUBLIC_BASE_URL=https://staging.example.org",
+          "DATABASE_POOL_MAX=20",
+          "ENABLE_CACHE=true",
+          "LOG_LEVEL=info",
+          "SUPPORT_EMAIL=ops@example.org",
+          "WEBHOOK_TIMEOUT_MS=5000"
+        ].join("\n"),
+        target: [
+          "APP_ENV=prod-legacy",
+          "HTTP_PORT=99999",
+          "PUBLIC_BASE_URL=ftp://invalid-host.local",
+          "DATABASE_POOL_MAX=abc",
+          "ENABLE_CACHE=maybe",
+          "LOG_LEVEL=info",
+          "LOG_LEVEL=verbose",
+          "SUPPORT_EMAIL=not-an-email",
+          "LEGACY_DEBUG_FLAG="
+        ].join("\n"),
+        schema: {
+          APP_ENV: { type: "enum", required: true, values: ["development", "staging", "production"] },
+          HTTP_PORT: { type: "port", required: true },
+          PUBLIC_BASE_URL: { type: "url", required: true },
+          DATABASE_POOL_MAX: { type: "integer", required: true, min: 4, max: 256 },
+          ENABLE_CACHE: { type: "boolean", required: true },
+          LOG_LEVEL: { type: "enum", required: true, values: ["debug", "info", "warn", "error"] },
+          SUPPORT_EMAIL: { type: "email", required: true },
+          WEBHOOK_TIMEOUT_MS: { type: "integer", required: true, min: 500, max: 30000 }
+        }
+      }
+    };
+
+    let activeFilter = "all";
+    let latestAudit = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function escapeHtml(str) {
+      return String(str === undefined || str === null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function stripInlineComment(val) {
+      let inSingle = false;
+      let inDouble = false;
+      for (let i = 0; i < val.length; i++) {
+        const ch = val[i];
+        if (ch === "'" && !inDouble) inSingle = !inSingle;
+        else if (ch === '"' && !inSingle) inDouble = !inDouble;
+        else if (ch === "#" && !inSingle && !inDouble) {
+          if (i === 0 || val[i - 1] === " " || val[i - 1] === "\t") {
+            return val.slice(0, i).trim();
+          }
+        }
+      }
+      return val.trim();
+    }
+
+    function unquoteEnvValue(rawVal) {
+      const cleaned = stripInlineComment(rawVal);
+      if (cleaned.length >= 2) {
+        const first = cleaned[0];
+        const last = cleaned[cleaned.length - 1];
+        if ((first === '"' && last === '"') || (first === "'" && last === "'")) {
+          return cleaned.slice(1, -1);
+        }
+      }
+      return cleaned;
+    }
+
+    function parseDotenvText(rawText) {
+      const lines = String(rawText || "").split(/\r?\n/);
+      const entries = {};
+      const order = [];
+      const duplicates = [];
+      const malformed = [];
+
+      lines.forEach((rawLine, idx) => {
+        const lineNo = idx + 1;
+        const trimmed = rawLine.trim();
+        if (!trimmed || trimmed.startsWith("#")) return;
+        const withoutExport = trimmed.startsWith("export ") ? trimmed.slice(7).trim() : trimmed;
+        const eqIdx = withoutExport.indexOf("=");
+        if (eqIdx <= 0) {
+          malformed.push({ line: lineNo, content: trimmed });
+          return;
+        }
+        const key = withoutExport.slice(0, eqIdx).trim();
+        if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) {
+          malformed.push({ line: lineNo, content: trimmed });
+          return;
+        }
+        const val = unquoteEnvValue(withoutExport.slice(eqIdx + 1));
+        if (Object.prototype.hasOwnProperty.call(entries, key)) {
+          duplicates.push({ key, line: lineNo });
+        } else {
+          order.push(key);
+        }
+        entries[key] = val;
+      });
+
+      return { entries, order, duplicates, malformed };
+    }
+
+    function isValidHttpUrl(val) {
+      const s = String(val || "").trim();
+      const low = s.toLowerCase();
+      if (!low.startsWith("https://") && !low.startsWith("http://")) return false;
+      try {
+        const parsed = new URL(s);
+        return Boolean(parsed.hostname) && (parsed.protocol === "https:" || parsed.protocol === "http:");
+      } catch (_err) {
+        return false;
+      }
+    }
+
+    function validateSingleRule(key, hasKey, rawVal, rule) {
+      if (!rule) return { status: "NO_RULE", message: "No schema rule" };
+      const val = hasKey ? String(rawVal) : "";
+      if (!hasKey || val === "") {
+        if (rule.required) {
+          return { status: "FAIL", code: "REQUIRED_MISSING", message: "Required key is missing or empty" };
+        }
+        return { status: "PASS", message: "Optional (empty)" };
+      }
+
+      const t = String(rule.type || "string").toLowerCase();
+      if (t === "string") {
+        if (typeof rule.minLength === "number" && val.length < rule.minLength) {
+          return { status: "FAIL", code: "MIN_LENGTH", message: "Length < " + rule.minLength };
+        }
+        return { status: "PASS", message: "Valid string" };
+      }
+      if (t === "boolean") {
+        const low = val.toLowerCase();
+        if (["true", "false", "1", "0", "yes", "no"].indexOf(low) === -1) {
+          return { status: "FAIL", code: "INVALID_BOOLEAN", message: "Expected true/false/1/0" };
+        }
+        return { status: "PASS", message: "Valid boolean" };
+      }
+      if (t === "integer" || t === "port") {
+        if (!/^-?\d+$/.test(val)) {
+          return { status: "FAIL", code: "INVALID_INTEGER", message: "Expected integer" };
+        }
+        const n = Number(val);
+        if (t === "port" && (n < 1 || n > 65535)) {
+          return { status: "FAIL", code: "PORT_OUT_OF_RANGE", message: "Port must be 1..65535" };
+        }
+        if (typeof rule.min === "number" && n < rule.min) {
+          return { status: "FAIL", code: "BELOW_MIN", message: "Value < min (" + rule.min + ")" };
+        }
+        if (typeof rule.max === "number" && n > rule.max) {
+          return { status: "FAIL", code: "ABOVE_MAX", message: "Value > max (" + rule.max + ")" };
+        }
+        return { status: "PASS", message: t === "port" ? "Valid TCP port" : "Valid integer" };
+      }
+      if (t === "number") {
+        const n = Number(val);
+        if (!Number.isFinite(n)) {
+          return { status: "FAIL", code: "INVALID_NUMBER", message: "Expected finite number" };
+        }
+        if (typeof rule.min === "number" && n < rule.min) {
+          return { status: "FAIL", code: "BELOW_MIN", message: "Value < min (" + rule.min + ")" };
+        }
+        if (typeof rule.max === "number" && n > rule.max) {
+          return { status: "FAIL", code: "ABOVE_MAX", message: "Value > max (" + rule.max + ")" };
+        }
+        return { status: "PASS", message: "Valid number" };
+      }
+      if (t === "url") {
+        if (!isValidHttpUrl(val)) {
+          return { status: "FAIL", code: "INVALID_URL", message: "Must start with http:// or https://" };
+        }
+        return { status: "PASS", message: "Valid HTTP(S) URL" };
+      }
+      if (t === "email") {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val)) {
+          return { status: "FAIL", code: "INVALID_EMAIL", message: "Invalid email format" };
+        }
+        return { status: "PASS", message: "Valid email" };
+      }
+      if (t === "enum") {
+        const allowed = Array.isArray(rule.values) ? rule.values.map(String) : [];
+        if (allowed.indexOf(val) === -1) {
+          return { status: "FAIL", code: "ENUM_MISMATCH", message: "Expected one of: " + allowed.join(", ") };
+        }
+        return { status: "PASS", message: "Allowed enum value" };
+      }
+      return { status: "PASS", message: "Checked" };
+    }
+
+    function diffAndValidateEnv(baseText, targetText, schemaObj) {
+      const baseParsed = parseDotenvText(baseText);
+      const targetParsed = parseDotenvText(targetText);
+      const rules = schemaObj && typeof schemaObj === "object" ? schemaObj : {};
+
+      const keySet = new Set([
+        ...baseParsed.order,
+        ...targetParsed.order,
+        ...Object.keys(rules)
+      ]);
+      const allKeys = Array.from(keySet);
+
+      const rows = [];
+      let missingCount = 0;
+      let extraCount = 0;
+      let changedCount = 0;
+      let unchangedCount = 0;
+      let emptyCount = 0;
+      let schemaPass = 0;
+      let schemaFail = 0;
+
+      allKeys.forEach(key => {
+        const inBase = Object.prototype.hasOwnProperty.call(baseParsed.entries, key);
+        const inTarget = Object.prototype.hasOwnProperty.call(targetParsed.entries, key);
+        const baseVal = inBase ? baseParsed.entries[key] : null;
+        const targetVal = inTarget ? targetParsed.entries[key] : null;
+
+        let diffStatus = "UNCHANGED";
+        if (inBase && !inTarget) {
+          diffStatus = "MISSING";
+          missingCount++;
+        } else if (!inBase && inTarget) {
+          diffStatus = "EXTRA";
+          extraCount++;
+        } else if (!inBase && !inTarget) {
+          diffStatus = "MISSING";
+          missingCount++;
+        } else if (targetVal === "") {
+          diffStatus = "EMPTY";
+          emptyCount++;
+        } else if (baseVal !== targetVal) {
+          diffStatus = "CHANGED";
+          changedCount++;
+        } else {
+          unchangedCount++;
+        }
+
+        const rule = rules[key] || null;
+        const validation = validateSingleRule(key, inTarget, targetVal, rule);
+        if (validation.status === "PASS") schemaPass++;
+        if (validation.status === "FAIL") schemaFail++;
+
+        rows.push({
+          key,
+          inBase,
+          inTarget,
+          baseVal,
+          targetVal,
+          diffStatus,
+          rule,
+          validation
+        });
+      });
+
+      const dupCount = baseParsed.duplicates.length + targetParsed.duplicates.length;
+      const malformedCount = baseParsed.malformed.length + targetParsed.malformed.length;
+      const penalty = missingCount * 12 + schemaFail * 14 + emptyCount * 6 + dupCount * 5 + malformedCount * 5;
+      const healthScore = Math.max(0, Math.min(100, 100 - penalty));
+      const gateStatus = (schemaFail > 0 || missingCount > 0 || malformedCount > 0)
+        ? "FAIL"
+        : (emptyCount > 0 || dupCount > 0 ? "WARN" : "PASS");
+
+      const patchLines = rows
+        .filter(r => r.diffStatus === "MISSING")
+        .map(r => r.key + "=" + (r.inBase ? r.baseVal : "<SET_VALUE>"));
+
+      return {
+        rows,
+        summary: {
+          unionKeys: allKeys.length,
+          baseKeys: baseParsed.order.length,
+          targetKeys: targetParsed.order.length,
+          missingCount,
+          extraCount,
+          changedCount,
+          unchangedCount,
+          emptyCount,
+          schemaPass,
+          schemaFail,
+          dupCount,
+          malformedCount,
+          healthScore,
+          gateStatus
+        },
+        baseDuplicates: baseParsed.duplicates,
+        targetDuplicates: targetParsed.duplicates,
+        malformedLines: [...baseParsed.malformed, ...targetParsed.malformed],
+        patchSnippet: patchLines.length > 0
+          ? "# Missing keys to append to Target .env\n" + patchLines.join("\n")
+          : "# Target .env contains all baseline & required schema keys."
+      };
+    }
+
+    function formatDisplayVal(val, mask) {
+      if (val === null || val === undefined) return "(absent)";
+      if (val === "") return '"" (empty)';
+      if (!mask) return val;
+      if (val.length <= 4) return "****";
+      return val.slice(0, 2) + "***" + val.slice(-2);
+    }
+
+    function renderDiffChartSvg(summary) {
+      const svg = document.getElementById("diffChartSvg");
+      if (!svg) return;
+      const total = Math.max(1, summary.unionKeys);
+      const barW = 632;
+      const segs = [
+        { label: "Unchanged", count: summary.unchangedCount, color: "#4ADE80" },
+        { label: "Changed", count: summary.changedCount, color: "#FBBF24" },
+        { label: "Extra", count: summary.extraCount, color: "#60A5FA" },
+        { label: "Missing/Empty", count: summary.missingCount + summary.emptyCount, color: "#F87171" }
+      ];
+
+      let x = 14;
+      let stackedRects = "";
+      let legend = "";
+      segs.forEach((seg, i) => {
+        const w = (seg.count / total) * barW;
+        if (w > 0) {
+          stackedRects += '<rect x="' + x.toFixed(1) + '" y="30" width="' + w.toFixed(1) + '" height="18" fill="' + seg.color + '"/>';
+          x += w;
+        }
+        const lx = 14 + i * 158;
+        legend += '<rect x="' + lx + '" y="58" width="10" height="10" rx="2" fill="' + seg.color + '"/>';
+        legend += '<text x="' + (lx + 15) + '" y="67" fill="#A6B0C2" font-size="11" font-family="ui-monospace, monospace">' + seg.label + ': ' + seg.count + '</text>';
+      });
+
+      const schemaTotal = Math.max(1, summary.schemaPass + summary.schemaFail);
+      const passW = Math.round((summary.schemaPass / schemaTotal) * 440);
+      const failW = Math.round((summary.schemaFail / schemaTotal) * 440);
+
+      svg.innerHTML =
+        '<text x="14" y="19" fill="#F5F7FA" font-size="11.6" font-weight="700" font-family="ui-monospace, monospace">Key Drift Breakdown (' + summary.unionKeys + ' union keys)</text>' +
+        '<rect x="14" y="30" width="' + barW + '" height="18" rx="4" fill="rgba(255,255,255,0.06)"/>' +
+        stackedRects +
+        legend +
+        '<line x1="14" y1="84" x2="646" y2="84" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>' +
+        '<text x="14" y="106" fill="#A6B0C2" font-size="11.2" font-family="ui-monospace, monospace">Schema Pass</text>' +
+        '<rect x="120" y="96" width="440" height="12" rx="6" fill="rgba(255,255,255,0.06)"/>' +
+        '<rect x="120" y="96" width="' + passW + '" height="12" rx="6" fill="#4ADE80"/>' +
+        '<text x="572" y="106" fill="#4ADE80" font-size="11.2" font-weight="700" font-family="ui-monospace, monospace">' + summary.schemaPass + ' ok</text>' +
+        '<text x="14" y="132" fill="#A6B0C2" font-size="11.2" font-family="ui-monospace, monospace">Schema Fail</text>' +
+        '<rect x="120" y="122" width="440" height="12" rx="6" fill="rgba(255,255,255,0.06)"/>' +
+        '<rect x="120" y="122" width="' + failW + '" height="12" rx="6" fill="#F87171"/>' +
+        '<text x="572" y="132" fill="#F87171" font-size="11.2" font-weight="700" font-family="ui-monospace, monospace">' + summary.schemaFail + ' fail</text>';
+    }
+
+    function buildMarkdownReport(audit, mask) {
+      const s = audit.summary;
+      const lines = [
+        "# .env Configuration Drift & Schema Audit Report",
+        "",
+        "- **Gate Verdict**: `" + s.gateStatus + "` (Health Score: **" + s.healthScore + "/100**)",
+        "- **Union Keys**: " + s.unionKeys + " (Baseline: " + s.baseKeys + ", Target: " + s.targetKeys + ")",
+        "- **Missing Keys**: " + s.missingCount + " | **Changed**: " + s.changedCount + " | **Extra**: " + s.extraCount + " | **Schema Failures**: " + s.schemaFail,
+        "",
+        "| Key | Diff Status | Baseline | Target | Schema Result |",
+        "| :--- | :--- | :--- | :--- | :--- |"
+      ];
+      audit.rows.forEach(r => {
+        lines.push("| `" + r.key + "` | " + r.diffStatus + " | `" + formatDisplayVal(r.baseVal, mask) + "` | `" + formatDisplayVal(r.targetVal, mask) + "` | " + r.validation.status + ": " + r.validation.message + " |");
+      });
+      return lines.join("\n");
+    }
+
+    function runCheck() {
+      const baseText = document.getElementById("baseEnvInput").value;
+      const targetText = document.getElementById("targetEnvInput").value;
+      const schemaRaw = document.getElementById("schemaInput").value;
+      const mask = document.getElementById("maskValuesToggle").checked;
+      const errBar = document.getElementById("schemaErrBar");
+
+      let schemaObj = {};
+      if (schemaRaw.trim()) {
+        try {
+          schemaObj = JSON.parse(schemaRaw);
+          errBar.classList.remove("show");
+        } catch (err) {
+          errBar.textContent = "Schema JSON Syntax Error: " + err.message;
+          errBar.classList.add("show");
+        }
+      } else {
+        errBar.classList.remove("show");
+      }
+
+      const audit = diffAndValidateEnv(baseText, targetText, schemaObj);
+      latestAudit = audit;
+      const s = audit.summary;
+
+      const verdictEl = document.getElementById("gateVerdict");
+      verdictEl.textContent = "GATE: " + s.gateStatus;
+      verdictEl.style.color = s.gateStatus === "PASS" ? "var(--emerald)" : (s.gateStatus === "WARN" ? "var(--amber)" : "var(--rose)");
+
+      document.getElementById("kpiTotal").textContent = String(s.unionKeys);
+      document.getElementById("kpiBaseTarget").textContent = s.baseKeys + " base / " + s.targetKeys + " target";
+      document.getElementById("kpiMissing").textContent = String(s.missingCount);
+      document.getElementById("kpiExtra").textContent = s.extraCount + " extra in target";
+      document.getElementById("kpiErrors").textContent = String(s.schemaFail);
+      document.getElementById("kpiDupes").textContent = s.dupCount + " duplicate key(s)";
+      document.getElementById("kpiScore").textContent = s.healthScore + "/100";
+      document.getElementById("kpiScore").style.color = s.healthScore >= 85 ? "var(--emerald)" : (s.healthScore >= 60 ? "var(--amber)" : "var(--rose)");
+      document.getElementById("kpiChanged").textContent = s.changedCount + " changed values";
+
+      renderDiffChartSvg(s);
+      document.getElementById("patchPreview").textContent = audit.patchSnippet;
+      renderTable(audit.rows, mask);
+    }
+
+    function renderTable(rows, mask) {
+      const filtered = rows.filter(r => {
+        if (activeFilter === "issues") return r.diffStatus === "MISSING" || r.diffStatus === "EMPTY" || r.validation.status === "FAIL";
+        if (activeFilter === "changed") return r.diffStatus === "CHANGED";
+        if (activeFilter === "extra") return r.diffStatus === "EXTRA";
+        if (activeFilter === "schema_fail") return r.validation.status === "FAIL";
+        return true;
+      });
+
+      const tbody = document.getElementById("diffTableBody");
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="color:var(--text-muted);">No keys match this filter.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(r => {
+        const badgeCls = r.diffStatus === "UNCHANGED" ? "b-ok"
+          : (r.diffStatus === "MISSING" || r.diffStatus === "EMPTY" ? "b-miss"
+          : (r.diffStatus === "EXTRA" ? "b-ext" : "b-chg"));
+        const valBadgeCls = r.validation.status === "PASS" ? "b-ok" : (r.validation.status === "FAIL" ? "b-miss" : "b-ext");
+        return "<tr>" +
+          '<td style="color:var(--text-primary);font-weight:700;">' + escapeHtml(r.key) + "</td>" +
+          '<td><span class="badge ' + badgeCls + '">' + r.diffStatus + "</span></td>" +
+          '<td style="color:var(--text-secondary);">' + escapeHtml(formatDisplayVal(r.baseVal, mask)) + ' &rarr; <span style="color:var(--gold-400);">' + escapeHtml(formatDisplayVal(r.targetVal, mask)) + "</span></td>" +
+          '<td><span class="badge ' + valBadgeCls + '">' + r.validation.status + '</span> <span style="color:var(--text-secondary);">' + escapeHtml(r.validation.message) + "</span></td>" +
+          "</tr>";
+      }).join("");
+    }
+
+    function setDiffFilter(filterName, btn) {
+      activeFilter = filterName;
+      document.querySelectorAll("#diffTabs .tab-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      if (latestAudit) renderTable(latestAudit.rows, document.getElementById("maskValuesToggle").checked);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("baseEnvInput").value = p.base;
+      document.getElementById("targetEnvInput").value = p.target;
+      document.getElementById("schemaInput").value = JSON.stringify(p.schema, null, 2);
+      runCheck();
+    }
+
+    function copyPatch() {
+      const txt = document.getElementById("patchPreview").textContent;
+      navigator.clipboard.writeText(txt).then(() => showToast("Copied .env missing-keys patch"));
+    }
+
+    function exportMarkdown() {
+      if (!latestAudit) return;
+      const mask = document.getElementById("maskValuesToggle").checked;
+      const md = buildMarkdownReport(latestAudit, mask);
+      const blob = new Blob([md], { type: "text/markdown" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "laabe_dotenv_schema_diff_audit.md";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported laabe_dotenv_schema_diff_audit.md");
+    }
+
+    function exportJson() {
+      if (!latestAudit) return;
+      const mask = document.getElementById("maskValuesToggle").checked;
+      const payload = {
+        summary: latestAudit.summary,
+        rows: latestAudit.rows.map(r => ({
+          key: r.key,
+          diffStatus: r.diffStatus,
+          baseVal: formatDisplayVal(r.baseVal, mask),
+          targetVal: formatDisplayVal(r.targetVal, mask),
+          validation: r.validation
+        }))
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "laabe_dotenv_schema_diff_audit.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported laabe_dotenv_schema_diff_audit.json");
+    }
+
+    if (typeof document !== "undefined") {
+      loadPreset("saas_prod");
+    }
+  </script>
+</body>
+</html>

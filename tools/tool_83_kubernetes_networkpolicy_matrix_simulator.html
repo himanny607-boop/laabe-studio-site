@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline Kubernetes NetworkPolicy Matrix Simulator &amp; Zero-Trust Auditor — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline Kubernetes NetworkPolicy YAML parser and Pod label-selector Ingress/Egress zero-trust reachability matrix simulator. Detect default-allow gaps, AND vs OR cross-namespace selector traps, CoreDNS UDP/53 lockouts, and lateral database exposure across 12 rules (KNP001-KNP012) — Tool 83 of the 84-Tool 21x4 Matrix v21.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Kubernetes NetworkPolicy Matrix Simulator &amp; Zero-Trust Auditor — Laabe Studio">
+  <meta property="og:description" content="Parse multi-document Kubernetes NetworkPolicy YAML offline, simulate N-by-N Pod Ingress/Egress reachability matrices, catch AND vs OR selector mistakes and CoreDNS port 53 blackholes.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Kubernetes NetworkPolicy Matrix Simulator and Zero-Trust Auditor",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What is the difference between a single YAML list item with both namespaceSelector and podSelector versus two separate list items?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "In Kubernetes NetworkPolicy, placing namespaceSelector and podSelector under the same list item creates a logical AND (matching only pods with those labels inside matching namespaces). Placing a leading dash before each creates two separate array items with logical OR semantics, inadvertently allowing every pod in the matching namespace or matching pods in the local namespace."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why does adding an Egress default-deny NetworkPolicy often break service discovery?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Once any NetworkPolicy selects a Pod with policyTypes containing Egress, all outbound traffic is blocked by default — including UDP and TCP port 53 requests to kube-dns or CoreDNS in kube-system. Always pair default-deny-egress with an explicit DNS egress allow rule."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this Kubernetes NetworkPolicy simulator upload my cluster YAML manifests?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. Both the multi-document YAML parser and the Pod label-selector reachability matrix solver run 100% client-side inside your browser with zero external requests."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.18fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    input[type="text"], input[type="number"], select, textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.4px; padding: 8px 10px; outline: none;
+    }
+    textarea { min-height: 230px; resize: vertical; line-height: 1.44; }
+    textarea.compact { min-height: 150px; }
+    input:focus, select:focus, textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 210px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.45; }
+    .gauge-row { display: grid; grid-template-columns: 204px 1fr; gap: 14px; align-items: center; margin-bottom: 14px; }
+    @media (max-width: 660px) { .gauge-row { grid-template-columns: 1fr; } }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px; display: flex; justify-content: center; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 14.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.6px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 270px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.2px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: middle; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); }
+    .matrix-cell {
+      text-align: center; font-family: var(--font-mono); font-size: 10.5px; font-weight: 700;
+      border-radius: 6px; padding: 4px 6px; cursor: pointer; transition: transform 0.1s ease;
+    }
+    .matrix-cell:hover { transform: scale(1.04); }
+    .mc-allow { background: rgba(74, 222, 128, 0.18); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.4); }
+    .mc-open { background: rgba(251, 191, 36, 0.2); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .mc-deny { background: rgba(248, 113, 113, 0.14); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.35); }
+    .mc-self { background: rgba(255, 255, 255, 0.04); color: var(--text-muted); border: 1px solid rgba(255, 255, 255, 0.07); }
+    .trace-box {
+      padding: 10px 12px; border-radius: var(--radius-sm); background: var(--bg-elevated);
+      border: 1px solid var(--border-gold); font-size: 11.8px; color: var(--text-secondary); margin-bottom: 12px;
+    }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-info { background: rgba(96, 165, 250, 0.18); color: var(--sky); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn-sm { padding: 4px 10px; font-size: 11px; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 84 Tools</a>
+        <a href="./tool_81_csp_nonce_hash_policy_builder.html">CSP3 Nonce/Hash</a>
+        <a href="./tool_82_dnssec_ds_dnskey_record_verifier.html">DNSSEC Verifier</a>
+        <a href="./tool_84_graphql_query_depth_complexity_budget_auditor.html">GraphQL Depth Budget</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=kubernetes_networkpolicy_matrix_simulator#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-39 KubeGuard Pro ($89) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 83 &middot; Kubernetes Zero-Trust Segmentation (v21.0)</span>
+        <span class="pill pill-privacy">Multi-Doc YAML Solver &middot; 100% Offline</span>
+      </div>
+      <h1>Offline Kubernetes NetworkPolicy Matrix Simulator &amp; Zero-Trust Auditor</h1>
+      <p>Parse multi-document <code>networking.k8s.io/v1 NetworkPolicy</code> YAML manifests offline, evaluate exact <strong>Pod &amp; Namespace Label Selector</strong> (<code>matchLabels</code> / <code>matchExpressions</code> / <code>ipBlock</code>) semantics, simulate a live <strong>N&times;N Ingress &amp; Egress Reachability Matrix</strong>, and catch default-open clusters, AND vs OR selector leaks, and CoreDNS UDP/53 lockouts across <strong>12 rules (KNP001&ndash;KNP012)</strong>.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Air-Gapped Cluster Simulator:</strong> Paste production Kubernetes NetworkPolicy manifests and workload topologies with zero cluster API access or telemetry.</span>
+        <span id="parserBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">SOLVER READY</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Cluster Topologies:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('zero_trust_3tier', this)">A+ 3-Tier Zero-Trust (Default Deny + CoreDNS)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('flat_cluster', this)">Flat Cluster Risk (Missing Default-Deny Policies)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('and_or_trap', this)">AND vs OR Selector Trap (Cross-NS Database Leak)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('dns_lockout', this)">Egress Lockout (Blocked CoreDNS Port 53 Trap)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Kubernetes NetworkPolicy YAML (Multi-Doc <code>---</code> Supported)</span>
+            <button type="button" class="btn btn-sm" onclick="appendDefaultDenyPatch()">+ Inject Default-Deny &amp; DNS Patch</button>
+          </div>
+          <div class="field">
+            <label for="yamlInput">Paste One or More kind: NetworkPolicy Manifests</label>
+            <textarea id="yamlInput" spellcheck="false" oninput="runSimulation()"></textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Simulated Cluster Workloads Topology (JSON Array)</span>
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">Pods &middot; Labels &middot; Ports</span>
+          </div>
+          <div class="field">
+            <label for="podsJsonInput">Pod Definitions (id, namespace, nsLabels, labels, ip, port, protocol)</label>
+            <textarea id="podsJsonInput" class="compact" spellcheck="false" oninput="runSimulation()"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+            <button type="button" class="btn btn-primary" onclick="copyPatchYaml()">Copy Zero-Trust Patch YAML</button>
+            <button type="button" class="btn" onclick="downloadJsonReport()">Export Matrix .json</button>
+            <button type="button" class="btn" onclick="downloadMdReport()">Export Audit .md</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Live Pod-to-Pod Ingress &amp; Egress Reachability Matrix</span>
+            <span id="postureBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">A+ ZERO-TRUST</span>
+          </div>
+
+          <div class="gauge-row">
+            <div class="svg-wrap">
+              <svg id="scoreGaugeSvg" viewBox="0 0 210 155" width="200" height="148" role="img" aria-label="Kubernetes NetworkPolicy Zero-Trust Score"></svg>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi">
+                <div class="kpi-lbl">Policies Parsed</div>
+                <div class="kpi-val" id="kpiPolicies">0</div>
+                <div class="kpi-sub" id="kpiPodsCount">0 pods simulated</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Explicitly Denied Paths</div>
+                <div class="kpi-val" id="kpiDenied" style="color:var(--sky);">0</div>
+                <div class="kpi-sub" id="kpiAllowedSub">0 explicit allow / 0 default-open</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">CoreDNS (Port 53) Gate</div>
+                <div class="kpi-val" id="kpiDnsStatus" style="color:var(--emerald);">HEALTHY</div>
+                <div class="kpi-sub" id="kpiDnsSub">App egress to kube-dns ok</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">DB Lateral Exposure</div>
+                <div class="kpi-val" id="kpiDbExposure" style="color:var(--emerald);">ISOLATED</div>
+                <div class="kpi-sub" id="kpiDbSub">Only approved backend reaches DB</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">N&times;N Reachability Matrix (Row = Source Pod &rarr; Column = Target Pod:Port; Click Any Cell to Trace)</div>
+          <div class="table-wrap" id="matrixWrap"></div>
+          <div class="trace-box" id="traceBox">Click any cell in the reachability matrix above to inspect exact Egress &amp; Ingress policy rule matching.</div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Zero-Trust Segmentation Audit (KNP001&ndash;KNP012)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule</th>
+                  <th>Status</th>
+                  <th>Diagnostic &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="checksBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:4px;">Recommended Baseline Patch (Default-Deny Ingress/Egress + Allow CoreDNS)</div>
+          <pre class="code-box" id="patchCodeBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Enforce Kubernetes YAML, RBAC &amp; PodSecurity Gates Locally in CI/CD</h2>
+        <p>Pair this offline NetworkPolicy simulator with <strong>LS-39 KubeGuard Pro ($89)</strong> for automated multi-document Kubernetes RBAC, PodSecurity Restricted, and NetworkPolicy CLI auditing, or unlock 40+ local-first CLIs inside <strong>LS-34 Enterprise Vault ($299)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=kubernetes_networkpolicy_matrix_simulator#products" target="_blank" rel="noopener noreferrer">Explore LS-39 &amp; LS-34 Vault &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/dRm3cxcvdfoD0Gf8TJfQI0C" target="_blank" rel="noopener noreferrer">Direct Checkout LS-39 ($89)</a>
+        <a class="btn" href="./index.html">Browse All 84 Tools</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 83: Offline Kubernetes NetworkPolicy Matrix Simulator (21&times;4 Matrix v21.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 84 Free Tools</a> &middot; <a href="./tool_84_graphql_query_depth_complexity_budget_auditor.html">Tool 84: GraphQL Depth Budget</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const DEFAULT_PODS = [
+      { id: "ingress-gw", namespace: "prod", nsLabels: { env: "prod", tier: "edge" }, labels: { app: "ingress-gw", role: "frontend" }, ip: "10.244.1.10", port: 443, protocol: "TCP" },
+      { id: "checkout-api", namespace: "prod", nsLabels: { env: "prod", tier: "edge" }, labels: { app: "checkout-api", role: "backend" }, ip: "10.244.1.22", port: 8080, protocol: "TCP" },
+      { id: "ledger-db", namespace: "prod", nsLabels: { env: "prod", tier: "edge" }, labels: { app: "ledger-db", role: "database" }, ip: "10.244.1.40", port: 5432, protocol: "TCP" },
+      { id: "dev-debug", namespace: "dev", nsLabels: { env: "dev", tier: "sandbox" }, labels: { app: "debug-shell", role: "backend" }, ip: "10.244.2.99", port: 8080, protocol: "TCP" },
+      { id: "coredns", namespace: "kube-system", nsLabels: { "kubernetes.io/metadata.name": "kube-system" }, labels: { "k8s-app": "kube-dns" }, ip: "10.96.0.10", port: 53, protocol: "UDP" }
+    ];
+
+    const KNP_SAMPLES = {
+      zero_trust_3tier: {
+        pods: DEFAULT_PODS,
+        yaml: [
+          "apiVersion: networking.k8s.io/v1",
+          "kind: NetworkPolicy",
+          "metadata:",
+          "  name: default-deny-all",
+          "  namespace: prod",
+          "spec:",
+          "  podSelector: {}",
+          "  policyTypes:",
+          "    - Ingress",
+          "    - Egress",
+          "---",
+          "apiVersion: networking.k8s.io/v1",
+          "kind: NetworkPolicy",
+          "metadata:",
+          "  name: allow-prod-dns-egress",
+          "  namespace: prod",
+          "spec:",
+          "  podSelector: {}",
+          "  policyTypes:",
+          "    - Egress",
+          "  egress:",
+          "    - to:",
+          "        - namespaceSelector:",
+          "            matchLabels:",
+          "              kubernetes.io/metadata.name: kube-system",
+          "          podSelector:",
+          "            matchLabels:",
+          "              k8s-app: kube-dns",
+          "      ports:",
+          "        - protocol: UDP",
+          "          port: 53",
+          "        - protocol: TCP",
+          "          port: 53",
+          "---",
+          "apiVersion: networking.k8s.io/v1",
+          "kind: NetworkPolicy",
+          "metadata:",
+          "  name: allow-gw-to-api",
+          "  namespace: prod",
+          "spec:",
+          "  podSelector:",
+          "    matchLabels:",
+          "      app: checkout-api",
+          "  policyTypes:",
+          "    - Ingress",
+          "    - Egress",
+          "  ingress:",
+          "    - from:",
+          "        - podSelector:",
+          "            matchLabels:",
+          "              app: ingress-gw",
+          "      ports:",
+          "        - protocol: TCP",
+          "          port: 8080",
+          "  egress:",
+          "    - to:",
+          "        - podSelector:",
+          "            matchLabels:",
+          "              app: ledger-db",
+          "      ports:",
+          "        - protocol: TCP",
+          "          port: 5432",
+          "---",
+          "apiVersion: networking.k8s.io/v1",
+          "kind: NetworkPolicy",
+          "metadata:",
+          "  name: allow-gw-egress-api",
+          "  namespace: prod",
+          "spec:",
+          "  podSelector:",
+          "    matchLabels:",
+          "      app: ingress-gw",
+          "  policyTypes:",
+          "    - Egress",
+          "  egress:",
+          "    - to:",
+          "        - podSelector:",
+          "            matchLabels:",
+          "              app: checkout-api",
+          "      ports:",
+          "        - protocol: TCP",
+          "          port: 8080",
+          "---",
+          "apiVersion: networking.k8s.io/v1",
+          "kind: NetworkPolicy",
+          "metadata:",
+          "  name: allow-api-to-db",
+          "  namespace: prod",
+          "spec:",
+          "  podSelector:",
+          "    matchLabels:",
+          "      app: ledger-db",
+          "  policyTypes:",
+          "    - Ingress",
+          "  ingress:",
+          "    - from:",
+          "        - podSelector:",
+          "            matchLabels:",
+          "              app: checkout-api",
+          "      ports:",
+          "        - protocol: TCP",
+          "          port: 5432",
+          "---",
+          "apiVersion: networking.k8s.io/v1",
+          "kind: NetworkPolicy",
+          "metadata:",
+          "  name: lock-dev-sandbox",
+          "  namespace: dev",
+          "spec:",
+          "  podSelector: {}",
+          "  policyTypes:",
+          "    - Ingress",
+          "    - Egress",
+          "  egress:",
+          "    - to:",
+          "        - namespaceSelector:",
+          "            matchLabels:",
+          "              kubernetes.io/metadata.name: kube-system",
+          "          podSelector:",
+          "            matchLabels:",
+          "              k8s-app: kube-dns",
+          "      ports:",
+          "        - protocol: UDP",
+          "          port: 53"
+        ].join("\n")
+      },
+      flat_cluster: {
+        pods: DEFAULT_PODS,
+        yaml: [
+          "apiVersion: networking.k8s.io/v1",
+          "kind: NetworkPolicy",
+          "metadata:",
+          "  name: partial-api-only",
+          "  namespace: prod",
+          "spec:",
+          "  podSelector:",
+          "    matchLabels:",
+          "      app: checkout-api",
+          "  policyTypes:",
+          "    - Ingress",
+          "  ingress:",
+          "    - from:",
+          "        - ipBlock:",
+          "            cidr: 0.0.0.0/0"
+        ].join("\n")
+      },
+      and_or_trap: {
+        pods: DEFAULT_PODS,
+        yaml: [
+          "apiVersion: networking.k8s.io/v1",
+          "kind: NetworkPolicy",
+          "metadata:",
+          "  name: db-or-selector-bug",
+          "  namespace: prod",
+          "spec:",
+          "  podSelector:",
+          "    matchLabels:",
+          "      app: ledger-db",
+          "  policyTypes:",
+          "    - Ingress",
+          "  ingress:",
+          "    - from:",
+          "        - namespaceSelector:",
+          "            matchLabels:",
+          "              env: dev",
+          "        - podSelector:",
+          "            matchLabels:",
+          "              role: backend",
+          "      ports:",
+          "        - protocol: TCP",
+          "          port: 5432"
+        ].join("\n")
+      },
+      dns_lockout: {
+        pods: DEFAULT_PODS,
+        yaml: [
+          "apiVersion: networking.k8s.io/v1",
+          "kind: NetworkPolicy",
+          "metadata:",
+          "  name: strict-deny-without-dns",
+          "  namespace: prod",
+          "spec:",
+          "  podSelector: {}",
+          "  policyTypes:",
+          "    - Ingress",
+          "    - Egress",
+          "---",
+          "apiVersion: networking.k8s.io/v1",
+          "kind: NetworkPolicy",
+          "metadata:",
+          "  name: allow-api-db-only",
+          "  namespace: prod",
+          "spec:",
+          "  podSelector:",
+          "    matchLabels:",
+          "      app: checkout-api",
+          "  policyTypes:",
+          "    - Egress",
+          "  egress:",
+          "    - to:",
+          "        - podSelector:",
+          "            matchLabels:",
+          "              app: ledger-db",
+          "      ports:",
+          "        - protocol: TCP",
+          "          port: 5432"
+        ].join("\n")
+      }
+    };
+
+    const BASELINE_PATCH = [
+      "apiVersion: networking.k8s.io/v1",
+      "kind: NetworkPolicy",
+      "metadata:",
+      "  name: baseline-default-deny-and-dns",
+      "  namespace: prod",
+      "spec:",
+      "  podSelector: {}",
+      "  policyTypes:",
+      "    - Ingress",
+      "    - Egress",
+      "  egress:",
+      "    - to:",
+      "        - namespaceSelector:",
+      "            matchLabels:",
+      "              kubernetes.io/metadata.name: kube-system",
+      "          podSelector:",
+      "            matchLabels:",
+      "              k8s-app: kube-dns",
+      "      ports:",
+      "        - protocol: UDP",
+      "          port: 53",
+      "        - protocol: TCP",
+      "          port: 53"
+    ].join("\n");
+
+    let lastSimResult = null;
+
+    // Minimal indentation-aware multi-document YAML parser tailored for Kubernetes NetworkPolicy manifests
+    function parseScalar(raw) {
+      const s = raw.trim();
+      if (s === "" || s === "null" || s === "~") return null;
+      if (s === "{}") return {};
+      if (s === "[]") return [];
+      if (s === "true") return true;
+      if (s === "false") return false;
+      if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+        return s.slice(1, -1);
+      }
+      if (/^-?\d+$/.test(s)) return parseInt(s, 10);
+      if (s.startsWith("[") && s.endsWith("]")) {
+        const inner = s.slice(1, -1).trim();
+        if (!inner) return [];
+        return inner.split(",").map(x => parseScalar(x));
+      }
+      if (s.startsWith("{") && s.endsWith("}")) {
+        const obj = {};
+        const inner = s.slice(1, -1).trim();
+        if (!inner) return obj;
+        inner.split(",").forEach(pair => {
+          const ci = pair.indexOf(":");
+          if (ci !== -1) {
+            obj[pair.slice(0, ci).trim().replace(/^["']|["']$/g, "")] = parseScalar(pair.slice(ci + 1));
+          }
+        });
+        return obj;
+      }
+      return s;
+    }
+
+    function stripYamlComment(line) {
+      let inSingle = false;
+      let inDouble = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === "'" && !inDouble) inSingle = !inSingle;
+        else if (ch === '"' && !inSingle) inDouble = !inDouble;
+        else if (ch === "#" && !inSingle && !inDouble) {
+          if (i === 0 || /\s/.test(line[i - 1])) return line.slice(0, i);
+        }
+      }
+      return line;
+    }
+
+    function parseYamlSingleDoc(docText) {
+      const rawLines = docText.split(/\r?\n/);
+      const tokens = [];
+      for (let i = 0; i < rawLines.length; i++) {
+        const cleaned = stripYamlComment(rawLines[i]).replace(/\t/g, "  ");
+        if (!cleaned.trim()) continue;
+        const indent = cleaned.length - cleaned.trimStart().length;
+        tokens.push({ indent, text: cleaned.trim() });
+      }
+      if (!tokens.length) return null;
+
+      let pos = 0;
+
+      function parseBlock(minIndent) {
+        if (pos >= tokens.length) return null;
+        if (tokens[pos].text.startsWith("- ") || tokens[pos].text === "-") {
+          return parseSequence(tokens[pos].indent);
+        }
+        return parseMapping(tokens[pos].indent);
+      }
+
+      function parseSequence(seqIndent) {
+        const arr = [];
+        while (pos < tokens.length && tokens[pos].indent === seqIndent && (tokens[pos].text.startsWith("- ") || tokens[pos].text === "-")) {
+          const rest = tokens[pos].text === "-" ? "" : tokens[pos].text.slice(2).trim();
+          const itemBaseIndent = seqIndent + 2;
+          pos++;
+          if (!rest) {
+            if (pos < tokens.length && tokens[pos].indent > seqIndent) {
+              arr.push(parseBlock(tokens[pos].indent));
+            } else {
+              arr.push({});
+            }
+          } else {
+            const colonIdx = findKeyColon(rest);
+            if (colonIdx !== -1) {
+              const obj = {};
+              const k = rest.slice(0, colonIdx).trim().replace(/^["']|["']$/g, "");
+              const vStr = rest.slice(colonIdx + 1).trim();
+              if (vStr === "") {
+                if (pos < tokens.length && tokens[pos].indent > itemBaseIndent) {
+                  obj[k] = parseBlock(tokens[pos].indent);
+                } else {
+                  obj[k] = {};
+                }
+              } else {
+                obj[k] = parseScalar(vStr);
+              }
+              while (pos < tokens.length && tokens[pos].indent === itemBaseIndent && !tokens[pos].text.startsWith("- ")) {
+                const lineText = tokens[pos].text;
+                const c2 = findKeyColon(lineText);
+                if (c2 === -1) break;
+                const k2 = lineText.slice(0, c2).trim().replace(/^["']|["']$/g, "");
+                const v2 = lineText.slice(c2 + 1).trim();
+                pos++;
+                if (v2 === "") {
+                  if (pos < tokens.length && tokens[pos].indent > itemBaseIndent) {
+                    obj[k2] = parseBlock(tokens[pos].indent);
+                  } else {
+                    obj[k2] = {};
+                  }
+                } else {
+                  obj[k2] = parseScalar(v2);
+                }
+              }
+              arr.push(obj);
+            } else {
+              arr.push(parseScalar(rest));
+            }
+          }
+        }
+        return arr;
+      }
+
+      function findKeyColon(str) {
+        let inS = false, inD = false;
+        for (let i = 0; i < str.length; i++) {
+          const ch = str[i];
+          if (ch === "'" && !inD) inS = !inS;
+          else if (ch === '"' && !inS) inD = !inD;
+          else if (ch === ":" && !inS && !inD) {
+            if (i === str.length - 1 || str[i + 1] === " ") return i;
+          }
+        }
+        return -1;
+      }
+
+      function parseMapping(mapIndent) {
+        const obj = {};
+        while (pos < tokens.length && tokens[pos].indent === mapIndent) {
+          const t = tokens[pos].text;
+          if (t.startsWith("- ")) break;
+          const ci = findKeyColon(t);
+          if (ci === -1) { pos++; continue; }
+          const k = t.slice(0, ci).trim().replace(/^["']|["']$/g, "");
+          const vStr = t.slice(ci + 1).trim();
+          pos++;
+          if (vStr === "") {
+            if (pos < tokens.length && tokens[pos].indent > mapIndent) {
+              obj[k] = parseBlock(tokens[pos].indent);
+            } else {
+              obj[k] = {};
+            }
+          } else {
+            obj[k] = parseScalar(vStr);
+          }
+        }
+        return obj;
+      }
+
+      return parseBlock(0);
+    }
+
+    function parseMultiDocYaml(text) {
+      const docs = (text || "").split(/^\s*---\s*$/m);
+      const policies = [];
+      for (let i = 0; i < docs.length; i++) {
+        const parsed = parseYamlSingleDoc(docs[i]);
+        if (parsed && parsed.kind === "NetworkPolicy") {
+          policies.push(parsed);
+        }
+      }
+      return policies;
+    }
+
+    function ipv4ToInt(ip) {
+      const parts = String(ip || "").trim().split(".");
+      if (parts.length !== 4) return null;
+      let val = 0;
+      for (let i = 0; i < 4; i++) {
+        const n = parseInt(parts[i], 10);
+        if (Number.isNaN(n) || n < 0 || n > 255) return null;
+        val = ((val << 8) | n) >>> 0;
+      }
+      return val;
+    }
+
+    function ipInCidr(ip, cidr) {
+      const parts = String(cidr || "").split("/");
+      if (parts.length !== 2) return false;
+      const ipInt = ipv4ToInt(ip);
+      const netInt = ipv4ToInt(parts[0]);
+      const prefix = parseInt(parts[1], 10);
+      if (ipInt === null || netInt === null || Number.isNaN(prefix) || prefix < 0 || prefix > 32) return false;
+      const mask = prefix === 0 ? 0 : ((0xFFFFFFFF << (32 - prefix)) >>> 0);
+      return ((ipInt & mask) >>> 0) === ((netInt & mask) >>> 0);
+    }
+
+    function matchesLabelSelector(selector, labels) {
+      if (!selector || typeof selector !== "object") return true;
+      const lbls = labels || {};
+      const ml = selector.matchLabels;
+      if (ml && typeof ml === "object") {
+        const keys = Object.keys(ml);
+        for (let i = 0; i < keys.length; i++) {
+          if (String(lbls[keys[i]]) !== String(ml[keys[i]])) return false;
+        }
+      }
+      const me = selector.matchExpressions;
+      if (Array.isArray(me)) {
+        for (let i = 0; i < me.length; i++) {
+          const expr = me[i] || {};
+          const key = expr.key;
+          const op = expr.operator;
+          const vals = Array.isArray(expr.values) ? expr.values.map(String) : [];
+          const hasKey = Object.prototype.hasOwnProperty.call(lbls, key);
+          const actual = hasKey ? String(lbls[key]) : null;
+          if (op === "In" && (!hasKey || vals.indexOf(actual) === -1)) return false;
+          if (op === "NotIn" && hasKey && vals.indexOf(actual) !== -1) return false;
+          if (op === "Exists" && !hasKey) return false;
+          if (op === "DoesNotExist" && hasKey) return false;
+        }
+      }
+      return true;
+    }
+
+    function getEffectivePolicyTypes(pol) {
+      const spec = pol.spec || {};
+      if (Array.isArray(spec.policyTypes) && spec.policyTypes.length > 0) {
+        return spec.policyTypes.map(String);
+      }
+      const types = ["Ingress"];
+      if (Object.prototype.hasOwnProperty.call(spec, "egress")) types.push("Egress");
+      return types;
+    }
+
+    function policySelectsPod(pol, pod) {
+      const polNs = (pol.metadata && pol.metadata.namespace) ? String(pol.metadata.namespace) : "default";
+      if (polNs !== pod.namespace) return false;
+      const sel = (pol.spec && pol.spec.podSelector) ? pol.spec.podSelector : {};
+      return matchesLabelSelector(sel, pod.labels);
+    }
+
+    function peerMatchesPod(peer, pod, policyNs) {
+      if (!peer || typeof peer !== "object") return true;
+      const hasPodSel = Object.prototype.hasOwnProperty.call(peer, "podSelector");
+      const hasNsSel = Object.prototype.hasOwnProperty.call(peer, "namespaceSelector");
+      const hasIp = Object.prototype.hasOwnProperty.call(peer, "ipBlock");
+      if (!hasPodSel && !hasNsSel && !hasIp) return true; // empty peer {} matches all
+
+      if (hasIp) {
+        const blk = peer.ipBlock || {};
+        if (!ipInCidr(pod.ip, blk.cidr)) return false;
+        if (Array.isArray(blk.except)) {
+          for (let i = 0; i < blk.except.length; i++) {
+            if (ipInCidr(pod.ip, blk.except[i])) return false;
+          }
+        }
+        return true;
+      }
+      if (hasNsSel && hasPodSel) {
+        // Logical AND: both namespace and pod labels must match
+        return matchesLabelSelector(peer.namespaceSelector, pod.nsLabels) && matchesLabelSelector(peer.podSelector, pod.labels);
+      }
+      if (hasNsSel) {
+        return matchesLabelSelector(peer.namespaceSelector, pod.nsLabels);
+      }
+      if (hasPodSel) {
+        return pod.namespace === policyNs && matchesLabelSelector(peer.podSelector, pod.labels);
+      }
+      return false;
+    }
+
+    function portsMatch(rulePorts, targetPort, targetProto) {
+      if (!Array.isArray(rulePorts) || rulePorts.length === 0) return true;
+      const wantProto = (targetProto || "TCP").toUpperCase();
+      for (let i = 0; i < rulePorts.length; i++) {
+        const rp = rulePorts[i] || {};
+        const proto = (rp.protocol || "TCP").toUpperCase();
+        if (proto !== wantProto) continue;
+        if (rp.port === undefined || rp.port === null) return true;
+        const startPort = Number(rp.port);
+        const endPort = rp.endPort !== undefined ? Number(rp.endPort) : startPort;
+        if (!Number.isNaN(startPort) && targetPort >= startPort && targetPort <= endPort) return true;
+      }
+      return false;
+    }
+
+    function evaluateDirection(policies, subjectPod, peerPod, direction, port, proto) {
+      const matchingPolicies = policies.filter(p => policySelectsPod(p, subjectPod) && getEffectivePolicyTypes(p).indexOf(direction) !== -1);
+      if (matchingPolicies.length === 0) {
+        return { allowed: true, mode: "DEFAULT_OPEN", matchedBy: [], policyCount: 0 };
+      }
+      const matchedBy = [];
+      const listKey = direction === "Ingress" ? "ingress" : "egress";
+      const peerKey = direction === "Ingress" ? "from" : "to";
+
+      for (let i = 0; i < matchingPolicies.length; i++) {
+        const pol = matchingPolicies[i];
+        const polName = (pol.metadata && pol.metadata.name) || ("policy-" + i);
+        const polNs = (pol.metadata && pol.metadata.namespace) || "default";
+        const rules = (pol.spec && Array.isArray(pol.spec[listKey])) ? pol.spec[listKey] : [];
+        for (let r = 0; r < rules.length; r++) {
+          const rule = rules[r] || {};
+          if (!portsMatch(rule.ports, port, proto)) continue;
+          const peers = rule[peerKey];
+          if (!Array.isArray(peers) || peers.length === 0) {
+            matchedBy.push(polNs + "/" + polName + "[" + listKey + "#" + r + ":all]");
+            break;
+          }
+          for (let k = 0; k < peers.length; k++) {
+            if (peerMatchesPod(peers[k], peerPod, polNs)) {
+              matchedBy.push(polNs + "/" + polName + "[" + listKey + "#" + r + "]");
+              break;
+            }
+          }
+        }
+      }
+      return {
+        allowed: matchedBy.length > 0,
+        mode: matchedBy.length > 0 ? "EXPLICIT_ALLOW" : "EXPLICIT_DENY",
+        matchedBy,
+        policyCount: matchingPolicies.length
+      };
+    }
+
+    function renderGauge(score) {
+      const svg = document.getElementById("scoreGaugeSvg");
+      const r = 74;
+      const cx = 105;
+      const circ = Math.PI * r;
+      const offset = circ * (1 - score / 100);
+      const stroke = score >= 90 ? "#4ADE80" : score >= 70 ? "#FBBF24" : "#F87171";
+      const grade = score >= 95 ? "A+" : score >= 85 ? "A" : score >= 70 ? "B" : score >= 50 ? "C" : "F";
+      svg.innerHTML =
+        '<path d="M 31 112 A 74 74 0 0 1 179 112" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="14" stroke-linecap="round"/>' +
+        '<path d="M 31 112 A 74 74 0 0 1 179 112" fill="none" stroke="' + stroke + '" stroke-width="14" stroke-linecap="round" stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="' + offset.toFixed(1) + '"/>' +
+        '<text x="' + cx + '" y="96" text-anchor="middle" fill="#F5F7FA" font-size="30" font-weight="800" font-family="ui-monospace,monospace">' + score + '</text>' +
+        '<text x="' + cx + '" y="118" text-anchor="middle" fill="' + stroke + '" font-size="13" font-weight="700" font-family="ui-monospace,monospace">GRADE ' + grade + '</text>' +
+        '<text x="' + cx + '" y="140" text-anchor="middle" fill="#768298" font-size="10.5" font-family="sans-serif">ZERO-TRUST SCORE</text>';
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function runSimulation() {
+      let pods = [];
+      try {
+        const parsedPods = JSON.parse(document.getElementById("podsJsonInput").value);
+        if (!Array.isArray(parsedPods) || parsedPods.length === 0) throw new Error("Must be non-empty JSON array");
+        pods = parsedPods;
+      } catch (e) {
+        document.getElementById("parserBadge").textContent = "POD JSON ERROR";
+        document.getElementById("parserBadge").style.color = "var(--rose)";
+        return;
+      }
+
+      const policies = parseMultiDocYaml(document.getElementById("yamlInput").value);
+      document.getElementById("parserBadge").textContent = policies.length + " POLICIES · " + pods.length + " PODS";
+      document.getElementById("parserBadge").style.color = "var(--emerald)";
+
+      const matrix = [];
+      let explicitAllow = 0;
+      let defaultOpenAllow = 0;
+      let explicitDeny = 0;
+
+      for (let i = 0; i < pods.length; i++) {
+        const row = [];
+        for (let j = 0; j < pods.length; j++) {
+          if (i === j) {
+            row.push({ self: true, status: "SELF" });
+            continue;
+          }
+          const src = pods[i];
+          const dst = pods[j];
+          const port = dst.port || 80;
+          const proto = dst.protocol || "TCP";
+          const eg = evaluateDirection(policies, src, dst, "Egress", port, proto);
+          const ig = evaluateDirection(policies, dst, src, "Ingress", port, proto);
+          let status = "DENY";
+          if (eg.allowed && ig.allowed) {
+            if (eg.mode === "DEFAULT_OPEN" && ig.mode === "DEFAULT_OPEN") {
+              status = "OPEN";
+              defaultOpenAllow++;
+            } else if (ig.mode === "DEFAULT_OPEN") {
+              status = "OPEN";
+              defaultOpenAllow++;
+            } else {
+              status = "ALLOW";
+              explicitAllow++;
+            }
+          } else {
+            status = "DENY";
+            explicitDeny++;
+          }
+          row.push({ self: false, src, dst, port, proto, eg, ig, status });
+        }
+        matrix.push(row);
+      }
+
+      // Compute audit rules KNP001-KNP012
+      const checks = [];
+      const appPods = pods.filter(p => p.namespace !== "kube-system");
+      const dnsPod = pods.find(p => p.namespace === "kube-system" && p.port === 53);
+      const dbPods = appPods.filter(p => (p.labels && p.labels.role === "database") || (p.id || "").indexOf("db") !== -1);
+
+      const uncoveredIngress = appPods.filter(p => !policies.some(pol => policySelectsPod(pol, p) && getEffectivePolicyTypes(pol).indexOf("Ingress") !== -1));
+      const uncoveredEgress = appPods.filter(p => !policies.some(pol => policySelectsPod(pol, p) && getEffectivePolicyTypes(pol).indexOf("Egress") !== -1));
+
+      // KNP001: Policy count
+      if (policies.length === 0) {
+        checks.push({ id: "KNP001", severity: "CRIT", penalty: 25, detail: "Zero NetworkPolicy objects parsed. Every pod in the cluster can communicate unrestricted on all ports." });
+      } else {
+        checks.push({ id: "KNP001", severity: "PASS", penalty: 0, detail: "Parsed " + policies.length + " valid networking.k8s.io/v1 NetworkPolicy document(s)." });
+      }
+
+      // KNP002: Default-Deny Ingress coverage
+      if (uncoveredIngress.length > 0) {
+        checks.push({ id: "KNP002", severity: "CRIT", penalty: 18, detail: uncoveredIngress.length + " workload pod(s) have NO Ingress NetworkPolicy (default-open): " + uncoveredIngress.map(p => p.namespace + "/" + p.id).join(", ") + "." });
+      } else {
+        checks.push({ id: "KNP002", severity: "PASS", penalty: 0, detail: "100% of non-system workload pods are protected by Ingress NetworkPolicies." });
+      }
+
+      // KNP003: Default-Deny Egress coverage
+      if (uncoveredEgress.length > 0) {
+        checks.push({ id: "KNP003", severity: "WARN", penalty: 10, detail: uncoveredEgress.length + " workload pod(s) lack Egress policies (unrestricted outbound/exfiltration): " + uncoveredEgress.map(p => p.namespace + "/" + p.id).join(", ") + "." });
+      } else {
+        checks.push({ id: "KNP003", severity: "PASS", penalty: 0, detail: "100% of non-system workload pods enforce explicit Egress policies." });
+      }
+
+      // KNP004: CoreDNS port 53 lockout detection
+      const blockedDnsPods = [];
+      if (dnsPod) {
+        const dnsIdx = pods.indexOf(dnsPod);
+        for (let i = 0; i < pods.length; i++) {
+          if (pods[i].namespace === "kube-system") continue;
+          const cell = matrix[i][dnsIdx];
+          if (cell && cell.status === "DENY") blockedDnsPods.push(pods[i].namespace + "/" + pods[i].id);
+        }
+      }
+      if (blockedDnsPods.length > 0) {
+        checks.push({ id: "KNP004", severity: "CRIT", penalty: 18, detail: "CoreDNS (UDP/53) Egress LOCKOUT detected for: " + blockedDnsPods.join(", ") + ". Service discovery will fail until kube-dns egress is allowed." });
+      } else {
+        checks.push({ id: "KNP004", severity: "PASS", penalty: 0, detail: "All workload pods retain reachability to kube-system CoreDNS (port 53)." });
+      }
+
+      // KNP005: Database lateral movement / cross-namespace exposure
+      const dbLeaks = [];
+      for (let d = 0; d < dbPods.length; d++) {
+        const dbIdx = pods.indexOf(dbPods[d]);
+        for (let s = 0; s < pods.length; s++) {
+          if (s === dbIdx || pods[s].namespace === "kube-system") continue;
+          const src = pods[s];
+          const cell = matrix[s][dbIdx];
+          const isApprovedBackend = (src.namespace === dbPods[d].namespace && src.labels && src.labels.role === "backend");
+          if (!isApprovedBackend && cell && cell.status !== "DENY") {
+            dbLeaks.push(src.namespace + "/" + src.id + " -> " + dbPods[d].namespace + "/" + dbPods[d].id + " (" + cell.status + ")");
+          }
+        }
+      }
+      if (dbLeaks.length > 0) {
+        checks.push({ id: "KNP005", severity: "CRIT", penalty: 20, detail: "Unauthorized database reachability detected: " + dbLeaks.join("; ") + ". Restrict DB ingress strictly to same-namespace backend pods." });
+      } else {
+        checks.push({ id: "KNP005", severity: "PASS", penalty: 0, detail: "Database workloads are isolated from frontend and cross-namespace sandbox pods." });
+      }
+
+      // KNP006: AND vs OR selector trap detector
+      const orTraps = [];
+      policies.forEach(pol => {
+        const name = (pol.metadata && pol.metadata.name) || "unnamed";
+        ["ingress", "egress"].forEach(dir => {
+          const rules = (pol.spec && Array.isArray(pol.spec[dir])) ? pol.spec[dir] : [];
+          const pk = dir === "ingress" ? "from" : "to";
+          rules.forEach(rule => {
+            const peers = Array.isArray(rule[pk]) ? rule[pk] : [];
+            const hasNsOnly = peers.some(p => p && p.namespaceSelector && !p.podSelector);
+            const hasPodOnly = peers.some(p => p && p.podSelector && !p.namespaceSelector);
+            if (hasNsOnly && hasPodOnly) orTraps.push(name + " (" + dir + ")");
+          });
+        });
+      });
+      if (orTraps.length > 0) {
+        checks.push({ id: "KNP006", severity: "CRIT", penalty: 18, detail: "AND vs OR selector trap suspected in " + orTraps.join(", ") + ": separate '- namespaceSelector' and '- podSelector' list items act as OR, leaking traffic across namespaces." });
+      } else {
+        checks.push({ id: "KNP006", severity: "PASS", penalty: 0, detail: "No split namespaceSelector / podSelector OR-trap patterns detected." });
+      }
+
+      // KNP007: Wildcard CIDR 0.0.0.0/0 check
+      const wideCidrs = [];
+      policies.forEach(pol => {
+        const name = (pol.metadata && pol.metadata.name) || "unnamed";
+        ["ingress", "egress"].forEach(dir => {
+          const rules = (pol.spec && Array.isArray(pol.spec[dir])) ? pol.spec[dir] : [];
+          const pk = dir === "ingress" ? "from" : "to";
+          rules.forEach(rule => {
+            const peers = Array.isArray(rule[pk]) ? rule[pk] : [];
+            peers.forEach(p => {
+              if (p && p.ipBlock && p.ipBlock.cidr === "0.0.0.0/0") wideCidrs.push(name + " (" + dir + ")");
+            });
+          });
+        });
+      });
+      if (wideCidrs.length > 0) {
+        checks.push({ id: "KNP007", severity: "CRIT", penalty: 14, detail: "Unrestricted ipBlock 0.0.0.0/0 found in " + wideCidrs.join(", ") + ". Narrow CIDR ranges or add metadata/RFC1918 except blocks." });
+      } else {
+        checks.push({ id: "KNP007", severity: "PASS", penalty: 0, detail: "No unrestricted 0.0.0.0/0 ipBlock rules detected." });
+      }
+
+      // KNP008: Explicit policyTypes declaration
+      const missingTypes = policies.filter(p => !p.spec || !Array.isArray(p.spec.policyTypes) || p.spec.policyTypes.length === 0);
+      if (missingTypes.length > 0) {
+        checks.push({ id: "KNP008", severity: "WARN", penalty: 6, detail: missingTypes.length + " policy(ies) omit explicit spec.policyTypes. Always declare policyTypes: [Ingress, Egress] to avoid implicit defaults." });
+      } else {
+        checks.push({ id: "KNP008", severity: "PASS", penalty: 0, detail: "All NetworkPolicy objects explicitly declare spec.policyTypes." });
+      }
+
+      // KNP009: Unscoped ports (allow all ports) check
+      let unscopedRules = 0;
+      policies.forEach(pol => {
+        ["ingress", "egress"].forEach(dir => {
+          const rules = (pol.spec && Array.isArray(pol.spec[dir])) ? pol.spec[dir] : [];
+          rules.forEach(r => {
+            if (!Array.isArray(r.ports) || r.ports.length === 0) unscopedRules++;
+          });
+        });
+      });
+      if (unscopedRules > 0) {
+        checks.push({ id: "KNP009", severity: "WARN", penalty: 8, detail: unscopedRules + " allow rule(s) omit ports[], permitting all TCP/UDP/SCTP ports between matched peers." });
+      } else {
+        checks.push({ id: "KNP009", severity: "PASS", penalty: 0, detail: "Every allow rule explicitly restricts destination port(s) and protocol." });
+      }
+
+      // KNP010: Cross-namespace isolation (dev -> prod)
+      const crossNsLeaks = [];
+      for (let i = 0; i < pods.length; i++) {
+        for (let j = 0; j < pods.length; j++) {
+          if (i === j) continue;
+          if (pods[i].namespace === "dev" && pods[j].namespace === "prod" && matrix[i][j].status !== "DENY") {
+            crossNsLeaks.push(pods[i].id + " -> " + pods[j].id);
+          }
+        }
+      }
+      if (crossNsLeaks.length > 0) {
+        checks.push({ id: "KNP010", severity: "CRIT", penalty: 14, detail: "Non-prod namespace 'dev' can reach 'prod' workloads: " + crossNsLeaks.join(", ") + "." });
+      } else {
+        checks.push({ id: "KNP010", severity: "PASS", penalty: 0, detail: "Strict namespace boundary enforced between dev and prod." });
+      }
+
+      // KNP011: Default-open path ratio
+      if (defaultOpenAllow > 0) {
+        checks.push({ id: "KNP011", severity: "WARN", penalty: 10, detail: defaultOpenAllow + " pod-to-pod flow(s) are allowed solely because target pods lack Ingress NetworkPolicies (DEFAULT-OPEN)." });
+      } else {
+        checks.push({ id: "KNP011", severity: "PASS", penalty: 0, detail: "Zero DEFAULT-OPEN allow paths remain across non-system workloads." });
+      }
+
+      // KNP012: Explicit namespace metadata check
+      const missingNs = policies.filter(p => !p.metadata || !p.metadata.namespace);
+      if (missingNs.length > 0) {
+        checks.push({ id: "KNP012", severity: "WARN", penalty: 4, detail: missingNs.length + " NetworkPolicy manifest(s) omit metadata.namespace (defaulting to 'default'). Always pin explicit namespaces." });
+      } else {
+        checks.push({ id: "KNP012", severity: "PASS", penalty: 0, detail: "Every NetworkPolicy pins an explicit metadata.namespace." });
+      }
+
+      let score = 100;
+      let critCount = 0;
+      let warnCount = 0;
+      checks.forEach(c => {
+        score -= c.penalty;
+        if (c.severity === "CRIT") critCount++;
+        if (c.severity === "WARN") warnCount++;
+      });
+      score = Math.max(0, Math.min(100, score));
+
+      lastSimResult = { pods, policies, matrix, score, critCount, warnCount, explicitAllow, defaultOpenAllow, explicitDeny, checks, blockedDnsPods, dbLeaks };
+
+      renderGauge(score);
+      const badge = document.getElementById("postureBadge");
+      if (score >= 90) { badge.textContent = "A+ ZERO-TRUST"; badge.style.color = "var(--emerald)"; }
+      else if (score >= 70) { badge.textContent = "PARTIAL SEGMENTATION"; badge.style.color = "var(--amber)"; }
+      else { badge.textContent = "LATERAL RISK / LOCKOUT"; badge.style.color = "var(--rose)"; }
+
+      document.getElementById("kpiPolicies").textContent = String(policies.length);
+      document.getElementById("kpiPodsCount").textContent = pods.length + " workloads simulated";
+      document.getElementById("kpiDenied").textContent = String(explicitDeny);
+      document.getElementById("kpiAllowedSub").textContent = explicitAllow + " explicit allow · " + defaultOpenAllow + " default-open";
+      document.getElementById("kpiDnsStatus").textContent = blockedDnsPods.length ? "BLOCKED" : "HEALTHY";
+      document.getElementById("kpiDnsStatus").style.color = blockedDnsPods.length ? "var(--rose)" : "var(--emerald)";
+      document.getElementById("kpiDnsSub").textContent = blockedDnsPods.length ? blockedDnsPods.length + " pod(s) cannot resolve DNS" : "All pods reach kube-dns:53";
+      document.getElementById("kpiDbExposure").textContent = dbLeaks.length ? "EXPOSED" : "ISOLATED";
+      document.getElementById("kpiDbExposure").style.color = dbLeaks.length ? "var(--rose)" : "var(--emerald)";
+      document.getElementById("kpiDbSub").textContent = dbLeaks.length ? dbLeaks.length + " unauthorized DB path(s)" : "Only prod backend reaches DB";
+
+      // Render N x N Matrix Table
+      let html = '<table><thead><tr><th>Source &rarr; Target</th>';
+      pods.forEach(p => {
+        html += '<th class="mono">' + escapeHtml(p.namespace + "/" + p.id) + '<br><span style="color:var(--sky);font-weight:500;">:' + escapeHtml(p.port) + "/" + escapeHtml(p.protocol || "TCP") + '</span></th>';
+      });
+      html += '</tr></thead><tbody>';
+      for (let i = 0; i < pods.length; i++) {
+        html += '<tr><td class="mono"><strong>' + escapeHtml(pods[i].namespace + "/" + pods[i].id) + '</strong></td>';
+        for (let j = 0; j < pods.length; j++) {
+          const cell = matrix[i][j];
+          if (cell.self) {
+            html += '<td><div class="matrix-cell mc-self">SELF</div></td>';
+          } else {
+            const cls = cell.status === "ALLOW" ? "mc-allow" : cell.status === "OPEN" ? "mc-open" : "mc-deny";
+            const lbl = cell.status === "OPEN" ? "OPEN*" : cell.status;
+            html += '<td><div class="matrix-cell ' + cls + '" onclick="inspectCell(' + i + ',' + j + ')">' + lbl + '</div></td>';
+          }
+        }
+        html += '</tr>';
+      }
+      html += '</tbody></table>';
+      document.getElementById("matrixWrap").innerHTML = html;
+
+      document.getElementById("checksBody").innerHTML = checks.map(c => {
+        const cls = c.severity === "CRIT" ? "b-crit" : c.severity === "WARN" ? "b-warn" : c.severity === "PASS" ? "b-pass" : "b-info";
+        return '<tr><td class="mono"><strong>' + escapeHtml(c.id) + '</strong></td>' +
+          '<td><span class="badge ' + cls + '">' + escapeHtml(c.severity) + '</span></td>' +
+          '<td>' + escapeHtml(c.detail) + '</td></tr>';
+      }).join("");
+
+      document.getElementById("patchCodeBox").textContent = BASELINE_PATCH;
+      if (pods.length >= 3) inspectCell(1, 2);
+    }
+
+    function inspectCell(i, j) {
+      if (!lastSimResult || !lastSimResult.matrix[i] || !lastSimResult.matrix[i][j]) return;
+      const c = lastSimResult.matrix[i][j];
+      if (c.self) return;
+      const egText = c.eg.mode + (c.eg.matchedBy.length ? " via " + c.eg.matchedBy.join(", ") : " (" + c.eg.policyCount + " selecting policy)");
+      const igText = c.ig.mode + (c.ig.matchedBy.length ? " via " + c.ig.matchedBy.join(", ") : " (" + c.ig.policyCount + " selecting policy)");
+      document.getElementById("traceBox").innerHTML =
+        '<strong>Flow Trace:</strong> <span class="mono" style="color:var(--gold-400);">' +
+        escapeHtml(c.src.namespace + "/" + c.src.id + " -> " + c.dst.namespace + "/" + c.dst.id + ":" + c.port + "/" + c.proto) +
+        '</span> &mdash; <strong>Result: ' + escapeHtml(c.status) + '</strong><br>' +
+        '&bull; <strong>Source Egress:</strong> ' + escapeHtml(egText) + '<br>' +
+        '&bull; <strong>Target Ingress:</strong> ' + escapeHtml(igText);
+    }
+
+    function appendDefaultDenyPatch() {
+      const el = document.getElementById("yamlInput");
+      el.value = el.value.trim() + "\n---\n" + BASELINE_PATCH;
+      runSimulation();
+      showToast("Injected Default-Deny + CoreDNS egress patch");
+    }
+
+    function copyPatchYaml() {
+      copyTextValue(BASELINE_PATCH, "Copied baseline zero-trust patch YAML");
+    }
+
+    function copyTextValue(text, msg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+      } else {
+        fallbackCopy(text, msg);
+      }
+    }
+
+    function fallbackCopy(text, msg) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast(msg);
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Downloaded " + filename);
+    }
+
+    function downloadJsonReport() {
+      if (!lastSimResult) return;
+      const summaryFlows = [];
+      lastSimResult.matrix.forEach(row => row.forEach(c => {
+        if (!c.self) {
+          summaryFlows.push({
+            from: c.src.namespace + "/" + c.src.id,
+            to: c.dst.namespace + "/" + c.dst.id + ":" + c.port + "/" + c.proto,
+            status: c.status,
+            egress: c.eg.mode,
+            ingress: c.ig.mode
+          });
+        }
+      }));
+      downloadFile("k8s-networkpolicy-matrix-report.json", JSON.stringify({
+        tool: "Laabe Studio Tool 83 — Kubernetes NetworkPolicy Matrix Simulator",
+        generatedAt: new Date().toISOString(),
+        score: lastSimResult.score,
+        policiesParsed: lastSimResult.policies.length,
+        flows: summaryFlows,
+        checks: lastSimResult.checks
+      }, null, 2), "application/json");
+    }
+
+    function downloadMdReport() {
+      if (!lastSimResult) return;
+      const lines = [
+        "# Kubernetes NetworkPolicy Zero-Trust Matrix Report",
+        "",
+        "- **Zero-Trust Score:** " + lastSimResult.score + " / 100",
+        "- **Policies Parsed:** " + lastSimResult.policies.length,
+        "- **Path Breakdown:** " + lastSimResult.explicitAllow + " Explicit Allow, " + lastSimResult.defaultOpenAllow + " Default-Open, " + lastSimResult.explicitDeny + " Denied",
+        "",
+        "## Audit Findings (KNP001-KNP012)",
+        "| Rule | Severity | Diagnostic |",
+        "|---|---|---|"
+      ];
+      lastSimResult.checks.forEach(c => {
+        lines.push("| " + c.id + " | " + c.severity + " | " + c.detail.replace(/\|/g, "\\|") + " |");
+      });
+      downloadFile("k8s-networkpolicy-matrix-report.md", lines.join("\n"), "text/markdown");
+    }
+
+    function loadSample(key, btn) {
+      const s = KNP_SAMPLES[key];
+      if (!s) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("yamlInput").value = s.yaml;
+      document.getElementById("podsJsonInput").value = JSON.stringify(s.pods, null, 2);
+      runSimulation();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    loadSample("zero_trust_3tier", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline HTTP/3 QUIC 0-RTT + CDN Cache Hit Ratio, Origin Egress Savings &amp; Global TTFB Estimator — Laabe Studio</title>
+  <meta name="description" content="100% offline HTTP/3 QUIC 0-RTT and CDN edge Cache Hit Ratio calculator modeling TCP vs QUIC Head-of-Line packet loss latency, origin egress bandwidth savings, and Cloudflare _headers generation with interactive SVG waterfall chart.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline HTTP/3 QUIC 0-RTT &amp; CDN Cache Hit Ratio Estimator — Laabe Studio">
+  <meta property="og:description" content="Estimate HTTP/3 QUIC 0-RTT TTFB speedups, CDN Cache Hit Ratio origin egress savings, and edge headers 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline HTTP/3 QUIC 0-RTT and CDN Cache Hit Ratio Origin Egress Savings and Global TTFB Latency Estimator",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why is HTTP/3 QUIC faster than HTTP/2 on lossy mobile networks?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "HTTP/2 multiplexes streams over a single TCP connection, so one dropped packet stalls all streams (TCP Head-of-Line blocking). HTTP/3 runs over UDP/QUIC with independent stream recovery and combined TLS 1.3 1-RTT/0-RTT handshakes."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How does raising CDN Cache Hit Ratio from 55% to 93% cut cloud bills?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Every cache hit served from the edge eliminates a billable cloud origin egress transfer (often $0.08-$0.09/GB on AWS/GCP) and reduces origin compute load, commonly slashing egress spend by 80% or more."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this HTTP/3 and CDN latency estimator send traffic figures to any remote server?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All protocol handshake physics, egress FinOps math, SVG waterfall charts, and _headers exports run 100% locally in your browser."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 11.6px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 276 Tools</a>
+        <a href="./tool_87_http3_quic_altsvc_header_config_validator.html">Tool 87: HTTP/3 Alt-Svc Validator</a>
+        <a href="./tool_268_csp_cors_sri_security_headers_builder_auditor.html">Tool 268: CSP3 / CORS / SRI</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=http3_cdn_ls115#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 276 &middot; 69&times;4 Matrix (v69.0) &middot; HTTP/3 QUIC &amp; Edge CDN</span>
+        <span class="pill pill-privacy">0-RTT TTFB Speedup + Origin Egress Savings &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline HTTP/3 QUIC 0-RTT + CDN Edge Cache Hit Ratio, Origin Egress Savings &amp; Global TTFB Latency Estimator</h1>
+      <p>Quantify real-world <strong>HTTP/3 QUIC 0-RTT / 1-RTT</strong> latency gains over <strong>HTTP/2 TCP+TLS 1.3</strong> under mobile packet loss (eliminating TCP Head-of-Line blocking), model <strong>CDN Edge Cache Hit Ratio (CHR)</strong> origin egress cost savings, and generate copy-ready <code>Alt-Svc</code> &amp; <code>Cache-Control</code> edge headers on an interactive <strong>SVG Protocol TTFB Waterfall Chart</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Edge FinOps Privacy:</strong> Your CDN traffic volumes, origin egress rates, and latency telemetry stay 100% in local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">HTTP/3 QUIC 0-RTT &middot; CHR EGRESS FINOPS &middot; SVG TTFB WATERFALL</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">Edge CDN Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('mobile_h2_low_chr_slow', this)">Global Mobile 4G (2% Loss · 55% CHR · AWS Origin Bleed)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('saas_api_h3_migration', this)">SaaS Web App Migration (65% &rarr; 88% CHR · HTTP/3 1-RTT)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('cloudflare_h3_0rtt_edge_gold', this)">Global Static/Media Edge (96% CHR · HTTP/3 0-RTT · Brotli Gold)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Traffic Volume, Cache Hit Ratio &amp; Network RTT Inputs</span>
+            <span id="h3Pill" class="mono" style="font-size:11px;color:var(--gold-400);">0 TB/mo</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="monthlyReqM">Monthly Requests (Millions)</label>
+              <input id="monthlyReqM" type="number" min="1" max="50000" step="5" value="180" oninput="calcH3()">
+            </div>
+            <div>
+              <label class="field-lbl" for="avgKb">Avg Response Payload (KB)</label>
+              <input id="avgKb" type="number" min="1" max="10000" step="5" value="85" oninput="calcH3()">
+            </div>
+            <div>
+              <label class="field-lbl" for="curChr">Current Cache Hit Ratio (%)</label>
+              <input id="curChr" type="number" min="0" max="99.9" step="1" value="55" oninput="calcH3()">
+            </div>
+            <div>
+              <label class="field-lbl" for="tgtChr">Target Optimized CHR (%)</label>
+              <input id="tgtChr" type="number" min="0" max="99.9" step="1" value="93" oninput="calcH3()">
+            </div>
+            <div>
+              <label class="field-lbl" for="originRate">Origin Egress Cost ($/GB)</label>
+              <input id="originRate" type="number" min="0" max="0.5" step="0.005" value="0.085" oninput="calcH3()">
+            </div>
+            <div>
+              <label class="field-lbl" for="originRtt">Client &rarr; Origin RTT (ms)</label>
+              <input id="originRtt" type="number" min="10" max="600" step="5" value="145" oninput="calcH3()">
+            </div>
+            <div>
+              <label class="field-lbl" for="edgeRtt">Client &rarr; Edge PoP RTT (ms)</label>
+              <input id="edgeRtt" type="number" min="3" max="180" step="1" value="22" oninput="calcH3()">
+            </div>
+            <div>
+              <label class="field-lbl" for="pktLoss">Mobile / Last-Mile Packet Loss (%)</label>
+              <input id="pktLoss" type="number" min="0" max="10" step="0.2" value="2.0" oninput="calcH3()">
+            </div>
+            <div>
+              <label class="field-lbl" for="originThink">Origin Compute TTFB (ms)</label>
+              <input id="originThink" type="number" min="5" max="1500" step="5" value="65" oninput="calcH3()">
+            </div>
+            <div>
+              <label class="field-lbl" for="compMode">Edge Compression Profile</label>
+              <select id="compMode" onchange="calcH3()">
+                <option value="brotli">Brotli + ZSTD (-22% vs Gzip)</option>
+                <option value="gzip">Gzip Baseline (0% extra)</option>
+                <option value="none">Uncompressed (+45% wire bloat)</option>
+              </select>
+            </div>
+          </div>
+          <label class="field-lbl">Copy-Ready HTTP/3 <code>Alt-Svc</code> &amp; CDN <code>Cache-Control</code> Edge Headers</label>
+          <pre class="code-box" id="h3HeadersBox"></pre>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadH3Md()">Export Benchmark (.md)</button>
+            <button type="button" class="btn" onclick="downloadH3Csv()">Export Protocol CSV (.csv)</button>
+            <button type="button" class="btn" onclick="downloadHeaders()">Export _headers</button>
+            <button type="button" class="btn" onclick="copyH3Headers()">Copy Edge Headers</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Protocol TTFB Latency Waterfall &amp; Egress FinOps</span>
+            <span id="h3Badge" class="badge b-pass">HTTP/3 EDGE ACCELERATED</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">H3 0-RTT Edge TTFB</div>
+              <div class="kpi-val" id="kpiH3Ms">0 ms</div>
+              <div class="kpi-sub" id="kpiSpeedSub">0% faster vs H2</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Origin Egress Cut</div>
+              <div class="kpi-val" id="kpiEgressCut" style="color:var(--sky);">0 TB</div>
+              <div class="kpi-sub" id="kpiOrigSub">monthly saved</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Annual Egress Save</div>
+              <div class="kpi-val" id="kpiSaveYr" style="color:var(--emerald);">$0</div>
+              <div class="kpi-sub" id="kpiSaveMo">$0/mo saved</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Blended Edge TTFB</div>
+              <div class="kpi-val" id="kpiBlend" style="color:var(--amber);">0 ms</div>
+              <div class="kpi-sub" id="kpiChrSub">at 0% target CHR</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="h3Svg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Protocol / Delivery Tier</th>
+                  <th>Handshake</th>
+                  <th>HoL Loss Penalty</th>
+                  <th>Total TTFB</th>
+                </tr>
+              </thead>
+              <tbody id="h3Body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate Cloudflare Edge WAF, Cache Rules, HTTP/3 &amp; Zero-Trust Audits?</h2>
+        <p>Pair this offline estimator with <strong>LS-112 Cloudflare Zero Trust, WAF &amp; Edge Security Guard</strong> (zero-dependency Python CLI validating Cloudflare Workers/Pages <code>_headers</code>, WAF rulesets, cache keys, TLS 1.3/HTTP3 posture, and Tunnel ACLs) &mdash; or unlock every toolkit for 300 seats in <strong>LS-115 300-Seat Enterprise Master Vault ($799 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=http3_cdn_ls112#products" target="_blank" rel="noopener noreferrer">Explore LS-112 Cloudflare Edge Guard &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=http3_cdn_ls115#products" target="_blank" rel="noopener noreferrer">Unlock LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 276 of 276 &middot; Zero Backend &middot; 100% Offline (69&times;4 Matrix v69.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 276 Free Tools</a> &middot; <a href="./tool_269_istio_mtls_authorizationpolicy_auditor.html">Tool 269: Istio mTLS Auditor</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    const PRESETS = {
+      mobile_h2_low_chr_slow: {
+        monthlyReqM: 180, avgKb: 85, curChr: 55, tgtChr: 93, originRate: 0.085,
+        originRtt: 145, edgeRtt: 22, pktLoss: 2.0, originThink: 65, compMode: "brotli"
+      },
+      saas_api_h3_migration: {
+        monthlyReqM: 95, avgKb: 42, curChr: 65, tgtChr: 88, originRate: 0.09,
+        originRtt: 110, edgeRtt: 18, pktLoss: 1.0, originThink: 48, compMode: "brotli"
+      },
+      cloudflare_h3_0rtt_edge_gold: {
+        monthlyReqM: 420, avgKb: 110, curChr: 72, tgtChr: 96, originRate: 0.085,
+        originRtt: 165, edgeRtt: 14, pktLoss: 1.4, originThink: 55, compMode: "brotli"
+      }
+    };
+
+    let lastH3 = null;
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function fmtUsd(n) {
+      return "$" + Math.round(n).toLocaleString("en-US");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      Object.keys(p).forEach(k => {
+        const el = document.getElementById(k);
+        if (el) el.value = p[k];
+      });
+      calcH3();
+    }
+
+    function buildEdgeHeaders(tgtChr) {
+      const sMax = tgtChr >= 92 ? 86400 : 3600;
+      return [
+        "/* Static & Cacheable Edge Assets */",
+        '  Alt-Svc: h3=":443"; ma=86400',
+        "  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload",
+        "  Cache-Control: public, max-age=300, s-maxage=" + sMax + ", stale-while-revalidate=600, stale-if-error=86400",
+        "  CDN-Cache-Control: max-age=" + sMax,
+        "  Vary: Accept-Encoding"
+      ].join(NL);
+    }
+
+    function renderH3Svg(tiers) {
+      const maxMs = Math.max(50, tiers[0].total);
+      let rows = "";
+      tiers.forEach((t, idx) => {
+        const y = 48 + idx * 42;
+        const wHand = (t.handshake / maxMs) * 355;
+        const wLoss = (t.lossPen / maxMs) * 355;
+        const wSrv = (t.server / maxMs) * 355;
+        const x0 = 188;
+        rows += '<text x="14" y="' + (y + 14) + '" fill="#D9E1EE" font-size="9.4" font-weight="700" font-family="ui-monospace,monospace">' + esc(t.short) + '</text>';
+        rows += '<rect x="' + x0 + '" y="' + y + '" width="' + Math.max(2, wHand).toFixed(1) + '" height="20" rx="3" fill="#60A5FA"/>';
+        rows += '<rect x="' + (x0 + wHand).toFixed(1) + '" y="' + y + '" width="' + Math.max(0, wLoss).toFixed(1) + '" height="20" fill="#F87171"/>';
+        rows += '<rect x="' + (x0 + wHand + wLoss).toFixed(1) + '" y="' + y + '" width="' + Math.max(2, wSrv).toFixed(1) + '" height="20" rx="3" fill="' + t.col + '"/>';
+        rows += '<text x="' + Math.min(626, x0 + wHand + wLoss + wSrv + 8).toFixed(1) + '" y="' + (y + 14) + '" fill="#F3CF8A" font-size="9.4" font-weight="700" font-family="ui-monospace,monospace">' + Math.round(t.total) + ' ms</text>';
+      });
+
+      return '<svg viewBox="0 0 640 236" width="100%" role="img" aria-label="HTTP/3 QUIC 0-RTT vs HTTP/2 and HTTP/1.1 TTFB Latency Comparison">' +
+        '<rect width="640" height="236" rx="8" fill="#0B1017"/>' +
+        '<text x="14" y="22" fill="#F3CF8A" font-size="10.8" font-weight="700" font-family="ui-monospace,monospace">GLOBAL TTFB LATENCY WATERFALL (HANDSHAKE + LOSS HOL + SERVER/EDGE)</text>' +
+        rows +
+        '<text x="14" y="224" fill="#A6B0C2" font-size="8.9" font-family="ui-monospace,monospace">Legend: Blue=TCP/QUIC+TLS Handshake | Red=Packet-Loss HoL Penalty | Green/Amber=Request+Compute</text>' +
+      '</svg>';
+    }
+
+    function calcH3() {
+      const monthlyReqM = Math.max(0.5, Number(document.getElementById("monthlyReqM").value) || 50);
+      const avgKb = Math.max(1, Number(document.getElementById("avgKb").value) || 50);
+      const curChr = Math.min(99.9, Math.max(0, Number(document.getElementById("curChr").value) || 50));
+      const tgtChr = Math.min(99.9, Math.max(0, Number(document.getElementById("tgtChr").value) || 90));
+      const originRate = Math.max(0, Number(document.getElementById("originRate").value) || 0.085);
+      const originRtt = Math.max(5, Number(document.getElementById("originRtt").value) || 120);
+      const edgeRtt = Math.max(2, Number(document.getElementById("edgeRtt").value) || 20);
+      const pktLoss = Math.max(0, Number(document.getElementById("pktLoss").value) || 1.0);
+      const originThink = Math.max(1, Number(document.getElementById("originThink").value) || 50);
+      const compMode = document.getElementById("compMode").value || "brotli";
+
+      const compMult = compMode === "brotli" ? 0.78 : compMode === "gzip" ? 1.0 : 1.45;
+      const totalGb = (monthlyReqM * 1e6 * (avgKb * compMult)) / (1024 * 1024);
+      const curOriginGb = totalGb * (1 - curChr / 100);
+      const tgtOriginGb = totalGb * (1 - tgtChr / 100);
+      const savedGbMo = Math.max(0, curOriginGb - tgtOriginGb);
+      const savedMoUsd = savedGbMo * originRate;
+      const savedYrUsd = savedMoUsd * 12;
+
+      const h1Hand = originRtt * 3;
+      const h1Loss = originRtt * (pktLoss * 0.65);
+      const h1Srv = originRtt + originThink;
+
+      const h2Hand = originRtt * 2;
+      const h2Loss = originRtt * (pktLoss * 0.45);
+      const h2Srv = originRtt + originThink;
+
+      const h3_1Hand = edgeRtt * 1;
+      const h3_1Loss = edgeRtt * (pktLoss * 0.08);
+      const h3_1Srv = edgeRtt + originRtt * 0.45 + originThink;
+
+      const h3_0Hand = 0;
+      const h3_0Loss = edgeRtt * (pktLoss * 0.04);
+      const h3_0Srv = edgeRtt + 6;
+
+      const tiers = [
+        { short: "HTTP/1.1 + TLS 1.2 (Origin)", handshake: h1Hand, lossPen: h1Loss, server: h1Srv, total: h1Hand + h1Loss + h1Srv, col: "#F87171" },
+        { short: "HTTP/2 + TLS 1.3 (Origin)", handshake: h2Hand, lossPen: h2Loss, server: h2Srv, total: h2Hand + h2Loss + h2Srv, col: "#FBBF24" },
+        { short: "HTTP/3 QUIC 1-RTT (Miss)", handshake: h3_1Hand, lossPen: h3_1Loss, server: h3_1Srv, total: h3_1Hand + h3_1Loss + h3_1Srv, col: "#A78BFA" },
+        { short: "HTTP/3 QUIC 0-RTT (Edge Hit)", handshake: h3_0Hand, lossPen: h3_0Loss, server: h3_0Srv, total: h3_0Hand + h3_0Loss + h3_0Srv, col: "#4ADE80" }
+      ];
+
+      const h2Total = tiers[1].total;
+      const h3Hit = tiers[3].total;
+      const h3Miss = tiers[2].total;
+      const blendedTtfb = (tgtChr / 100) * h3Hit + (1 - tgtChr / 100) * h3Miss;
+      const speedupPct = Math.max(0, ((h2Total - h3Hit) / Math.max(1, h2Total)) * 100);
+
+      document.getElementById("h3Pill").textContent = (totalGb / 1024).toFixed(1) + " TB/mo";
+      document.getElementById("kpiH3Ms").textContent = Math.round(h3Hit) + " ms";
+      document.getElementById("kpiSpeedSub").textContent = "-" + speedupPct.toFixed(0) + "% vs H2 Origin";
+      document.getElementById("kpiEgressCut").textContent = (savedGbMo / 1024).toFixed(2) + " TB";
+      document.getElementById("kpiOrigSub").textContent = Math.round(curOriginGb / 1024) + "T -> " + (tgtOriginGb / 1024).toFixed(1) + "T/mo";
+      document.getElementById("kpiSaveYr").textContent = fmtUsd(savedYrUsd);
+      document.getElementById("kpiSaveMo").textContent = fmtUsd(savedMoUsd) + "/mo saved";
+      document.getElementById("kpiBlend").textContent = Math.round(blendedTtfb) + " ms";
+      document.getElementById("kpiChrSub").textContent = "at " + tgtChr.toFixed(0) + "% target CHR";
+
+      const badge = document.getElementById("h3Badge");
+      if (blendedTtfb <= 45 && tgtChr >= 90) {
+        badge.className = "badge b-pass";
+        badge.textContent = "SUB-50MS EDGE QUIC GOLD";
+      } else if (blendedTtfb <= 120) {
+        badge.className = "badge b-med";
+        badge.textContent = "GOOD EDGE ACCELERATION";
+      } else {
+        badge.className = "badge b-crit";
+        badge.textContent = "ORIGIN LATENCY BOTTLENECK";
+      }
+
+      document.getElementById("h3Body").innerHTML = tiers.map(t =>
+        "<tr><td><strong>" + esc(t.short) + "</strong></td><td class='mono'>" + Math.round(t.handshake) + " ms</td><td class='mono'>+" + Math.round(t.lossPen) + " ms</td><td class='mono'><strong>" + Math.round(t.total) + " ms</strong></td></tr>"
+      ).join("");
+
+      const hdrs = buildEdgeHeaders(tgtChr);
+      document.getElementById("h3HeadersBox").textContent = hdrs;
+      document.getElementById("h3Svg").innerHTML = renderH3Svg(tiers);
+
+      lastH3 = {
+        totalTbMo: Number((totalGb / 1024).toFixed(2)),
+        savedTbMo: Number((savedGbMo / 1024).toFixed(2)),
+        savedMoUsd: Math.round(savedMoUsd),
+        savedYrUsd: Math.round(savedYrUsd),
+        h3EdgeHitMs: Math.round(h3Hit),
+        blendedTtfbMs: Math.round(blendedTtfb),
+        speedupPct: Number(speedupPct.toFixed(1)),
+        tiers,
+        headers: hdrs
+      };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadH3Md() {
+      if (!lastH3) return;
+      const lines = [
+        "# HTTP/3 QUIC 0-RTT & CDN Cache Hit Ratio FinOps Report",
+        "",
+        "- Monthly Transfer: " + lastH3.totalTbMo + " TB | Origin Egress Saved: " + lastH3.savedTbMo + " TB/mo",
+        "- Origin Egress Savings: " + fmtUsd(lastH3.savedMoUsd) + "/mo (" + fmtUsd(lastH3.savedYrUsd) + "/yr)",
+        "- HTTP/3 0-RTT Edge Hit TTFB: " + lastH3.h3EdgeHitMs + " ms (-" + lastH3.speedupPct + "% vs H2 Origin) | Blended TTFB: " + lastH3.blendedTtfbMs + " ms",
+        "",
+        "| Protocol Tier | Handshake (ms) | HoL Penalty (ms) | Total TTFB (ms) |",
+        "|---|---|---|---|"
+      ];
+      lastH3.tiers.forEach(t => lines.push("| " + t.short + " | " + Math.round(t.handshake) + " | " + Math.round(t.lossPen) + " | " + Math.round(t.total) + " |"));
+      downloadBlob("http3_quic_cdn_latency_report.md", lines.join(NL), "text/markdown");
+      showToast("Exported HTTP/3 CDN Report (.md)");
+    }
+
+    function downloadH3Csv() {
+      if (!lastH3) return;
+      const rows = ["protocol_tier,handshake_ms,hol_loss_ms,server_ms,total_ttfb_ms"];
+      lastH3.tiers.forEach(t => rows.push(['"' + t.short + '"', Math.round(t.handshake), Math.round(t.lossPen), Math.round(t.server), Math.round(t.total)].join(",")));
+      downloadBlob("http3_quic_latency_matrix.csv", rows.join(NL), "text/csv");
+      showToast("Exported Protocol Matrix (.csv)");
+    }
+
+    function downloadHeaders() {
+      if (!lastH3) return;
+      downloadBlob("_headers", lastH3.headers, "text/plain");
+      showToast("Exported Cloudflare _headers");
+    }
+
+    function copyH3Headers() {
+      if (!lastH3) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastH3.headers).then(() => showToast("Copied HTTP/3 & CDN Edge Headers"));
+      } else {
+        showToast("Edge Headers ready");
+      }
+    }
+
+    loadPreset("mobile_h2_low_chr_slow", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

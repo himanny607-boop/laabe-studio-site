@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline JWT Header &amp; Claims Payload Inspector (Zero Upload) — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline JWT Header and Claims Payload Base64URL decoder with exp, nbf, and iat validity lifecycle auditing, clock-skew simulation, signing_alg verify hints, SVG timeline bar, and anonymous bearer_sample presets.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline JWT Header &amp; Claims Payload Inspector — Laabe Studio">
+  <meta property="og:description" content="Decode JWT Base64URL headers and claims_payload locally in your browser without any network upload. Inspect exp/nbf/iat validity windows, clock skew, signing_alg risks, and verify_hint guidance.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline JWT Header and Claims Payload Base64URL Inspector",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Does this JWT inspector send my bearer_sample or claims_payload to any server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. All Base64URL decoding, JSON formatting, and exp/nbf/iat lifecycle calculations run 100% locally in your browser with zero external requests, zero analytics, and zero backend storage."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How are exp, nbf, and iat timestamps validated?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The inspector converts numeric Unix epoch seconds in claims_payload into UTC ISO-8601 timestamps, compares them against your current or simulated clock plus configurable clock skew seconds, and flags expired, not-yet-valid, or missing-expiration tokens."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why is signing_alg set to none flagged as a critical security risk?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "An unsigned JWT using alg none carries no cryptographic integrity signature. Production verifiers should enforce an explicit allowlist of expected signing_alg values such as ES256, EdDSA, RS256, or HS256."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --violet: #C084FC;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.14), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(192, 132, 252, 0.08), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.1);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; align-items: center; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-right: 4px; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.16fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15.5px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 10.6px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    input[type="number"], input[type="text"], textarea {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12.2px; padding: 9px 11px; outline: none; color-scheme: dark;
+    }
+    textarea { min-height: 155px; resize: vertical; line-height: 1.5; word-break: break-all; }
+    input:focus, textarea:focus { border-color: var(--gold-500); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 580px) { .form-row { grid-template-columns: 1fr; } }
+    .seg-preview {
+      background: #090D14; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+      padding: 10px 12px; font-family: var(--font-mono); font-size: 11.4px; word-break: break-all;
+      line-height: 1.55; margin-bottom: 12px; max-height: 110px; overflow-y: auto;
+    }
+    .seg-h { color: #F87171; }
+    .seg-p { color: #C084FC; }
+    .seg-s { color: #60A5FA; }
+    .seg-dot { color: var(--text-muted); font-weight: 800; }
+    .alert-err {
+      background: rgba(248, 113, 113, 0.14); border: 1px solid rgba(248, 113, 113, 0.45);
+      color: var(--rose); padding: 9px 12px; border-radius: var(--radius-sm);
+      font-family: var(--font-mono); font-size: 12px; margin-bottom: 12px; display: none;
+    }
+    .alert-err.show { display: block; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 660px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); padding: 11px 12px;
+    }
+    .kpi-lbl { font-size: 10.2px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 18px; font-weight: 800; color: var(--gold-400); margin-top: 3px; }
+    .kpi-sub { font-size: 10.6px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 14px; }
+    .code-grid { display: grid; grid-template-columns: 0.78fr 1.22fr; gap: 12px; margin-bottom: 14px; }
+    @media (max-width: 700px) { .code-grid { grid-template-columns: 1fr; } }
+    .code-box { background: #090D14; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 11px; }
+    .code-head { font-size: 10.6px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; margin-bottom: 6px; display: flex; justify-content: space-between; }
+    .code-pre { font-family: var(--font-mono); font-size: 11.7px; color: #D8E2F2; white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow: auto; }
+    .finding-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
+    .finding {
+      padding: 8px 11px; border-radius: var(--radius-sm); font-size: 12px;
+      border: 1px solid var(--border-subtle); background: #0B1017;
+      display: flex; align-items: flex-start; gap: 9px;
+    }
+    .f-err { border-color: rgba(248, 113, 113, 0.45); background: rgba(248, 113, 113, 0.08); }
+    .f-warn { border-color: rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.08); }
+    .f-ok { border-color: rgba(74, 222, 128, 0.35); background: rgba(74, 222, 128, 0.07); }
+    .f-tag { font-family: var(--font-mono); font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+    .t-err { background: rgba(248, 113, 113, 0.22); color: var(--rose); }
+    .t-warn { background: rgba(251, 191, 36, 0.2); color: var(--amber); }
+    .t-ok { background: rgba(74, 222, 128, 0.18); color: var(--emerald); }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.8px; font-family: var(--font-mono); }
+    th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border-subtle); }
+    th { font-size: 10.2px; color: var(--text-muted); text-transform: uppercase; background: #101620; }
+    tr:last-child td { border-bottom: none; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-xs { padding: 5px 10px; font-size: 11.2px; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.14), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 680px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 56 Tools</a>
+        <a href="./tool_12_offline_pii_secret_redactor_sandbox.html">PII Redactor</a>
+        <a href="./tool_25_webhook_hmac_signature_payload_tester.html">HMAC Tester</a>
+        <a href="./tool_44_csp_security_headers_policy_builder.html">CSP Security Builder</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=jwt_offline_inspector#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-10 AgentGuard ($79) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 43 &middot; Zero-Upload Token Inspection</span>
+        <span class="pill pill-privacy">100% Browser Local &middot; Base64URL Decode + exp / nbf / iat Audit</span>
+      </div>
+      <h1>Offline JWT Header &amp; Claims Payload Inspector</h1>
+      <p>Decode Base64URL JWT headers and <code>claims_payload</code> completely offline without transmitting a single byte over the network. Inspect <code>exp</code>, <code>nbf</code>, and <code>iat</code> validity windows with configurable clock skew, evaluate <code>signing_alg</code> and <code>verify_hint</code> posture, and explore built-in anonymous <code>bearer_sample</code> demos.</p>
+      <div class="sample-strip">
+        <span class="sample-lbl">Anonymous <code>bearer_sample</code> Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('active_hs256', this)">Active Session (HS256)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('expired_rs256', this)">Expired Session (RS256)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('future_nbf', this)">Future nbf Window (ES256)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('unsigned_none', this)">Risky alg=none / No exp</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Encoded JWT <code>bearer_sample</code> Input</span>
+            <div style="display:flex;gap:7px;">
+              <button type="button" class="btn btn-xs" onclick="clearToken()">Clear</button>
+              <button type="button" class="btn btn-xs btn-primary" onclick="runInspect()">Decode</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="tokenInput">Compact JWS String (optional <code>Bearer </code> prefix stripped automatically)</label>
+            <textarea id="tokenInput" oninput="runInspect()" spellcheck="false"></textarea>
+          </div>
+          <div class="seg-preview" id="segmentPreview" aria-label="Color-coded JWT segments"></div>
+          <div class="form-row">
+            <div class="field" style="margin-bottom:0;">
+              <label for="clockSkewSec">Clock Skew Leeway (seconds)</label>
+              <input id="clockSkewSec" type="number" min="0" max="600" value="30" oninput="runInspect()">
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="simNowEpoch">Reference Clock (blank = current time)</label>
+              <input id="simNowEpoch" type="text" placeholder="e.g. 1796800000 (Unix sec)" oninput="runInspect()">
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Registered Temporal &amp; Identity Claims</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Claim</th><th>Value / UTC ISO</th><th>Status / Note</th></tr>
+              </thead>
+              <tbody id="claimsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Decoded Structure &amp; Lifecycle Audit</span>
+            <div style="display:flex;gap:7px;">
+              <button type="button" class="btn btn-xs btn-primary" onclick="copyDecodedJson()">Copy JSON</button>
+              <button type="button" class="btn btn-xs" onclick="exportInspectionJson()">Export Audit JSON</button>
+            </div>
+          </div>
+
+          <div class="alert-err" id="parseErrorBox"></div>
+
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">Lifecycle State</div>
+              <div class="kpi-val" id="kpiState">—</div>
+              <div class="kpi-sub" id="kpiStateSub">—</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">signing_alg</div>
+              <div class="kpi-val" id="kpiAlg" style="color:var(--sky);">—</div>
+              <div class="kpi-sub" id="kpiTypSub">typ: —</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Token Lifetime</div>
+              <div class="kpi-val" id="kpiLifetime" style="color:var(--gold-400);">—</div>
+              <div class="kpi-sub" id="kpiSkewSub">skew ±30s</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">verify_hint</div>
+              <div class="kpi-val" id="kpiVerifyHint" style="font-size:14.5px;color:var(--emerald);">—</div>
+              <div class="kpi-sub" id="kpiSigBytes">0 sig bytes</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap">
+            <svg id="lifecycleSvg" viewBox="0 0 660 112" width="100%" height="112" role="img" aria-label="JWT Temporal Validity Window Timeline"></svg>
+          </div>
+
+          <div class="code-grid">
+            <div class="code-box">
+              <div class="code-head"><span style="color:#F87171;">HEADER (JOSE)</span><span style="color:var(--text-muted);" id="headerBytesLbl">0 B</span></div>
+              <pre class="code-pre" id="decodedHeaderPre">{}</pre>
+            </div>
+            <div class="code-box">
+              <div class="code-head"><span style="color:#C084FC;">CLAIMS_PAYLOAD</span><span style="color:var(--text-muted);" id="payloadBytesLbl">0 B</span></div>
+              <pre class="code-pre" id="decodedPayloadPre">{}</pre>
+            </div>
+          </div>
+
+          <div class="finding-list" id="findingsList"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Keep Tokens, Logs &amp; Configs Safely Inside Your Local Environment</h2>
+        <p>Pair this offline JWT inspector with <strong>LS-10 AgentGuard Pro ($79)</strong> for local LLM privacy &amp; redaction firewalls and <strong>LS-25 APIGuard Pro ($89)</strong> for offline OpenAPI contract diffing and mock verification — zero cloud uploads.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=jwt_offline_inspector#products" target="_blank" rel="noopener noreferrer">Get LS-10 AgentGuard Pro ($79) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=jwt_offline_inspector#products" target="_blank" rel="noopener noreferrer">Explore LS-25 APIGuard ($89)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 43: Offline JWT Header &amp; Claims Payload Inspector.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 56 Free Tools</a> &middot; <a href="./tool_44_csp_security_headers_policy_builder.html">CSP Security Builder</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast">Copied</div>
+
+  <script>
+    const BASE64_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let latestInspection = null;
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      if (typeof document === "undefined") return;
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function utf8ToBytes(str) {
+      if (typeof TextEncoder !== "undefined") {
+        return new TextEncoder().encode(str);
+      }
+      const out = [];
+      for (let i = 0; i < str.length; i++) {
+        let code = str.charCodeAt(i);
+        if (code < 0x80) out.push(code);
+        else if (code < 0x800) out.push(0xc0 | (code >> 6), 0x80 | (code & 0x3f));
+        else out.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f));
+      }
+      return new Uint8Array(out);
+    }
+
+    function bytesToUtf8(bytes) {
+      if (typeof TextDecoder !== "undefined") {
+        return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+      }
+      let out = "";
+      for (let i = 0; i < bytes.length; i++) out += String.fromCharCode(bytes[i]);
+      return out;
+    }
+
+    function encodeBase64Url(str) {
+      const bytes = utf8ToBytes(String(str));
+      let b64 = "";
+      for (let i = 0; i < bytes.length; i += 3) {
+        const a = bytes[i];
+        const b = i + 1 < bytes.length ? bytes[i + 1] : 0;
+        const c = i + 2 < bytes.length ? bytes[i + 2] : 0;
+        const trip = (a << 16) | (b << 8) | c;
+        b64 += BASE64_CHARS[(trip >> 18) & 63];
+        b64 += BASE64_CHARS[(trip >> 12) & 63];
+        b64 += i + 1 < bytes.length ? BASE64_CHARS[(trip >> 6) & 63] : "=";
+        b64 += i + 2 < bytes.length ? BASE64_CHARS[trip & 63] : "=";
+      }
+      return b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function decodeBase64UrlToBytes(b64u) {
+      const clean = String(b64u || "").trim();
+      if (!clean) return new Uint8Array(0);
+      if (!/^[A-Za-z0-9_-]+$/.test(clean)) {
+        throw new Error("Segment contains non-Base64URL characters.");
+      }
+      let b64 = clean.replace(/-/g, "+").replace(/_/g, "/");
+      const pad = b64.length % 4;
+      if (pad === 1) throw new Error("Invalid Base64URL length.");
+      if (pad === 2) b64 += "==";
+      else if (pad === 3) b64 += "=";
+
+      const out = [];
+      for (let i = 0; i < b64.length; i += 4) {
+        const c1 = BASE64_CHARS.indexOf(b64[i]);
+        const c2 = BASE64_CHARS.indexOf(b64[i + 1]);
+        const c3 = b64[i + 2] === "=" ? 0 : BASE64_CHARS.indexOf(b64[i + 2]);
+        const c4 = b64[i + 3] === "=" ? 0 : BASE64_CHARS.indexOf(b64[i + 3]);
+        const trip = (c1 << 18) | (c2 << 12) | (c3 << 6) | c4;
+        out.push((trip >> 16) & 255);
+        if (b64[i + 2] !== "=") out.push((trip >> 8) & 255);
+        if (b64[i + 3] !== "=") out.push(trip & 255);
+      }
+      return new Uint8Array(out);
+    }
+
+    function buildAnonymousBearerSample(headerObj, claimsPayload, sigLabel) {
+      const h = encodeBase64Url(JSON.stringify(headerObj));
+      const p = encodeBase64Url(JSON.stringify(claimsPayload));
+      const s = sigLabel === "" ? "" : encodeBase64Url(sigLabel || "demo_sig_placeholder_bytes_01");
+      return h + "." + p + "." + s;
+    }
+
+    function formatHumanSeconds(sec) {
+      const abs = Math.abs(Math.round(sec));
+      if (abs < 60) return abs + "s";
+      if (abs < 3600) {
+        const m = Math.floor(abs / 60);
+        const s = abs % 60;
+        return m + "m" + (s ? " " + s + "s" : "");
+      }
+      if (abs < 86400) {
+        const h = Math.floor(abs / 3600);
+        const m = Math.floor((abs % 3600) / 60);
+        return h + "h" + (m ? " " + m + "m" : "");
+      }
+      const d = Math.floor(abs / 86400);
+      const h = Math.floor((abs % 86400) / 3600);
+      return d + "d" + (h ? " " + h + "h" : "");
+    }
+
+    function formatEpochUtc(epochSec) {
+      if (typeof epochSec !== "number" || !Number.isFinite(epochSec)) return "—";
+      const d = new Date(epochSec * 1000);
+      return Number.isNaN(d.getTime()) ? "Invalid epoch" : d.toISOString().replace(".000Z", "Z");
+    }
+
+    function classifySigningAlg(alg) {
+      const a = String(alg || "").toUpperCase();
+      if (!a) return { family: "MISSING", verify_hint: "Reject: missing alg", risk: "error" };
+      if (a === "NONE") return { family: "UNSIGNED", verify_hint: "Reject alg=none", risk: "error" };
+      if (a === "HS256" || a === "HS384" || a === "HS512") {
+        return { family: "SYMMETRIC_HMAC", verify_hint: "Verify with server HMAC", risk: "ok" };
+      }
+      if (a.startsWith("RS") || a.startsWith("PS") || a.startsWith("ES") || a === "EDDSA") {
+        return { family: "ASYMMETRIC_JWKS", verify_hint: "Verify via issuer JWKS", risk: "ok" };
+      }
+      return { family: "CUSTOM", verify_hint: "Confirm allowlist alg", risk: "warn" };
+    }
+
+    function inspectJwtOffline(rawInput, nowEpochSec, skewSec) {
+      const cleaned = String(rawInput || "").trim().replace(/^Bearer\s+/i, "").trim();
+      const nowSec = (typeof nowEpochSec === "number" && Number.isFinite(nowEpochSec))
+        ? Math.floor(nowEpochSec)
+        : Math.floor(Date.now() / 1000);
+      const skew = Math.max(0, Math.min(600, Number(skewSec) || 0));
+
+      if (!cleaned) {
+        return { valid: false, error: "Input bearer_sample is empty.", segments: [] };
+      }
+      const segments = cleaned.split(".");
+      if (segments.length !== 3) {
+        return {
+          valid: false,
+          error: "Expected 3 dot-separated Base64URL segments (header.claims_payload.signature), found " + segments.length + ".",
+          segments
+        };
+      }
+
+      let headerBytes, payloadBytes, sigBytes;
+      let headerObj, claimsPayload;
+      try {
+        headerBytes = decodeBase64UrlToBytes(segments[0]);
+        headerObj = JSON.parse(bytesToUtf8(headerBytes));
+        if (!headerObj || typeof headerObj !== "object" || Array.isArray(headerObj)) {
+          throw new Error("Decoded header must be a JSON object.");
+        }
+      } catch (err) {
+        return { valid: false, error: "Header decode error: " + err.message, segments };
+      }
+
+      try {
+        payloadBytes = decodeBase64UrlToBytes(segments[1]);
+        claimsPayload = JSON.parse(bytesToUtf8(payloadBytes));
+        if (!claimsPayload || typeof claimsPayload !== "object" || Array.isArray(claimsPayload)) {
+          throw new Error("Decoded claims_payload must be a JSON object.");
+        }
+      } catch (err) {
+        return { valid: false, error: "Claims payload decode error: " + err.message, segments };
+      }
+
+      try {
+        sigBytes = segments[2] ? decodeBase64UrlToBytes(segments[2]) : new Uint8Array(0);
+      } catch (err) {
+        return { valid: false, error: "Signature segment decode error: " + err.message, segments };
+      }
+
+      const signing_alg = headerObj.alg ? String(headerObj.alg) : "";
+      const algMeta = classifySigningAlg(signing_alg);
+      const findings = [];
+
+      const iat = typeof claimsPayload.iat === "number" ? claimsPayload.iat : null;
+      const nbf = typeof claimsPayload.nbf === "number" ? claimsPayload.nbf : null;
+      const exp = typeof claimsPayload.exp === "number" ? claimsPayload.exp : null;
+
+      let lifecycleState = "ACTIVE";
+      let lifecycleNote = "Within valid window";
+
+      if (signing_alg.toLowerCase() === "none") {
+        findings.push({ severity: "error", text: "Critical: signing_alg is 'none' (unsigned token). Reject in all production verifiers." });
+      } else if (!signing_alg) {
+        findings.push({ severity: "error", text: "Missing 'alg' field in JOSE header." });
+      } else {
+        findings.push({ severity: "ok", text: "Header declares signing_alg=" + signing_alg + " (" + algMeta.family + "). " + algMeta.verify_hint + "." });
+      }
+
+      if (sigBytes.length === 0) {
+        findings.push({ severity: "error", text: "Third signature segment is empty (0 bytes) — token carries no cryptographic signature." });
+      }
+
+      if (exp === null) {
+        lifecycleState = "NO_EXP";
+        lifecycleNote = "No expiration claim";
+        findings.push({ severity: "warn", text: "Missing 'exp' claim — non-expiring tokens increase replay exposure." });
+      } else if (nowSec > exp + skew) {
+        lifecycleState = "EXPIRED";
+        lifecycleNote = "Expired " + formatHumanSeconds(nowSec - exp) + " ago";
+        findings.push({ severity: "error", text: "Token is EXPIRED (exp=" + formatEpochUtc(exp) + ", " + formatHumanSeconds(nowSec - exp) + " ago)." });
+      } else if (nbf !== null && nowSec + skew < nbf) {
+        lifecycleState = "NOT_YET_VALID";
+        lifecycleNote = "Active in " + formatHumanSeconds(nbf - nowSec);
+        findings.push({ severity: "warn", text: "Token is NOT YET VALID until nbf=" + formatEpochUtc(nbf) + " (in " + formatHumanSeconds(nbf - nowSec) + ")." });
+      } else {
+        lifecycleState = "ACTIVE";
+        lifecycleNote = "Valid for " + formatHumanSeconds(exp - nowSec);
+        findings.push({ severity: "ok", text: "Token is ACTIVE right now — expires in " + formatHumanSeconds(exp - nowSec) + " (" + formatEpochUtc(exp) + ")." });
+      }
+
+      if (iat !== null && exp !== null && exp <= iat) {
+        findings.push({ severity: "error", text: "Invalid temporal order: exp (" + exp + ") <= iat (" + iat + ")." });
+      }
+      if (nbf !== null && exp !== null && nbf > exp) {
+        findings.push({ severity: "error", text: "Impossible validity window: nbf (" + nbf + ") > exp (" + exp + ")." });
+      }
+      if (iat !== null && exp !== null && (exp - iat) > 86400 * 30) {
+        findings.push({ severity: "warn", text: "Long token lifetime (" + formatHumanSeconds(exp - iat) + " > 30d). Consider shorter TTL with refresh rotation." });
+      }
+      if (!claimsPayload.iss) {
+        findings.push({ severity: "warn", text: "Missing 'iss' (issuer) claim — recommended for multi-tenant trust checks." });
+      }
+      if (!claimsPayload.aud) {
+        findings.push({ severity: "warn", text: "Missing 'aud' (audience) claim — recommended to prevent cross-service token replay." });
+      }
+      if (cleaned.length > 4096) {
+        findings.push({ severity: "warn", text: "Large token size (" + cleaned.length + " bytes > 4 KB) may exceed HTTP header buffer limits." });
+      }
+
+      const lifetimeSec = (iat !== null && exp !== null && exp >= iat) ? (exp - iat) : null;
+
+      return {
+        valid: true,
+        nowSec,
+        skewSec: skew,
+        segments,
+        header: headerObj,
+        claims_payload: claimsPayload,
+        signing_alg: signing_alg || "MISSING",
+        verify_hint: algMeta.verify_hint,
+        headerBytes: headerBytes.length,
+        payloadBytes: payloadBytes.length,
+        sigBytes: sigBytes.length,
+        iat,
+        nbf,
+        exp,
+        lifetimeSec,
+        lifecycleState,
+        lifecycleNote,
+        findings
+      };
+    }
+
+    function renderLifecycleSvg(res) {
+      const svg = document.getElementById("lifecycleSvg");
+      const startX = 48;
+      const trackW = 564;
+      const barY = 54;
+
+      if (!res || !res.valid || res.exp === null) {
+        svg.innerHTML =
+          '<text x="12" y="22" fill="#A6B0C2" font-size="11" font-weight="700" font-family="ui-monospace, monospace">TEMPORAL LIFECYCLE TIMELINE (iat / nbf / now / exp)</text>' +
+          '<rect x="' + startX + '" y="' + barY + '" width="' + trackW + '" height="14" rx="7" fill="#161E2B"/>' +
+          '<text x="330" y="65" text-anchor="middle" fill="#FBBF24" font-size="11" font-family="ui-monospace, monospace">No numeric exp claim present to plot timeline</text>';
+        return;
+      }
+
+      const points = [res.nowSec, res.exp];
+      if (res.iat !== null) points.push(res.iat);
+      if (res.nbf !== null) points.push(res.nbf);
+      const minT = Math.min(...points);
+      const maxT = Math.max(...points);
+      const span = Math.max(60, maxT - minT);
+      const pos = t => startX + Math.round(((t - minT) / span) * trackW);
+
+      const validStart = res.nbf !== null ? res.nbf : (res.iat !== null ? res.iat : minT);
+      const xStart = pos(validStart);
+      const xEnd = pos(res.exp);
+      const xNow = pos(res.nowSec);
+
+      const stateColor = res.lifecycleState === "ACTIVE" ? "#4ADE80"
+        : (res.lifecycleState === "NOT_YET_VALID" ? "#FBBF24" : "#F87171");
+
+      let out = '<text x="12" y="18" fill="#A6B0C2" font-size="11" font-weight="700" font-family="ui-monospace, monospace">TEMPORAL LIFECYCLE TIMELINE (iat &rarr; nbf &rarr; now &rarr; exp)</text>';
+      out += '<rect x="' + startX + '" y="' + barY + '" width="' + trackW + '" height="12" rx="6" fill="#161E2B"/>';
+      if (xEnd > xStart) {
+        out += '<rect x="' + xStart + '" y="' + barY + '" width="' + Math.max(6, xEnd - xStart) + '" height="12" rx="6" fill="rgba(74, 222, 128, 0.38)" stroke="#4ADE80"/>';
+      }
+
+      const markers = [];
+      if (res.iat !== null) markers.push({ label: "iat", x: pos(res.iat), color: "#60A5FA", yOff: -12 });
+      if (res.nbf !== null && res.nbf !== res.iat) markers.push({ label: "nbf", x: pos(res.nbf), color: "#FBBF24", yOff: -24 });
+      markers.push({ label: "exp", x: xEnd, color: "#F3CF8A", yOff: -12 });
+
+      markers.forEach(m => {
+        out += '<circle cx="' + m.x + '" cy="' + (barY + 6) + '" r="4.5" fill="' + m.color + '"/>';
+        out += '<text x="' + m.x + '" y="' + (barY + m.yOff) + '" text-anchor="middle" fill="' + m.color + '" font-size="10.2" font-weight="700" font-family="ui-monospace, monospace">' + m.label + '</text>';
+      });
+
+      out += '<line x1="' + xNow + '" y1="' + (barY - 6) + '" x2="' + xNow + '" y2="' + (barY + 22) + '" stroke="' + stateColor + '" stroke-width="2.5"/>';
+      out += '<text x="' + xNow + '" y="' + (barY + 36) + '" text-anchor="middle" fill="' + stateColor + '" font-size="10.6" font-weight="800" font-family="ui-monospace, monospace">NOW (' + res.lifecycleState + ')</text>';
+
+      svg.innerHTML = out;
+    }
+
+    function runInspect() {
+      const raw = document.getElementById("tokenInput").value;
+      const skew = Number(document.getElementById("clockSkewSec").value) || 0;
+      const simRaw = document.getElementById("simNowEpoch").value.trim();
+      const simEpoch = simRaw ? Number(simRaw) : undefined;
+
+      const res = inspectJwtOffline(raw, Number.isFinite(simEpoch) ? simEpoch : undefined, skew);
+      latestInspection = res;
+
+      const segEl = document.getElementById("segmentPreview");
+      if (res.segments && res.segments.length === 3) {
+        segEl.innerHTML =
+          '<span class="seg-h">' + escapeHtml(res.segments[0]) + '</span><span class="seg-dot">.</span>' +
+          '<span class="seg-p">' + escapeHtml(res.segments[1]) + '</span><span class="seg-dot">.</span>' +
+          '<span class="seg-s">' + escapeHtml(res.segments[2] || "(empty_sig)") + '</span>';
+      } else {
+        segEl.textContent = raw.trim() || "Paste a 3-segment JWT above.";
+      }
+
+      const errBox = document.getElementById("parseErrorBox");
+      if (!res.valid) {
+        errBox.textContent = res.error;
+        errBox.classList.add("show");
+        document.getElementById("kpiState").textContent = "INVALID";
+        document.getElementById("kpiState").style.color = "var(--rose)";
+        document.getElementById("kpiStateSub").textContent = "Malformed JWT";
+        document.getElementById("kpiAlg").textContent = "—";
+        document.getElementById("kpiLifetime").textContent = "—";
+        document.getElementById("kpiVerifyHint").textContent = "Fix format";
+        document.getElementById("decodedHeaderPre").textContent = "{}";
+        document.getElementById("decodedPayloadPre").textContent = "{}";
+        document.getElementById("findingsList").innerHTML = "";
+        document.getElementById("claimsTableBody").innerHTML = '<tr><td colspan="3" style="color:var(--rose);">Decode failed.</td></tr>';
+        renderLifecycleSvg(res);
+        return;
+      }
+
+      errBox.classList.remove("show");
+      const stEl = document.getElementById("kpiState");
+      stEl.textContent = res.lifecycleState;
+      stEl.style.color = res.lifecycleState === "ACTIVE" ? "var(--emerald)" : (res.lifecycleState === "NOT_YET_VALID" || res.lifecycleState === "NO_EXP" ? "var(--amber)" : "var(--rose)");
+      document.getElementById("kpiStateSub").textContent = res.lifecycleNote;
+      document.getElementById("kpiAlg").textContent = res.signing_alg;
+      document.getElementById("kpiTypSub").textContent = "typ: " + (res.header.typ || "—") + (res.header.kid ? " · kid: " + res.header.kid : "");
+      document.getElementById("kpiLifetime").textContent = res.lifetimeSec !== null ? formatHumanSeconds(res.lifetimeSec) : "Unbounded";
+      document.getElementById("kpiSkewSub").textContent = "skew ±" + res.skewSec + "s";
+      document.getElementById("kpiVerifyHint").textContent = res.verify_hint;
+      document.getElementById("kpiVerifyHint").style.color = res.signing_alg.toLowerCase() === "none" ? "var(--rose)" : "var(--emerald)";
+      document.getElementById("kpiSigBytes").textContent = res.sigBytes + " sig bytes";
+
+      document.getElementById("headerBytesLbl").textContent = res.headerBytes + " B";
+      document.getElementById("payloadBytesLbl").textContent = res.payloadBytes + " B";
+      document.getElementById("decodedHeaderPre").textContent = JSON.stringify(res.header, null, 2);
+      document.getElementById("decodedPayloadPre").textContent = JSON.stringify(res.claims_payload, null, 2);
+
+      renderLifecycleSvg(res);
+
+      document.getElementById("findingsList").innerHTML = res.findings.map(f => {
+        const boxCls = f.severity === "error" ? "f-err" : (f.severity === "warn" ? "f-warn" : "f-ok");
+        const tagCls = f.severity === "error" ? "t-err" : (f.severity === "warn" ? "t-warn" : "t-ok");
+        return '<div class="finding ' + boxCls + '">' +
+          '<span class="f-tag ' + tagCls + '">' + f.severity.toUpperCase() + '</span>' +
+          '<span>' + escapeHtml(f.text) + '</span>' +
+          '</div>';
+      }).join("");
+
+      const p = res.claims_payload;
+      const claimRows = [
+        ["iss (Issuer)", p.iss || "—", p.iss ? "Present" : "Missing"],
+        ["sub (Subject)", p.sub || "—", p.sub ? "Present" : "Optional"],
+        ["aud (Audience)", Array.isArray(p.aud) ? p.aud.join(", ") : (p.aud || "—"), p.aud ? "Scoped" : "Missing"],
+        ["iat (Issued At)", res.iat !== null ? (res.iat + " (" + formatEpochUtc(res.iat) + ")") : "—", res.iat !== null ? formatHumanSeconds(res.nowSec - res.iat) + (res.nowSec >= res.iat ? " ago" : " ahead") : "Not set"],
+        ["nbf (Not Before)", res.nbf !== null ? (res.nbf + " (" + formatEpochUtc(res.nbf) + ")") : "—", res.nbf !== null ? (res.nowSec + res.skewSec >= res.nbf ? "Active" : "Waiting " + formatHumanSeconds(res.nbf - res.nowSec)) : "Not set"],
+        ["exp (Expires At)", res.exp !== null ? (res.exp + " (" + formatEpochUtc(res.exp) + ")") : "—", res.lifecycleNote],
+        ["jti (Token ID)", p.jti || "—", p.jti ? "Replay-trackable" : "Optional"]
+      ];
+      document.getElementById("claimsTableBody").innerHTML = claimRows.map(r =>
+        "<tr><td style='color:var(--gold-400);'>" + escapeHtml(r[0]) + "</td><td style='color:var(--text-primary);'>" + escapeHtml(r[1]) + "</td><td style='color:var(--text-secondary);'>" + escapeHtml(r[2]) + "</td></tr>"
+      ).join("");
+    }
+
+    function loadSample(kind, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const now = Math.floor(Date.now() / 1000);
+      let bearer_sample = "";
+      if (kind === "active_hs256") {
+        bearer_sample = buildAnonymousBearerSample(
+          { alg: "HS256", typ: "JWT", kid: "demo-hmac-2026" },
+          { iss: "https://auth.example.test", sub: "usr_demo_01", aud: "laabe-demo-api", role: "editor", scope: "docs:read docs:audit", iat: now - 600, nbf: now - 600, exp: now + 7200, jti: "jti_demo_active_01" },
+          "anonymous_hs256_demo_sig_bytes_01"
+        );
+      } else if (kind === "expired_rs256") {
+        bearer_sample = buildAnonymousBearerSample(
+          { alg: "RS256", typ: "JWT", kid: "jwks-rsa-2025-q4" },
+          { iss: "https://auth.example.test", sub: "usr_demo_02", aud: "laabe-billing-reader", role: "viewer", iat: now - 90000, nbf: now - 90000, exp: now - 3600, jti: "jti_demo_expired_02" },
+          "anonymous_rs256_demo_sig_bytes_02"
+        );
+      } else if (kind === "future_nbf") {
+        bearer_sample = buildAnonymousBearerSample(
+          { alg: "ES256", typ: "JWT", kid: "jwks-ec-2026-01" },
+          { iss: "https://scheduler.example.test", sub: "svc_batch_runner", aud: "laabe-cron-worker", iat: now, nbf: now + 1800, exp: now + 10800, jti: "jti_demo_future_03" },
+          "anonymous_es256_demo_sig_bytes_03"
+        );
+      } else {
+        bearer_sample = buildAnonymousBearerSample(
+          { alg: "none", typ: "JWT" },
+          { sub: "usr_unsigned_demo", role: "admin_preview", iat: now - 120 },
+          ""
+        );
+      }
+      document.getElementById("simNowEpoch").value = "";
+      document.getElementById("tokenInput").value = bearer_sample;
+      runInspect();
+    }
+
+    function clearToken() {
+      document.getElementById("tokenInput").value = "";
+      runInspect();
+    }
+
+    function copyDecodedJson() {
+      if (!latestInspection || !latestInspection.valid) return;
+      const out = {
+        header: latestInspection.header,
+        claims_payload: latestInspection.claims_payload,
+        signing_alg: latestInspection.signing_alg,
+        verify_hint: latestInspection.verify_hint,
+        lifecycleState: latestInspection.lifecycleState
+      };
+      navigator.clipboard.writeText(JSON.stringify(out, null, 2))
+        .then(() => showToast("Copied decoded JWT header & claims_payload"));
+    }
+
+    function exportInspectionJson() {
+      if (!latestInspection) return;
+      const blob = new Blob([JSON.stringify(latestInspection, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "laabe_jwt_offline_inspection.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported laabe_jwt_offline_inspection.json");
+    }
+
+    if (typeof document !== "undefined") {
+      loadSample("active_hs256");
+    }
+  </script>
+</body>
+</html>

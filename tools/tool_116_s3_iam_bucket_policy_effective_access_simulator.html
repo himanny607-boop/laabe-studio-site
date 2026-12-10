@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline AWS S3 Bucket Policy &amp; Public Access Block Effective Access Simulator — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline AWS S3 Bucket Policy + Public Access Block effective access simulator and public exposure auditor. Evaluate PAB overrides, Explicit Deny, Explicit Allow, and Implicit Deny in real time, simulate anonymous internet / cross-account / HTTP requests, catch confused-deputy and missing TLS/KMS rules across 12 checks (S3P001–S3P012), and generate zero-trust policies — Tool 116 of the 116-Tool 29x4 Matrix v29.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline AWS S3 Bucket Policy + Public Access Block Effective Access Simulator — Laabe Studio">
+  <meta property="og:description" content="Simulate AWS S3 Bucket Policy + Public Access Block final effective permissions offline, detect public exposure and confused-deputy flaws, and export hardened zero-trust S3 policies.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline AWS S3 Bucket Policy and Public Access Block Effective Access Simulator",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How does AWS S3 Public Access Block interact with a Bucket Policy?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "When BlockPublicPolicy and RestrictPublicBuckets are enabled, AWS overrides and blocks anonymous or non-authorized cross-account public access even if a bucket policy contains an Allow statement for Principal '*'."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "In what order does AWS evaluate S3 Bucket Policy statements?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "AWS starts with Implicit Deny, enforces Public Access Block boundaries, checks for any matching Explicit Deny (which always wins), and finally grants access only if a matching Explicit Allow satisfies all Condition operators."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this S3 policy simulator send our AWS account IDs or policies to any server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All IAM policy evaluation, Condition matching, 12-rule public exposure auditing, SVG decision pipeline rendering, and hardened JSON policy generation execute 100% locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 980px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.18fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .form-row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 10px; }
+    @media (max-width: 600px) { .form-row-2 { grid-template-columns: 1fr; } }
+    .pab-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin-bottom: 12px; }
+    .chk-box {
+      display: flex; align-items: center; gap: 7px; padding: 7px 9px; border-radius: 8px;
+      background: var(--bg-elevated); border: 1px solid var(--border-subtle); font-size: 11.2px; color: var(--text-secondary); cursor: pointer;
+    }
+    select, input[type="text"], textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.3px; padding: 8px 10px; outline: none;
+    }
+    textarea { min-height: 230px; resize: vertical; line-height: 1.44; }
+    select:focus, input:focus, textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 215px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.44; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 13.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; word-break: break-all; }
+    .kpi-sub { font-size: 10.5px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 220px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.2px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); word-break: break-all; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-info { background: rgba(96, 165, 250, 0.18); color: var(--sky); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 116 Tools</a>
+        <a href="./tool_109_terraform_hcl_state_security_auditor.html">Terraform Auditor</a>
+        <a href="./tool_86_terraform_iam_least_privilege_policy_linter.html">IAM Linter</a>
+        <a href="./tool_100_laabe_100th_offline_security_posture_scorecard.html">100th Scorecard</a>
+        <a href="https://buy.stripe.com/8x2eVf7aTa4j9cL7PFfQI0T" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-56 IAMLeastPriv ($99) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 116 &middot; 29&times;4 Matrix (v29.0) &middot; AWS S3 Effective Access Simulator</span>
+        <span class="pill pill-privacy">PAB + Explicit Deny Evaluator &middot; Zero-Cloud</span>
+      </div>
+      <h1>Offline AWS S3 Bucket Policy + Public Access Block Effective Access Simulator</h1>
+      <p>Simulate exact AWS S3 effective access decisions locally: evaluate <strong>Public Access Block (PAB) overrides</strong>, <strong>Explicit Deny</strong>, <strong>Explicit Allow</strong>, and <strong>Implicit Deny</strong> against anonymous internet, external account, and internal IAM requests. Audit <strong>12 S3 security controls (S3P001&ndash;S3P012)</strong> including confused-deputy risks, <code>aws:SecureTransport</code> TLS enforcement, SSE-KMS headers, and <code>NotPrincipal</code> anti-patterns.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud AWS IAM &amp; S3 Audit:</strong> Simulate production bucket policies, AWS account ARNs, and OrgID conditions offline in RAM with zero AWS API calls.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">PAB &rarr; EXPLICIT DENY &rarr; ALLOW PIPELINE</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">S3 Policy Scenarios:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('wide_open', this)">CRITICAL Wide-Open Public Bucket (Principal * + PAB Off)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('confused_deputy', this)">HIGH Cross-Account Confused Deputy + Missing TLS Deny</button>
+        <button type="button" class="chip-btn" onclick="loadSample('zero_trust_s3', this)">A+ Zero-Trust Org-Scoped Bucket (TLS + KMS + PAB All On)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('pab_mitigated', this)">MITIGATED Public Policy Blocked by S3 Public Access Block</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. S3 Bucket Policy, Public Access Block &amp; Request Simulator</span>
+            <span id="stmtCount" style="font-family:var(--font-mono);font-size:11px;color:var(--sky);">IAM Policy Engine</span>
+          </div>
+
+          <div class="field">
+            <label>S3 Public Access Block (Account / Bucket Layer)</label>
+            <div class="pab-grid">
+              <label class="chk-box"><input type="checkbox" id="pabBlockAcls" onchange="runS3Sim()"> BlockPublicAcls</label>
+              <label class="chk-box"><input type="checkbox" id="pabIgnoreAcls" onchange="runS3Sim()"> IgnorePublicAcls</label>
+              <label class="chk-box"><input type="checkbox" id="pabBlockPolicy" onchange="runS3Sim()"> BlockPublicPolicy</label>
+              <label class="chk-box"><input type="checkbox" id="pabRestrict" onchange="runS3Sim()"> RestrictPublicBuckets</label>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field" style="margin-bottom:0;">
+              <label for="simPrincipal">Simulated Request Principal</label>
+              <select id="simPrincipal" onchange="runS3Sim()">
+                <option value="*">Anonymous Internet (*)</option>
+                <option value="arn:aws:iam::999988887777:root">External AWS Account (999988887777)</option>
+                <option value="arn:aws:iam::111122223333:role/AppReadRole">Internal Org Role (111122223333)</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="simAction">Simulated S3 Action</label>
+              <select id="simAction" onchange="runS3Sim()">
+                <option value="s3:GetObject">s3:GetObject</option>
+                <option value="s3:PutObject">s3:PutObject</option>
+                <option value="s3:ListBucket">s3:ListBucket</option>
+                <option value="s3:DeleteObject">s3:DeleteObject</option>
+                <option value="s3:PutBucketPolicy">s3:PutBucketPolicy</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field" style="margin-bottom:0;">
+              <label for="simTransport">Transport Protocol (aws:SecureTransport)</label>
+              <select id="simTransport" onchange="runS3Sim()">
+                <option value="false">Plaintext HTTP (SecureTransport = false)</option>
+                <option value="true">HTTPS TLS (SecureTransport = true)</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="simOwnership">Object Ownership Controls</label>
+              <select id="simOwnership" onchange="runS3Sim()">
+                <option value="ObjectWriter">ObjectWriter (ACLs Enabled)</option>
+                <option value="BucketOwnerEnforced">BucketOwnerEnforced (ACLs Disabled)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="policyInput">S3 Bucket Policy JSON</label>
+            <textarea id="policyInput" spellcheck="false" oninput="runS3Sim()"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-primary" onclick="runS3Sim()">Evaluate Effective Access</button>
+            <button type="button" class="btn" onclick="copyHardened()">Copy Hardened Policy</button>
+            <button type="button" class="btn" onclick="downloadMd()">Export .md Report</button>
+            <button type="button" class="btn" onclick="downloadJson()">Export .json</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Effective Access Decision Pipeline &amp; 12-Rule S3 Exposure Audit</span>
+            <span id="verdictBadge" class="badge b-crit">PUBLIC EXPOSURE</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">Simulated Request Verdict</div>
+              <div class="kpi-val" id="kpiVerdict">-</div>
+              <div class="kpi-sub" id="kpiVerdictSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Effective Public Exposure</div>
+              <div class="kpi-val" id="kpiPub">-</div>
+              <div class="kpi-sub" id="kpiPubSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">PAB Protection Layer</div>
+              <div class="kpi-val" id="kpiPab">-</div>
+              <div class="kpi-sub" id="kpiPabSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">S3 Posture Score</div>
+              <div class="kpi-val" id="kpiScore">-</div>
+              <div class="kpi-sub" id="kpiScoreSub">-</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="s3SvgWrap"></div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">12-Rule AWS S3 Bucket Policy &amp; Exposure Audit (S3P001&ndash;S3P012)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:78px;">Rule</th>
+                  <th style="width:76px;">Status</th>
+                  <th>Exposure Finding &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="rulesBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Auto-Generated Zero-Trust S3 Bucket Policy + AWS CLI Hardening</div>
+          <pre class="code-box" id="hardenedBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Audit AWS, GCP &amp; Terraform IAM Least-Privilege Policies Offline Across Every Repo</h2>
+        <p>Pair this offline S3 Bucket Policy &amp; Public Access Block simulator with <strong>LS-56 IAMLeastPriv Pro ($99)</strong> for batch AWS/GCP/Terraform wildcard &amp; cross-account policy auditing, or unlock all 60+ offline DevSecOps CLIs in the <strong>LS-57 500-SKU Enterprise Master Vault ($399)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/8x2eVf7aTa4j9cL7PFfQI0T" target="_blank" rel="noopener noreferrer">Direct Checkout LS-56 ($99) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/5kQ8wRan50tJex5c5VfQI0U" target="_blank" rel="noopener noreferrer">Unlock LS-57 Vault ($399) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 116: Offline AWS S3 Bucket Policy &amp; Public Access Block Simulator (29&times;4 Matrix v29.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 116 Free Tools</a> &middot; <a href="./tool_115_openapi_3_breaking_change_diff_auditor.html">Tool 115: OpenAPI 3 Diff</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    function escHtml(s) {
+      return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+    }
+
+    const SAMPLES = {
+      wide_open: {
+        pab: [false, false, false, false],
+        ownership: "ObjectWriter",
+        principal: "*",
+        action: "s3:GetObject",
+        tls: "false",
+        policy: JSON.stringify({
+          Version: "2012-10-17",
+          Statement: [{
+            Sid: "PublicReadWriteAll",
+            Effect: "Allow",
+            Principal: "*",
+            Action: ["s3:GetObject", "s3:PutObject", "s3:ListBucket"],
+            Resource: ["arn:aws:s3:::acme-prod-uploads", "arn:aws:s3:::acme-prod-uploads/*"]
+          }]
+        }, null, 2)
+      },
+
+      confused_deputy: {
+        pab: [true, true, false, false],
+        ownership: "ObjectWriter",
+        principal: "arn:aws:iam::999988887777:root",
+        action: "s3:PutObject",
+        tls: "false",
+        policy: JSON.stringify({
+          Version: "2012-10-17",
+          Statement: [
+            {
+              Sid: "ServiceWriteNoSourceAccount",
+              Effect: "Allow",
+              Principal: { Service: "logging.s3.amazonaws.com" },
+              Action: "s3:PutObject",
+              Resource: "arn:aws:s3:::acme-audit-logs/*"
+            },
+            {
+              Sid: "PartnerBroadAccess",
+              Effect: "Allow",
+              Principal: { AWS: "arn:aws:iam::999988887777:root" },
+              Action: "s3:*",
+              Resource: ["arn:aws:s3:::acme-audit-logs", "arn:aws:s3:::acme-audit-logs/*"]
+            }
+          ]
+        }, null, 2)
+      },
+
+      zero_trust_s3: {
+        pab: [true, true, true, true],
+        ownership: "BucketOwnerEnforced",
+        principal: "arn:aws:iam::111122223333:role/AppReadRole",
+        action: "s3:GetObject",
+        tls: "true",
+        policy: JSON.stringify({
+          Version: "2012-10-17",
+          Statement: [
+            {
+              Sid: "DenyInsecureTransport",
+              Effect: "Deny",
+              Principal: "*",
+              Action: "s3:*",
+              Resource: ["arn:aws:s3:::acme-vault-prod", "arn:aws:s3:::acme-vault-prod/*"],
+              Condition: { Bool: { "aws:SecureTransport": "false" } }
+            },
+            {
+              Sid: "DenyUnencryptedUploads",
+              Effect: "Deny",
+              Principal: "*",
+              Action: "s3:PutObject",
+              Resource: "arn:aws:s3:::acme-vault-prod/*",
+              Condition: { StringNotEquals: { "s3:x-amz-server-side-encryption": "aws:kms" } }
+            },
+            {
+              Sid: "AllowOrgRoleRead",
+              Effect: "Allow",
+              Principal: { AWS: "arn:aws:iam::111122223333:role/AppReadRole" },
+              Action: ["s3:GetObject"],
+              Resource: "arn:aws:s3:::acme-vault-prod/*",
+              Condition: { StringEquals: { "aws:PrincipalOrgID": "o-example12345" } }
+            }
+          ]
+        }, null, 2)
+      },
+
+      pab_mitigated: {
+        pab: [true, true, true, true],
+        ownership: "BucketOwnerEnforced",
+        principal: "*",
+        action: "s3:GetObject",
+        tls: "true",
+        policy: JSON.stringify({
+          Version: "2012-10-17",
+          Statement: [
+            {
+              Sid: "DenyInsecureTransport",
+              Effect: "Deny",
+              Principal: "*",
+              Action: "s3:*",
+              Resource: ["arn:aws:s3:::acme-docs", "arn:aws:s3:::acme-docs/*"],
+              Condition: { Bool: { "aws:SecureTransport": "false" } }
+            },
+            {
+              Sid: "LegacyPublicAllow",
+              Effect: "Allow",
+              Principal: "*",
+              Action: "s3:GetObject",
+              Resource: "arn:aws:s3:::acme-docs/*"
+            }
+          ]
+        }, null, 2)
+      }
+    };
+
+    let lastReport = null;
+
+    function loadSample(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const s = SAMPLES[key];
+      document.getElementById("pabBlockAcls").checked = s.pab[0];
+      document.getElementById("pabIgnoreAcls").checked = s.pab[1];
+      document.getElementById("pabBlockPolicy").checked = s.pab[2];
+      document.getElementById("pabRestrict").checked = s.pab[3];
+      document.getElementById("simOwnership").value = s.ownership;
+      document.getElementById("simPrincipal").value = s.principal;
+      document.getElementById("simAction").value = s.action;
+      document.getElementById("simTransport").value = s.tls;
+      document.getElementById("policyInput").value = s.policy;
+      runS3Sim();
+    }
+
+    function asArr(v) { return Array.isArray(v) ? v : (v !== undefined && v !== null ? [v] : []); }
+
+    function principalMatches(stmt, reqPrincipal) {
+      const p = stmt.Principal;
+      if (p === "*") return true;
+      if (p && typeof p === "object") {
+        const awsVals = asArr(p.AWS);
+        if (awsVals.includes("*") || awsVals.includes(reqPrincipal)) return true;
+      }
+      return false;
+    }
+
+    function actionMatches(stmt, reqAction) {
+      const acts = asArr(stmt.Action);
+      return acts.some(a => {
+        if (a === "*" || a === "s3:*" || a.toLowerCase() === reqAction.toLowerCase()) return true;
+        const rx = new RegExp("^" + String(a).replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + "$", "i");
+        return rx.test(reqAction);
+      });
+    }
+
+    function conditionMatches(stmt, ctx) {
+      const cond = stmt.Condition;
+      if (!cond || typeof cond !== "object") return true;
+      if (cond.Bool && cond.Bool["aws:SecureTransport"] !== undefined) {
+        const expected = String(cond.Bool["aws:SecureTransport"]).toLowerCase();
+        if (expected !== String(ctx.tls).toLowerCase()) return false;
+      }
+      if (cond.StringEquals && cond.StringEquals["aws:PrincipalOrgID"]) {
+        if (!ctx.principal.includes("111122223333")) return false;
+      }
+      return true;
+    }
+
+    function isPublicAllowStmt(stmt) {
+      if (stmt.Effect !== "Allow") return false;
+      const p = stmt.Principal;
+      const wildP = p === "*" || (p && typeof p === "object" && asArr(p.AWS).includes("*"));
+      if (!wildP) return false;
+      const cond = JSON.stringify(stmt.Condition || {});
+      const hasStrongGuard = /aws:PrincipalOrgID|aws:SourceAccount|aws:SourceVpce|aws:SourceVpc/i.test(cond);
+      return !hasStrongGuard;
+    }
+
+    function evaluateRequest(stmts, pab, ctx) {
+      // 1. Explicit Deny always wins
+      for (const st of stmts) {
+        if (st.Effect === "Deny" && principalMatches(st, ctx.principal) && actionMatches(st, ctx.action) && conditionMatches(st, ctx)) {
+          return { verdict: "EXPLICIT DENY", reason: "Matched Deny Sid: " + (st.Sid || "unnamed"), stage: "deny" };
+        }
+      }
+      // 2. Public Access Block override for anonymous / public policy
+      const pabActive = pab.blockPolicy || pab.restrictPublic;
+      let matchedAllow = null;
+      for (const st of stmts) {
+        if (st.Effect === "Allow" && principalMatches(st, ctx.principal) && actionMatches(st, ctx.action) && conditionMatches(st, ctx)) {
+          matchedAllow = st;
+          break;
+        }
+      }
+      if (matchedAllow) {
+        if (pabActive && (ctx.principal === "*" || isPublicAllowStmt(matchedAllow))) {
+          return { verdict: "BLOCKED BY PAB", reason: "Public Access Block overrode Allow Sid: " + (matchedAllow.Sid || "unnamed"), stage: "pab" };
+        }
+        return {
+          verdict: ctx.principal === "*" ? "ALLOWED (PUBLIC!)" : "ALLOWED",
+          reason: "Matched Allow Sid: " + (matchedAllow.Sid || "unnamed"),
+          stage: "allow"
+        };
+      }
+      return { verdict: "IMPLICIT DENY", reason: "No matching Allow statement", stage: "implicit" };
+    }
+
+    function runS3Sim() {
+      const pab = {
+        blockAcls: document.getElementById("pabBlockAcls").checked,
+        ignoreAcls: document.getElementById("pabIgnoreAcls").checked,
+        blockPolicy: document.getElementById("pabBlockPolicy").checked,
+        restrictPublic: document.getElementById("pabRestrict").checked
+      };
+      const pabCount = Object.values(pab).filter(Boolean).length;
+      const ownership = document.getElementById("simOwnership").value;
+      const ctx = {
+        principal: document.getElementById("simPrincipal").value,
+        action: document.getElementById("simAction").value,
+        tls: document.getElementById("simTransport").value === "true"
+      };
+
+      let pol = null;
+      try {
+        pol = JSON.parse(document.getElementById("policyInput").value || "{}");
+      } catch (e) {
+        document.getElementById("stmtCount").textContent = "Invalid JSON: " + e.message;
+        return;
+      }
+      const stmts = asArr(pol.Statement);
+      document.getElementById("stmtCount").textContent = stmts.length + " policy statement(s) loaded";
+
+      const simRes = evaluateRequest(stmts, pab, ctx);
+      const anonRead = evaluateRequest(stmts, pab, { principal: "*", action: "s3:GetObject", tls: true });
+      const anonWrite = evaluateRequest(stmts, pab, { principal: "*", action: "s3:PutObject", tls: true });
+      const anonList = evaluateRequest(stmts, pab, { principal: "*", action: "s3:ListBucket", tls: true });
+
+      const rawText = JSON.stringify(pol);
+      const pubAllows = stmts.filter(isPublicAllowStmt);
+      const effectivePubRead = anonRead.verdict.startsWith("ALLOWED") || anonList.verdict.startsWith("ALLOWED");
+      const effectivePubWrite = anonWrite.verdict.startsWith("ALLOWED");
+
+      const hasTlsDeny = stmts.some(s => s.Effect === "Deny" && /aws:SecureTransport/i.test(JSON.stringify(s.Condition || {})));
+      const hasSseDeny = stmts.some(s => s.Effect === "Deny" && /server-side-encryption/i.test(JSON.stringify(s.Condition || {})));
+      const hasWildcardAction = stmts.some(s => s.Effect === "Allow" && asArr(s.Action).some(a => a === "*" || a === "s3:*"));
+      const hasConfusedDeputy = stmts.some(s => s.Effect === "Allow" && s.Principal && s.Principal.Service && !/aws:SourceAccount|aws:SourceArn/i.test(JSON.stringify(s.Condition || {})));
+      const hasNotPrincipal = stmts.some(s => s.NotPrincipal !== undefined);
+      const hasControlPlane = stmts.some(s => s.Effect === "Allow" && asArr(s.Action).some(a => /PutBucketPolicy|PutBucketAcl|DeleteBucketPolicy/i.test(a)));
+      const hasWeakReferer = /aws:Referer/i.test(rawText);
+      const resMismatch = stmts.some(s => {
+        const acts = asArr(s.Action);
+        const res = asArr(s.Resource);
+        return acts.includes("s3:ListBucket") && res.length > 0 && res.every(r => String(r).endsWith("/*"));
+      });
+
+      const rules = [
+        { id: "S3P001", sev: effectivePubRead ? "CRIT" : (pubAllows.length ? "WARN" : "PASS"), msg: effectivePubRead ? "EFFECTIVE PUBLIC READ/LIST: Anonymous internet can read or list bucket objects right now!" : (pubAllows.length ? "Public Allow policy exists, currently mitigated by Public Access Block. Remove Principal '*' from policy." : "No effective public anonymous read/list exposure.") },
+        { id: "S3P002", sev: effectivePubWrite ? "CRIT" : "PASS", msg: effectivePubWrite ? "CRITICAL PUBLIC WRITE: Anonymous internet can upload/overwrite objects (s3:PutObject)!" : "Anonymous internet cannot write or delete objects." },
+        { id: "S3P003", sev: pabCount < 4 ? (pabCount <= 1 ? "CRIT" : "WARN") : "PASS", msg: pabCount === 4 ? "All 4 S3 Public Access Block safeguards are enabled." : ("Only " + pabCount + "/4 S3 Public Access Block flags enabled. Enable all 4 at bucket & account level.") },
+        { id: "S3P004", sev: hasTlsDeny ? "PASS" : "CRIT", msg: hasTlsDeny ? "Explicit Deny enforces HTTPS-only transport (aws:SecureTransport=false blocked)." : "Missing Explicit Deny for aws:SecureTransport=false — allows plaintext HTTP requests!" },
+        { id: "S3P005", sev: hasWildcardAction ? "CRIT" : "PASS", msg: hasWildcardAction ? "Over-privileged Allow statement grants wildcard Action (s3:* or *). Scope to exact APIs." : "No wildcard Allow actions (s3:*) detected." },
+        { id: "S3P006", sev: hasConfusedDeputy ? "CRIT" : "PASS", msg: hasConfusedDeputy ? "Cross-service Confused Deputy risk: Service Principal Allow lacks aws:SourceAccount / aws:SourceArn condition." : "No unguarded Service Principal confused-deputy paths found." },
+        { id: "S3P007", sev: hasNotPrincipal ? "CRIT" : "PASS", msg: hasNotPrincipal ? "Dangerous NotPrincipal element detected (AWS anti-pattern). Use Principal: '*' with Condition ArnNotLike." : "No NotPrincipal anti-patterns detected." },
+        { id: "S3P008", sev: hasSseDeny ? "PASS" : "WARN", msg: hasSseDeny ? "Explicit Deny enforces server-side encryption (SSE-KMS/AES256) on PutObject." : "No Explicit Deny enforcing s3:x-amz-server-side-encryption header on uploads." },
+        { id: "S3P009", sev: ownership === "BucketOwnerEnforced" ? "PASS" : "WARN", msg: ownership === "BucketOwnerEnforced" ? "BucketOwnerEnforced disables legacy ACLs." : "ObjectWriter mode keeps legacy ACLs enabled; migrate to BucketOwnerEnforced." },
+        { id: "S3P010", sev: hasControlPlane ? "CRIT" : "PASS", msg: hasControlPlane ? "Bucket policy grants dangerous control-plane actions (PutBucketPolicy / PutBucketAcl)." : "No dangerous control-plane policy mutations exposed." },
+        { id: "S3P011", sev: resMismatch ? "WARN" : "PASS", msg: resMismatch ? "Resource ARN mismatch: s3:ListBucket targets bucket ARN, not /* object ARN." : "Bucket vs object Resource ARN scopes match actions." },
+        { id: "S3P012", sev: hasWeakReferer ? "WARN" : "PASS", msg: hasWeakReferer ? "Weak aws:Referer condition is trivially spoofed by HTTP clients." : "No easily spoofed aws:Referer authorization conditions detected." }
+      ];
+
+      const critCount = rules.filter(r => r.sev === "CRIT").length;
+      const warnCount = rules.filter(r => r.sev === "WARN").length;
+      const passCount = rules.filter(r => r.sev === "PASS").length;
+      const score = Math.max(0, 100 - critCount * 17 - warnCount * 6);
+      const grade = score >= 92 && critCount === 0 ? "A+" : score >= 80 && critCount === 0 ? "A" : score >= 65 ? "B" : score >= 45 ? "C" : "F";
+
+      document.getElementById("kpiVerdict").textContent = simRes.verdict;
+      document.getElementById("kpiVerdictSub").textContent = simRes.reason;
+      document.getElementById("kpiPub").textContent = (effectivePubRead || effectivePubWrite) ? "PUBLICLY EXPOSED" : "PRIVATE";
+      document.getElementById("kpiPubSub").textContent = effectivePubWrite ? "Anon Read + Write!" : effectivePubRead ? "Anon Read/List!" : "Zero anonymous access";
+      document.getElementById("kpiPab").textContent = pabCount + " / 4 Active";
+      document.getElementById("kpiPabSub").textContent = ownership;
+      document.getElementById("kpiScore").textContent = score + " / 100 (" + grade + ")";
+      document.getElementById("kpiScoreSub").textContent = passCount + " of 12 rules passing";
+
+      const badge = document.getElementById("verdictBadge");
+      badge.className = "badge " + (critCount > 0 ? "b-crit" : warnCount > 0 ? "b-warn" : "b-pass");
+      badge.textContent = (effectivePubRead || effectivePubWrite) ? "PUBLIC EXPOSURE" : critCount > 0 ? ("CRITICAL (" + grade + ")") : "ZERO-TRUST (" + grade + ")";
+
+      document.getElementById("rulesBody").innerHTML = rules.map(r => {
+        const cls = r.sev === "CRIT" ? "b-crit" : r.sev === "WARN" ? "b-warn" : "b-pass";
+        return "<tr><td class='mono' style='color:var(--gold-400);font-weight:700;'>" + escHtml(r.id) + "</td><td><span class='badge " + cls + "'>" + escHtml(r.sev) + "</span></td><td>" + escHtml(r.msg) + "</td></tr>";
+      }).join("");
+
+      renderS3Svg(simRes, pabCount, effectivePubRead || effectivePubWrite, score, grade);
+
+      const hardened = [
+        "# 1) AWS CLI: Enforce All 4 Public Access Block Flags + Disable ACLs",
+        "aws s3api put-public-access-block --bucket acme-vault-prod \\",
+        "  --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true",
+        "",
+        "# 2) Zero-Trust Hardened S3 Bucket Policy JSON (TLS + SSE-KMS + OrgID)",
+        JSON.stringify({
+          Version: "2012-10-17",
+          Statement: [
+            {
+              Sid: "DenyInsecureTransport",
+              Effect: "Deny",
+              Principal: "*",
+              Action: "s3:*",
+              Resource: ["arn:aws:s3:::acme-vault-prod", "arn:aws:s3:::acme-vault-prod/*"],
+              Condition: { Bool: { "aws:SecureTransport": "false" } }
+            },
+            {
+              Sid: "DenyUnencryptedPutObject",
+              Effect: "Deny",
+              Principal: "*",
+              Action: "s3:PutObject",
+              Resource: "arn:aws:s3:::acme-vault-prod/*",
+              Condition: { StringNotEquals: { "s3:x-amz-server-side-encryption": "aws:kms" } }
+            },
+            {
+              Sid: "AllowScopedOrgRead",
+              Effect: "Allow",
+              Principal: { AWS: "arn:aws:iam::111122223333:role/AppReadRole" },
+              Action: ["s3:GetObject"],
+              Resource: "arn:aws:s3:::acme-vault-prod/*",
+              Condition: { StringEquals: { "aws:PrincipalOrgID": "o-example12345" } }
+            }
+          ]
+        }, null, 2)
+      ].join("\n");
+      document.getElementById("hardenedBox").textContent = hardened;
+
+      lastReport = {
+        tool: "Laabe Studio Tool 116 - Offline AWS S3 Bucket Policy & PAB Effective Access Simulator",
+        simulatedRequest: ctx,
+        simulatedVerdict: simRes,
+        pab, ownership, score, grade,
+        effectivePublicExposure: effectivePubRead || effectivePubWrite,
+        rules
+      };
+    }
+
+    function renderS3Svg(simRes, pabCount, isPub, score, grade) {
+      const stages = [
+        { k: "req", lbl: "Request", sub: "Simulated Call", col: "#60A5FA" },
+        { k: "pab", lbl: "Public Block", sub: pabCount + "/4 Active", col: pabCount === 4 ? "#4ADE80" : "#F87171" },
+        { k: "deny", lbl: "Explicit Deny", sub: simRes.stage === "deny" ? "MATCHED" : "No Deny Hit", col: simRes.stage === "deny" ? "#4ADE80" : "#A6B0C2" },
+        { k: "allow", lbl: "Final Verdict", sub: simRes.verdict, col: simRes.verdict.includes("PUBLIC") ? "#F87171" : simRes.verdict.includes("DENY") || simRes.verdict.includes("BLOCKED") ? "#4ADE80" : "#FBBF24" }
+      ];
+      const w = 640, h = 148;
+      let parts = [];
+      parts.push('<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="148" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="AWS S3 Effective Access Evaluation Pipeline">');
+      parts.push('<rect x="0" y="0" width="' + w + '" height="' + h + '" rx="10" fill="#0B1017"/>');
+      parts.push('<text x="16" y="22" fill="#F3CF8A" font-size="11.5" font-weight="700" font-family="ui-monospace,monospace">AWS S3 EFFECTIVE ACCESS EVALUATION PIPELINE</text>');
+      const topCol = isPub ? "#F87171" : score >= 90 ? "#4ADE80" : "#FBBF24";
+      parts.push('<text x="' + (w - 16) + '" y="22" text-anchor="end" fill="' + topCol + '" font-size="11.5" font-weight="800" font-family="ui-monospace,monospace">SCORE ' + score + '/100 (' + grade + ')</text>');
+
+      stages.forEach((st, i) => {
+        const x = 18 + i * 155;
+        if (i < stages.length - 1) {
+          parts.push('<line x1="' + (x + 136) + '" y1="84" x2="' + (x + 155) + '" y2="84" stroke="rgba(217,167,90,0.45)" stroke-width="2" stroke-dasharray="4 3"/>');
+        }
+        parts.push('<rect x="' + x + '" y="46" width="136" height="76" rx="10" fill="#131B28" stroke="' + st.col + '" stroke-width="1.6"/>');
+        parts.push('<text x="' + (x + 68) + '" y="74" text-anchor="middle" fill="#F5F7FA" font-size="11.8" font-weight="700" font-family="sans-serif">' + escHtml(st.lbl) + '</text>');
+        parts.push('<text x="' + (x + 68) + '" y="98" text-anchor="middle" fill="' + st.col + '" font-size="9.6" font-weight="700" font-family="ui-monospace,monospace">' + escHtml(st.sub) + '</text>');
+      });
+      parts.push('</svg>');
+      document.getElementById("s3SvgWrap").innerHTML = parts.join("");
+    }
+
+    function copyHardened() {
+      const txt = document.getElementById("hardenedBox").textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => showToast("Hardened S3 policy copied"));
+      else showToast("Clipboard unavailable");
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+      showToast("Exported " + name);
+    }
+
+    function downloadMd() {
+      if (!lastReport) return;
+      const lines = [
+        "# AWS S3 Bucket Policy & Public Access Block Audit",
+        "",
+        "- **Simulated Verdict:** " + lastReport.simulatedVerdict.verdict + " (" + lastReport.simulatedVerdict.reason + ")",
+        "- **Effective Public Exposure:** " + (lastReport.effectivePublicExposure ? "YES (CRITICAL)" : "NO"),
+        "- **Score:** " + lastReport.score + "/100 (" + lastReport.grade + ")",
+        "",
+        "## 12-Rule Findings",
+        ...lastReport.rules.map(r => "- **[" + r.sev + "] " + r.id + "**: " + r.msg)
+      ];
+      downloadFile("s3-bucket-policy-audit.md", lines.join("\n"), "text/markdown");
+    }
+
+    function downloadJson() {
+      if (!lastReport) return;
+      downloadFile("s3-bucket-policy-audit.json", JSON.stringify(lastReport, null, 2), "application/json");
+    }
+
+    loadSample("wide_open", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

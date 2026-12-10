@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline Cron 5-Field &amp; systemd OnCalendar Conflict Heatmap SVG Visualizer — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline Cron 5-field and systemd OnCalendar timer conflict visualizer. Simulate 1,440 minutes of daily concurrency in an inline 24h SVG heatmap, catch :00 thundering herds, self-overlapping re-entrancy collisions, DST 02:00 ambiguity, and auto-generate staggered crontab &amp; systemd RandomizedDelaySec drop-ins — Tool 114 of the 116-Tool 29x4 Matrix v29.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Cron 5-Field &amp; systemd OnCalendar Conflict Heatmap SVG Visualizer — Laabe Studio">
+  <meta property="og:description" content="Visualize mixed POSIX Cron and systemd OnCalendar schedules on a 24h SVG conflict heatmap, detect thundering herds and self-overlaps, and export staggered timers.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Cron 5-Field and systemd OnCalendar Conflict Heatmap SVG Visualizer",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Can this visualizer combine POSIX 5-field Cron jobs and systemd OnCalendar timers in one heatmap?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Each line accepts either a 5-field Cron expression (e.g., */15 * * * *) or a systemd OnCalendar specification (e.g., OnCalendar=*-*-* *:00:00) plus estimated duration, plotting combined minute-by-minute concurrency across all 24 hours."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What is a Cron self-overlap or re-entrancy collision?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "When a scheduled job takes longer to finish than its trigger interval (for example, a 12-minute backup running every 10 minutes without flock), multiple instances stack up concurrently, exhausting CPU, RAM, and database connections."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this schedule visualizer run 100% offline?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. All Cron/OnCalendar parsing, 1,440-minute collision simulation, SVG heatmap rendering, and staggered schedule generation run purely in browser JavaScript."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 980px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.22fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.4px; padding: 9px 11px; outline: none;
+    }
+    textarea { min-height: 330px; resize: vertical; line-height: 1.5; }
+    textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.44; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 13.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; word-break: break-all; }
+    .kpi-sub { font-size: 10.5px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 225px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.2px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); word-break: break-all; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 116 Tools</a>
+        <a href="./tool_41_cron_expression_humanizer_overlap_simulator.html">Cron Humanizer</a>
+        <a href="./tool_13_cron_expression_builder_next_runs_visualizer.html">Cron Builder</a>
+        <a href="./tool_113_sql_query_plan_index_advisor_offline.html">SQL Plan Advisor</a>
+        <a href="https://buy.stripe.com/28E4gBbr90tJfB90ndfQI0D" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-40 Pro CLI ($99) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 114 &middot; 29&times;4 Matrix (v29.0) &middot; Cron + systemd OnCalendar Heatmap</span>
+        <span class="pill pill-privacy">1,440-Min Collision Engine &middot; Zero-Cloud</span>
+      </div>
+      <h1>Offline Cron 5-Field &amp; <code>systemd</code> <code>OnCalendar</code> Conflict &amp; 24h Heatmap Visualizer</h1>
+      <p>Simulate mixed <strong>5-field POSIX Cron</strong> and <strong><code>systemd</code> <code>OnCalendar=</code></strong> job fleets across all <strong>1,440 minutes of a 24-hour day</strong>. Spot <strong><code>:00</code> thundering herds</strong>, <strong>self-overlapping re-entrancy collisions</strong> (runtime &ge; interval), <strong>midnight backup pileups</strong>, <strong>02:00 DST hazards</strong>, and <strong>31st-of-month skips</strong> across <strong>10 rules (CRN001&ndash;CRN010)</strong> with an inline <strong>288-Cell SVG Conflict Heatmap</strong> and auto-staggered <code>flock</code> / <code>RandomizedDelaySec</code> output.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud SRE Fleet Scheduling:</strong> Format: <code>JobName | Cron or OnCalendar=... | DurationMin</code> — simulate production batch fleets offline in RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">24H &times; 12 BUCKET SVG HEATMAP</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Fleet Scenarios:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('thundering_herd', this)">CRITICAL Midnight &amp; :00 Thundering Herd + Self-Overlap</button>
+        <button type="button" class="chip-btn" onclick="loadSample('mixed_systemd', this)">HIGH Mixed Cron + systemd OnCalendar API Sync Pileup</button>
+        <button type="button" class="chip-btn" onclick="loadSample('staggered_clean', this)">A+ Staggered Production Fleet (Zero Collisions)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('dst_edge', this)">WARN DST 02:30 Ambiguity &amp; Month-End 31st Skip Hazard</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Mixed Cron &amp; systemd Timer Schedule Input</span>
+            <span id="jobStats" style="font-family:var(--font-mono);font-size:11px;color:var(--sky);">JobName | Expr | DurationMin</span>
+          </div>
+          <div class="field">
+            <label for="schedInput">One job per line: Name | 5-field Cron or OnCalendar=... | EstDurationMin</label>
+            <textarea id="schedInput" spellcheck="false" oninput="runScheduleSim()"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-primary" onclick="runScheduleSim()">Simulate 24h Conflicts</button>
+            <button type="button" class="btn" onclick="copyStaggered()">Copy Staggered Output</button>
+            <button type="button" class="btn" onclick="downloadMd()">Export .md Report</button>
+            <button type="button" class="btn" onclick="downloadJson()">Export .json</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. 24-Hour Conflict Heatmap SVG &amp; 10-Rule Schedule Audit</span>
+            <span id="gradeBadge" class="badge b-crit">COLLISION RISK</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">Peak Concurrent Jobs</div>
+              <div class="kpi-val" id="kpiPeak">-</div>
+              <div class="kpi-sub" id="kpiPeakSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Total 24h Executions</div>
+              <div class="kpi-val" id="kpiRuns">-</div>
+              <div class="kpi-sub" id="kpiRunsSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Self-Overlap / Pileup Mins</div>
+              <div class="kpi-val" id="kpiOver">-</div>
+              <div class="kpi-sub" id="kpiOverSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Schedule Health Score</div>
+              <div class="kpi-val" id="kpiScore">-</div>
+              <div class="kpi-sub" id="kpiScoreSub">-</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="heatSvgWrap"></div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">10-Rule Schedule Conflict &amp; Reliability Audit (CRN001&ndash;CRN010)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:76px;">Rule</th>
+                  <th style="width:76px;">Status</th>
+                  <th>Scheduling Finding &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="rulesBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Auto-Staggered Crontab + <code>systemd</code> Timer Drop-In</div>
+          <pre class="code-box" id="staggerBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Enforce CI Contract Gates, Zero-Overlap Schedules &amp; Automated SLO Verification</h2>
+        <p>Pair this offline Cron &amp; <code>systemd</code> conflict visualizer with <strong>LS-40 OpenAPIGate &amp; Contract Pro CLI ($99)</strong> for deterministic API &amp; CI pipeline gating, or unlock all 60+ offline DevOps/SRE CLIs in the <strong>LS-57 500-SKU Enterprise Master Vault ($399)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/28E4gBbr90tJfB90ndfQI0D" target="_blank" rel="noopener noreferrer">Direct Checkout LS-40 ($99) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/5kQ8wRan50tJex5c5VfQI0U" target="_blank" rel="noopener noreferrer">Unlock LS-57 Vault ($399) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 114: Offline Cron &amp; systemd OnCalendar Conflict Visualizer (29&times;4 Matrix v29.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 116 Free Tools</a> &middot; <a href="./tool_113_sql_query_plan_index_advisor_offline.html">Tool 113: SQL Plan Advisor</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    function escHtml(s) {
+      return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+    }
+
+    const SAMPLES = {
+      thundering_herd: [
+        "pg_full_backup | 0 0 * * * | 45",
+        "billing_settlement | 0 0 * * * | 25",
+        "analytics_rollup | 0 * * * * | 15",
+        "search_reindex | 0 * * * * | 12",
+        "metrics_scraper | */5 * * * * | 8",
+        "log_rotate_timer | OnCalendar=*-*-* 00:00:00 | 10"
+      ].join("\n"),
+
+      mixed_systemd: [
+        "webhook_retry | */15 * * * * | 4",
+        "crm_delta_sync | OnCalendar=*-*-* *:00/15:00 | 6",
+        "stripe_reconcile | OnCalendar=hourly | 8",
+        "cache_warmer | 0 */2 * * * | 5",
+        "tls_ocsp_refresh | OnCalendar=*-*-* 04:00:00 | 3"
+      ].join("\n"),
+
+      staggered_clean: [
+        "pg_backup_locked | 13 1 * * * | 18 | flock",
+        "billing_close | 41 2 * * * | 12 | flock",
+        "analytics_hourly | 7 * * * * | 4 | flock",
+        "search_refresh | 29 */2 * * * | 6 | flock",
+        "health_digest | OnCalendar=*-*-* *:47:00 | 2 | RandomizedDelaySec=30s"
+      ].join("\n"),
+
+      dst_edge: [
+        "month_end_invoice | 30 2 31 * * | 15",
+        "night_etl_dst | 15 2 * * * | 20",
+        "fast_poll_worker | */2 * * * * | 3",
+        "systemd_dst_job | OnCalendar=*-*-* 02:30:00 | 10"
+      ].join("\n")
+    };
+
+    let lastReport = null;
+
+    function loadSample(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("schedInput").value = SAMPLES[key] || "";
+      runScheduleSim();
+    }
+
+    function expandField(expr, minV, maxV) {
+      const out = new Set();
+      expr.split(",").forEach(part => {
+        const p = part.trim();
+        if (!p) return;
+        let step = 1;
+        let base = p;
+        if (p.includes("/")) {
+          const sp = p.split("/");
+          base = sp[0];
+          step = Math.max(1, parseInt(sp[1], 10) || 1);
+        }
+        let lo = minV, hi = maxV;
+        if (base === "*" || base === "") {
+          lo = minV; hi = maxV;
+        } else if (base.includes("-")) {
+          const rg = base.split("-");
+          lo = Math.max(minV, parseInt(rg[0], 10) || minV);
+          hi = Math.min(maxV, parseInt(rg[1], 10) || maxV);
+        } else {
+          const v = parseInt(base, 10);
+          if (!isNaN(v)) {
+            if (p.includes("/")) { lo = Math.max(minV, v); hi = maxV; }
+            else { lo = v; hi = v; }
+          }
+        }
+        for (let v = lo; v <= hi; v += step) {
+          if (v >= minV && v <= maxV) out.add(v);
+        }
+      });
+      return Array.from(out).sort((a, b) => a - b);
+    }
+
+    function parseJobLine(line, idx) {
+      const raw = line.trim();
+      if (!raw || raw.startsWith("#")) return null;
+      const parts = raw.split("|").map(s => s.trim());
+      const name = parts[0] || ("job_" + (idx + 1));
+      const expr = parts[1] || "0 * * * *";
+      const dur = Math.max(1, Math.min(240, parseInt(parts[2] || "5", 10) || 5));
+      const flags = (parts[3] || "").toLowerCase();
+
+      let kind = "cron";
+      let hours = [0], mins = [0], domRaw = "*", valid = true;
+
+      if (/^OnCalendar\s*=/i.test(expr)) {
+        kind = "systemd";
+        const val = expr.replace(/^OnCalendar\s*=/i, "").trim();
+        if (/^hourly$/i.test(val)) { hours = expandField("*", 0, 23); mins = [0]; }
+        else if (/^daily$/i.test(val)) { hours = [0]; mins = [0]; }
+        else if (/^minutely$/i.test(val)) { hours = expandField("*", 0, 23); mins = expandField("*", 0, 59); }
+        else {
+          const tm = /([*\d,/.-]+):([*\d,/.-]+)(?::[*\d,/.-]+)?$/.exec(val);
+          if (tm) {
+            hours = expandField(tm[1].replace(/\.\./g, "-"), 0, 23);
+            mins = expandField(tm[2].replace(/\.\./g, "-"), 0, 59);
+          } else {
+            valid = false;
+          }
+        }
+      } else if (/^@(hourly|daily|midnight|weekly)$/i.test(expr)) {
+        if (/hourly/i.test(expr)) { hours = expandField("*", 0, 23); mins = [0]; }
+        else { hours = [0]; mins = [0]; }
+      } else {
+        const f = expr.split(/\s+/);
+        if (f.length >= 5) {
+          mins = expandField(f[0], 0, 59);
+          hours = expandField(f[1], 0, 23);
+          domRaw = f[2];
+        } else {
+          valid = false;
+        }
+      }
+
+      const starts = [];
+      hours.forEach(h => mins.forEach(m => starts.push(h * 60 + m)));
+      starts.sort((a, b) => a - b);
+
+      let minGap = 1440;
+      for (let i = 1; i < starts.length; i++) {
+        minGap = Math.min(minGap, starts[i] - starts[i - 1]);
+      }
+      if (starts.length > 1) {
+        minGap = Math.min(minGap, (1440 - starts[starts.length - 1]) + starts[0]);
+      }
+
+      return {
+        name, expr, dur, kind, valid, domRaw,
+        hasLock: /flock|lock/i.test(flags),
+        hasJitter: /randomizeddelaysec|jitter/i.test(flags),
+        starts,
+        minGap,
+        selfOverlap: starts.length > 1 && dur >= minGap,
+        hitsTopOfHour: mins.includes(0),
+        hitsMidnight: starts.includes(0),
+        hitsDst: hours.includes(2)
+      };
+    }
+
+    function runScheduleSim() {
+      const text = document.getElementById("schedInput").value || "";
+      const jobs = text.split(/\r?\n/).map(parseJobLine).filter(Boolean);
+      document.getElementById("jobStats").textContent = jobs.length + " job(s) simulated across 1,440 mins";
+
+      const minuteLoad = new Array(1440).fill(0);
+      const minuteJobs = Array.from({ length: 1440 }, () => []);
+      let totalRuns = 0;
+
+      jobs.forEach(j => {
+        totalRuns += j.starts.length;
+        j.starts.forEach(st => {
+          for (let d = 0; d < j.dur; d++) {
+            const m = (st + d) % 1440;
+            minuteLoad[m] += 1;
+            if (!minuteJobs[m].includes(j.name)) minuteJobs[m].push(j.name);
+          }
+        });
+      });
+
+      let peak = 0, peakMin = 0, overlapMins = 0;
+      for (let m = 0; m < 1440; m++) {
+        if (minuteLoad[m] > peak) { peak = minuteLoad[m]; peakMin = m; }
+        if (minuteLoad[m] >= 3) overlapMins++;
+      }
+
+      const rules = [];
+      const topHourJobs = jobs.filter(j => j.hitsTopOfHour);
+      if (topHourJobs.length >= 2) {
+        rules.push({ id: "CRN001", sev: "CRIT", msg: "Top-of-hour (:00) thundering herd: " + topHourJobs.length + " jobs (" + topHourJobs.map(j => j.name).join(", ") + ") trigger at minute 00. Stagger to prime minute offsets." });
+      } else {
+        rules.push({ id: "CRN001", sev: "PASS", msg: "No :00 minute thundering herd detected." });
+      }
+
+      const selfOver = jobs.filter(j => j.selfOverlap);
+      if (selfOver.length) {
+        rules.push({ id: "CRN002", sev: "CRIT", msg: "Self-overlap re-entrancy collision on " + selfOver.map(j => j.name + " (dur " + j.dur + "m >= gap " + j.minGap + "m)").join(", ") + ". Wrap with flock -n or widen interval." });
+      } else {
+        rules.push({ id: "CRN002", sev: "PASS", msg: "Zero self-overlapping re-entrancy collisions across all jobs." });
+      }
+
+      if (peak >= 4) {
+        rules.push({ id: "CRN003", sev: "CRIT", msg: "Severe concurrency spike: " + peak + " jobs simultaneously active at " + fmtMin(peakMin) + " (" + minuteJobs[peakMin].join(", ") + ")." });
+      } else if (peak >= 3) {
+        rules.push({ id: "CRN003", sev: "WARN", msg: "Moderate concurrency spike: " + peak + " jobs overlapping at " + fmtMin(peakMin) + "." });
+      } else {
+        rules.push({ id: "CRN003", sev: "PASS", msg: "Peak concurrency safely bounded at " + peak + " job(s)." });
+      }
+
+      const midJobs = jobs.filter(j => j.hitsMidnight);
+      if (midJobs.length >= 2) {
+        rules.push({ id: "CRN004", sev: "CRIT", msg: "Midnight (00:00) pileup: " + midJobs.length + " heavy jobs start together at 00:00 (" + midJobs.map(j => j.name).join(", ") + ")." });
+      } else {
+        rules.push({ id: "CRN004", sev: "PASS", msg: "No 00:00 midnight batch storm detected." });
+      }
+
+      const unlockedCron = jobs.filter(j => j.kind === "cron" && !j.hasLock);
+      if (unlockedCron.length) {
+        rules.push({ id: "CRN005", sev: "WARN", msg: unlockedCron.length + " Cron job(s) lack flock non-blocking mutex guard (prevents duplicate runs under I/O stalls)." });
+      } else {
+        rules.push({ id: "CRN005", sev: "PASS", msg: "Cron jobs include mutex lock annotations (or none declared)." });
+      }
+
+      const noJitterSysd = jobs.filter(j => j.kind === "systemd" && !j.hasJitter);
+      if (noJitterSysd.length) {
+        rules.push({ id: "CRN006", sev: "WARN", msg: noJitterSysd.length + " systemd timer(s) missing RandomizedDelaySec= jitter to smooth fleet-wide API bursts." });
+      } else {
+        rules.push({ id: "CRN006", sev: "PASS", msg: "systemd timers configure RandomizedDelaySec jitter (or none declared)." });
+      }
+
+      const dstJobs = jobs.filter(j => j.hitsDst && j.starts.length <= 2);
+      if (dstJobs.length) {
+        rules.push({ id: "CRN007", sev: "WARN", msg: "DST ambiguity window (02:00–02:59): " + dstJobs.map(j => j.name).join(", ") + " may skip or double-run on local timezones. Pin scheduler to UTC." });
+      } else {
+        rules.push({ id: "CRN007", sev: "PASS", msg: "No daily jobs scheduled inside the 02:00–02:59 DST transition window." });
+      }
+
+      const highFreq = jobs.filter(j => j.minGap < 5 && j.starts.length > 10);
+      if (highFreq.length) {
+        rules.push({ id: "CRN008", sev: "WARN", msg: "High-frequency sub-5-minute polling detected (" + highFreq.map(j => j.name).join(", ") + "). Consider a persistent daemon or queue consumer." });
+      } else {
+        rules.push({ id: "CRN008", sev: "PASS", msg: "Job trigger cadences are reasonable (>=5 min intervals)." });
+      }
+
+      const shortMonth = jobs.filter(j => /\b(29|30|31)\b/.test(j.domRaw));
+      if (shortMonth.length) {
+        rules.push({ id: "CRN009", sev: "WARN", msg: "Day-of-month 29–31 hazard on " + shortMonth.map(j => j.name).join(", ") + " — silently skips February/30-day months!" });
+      } else {
+        rules.push({ id: "CRN009", sev: "PASS", msg: "No day-of-month 29–31 short-month skip hazards." });
+      }
+
+      const invalidJobs = jobs.filter(j => !j.valid);
+      if (invalidJobs.length) {
+        rules.push({ id: "CRN010", sev: "CRIT", msg: "Invalid syntax on " + invalidJobs.map(j => j.name).join(", ") + "." });
+      } else {
+        rules.push({ id: "CRN010", sev: "PASS", msg: "All " + jobs.length + " Cron & systemd OnCalendar expressions parsed cleanly." });
+      }
+
+      const critCount = rules.filter(r => r.sev === "CRIT").length;
+      const warnCount = rules.filter(r => r.sev === "WARN").length;
+      const passCount = rules.filter(r => r.sev === "PASS").length;
+      const score = Math.max(0, 100 - critCount * 18 - warnCount * 6);
+      const grade = score >= 92 && critCount === 0 ? "A+" : score >= 80 && critCount === 0 ? "A" : score >= 65 ? "B" : score >= 45 ? "C" : "F";
+
+      document.getElementById("kpiPeak").textContent = peak + " Concurrent";
+      document.getElementById("kpiPeakSub").textContent = peak ? ("Peak at " + fmtMin(peakMin) + " UTC") : "Idle";
+      document.getElementById("kpiRuns").textContent = totalRuns.toLocaleString() + " Runs/24h";
+      document.getElementById("kpiRunsSub").textContent = jobs.length + " active schedules";
+      document.getElementById("kpiOver").textContent = selfOver.length + " Self / " + overlapMins + "m Hot";
+      document.getElementById("kpiOverSub").textContent = overlapMins ? "Minutes with >=3 concurrent jobs" : "Zero >=3 job pileups";
+      document.getElementById("kpiScore").textContent = score + " / 100 (" + grade + ")";
+      document.getElementById("kpiScoreSub").textContent = passCount + " of 10 rules passing";
+
+      const badge = document.getElementById("gradeBadge");
+      badge.className = "badge " + (critCount > 0 ? "b-crit" : warnCount > 0 ? "b-warn" : "b-pass");
+      badge.textContent = critCount > 0 ? ("COLLISION RISK (" + grade + ")") : warnCount > 0 ? ("STAGGER ADVISED (" + grade + ")") : "SMOOTH FLEET (" + grade + ")";
+
+      document.getElementById("rulesBody").innerHTML = rules.map(r => {
+        const cls = r.sev === "CRIT" ? "b-crit" : r.sev === "WARN" ? "b-warn" : "b-pass";
+        return "<tr><td class='mono' style='color:var(--gold-400);font-weight:700;'>" + escHtml(r.id) + "</td><td><span class='badge " + cls + "'>" + escHtml(r.sev) + "</span></td><td>" + escHtml(r.msg) + "</td></tr>";
+      }).join("");
+
+      renderHeatmapSvg(minuteLoad, peak, peakMin);
+
+      const primes = [3, 7, 13, 19, 23, 29, 37, 41, 47, 53];
+      const outLines = ["# Auto-Staggered Production Schedule (UTC + flock + RandomizedDelaySec)"];
+      jobs.forEach((j, i) => {
+        const offset = primes[i % primes.length];
+        if (j.kind === "systemd") {
+          outLines.push("# [" + j.name + ".timer]");
+          outLines.push("OnCalendar=*-*-* *:" + String(offset).padStart(2, "0") + ":00");
+          outLines.push("RandomizedDelaySec=45s");
+          outLines.push("Persistent=true");
+        } else {
+          const f = j.expr.split(/\s+/);
+          const newCron = f.length >= 5 ? (offset + " " + f.slice(1).join(" ")) : (offset + " * * * *");
+          outLines.push(newCron + " /usr/bin/flock -n /var/lock/" + j.name.replace(/\W+/g, "_") + ".lock /opt/jobs/" + j.name.replace(/\W+/g, "_") + ".sh");
+        }
+      });
+      document.getElementById("staggerBox").textContent = outLines.join("\n");
+
+      lastReport = {
+        tool: "Laabe Studio Tool 114 - Offline Cron & systemd OnCalendar Conflict Visualizer",
+        score, grade, peakConcurrency: peak, peakMinuteUtc: fmtMin(peakMin),
+        totalRuns24h: totalRuns, rules, staggeredOutput: outLines.join("\n")
+      };
+    }
+
+    function fmtMin(m) {
+      const hh = String(Math.floor(m / 60)).padStart(2, "0");
+      const mm = String(m % 60).padStart(2, "0");
+      return hh + ":" + mm;
+    }
+
+    function renderHeatmapSvg(minuteLoad, peak, peakMin) {
+      const w = 640, h = 210;
+      let parts = [];
+      parts.push('<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="24-Hour Cron and systemd Concurrency Heatmap">');
+      parts.push('<rect x="0" y="0" width="' + w + '" height="' + h + '" rx="10" fill="#0B1017"/>');
+      parts.push('<text x="16" y="21" fill="#F3CF8A" font-size="11" font-weight="700" font-family="ui-monospace,monospace">24-HOUR CONFLICT HEATMAP (24 HOURS &times; 5-MIN BUCKETS)</text>');
+      parts.push('<text x="' + (w - 16) + '" y="21" text-anchor="end" fill="#A6B0C2" font-size="10.5" font-family="ui-monospace,monospace">PEAK: ' + peak + ' @ ' + fmtMin(peakMin) + ' UTC</text>');
+
+      // 24 columns (hours 0..23), 12 rows (5-min buckets :00..:55)
+      const startX = 46, startY = 34, cellW = 22, cellH = 11, gapX = 2, gapY = 2;
+      for (let b = 0; b < 12; b++) {
+        if (b % 3 === 0) {
+          parts.push('<text x="38" y="' + (startY + b * (cellH + gapY) + 9) + '" text-anchor="end" fill="#768298" font-size="9" font-family="ui-monospace,monospace">:' + String(b * 5).padStart(2, "0") + '</text>');
+        }
+      }
+      for (let hr = 0; hr < 24; hr++) {
+        if (hr % 3 === 0) {
+          parts.push('<text x="' + (startX + hr * (cellW + gapX) + 11) + '" y="198" text-anchor="middle" fill="#768298" font-size="9" font-family="ui-monospace,monospace">' + String(hr).padStart(2, "0") + 'h</text>');
+        }
+        for (let b = 0; b < 12; b++) {
+          let maxBucket = 0;
+          for (let k = 0; k < 5; k++) {
+            const val = minuteLoad[hr * 60 + b * 5 + k] || 0;
+            if (val > maxBucket) maxBucket = val;
+          }
+          const col = maxBucket === 0 ? "#131B28" : maxBucket === 1 ? "#22C55E" : maxBucket === 2 ? "#60A5FA" : maxBucket === 3 ? "#FBBF24" : "#F87171";
+          const op = maxBucket === 0 ? "1" : "0.86";
+          const x = startX + hr * (cellW + gapX);
+          const y = startY + b * (cellH + gapY);
+          parts.push('<rect x="' + x + '" y="' + y + '" width="' + cellW + '" height="' + cellH + '" rx="2.5" fill="' + col + '" fill-opacity="' + op + '"><title>' + String(hr).padStart(2, "0") + ':' + String(b * 5).padStart(2, "0") + ' UTC — ' + maxBucket + ' concurrent job(s)</title></rect>');
+        }
+      }
+      parts.push('</svg>');
+      document.getElementById("heatSvgWrap").innerHTML = parts.join("");
+    }
+
+    function copyStaggered() {
+      const txt = document.getElementById("staggerBox").textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => showToast("Staggered schedule copied"));
+      else showToast("Clipboard unavailable");
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+      showToast("Exported " + name);
+    }
+
+    function downloadMd() {
+      if (!lastReport) return;
+      const lines = [
+        "# Cron & systemd OnCalendar Conflict Report",
+        "",
+        "- **Score:** " + lastReport.score + "/100 (" + lastReport.grade + ")",
+        "- **Peak Concurrency:** " + lastReport.peakConcurrency + " @ " + lastReport.peakMinuteUtc + " UTC",
+        "- **Total 24h Executions:** " + lastReport.totalRuns24h,
+        "",
+        "## 10-Rule Findings",
+        ...lastReport.rules.map(r => "- **[" + r.sev + "] " + r.id + "**: " + r.msg)
+      ];
+      downloadFile("cron-systemd-conflict-audit.md", lines.join("\n"), "text/markdown");
+    }
+
+    function downloadJson() {
+      if (!lastReport) return;
+      downloadFile("cron-systemd-conflict-audit.json", JSON.stringify(lastReport, null, 2), "application/json");
+    }
+
+    loadSample("thundering_herd", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

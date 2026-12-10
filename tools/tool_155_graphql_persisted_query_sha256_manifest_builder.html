@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline GraphQL Persisted Queries (APQ) WebCrypto SHA-256 Manifest &amp; Complexity Auditor — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline GraphQL Persisted Queries (APQ / Relay) manifest builder: compute genuine WebCrypto SHA-256 operation hashes, audit query nesting depth, alias amplification DoS, and introspection leaks, visualize complexity budgets in SVG, and export Apollo/Relay manifests.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline GraphQL Persisted Queries (APQ) WebCrypto SHA-256 Manifest &amp; Complexity Auditor">
+  <meta property="og:description" content="Generate Apollo APQ &amp; Relay SHA-256 persisted query allowlists offline with WebCrypto, plus GraphQL depth, alias DoS, and introspection auditing.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline GraphQL Persisted Queries APQ SHA-256 Manifest Builder and Complexity Auditor",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why use GraphQL Persisted Queries (APQ / Allowlist Manifests) in production?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Enforcing a SHA-256 persisted query allowlist rejects arbitrary ad-hoc GraphQL documents at the gateway, eliminating deep recursive DoS queries, alias amplification attacks, and unauthorized schema introspection while shrinking mobile/browser request payloads."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How are the SHA-256 operation hashes computed offline?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Hashes are computed using browser-native WebCrypto crypto.subtle.digest('SHA-256', ...) with an automatic pure-JavaScript FIPS 180-4 SHA-256 fallback so local file:// sessions produce identical deterministic 64-hex digests."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Do my GraphQL queries or schema fields get uploaded anywhere?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All query normalization, SHA-256 hashing, depth/alias complexity scoring, and Apollo/Relay manifest JSON generation run 100% locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.18), transparent 72%), radial-gradient(660px 440px at 86% 20%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.15); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1000px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    textarea { width: 100%; min-height: 295px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.46; padding: 11px; resize: vertical; outline: none; margin-bottom: 10px; }
+    textarea:focus { border-color: var(--border-gold); }
+    .ctrl-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; font-size: 12px; color: var(--text-secondary); }
+    select, input[type="number"] { background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 11.5px; padding: 5px 8px; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 205px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.2px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.8px; padding: 10px; max-height: 190px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 156 Tools</a>
+        <a href="./tool_150_laabe_150th_api_zerotrust_gateway_auditor.html">Tool 150 Flagship: API Zero-Trust</a>
+        <a href="./tool_147_sri_subresource_integrity_csp_hash_generator.html">Tool 147: SRI &amp; CSP Hash</a>
+        <a href="https://buy.stripe.com/aFa8wR7aTdgv88H4DtfQI17" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-70 GraphQLRateGuard ($89) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 155 &middot; 39&times;4 Matrix (v39.0) &middot; GraphQL APQ &amp; DoS Defense</span>
+        <span class="pill pill-privacy">Native WebCrypto SHA-256 &middot; Apollo / Relay Allowlist Manifest</span>
+      </div>
+      <h1>Offline GraphQL Persisted Queries (APQ) SHA-256 Manifest Builder &amp; Complexity Auditor</h1>
+      <p>Paste multiple <strong>GraphQL <code>query</code> / <code>mutation</code> / <code>subscription</code></strong> operations offline: compute genuine <strong>WebCrypto SHA-256</strong> digests for <strong>Apollo APQ</strong> and <strong>Relay</strong> allowlist manifests, audit nesting depth, <strong>alias amplification DoS</strong>, and <code>__schema</code> introspection leaks, and inspect per-operation complexity budgets in SVG.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud WebCrypto SHA-256 Engine:</strong> Proprietary GraphQL operations and schema identifiers stay 100% inside local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">WEBCRYPTO + FIPS 180-4 FALLBACK &middot; APOLLO &amp; RELAY MANIFEST JSON</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">GraphQL Packs:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('mixed_ops', this)">Production Ops + Deep Nesting &amp; Alias DoS Probe</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('clean_store', this)">Clean E-Commerce Allowlist (Ready for APQ Deployment)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('introspection_leak', this)">Schema Introspection Leak (__schema / __type)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. GraphQL Operations (Separate with <code>---</code> or top-level blocks)</span>
+            <span id="cryptoEngineLbl" class="mono" style="font-size:11px;color:var(--emerald);">WebCrypto SHA-256</span>
+          </div>
+          <textarea id="gqlInput" spellcheck="false" oninput="buildManifest()"></textarea>
+
+          <div class="ctrl-row">
+            <label>Format:
+              <select id="manifestFmt" onchange="buildManifest()">
+                <option value="apollo">Apollo Persisted Query Manifest v1</option>
+                <option value="relay">Relay Hash-to-Query Map</option>
+              </select>
+            </label>
+            <label>Max Depth:
+              <input type="number" id="maxDepth" value="5" min="2" max="15" style="width:62px;" onchange="buildManifest()">
+            </label>
+            <label><input type="checkbox" id="minifyOps" checked onchange="buildManifest()" style="accent-color:#D9A75A;"> Canonical Minify Whitespace</label>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" onclick="downloadManifest()">Download persisted-queries.json</button>
+            <button type="button" class="btn" onclick="copyManifest()">Copy Manifest JSON</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Complexity Budget SVG, SHA-256 Hashes &amp; Allowlist Manifest</span>
+            <span id="gateBadge" class="badge b-crit">RISK DETECTED</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Operations</div>
+              <div class="kpi-val" id="kpiOps">0</div>
+              <div class="kpi-sub">SHA-256 hashed</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Max Depth</div>
+              <div class="kpi-val" id="kpiDepth">0</div>
+              <div class="kpi-sub" id="kpiDepthSub">Limit: 5</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Max Complexity</div>
+              <div class="kpi-val" id="kpiComp">0</div>
+              <div class="kpi-sub">Weighted field cost</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Rejected Ops</div>
+              <div class="kpi-val" id="kpiRej" style="color:var(--rose);">0</div>
+              <div class="kpi-sub">Depth / alias / __schema</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="compSvg"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:125px;">Operation</th>
+                  <th style="width:68px;">Status</th>
+                  <th style="width:110px;">Depth / Cost</th>
+                  <th>SHA-256 Digest &amp; Audit Notes</th>
+                </tr>
+              </thead>
+              <tbody id="opsBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--gold-400);margin-bottom:6px;">Generated Allowlist Manifest (Safe Operations Only)</div>
+          <pre class="code-box" id="manifestBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Enforce GraphQL SDL Complexity Budgets, AuthZ Directives &amp; APQ Gates in CI?</h2>
+        <p>Pair this offline GraphQL Persisted Query manifest builder with <strong>LS-70 GraphQLRateGuard Pro ($89)</strong> for automated SDL complexity &amp; AuthZ auditing &mdash; or unlock all 78+ offline CLIs and 600+ commercial studio assets in the flagship <strong>LS-72 600-SKU 50-Seat Enterprise Master Vault ($499)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/aFa8wR7aTdgv88H4DtfQI17" target="_blank" rel="noopener noreferrer">Direct Checkout LS-70 ($89) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/14A4gBbr9gsHagP7PFfQI19" target="_blank" rel="noopener noreferrer">Unlock LS-72 600-SKU Vault ($499) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 155 of 156 &middot; Zero Backend &middot; 100% Offline (39&times;4 Matrix v39.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 156 Free Tools</a> &middot; <a href="./tool_150_laabe_150th_api_zerotrust_gateway_auditor.html">Tool 150 Flagship: API Zero-Trust</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      mixed_ops: [
+        "query GetOrderSummary($id: ID!) {",
+        "  order(id: $id) {",
+        "    id",
+        "    totalUsd",
+        "    status",
+        "    items { sku qty unitPrice }",
+        "  }",
+        "}",
+        "---",
+        "mutation CreateInvoice($input: InvoiceInput!) {",
+        "  createInvoice(input: $input) { id invoiceNumber status }",
+        "}",
+        "---",
+        "query DeepAliasDosAttack {",
+        "  a1: users { friends { posts { comments { author { friends { id } } } } } }",
+        "  a2: users { id } a3: users { id } a4: users { id } a5: users { id } a6: users { id }",
+        "}"
+      ].join("\n"),
+      clean_store: [
+        "query ListCatalogProducts($limit: Int = 20) {",
+        "  products(limit: $limit) {",
+        "    id",
+        "    slug",
+        "    title",
+        "    priceUsd",
+        "  }",
+        "}",
+        "---",
+        "query GetCheckoutStatus($sessionId: ID!) {",
+        "  checkoutSession(id: $sessionId) {",
+        "    id",
+        "    paid",
+        "    receiptUrl",
+        "  }",
+        "}"
+      ].join("\n"),
+      introspection_leak: [
+        "query DumpFullSchema {",
+        "  __schema {",
+        "    types { name kind fields { name } }",
+        "  }",
+        "}"
+      ].join("\n")
+    };
+
+    let lastManifestText = "{}";
+
+    function escHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    // Pure-JS FIPS 180-4 SHA-256 fallback for non-secure file:// contexts
+    function sha256Fallback(str) {
+      const bytes = new TextEncoder().encode(str);
+      const K = [
+        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+        0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+        0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+        0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+        0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+        0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+        0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+        0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+      ];
+      let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+      const bitLen = bytes.length * 8;
+      const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
+      const buf = new Uint8Array(paddedLen);
+      buf.set(bytes);
+      buf[bytes.length] = 0x80;
+      const dv = new DataView(buf.buffer);
+      dv.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+      dv.setUint32(paddedLen - 4, bitLen >>> 0, false);
+      const W = new Uint32Array(64);
+      const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+      for (let off = 0; off < paddedLen; off += 64) {
+        for (let i = 0; i < 16; i++) W[i] = dv.getUint32(off + i * 4, false);
+        for (let i = 16; i < 64; i++) {
+          const s0 = rotr(W[i-15], 7) ^ rotr(W[i-15], 18) ^ (W[i-15] >>> 3);
+          const s1 = rotr(W[i-2], 17) ^ rotr(W[i-2], 19) ^ (W[i-2] >>> 10);
+          W[i] = (W[i-16] + s0 + W[i-7] + s1) >>> 0;
+        }
+        let [a,b,c,d,e,f,g,h] = H;
+        for (let i = 0; i < 64; i++) {
+          const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+          const ch = (e & f) ^ (~e & g);
+          const t1 = (h + S1 + ch + K[i] + W[i]) >>> 0;
+          const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const t2 = (S0 + maj) >>> 0;
+          h = g; g = f; f = e; e = (d + t1) >>> 0;
+          d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+        }
+        H = [(H[0]+a)>>>0,(H[1]+b)>>>0,(H[2]+c)>>>0,(H[3]+d)>>>0,(H[4]+e)>>>0,(H[5]+f)>>>0,(H[6]+g)>>>0,(H[7]+h)>>>0];
+      }
+      return H.map(x => x.toString(16).padStart(8, "0")).join("");
+    }
+
+    async function sha256Hex(str) {
+      if (window.crypto && window.crypto.subtle) {
+        try {
+          const data = new TextEncoder().encode(str);
+          const hashBuf = await window.crypto.subtle.digest("SHA-256", data);
+          document.getElementById("cryptoEngineLbl").textContent = "WebCrypto crypto.subtle SHA-256";
+          return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, "0")).join("");
+        } catch (_e) {
+          // Fallback below
+        }
+      }
+      document.getElementById("cryptoEngineLbl").textContent = "FIPS 180-4 Offline SHA-256";
+      return sha256Fallback(str);
+    }
+
+    function splitOperations(raw) {
+      const blocks = raw.split(/\n\s*---\s*\n/).map(s => s.trim()).filter(Boolean);
+      return blocks;
+    }
+
+    function normalizeGql(doc, minify) {
+      const noComments = doc.replace(/#[^\n]*/g, "");
+      if (!minify) return noComments.trim();
+      return noComments.replace(/\s+/g, " ").replace(/\s*([{}():,])\s*/g, "$1").trim();
+    }
+
+    function inspectOperation(doc, maxDepthLimit) {
+      const header = doc.match(/^\s*(query|mutation|subscription)\s+([A-Za-z0-9_]+)/i);
+      const type = header ? header[1].toLowerCase() : "query";
+      const name = header ? header[2] : "AnonymousOp";
+      let cur = 0, maxD = 0;
+      for (const ch of doc) {
+        if (ch === "{") { cur++; if (cur > maxD) maxD = cur; }
+        else if (ch === "}") { cur = Math.max(0, cur - 1); }
+      }
+      const aliases = (doc.match(/\b[A-Za-z_][A-Za-z0-9_]*\s*:\s*[A-Za-z_]/g) || []).length;
+      const fields = (doc.match(/\b[A-Za-z_][A-Za-z0-9_]*\b/g) || []).length;
+      const hasIntrospection = /__(schema|type)\b/.test(doc);
+      const cost = Math.round(fields * 1.5 + maxD * maxD * 3 + aliases * 8);
+      const reasons = [];
+      if (maxD > maxDepthLimit) reasons.push("Depth " + maxD + " > limit " + maxDepthLimit);
+      if (aliases >= 5) reasons.push("Alias amplification (" + aliases + " aliases)");
+      if (hasIntrospection) reasons.push("Introspection (__schema/__type) blocked");
+      return { type, name, depth: maxD, aliases, cost, hasIntrospection, safe: reasons.length === 0, reasons };
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("gqlInput").value = PRESETS[key];
+      buildManifest();
+    }
+
+    async function buildManifest() {
+      const raw = document.getElementById("gqlInput").value || "";
+      const fmt = document.getElementById("manifestFmt").value;
+      const maxDepthLimit = Math.max(2, Number(document.getElementById("maxDepth").value) || 5);
+      const minify = document.getElementById("minifyOps").checked;
+
+      const blocks = splitOperations(raw);
+      const ops = [];
+      for (const b of blocks) {
+        const body = normalizeGql(b, minify);
+        const meta = inspectOperation(b, maxDepthLimit);
+        const hash = await sha256Hex(body);
+        ops.push({ ...meta, body, hash });
+      }
+
+      const maxD = ops.reduce((m, o) => Math.max(m, o.depth), 0);
+      const maxC = ops.reduce((m, o) => Math.max(m, o.cost), 0);
+      const rejected = ops.filter(o => !o.safe).length;
+
+      document.getElementById("kpiOps").textContent = String(ops.length);
+      document.getElementById("kpiDepth").textContent = String(maxD);
+      document.getElementById("kpiDepth").style.color = maxD > maxDepthLimit ? "var(--rose)" : "var(--emerald)";
+      document.getElementById("kpiDepthSub").textContent = "Limit: " + maxDepthLimit;
+      document.getElementById("kpiComp").textContent = String(maxC);
+      document.getElementById("kpiRej").textContent = String(rejected);
+      document.getElementById("kpiRej").style.color = rejected > 0 ? "var(--rose)" : "var(--emerald)";
+
+      const gBadge = document.getElementById("gateBadge");
+      gBadge.className = "badge " + (rejected > 0 ? "b-crit" : "b-pass");
+      gBadge.textContent = rejected > 0 ? rejected + " OP(S) BLOCKED FROM ALLOWLIST" : "ALL OPS SAFE · APQ READY";
+
+      renderSvg(ops, maxDepthLimit);
+
+      document.getElementById("opsBody").innerHTML = ops.map(o => {
+        const cls = o.safe ? "b-pass" : "b-crit";
+        return '<tr>' +
+          '<td class="mono" style="font-weight:700;color:var(--gold-400);">' + escHtml(o.name) + '<div style="font-size:9.5px;color:var(--text-muted);">' + o.type + '</div></td>' +
+          '<td><span class="badge ' + cls + '">' + (o.safe ? "ALLOW" : "BLOCK") + '</span></td>' +
+          '<td class="mono">D:' + o.depth + ' / C:' + o.cost + '</td>' +
+          '<td class="mono" style="font-size:10.3px;"><span style="color:var(--sky);">' + o.hash.slice(0, 32) + '&hellip;</span>' +
+          (o.reasons.length ? '<div style="color:var(--rose);margin-top:2px;">' + escHtml(o.reasons.join("; ")) + '</div>' : '<div style="color:var(--emerald);margin-top:2px;">Verified for persisted allowlist</div>') + '</td>' +
+          '</tr>';
+      }).join("");
+
+      const safeOps = ops.filter(o => o.safe);
+      let manifestObj;
+      if (fmt === "relay") {
+        manifestObj = {};
+        safeOps.forEach(o => { manifestObj[o.hash] = o.body; });
+      } else {
+        manifestObj = {
+          format: "apollo-persisted-query-manifest",
+          version: 1,
+          operations: safeOps.map(o => ({ id: o.hash, name: o.name, type: o.type, body: o.body }))
+        };
+      }
+      lastManifestText = JSON.stringify(manifestObj, null, 2);
+      document.getElementById("manifestBox").textContent = lastManifestText;
+    }
+
+    function renderSvg(ops, maxDepthLimit) {
+      const W = 620, H = 132;
+      const maxCost = Math.max(50, ...ops.map(o => o.cost));
+      let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;font-family:ui-monospace,monospace;">';
+      svg += '<text x="12" y="18" fill="#A6B0C2" font-size="11" font-weight="700">GRAPHQL OPERATION COMPLEXITY BUDGET (DEPTH LIMIT = ' + maxDepthLimit + ')</text>';
+      ops.slice(0, 4).forEach((o, i) => {
+        const y = 32 + i * 24;
+        const w = Math.round((o.cost / maxCost) * 330);
+        const col = o.safe ? "#4ADE80" : "#F87171";
+        svg += '<text x="12" y="' + (y + 12) + '" fill="#CBD5E1" font-size="10.2">' + escHtml(o.name.slice(0, 19)) + '</text>';
+        svg += '<rect x="168" y="' + y + '" width="330" height="14" rx="4" fill="rgba(255,255,255,0.06)"/>';
+        svg += '<rect x="168" y="' + y + '" width="' + Math.max(12, w) + '" height="14" rx="4" fill="' + col + '" opacity="0.88"/>';
+        svg += '<text x="508" y="' + (y + 11) + '" fill="#F5F7FA" font-size="10.2" font-weight="700">C:' + o.cost + ' (D:' + o.depth + ')</text>';
+      });
+      svg += '</svg>';
+      document.getElementById("compSvg").innerHTML = svg;
+    }
+
+    function copyManifest() {
+      navigator.clipboard.writeText(lastManifestText).then(() => showToast("Persisted query manifest JSON copied!"));
+    }
+
+    function downloadManifest() {
+      const blob = new Blob([lastManifestText + "\n"], { type: "application/json;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "persisted-queries-manifest.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast("Downloaded persisted-queries-manifest.json");
+    }
+
+    loadPreset("mixed_ops");
+  </script>
+</body>
+</html>

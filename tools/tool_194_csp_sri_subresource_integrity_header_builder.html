@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline HTTP Content-Security-Policy (CSP Level 3) &amp; SRI Hash Builder — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline CSP Level 3 and Subresource Integrity (SRI SHA-384) header builder: prevent XSS and Magecart skimming, check PCI-DSS 4.0.1 Req 6.4.3 posture on an SVG Defense Chain, and compute SHA-384 SRI tags locally.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline HTTP CSP Level 3 &amp; SRI Subresource Integrity Builder — Laabe Studio">
+  <meta property="og:description" content="Build strict-dynamic CSP Level 3 headers and deterministic SHA-384 SRI tags 100% offline with a live 5-Stage SVG Browser Defense Chain.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline HTTP Content-Security-Policy (CSP Level 3) and SRI Subresource Integrity Header Builder",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How do CSP strict-dynamic and SRI SHA-384 stop Magecart and XSS attacks?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "CSP with per-request nonces and strict-dynamic blocks injected inline scripts, while SRI SHA-384 forces the browser to refuse any modified third-party script file before execution."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How does this help with PCI-DSS v4.0.1 Requirement 6.4.3?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "PCI-DSS v4.0.1 Req 6.4.3 requires payment pages to authorize and verify the integrity of every browser-executed script; pairing strict CSP with SRI hashes provides cryptographic enforcement."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is my JavaScript payload sent to an external API to compute the SHA-384 SRI hash?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Never. The FIPS 180-4 SHA-384 digest runs 100% locally in pure offline JavaScript inside your browser."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 230px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 310px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 210px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .check-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 8px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); margin-bottom: 6px; font-size: 11.8px; cursor: pointer; }
+    .check-row:hover { border-color: var(--border-gold); }
+    .check-row input[type="checkbox"] { accent-color: #D9A75A; width: 15px; height: 15px; flex-shrink: 0; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 11.6px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 196 Tools</a>
+        <a href="./tool_191_pci_dss_4_0_scope_readiness_checker.html">Tool 191: PCI-DSS 4.0.1</a>
+        <a href="./tool_195_gpu_llm_vram_kv_cache_quantization_calculator.html">Tool 195: GPU LLM VRAM</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=csp_sri_header_builder_ls87#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-87 100-Seat Vault ($599) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 194 &middot; 49&times;4 Matrix (v49.0) &middot; HTTP CSP Level 3 &amp; SRI SHA-384</span>
+        <span class="pill pill-privacy">Anti-XSS / Magecart &middot; Pure-JS SHA-384 &middot; SVG Defense Chain</span>
+      </div>
+      <h1>Offline HTTP <code>Content-Security-Policy</code> (CSP Level 3) &amp; SRI Subresource Integrity Header Builder</h1>
+      <p>Eliminate XSS, clickjacking, and Magecart payment skimmers 100% locally: generate hardened <strong>CSP Level 3 (<code>strict-dynamic</code> + Trusted Types)</strong> headers, compute deterministic <strong>FIPS SHA-384 SRI hashes</strong> offline with zero external APIs, and verify coverage on a live <strong>5-Stage SVG Defense Chain</strong>.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Runtime Privacy:</strong> Internal origins, payment endpoints, and JS payloads for SHA-384 SRI hashing stay 100% in browser memory.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">CSP LEVEL 3 &middot; PURE-JS SHA-384 SRI &middot; SVG DEFENSE CHAIN</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Policy Templates:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('strict_nonce_pci', this)">PCI-DSS Strict Nonce + SRI (Grade A+)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('spa_balanced', this)">Modern SaaS SPA Balanced (Grade A)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('legacy_unsafe_magecart', this)">Legacy unsafe-inline + Wildcard (Magecart Risk)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Configure CSP Level 3 Directives &amp; Offline SRI Hash Generator</span>
+            <span id="modeBadge" class="mono" style="font-size:11px;color:var(--sky);">CSP Level 3 + SHA-384</span>
+          </div>
+
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="defaultSrc">default-src Policy</label>
+              <select id="defaultSrc" onchange="buildCsp()">
+                <option value="'none'">'none' (Strictest Allowlist)</option>
+                <option value="'self'">'self' (Same-Origin Default)</option>
+                <option value="https:">https: (Broad HTTPS Fallback)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="scriptMode">script-src Execution Mode</label>
+              <select id="scriptMode" onchange="buildCsp()">
+                <option value="strict_nonce">'nonce-...' 'strict-dynamic' (XSS-Proof)</option>
+                <option value="self_only">'self' (No Inline Scripts)</option>
+                <option value="unsafe_inline">'self' 'unsafe-inline' 'unsafe-eval' (Weak)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="frameAnc">frame-ancestors (Clickjacking)</label>
+              <select id="frameAnc" onchange="buildCsp()">
+                <option value="'none'">'none' (Block All Framing)</option>
+                <option value="'self'">'self' (Same-Origin Only)</option>
+                <option value="none_omitted">Omitted (Vulnerable)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="connectOrigins">Allowed connect-src Origins</label>
+              <input type="text" id="connectOrigins" value="'self' https://api.stripe.com" oninput="buildCsp()">
+            </div>
+            <div>
+              <label class="field-lbl" for="imgOrigins">Allowed img-src Origins</label>
+              <input type="text" id="imgOrigins" value="'self' data: https:" oninput="buildCsp()">
+            </div>
+            <div>
+              <label class="field-lbl" for="reportUri">Reporting Endpoint (report-to / uri)</label>
+              <input type="text" id="reportUri" value="https://csp-report.example.com/v1" oninput="buildCsp()">
+            </div>
+          </div>
+
+          <div style="margin-bottom:10px;">
+            <label class="check-row">
+              <span>Enforce <code>object-src 'none'</code> &amp; <code>base-uri 'self'</code></span>
+              <input type="checkbox" id="chkObjBase" checked onchange="buildCsp()">
+            </label>
+            <label class="check-row">
+              <span>Enforce <code>upgrade-insecure-requests</code> &amp; <code>require-trusted-types-for 'script'</code></span>
+              <input type="checkbox" id="chkTrusted" checked onchange="buildCsp()">
+            </label>
+            <label class="check-row">
+              <span>Require SRI <code>integrity="sha384-..." crossorigin="anonymous"</code> on external assets</span>
+              <input type="checkbox" id="chkSri" checked onchange="buildCsp()">
+            </label>
+          </div>
+
+          <label class="field-lbl" for="sriPayload">Offline Asset Payload for Deterministic SRI SHA-384 Digest</label>
+          <textarea id="sriPayload" style="min-height:92px;" spellcheck="false" oninput="buildCsp()"></textarea>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+            <button type="button" class="btn btn-primary" onclick="downloadHeaders()">Export Nginx / CF Headers (.txt)</button>
+            <button type="button" class="btn" onclick="copyHeader()">Copy CSP Header</button>
+            <button type="button" class="btn" onclick="copySriTag()">Copy SRI Script Tag</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. XSS / Magecart Defense Chain &amp; Generated Security Headers</span>
+            <span id="gradeBadge" class="badge b-pass">GRADE A+ &middot; 100/100</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Defense Score</div>
+              <div class="kpi-val" id="kpiScore">0/100</div>
+              <div class="kpi-sub" id="kpiGradeSub">Grade A+</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">XSS / Injection</div>
+              <div class="kpi-val" id="kpiXss" style="color:var(--emerald);">BLOCKED</div>
+              <div class="kpi-sub" id="kpiXssSub">strict-dynamic</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Magecart / PCI</div>
+              <div class="kpi-val" id="kpiMage" style="color:var(--sky);">GUARDED</div>
+              <div class="kpi-sub">Req 6.4.3 / SRI</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Header Bytes</div>
+              <div class="kpi-val" id="kpiBytes" style="color:var(--gold-400);">0 B</div>
+              <div class="kpi-sub">HTTP response overhead</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="chainSvg"></div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--gold-400);margin-bottom:6px;">Generated HTTP <code>Content-Security-Policy</code> + Cloudflare / Nginx Config</div>
+          <pre class="code-box" id="headerBox"></pre>
+
+          <div style="font-size:12px;font-weight:700;color:var(--gold-400);margin:10px 0 6px;">Offline Computed SRI <code>&lt;script&gt;</code> Tag (Zero External Hash API)</div>
+          <pre class="code-box" id="sriBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate Live HTTP CSP, SRI &amp; PCI-DSS 4.0.1 Req 6.4.3 Drift Checks in CI/CD?</h2>
+        <p>Pair this offline builder with <strong>LS-96 PCIDSSComplianceGuard Pro</strong> (zero-dependency CLI for CSP/SRI header enforcement &amp; PCI evidence) &mdash; or unlock 100 seats of every AppSec toolkit in <strong>LS-87 100-Seat Enterprise Master Vault ($599 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=csp_sri_header_builder_ls96#products" target="_blank" rel="noopener noreferrer">Explore LS-96 PCIDSSComplianceGuard &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=csp_sri_header_builder_ls87#products" target="_blank" rel="noopener noreferrer">Unlock LS-87 100-Seat Vault ($599) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 194 of 196 &middot; Zero Backend &middot; 100% Offline (49&times;4 Matrix v49.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 196 Free Tools</a> &middot; <a href="./tool_195_gpu_llm_vram_kv_cache_quantization_calculator.html">Tool 195: GPU LLM VRAM &amp; KV Cache</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      strict_nonce_pci: {
+        defaultSrc: "'none'", scriptMode: "strict_nonce", frameAnc: "'none'",
+        connectOrigins: "'self' https://api.stripe.com", imgOrigins: "'self' data:",
+        reportUri: "https://csp-report.example.com/v1", objBase: true, trusted: true, sri: true,
+        payload: "/* checkout-widget v2.4.1 */\nwindow.CheckoutGuard={init:function(cfg){return Object.freeze(cfg);}};"
+      },
+      spa_balanced: {
+        defaultSrc: "'self'", scriptMode: "self_only", frameAnc: "'self'",
+        connectOrigins: "'self' https://api.example.com", imgOrigins: "'self' data: https:",
+        reportUri: "https://csp-report.example.com/v1", objBase: true, trusted: false, sri: true,
+        payload: "/* analytics-lite v1.2 */\nexport function track(ev){return {event:ev,ts:Date.now()};}"
+      },
+      legacy_unsafe_magecart: {
+        defaultSrc: "https:", scriptMode: "unsafe_inline", frameAnc: "none_omitted",
+        connectOrigins: "* https:", imgOrigins: "* data: blob:",
+        reportUri: "", objBase: false, trusted: false, sri: false,
+        payload: "/* legacy unverified third-party tag */\ndocument.addEventListener('submit', function(){});"
+      }
+    };
+
+    let lastCsp = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    // Pure-JS synchronous SHA-384 (FIPS 180-4) using BigInt for 100% offline SRI integrity generation
+    function sha384Base64(str) {
+      const bytes = [];
+      for (let i = 0; i < str.length; i++) {
+        const c = str.charCodeAt(i);
+        if (c < 0x80) bytes.push(c);
+        else if (c < 0x800) { bytes.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f)); }
+        else { bytes.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f)); }
+      }
+      const K = [
+        0x428a2f98d728ae22n,0x7137449123ef65cdn,0xb5c0fbcfec4d3b2fn,0xe9b5dba58189dbbcn,0x3956c25bf348b538n,0x59f111f1b605d019n,0x923f82a4af194f9bn,0xab1c5ed5da6d8118n,
+        0xd807aa98a3030242n,0x12835b0145706fben,0x243185be4ee4b28cn,0x550c7dc3d5ffb4e2n,0x72be5d74f27b896fn,0x80deb1fe3b1696b1n,0x9bdc06a725c71235n,0xc19bf174cf692694n,
+        0xe49b69c19ef14ad2n,0xefbe4786384f25e3n,0x0fc19dc68b8cd5b5n,0x240ca1cc77ac9c65n,0x2de92c6f592b0275n,0x4a7484aa6ea6e483n,0x5cb0a9dcbd41fbd4n,0x76f988da831153b5n,
+        0x983e5152ee66dfabn,0xa831c66d2db43210n,0xb00327c898fb213fn,0xbf597fc7beef0ee4n,0xc6e00bf33da88fc2n,0xd5a79147930aa725n,0x06ca6351e003826fn,0x142929670a0e6e70n,
+        0x27b70a8546d22ffcn,0x2e1b21385c26c926n,0x4d2c6dfc5ac42aedn,0x53380d139d95b3dfn,0x650a73548baf63den,0x766a0abb3c77b2a8n,0x81c2c92e47edaee6n,0x92722c851482353bn,
+        0xa2bfe8a14cf10364n,0xa81a664bbc423001n,0xc24b8b70d0f89791n,0xc76c51a30654be30n,0xd192e819d6ef5218n,0xd69906245565a910n,0xf40e35855771202an,0x106aa07032bbd1b8n,
+        0x19a4c116b8d2d0c8n,0x1e376c085141ab53n,0x2748774cdf8eeb99n,0x34b0bcb5e19b48a8n,0x391c0cb3c5c95a63n,0x4ed8aa4ae3418acbn,0x5b9cca4f7763e373n,0x682e6ff3d6b2b8a3n,
+        0x748f82ee5defb2fcn,0x78a5636f43172f60n,0x84c87814a1f0ab72n,0x8cc702081a6439ecn,0x90befffa23631e28n,0xa4506cebde82bde9n,0xbef9a3f7b2c67915n,0xc67178f2e372532bn,
+        0xca273eceea26619cn,0xd186b8c721c0c207n,0xeada7dd6cde0eb1en,0xf57d4f7fee6ed178n,0x06f067aa72176fban,0x0a637dc5a2c898a6n,0x113f9804bef90daen,0x1b710b35131c471bn,
+        0x28db77f523047d84n,0x32caab7b40c72493n,0x3c9ebe0a15c9bebcn,0x431d67c49c100d4cn,0x4cc5d4becb3e42b6n,0x597f299cfc657e2an,0x5fcb6fab3ad6faecn,0x6c44198c4a475817n
+      ];
+      let H = [
+        0xcbbb9d5dc1059ed8n,0x629a292a367cd507n,0x9159015a3070dd17n,0x152fecd8f70e5939n,
+        0x67332667ffc00b31n,0x8eb44a8768581511n,0xdb0c2e0d64f98fa7n,0x47b5481dbefa4fa4n
+      ];
+      const M = 0xffffffffffffffffn;
+      const rotr = (x, n) => ((x >> BigInt(n)) | (x << BigInt(64 - n))) & M;
+      const bitLen = BigInt(bytes.length) * 8n;
+      bytes.push(0x80);
+      while ((bytes.length % 128) !== 112) bytes.push(0);
+      for (let i = 15; i >= 0; i--) bytes.push(Number((bitLen >> BigInt(i * 8)) & 0xffn));
+
+      for (let off = 0; off < bytes.length; off += 128) {
+        const W = new Array(80);
+        for (let i = 0; i < 16; i++) {
+          let v = 0n;
+          for (let j = 0; j < 8; j++) v = (v << 8n) | BigInt(bytes[off + i * 8 + j]);
+          W[i] = v;
+        }
+        for (let i = 16; i < 80; i++) {
+          const s0 = rotr(W[i - 15], 1) ^ rotr(W[i - 15], 8) ^ (W[i - 15] >> 7n);
+          const s1 = rotr(W[i - 2], 19) ^ rotr(W[i - 2], 61) ^ (W[i - 2] >> 6n);
+          W[i] = (W[i - 16] + s0 + W[i - 7] + s1) & M;
+        }
+        let [a, b, c, d, e, f, g, h] = H;
+        for (let i = 0; i < 80; i++) {
+          const S1 = rotr(e, 14) ^ rotr(e, 18) ^ rotr(e, 41);
+          const ch = (e & f) ^ ((~e & M) & g);
+          const t1 = (h + S1 + ch + K[i] + W[i]) & M;
+          const S0 = rotr(a, 28) ^ rotr(a, 34) ^ rotr(a, 39);
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const t2 = (S0 + maj) & M;
+          h = g; g = f; f = e; e = (d + t1) & M; d = c; c = b; b = a; a = (t1 + t2) & M;
+        }
+        H = [(H[0]+a)&M,(H[1]+b)&M,(H[2]+c)&M,(H[3]+d)&M,(H[4]+e)&M,(H[5]+f)&M,(H[6]+g)&M,(H[7]+h)&M];
+      }
+      const out = [];
+      for (let i = 0; i < 6; i++) {
+        for (let j = 7; j >= 0; j--) out.push(Number((H[i] >> BigInt(j * 8)) & 0xffn));
+      }
+      const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+      let b64 = "";
+      for (let i = 0; i < out.length; i += 3) {
+        const n = (out[i] << 16) | (out[i + 1] << 8) | out[i + 2];
+        b64 += alphabet[(n >> 18) & 63] + alphabet[(n >> 12) & 63] + alphabet[(n >> 6) & 63] + alphabet[n & 63];
+      }
+      return "sha384-" + b64;
+    }
+
+    function buildCsp() {
+      const defSrc = document.getElementById("defaultSrc").value;
+      const scriptMode = document.getElementById("scriptMode").value;
+      const frameAnc = document.getElementById("frameAnc").value;
+      const connectOrigins = (document.getElementById("connectOrigins").value || "'self'").trim();
+      const imgOrigins = (document.getElementById("imgOrigins").value || "'self'").trim();
+      const reportUri = (document.getElementById("reportUri").value || "").trim();
+      const objBase = document.getElementById("chkObjBase").checked;
+      const trusted = document.getElementById("chkTrusted").checked;
+      const sri = document.getElementById("chkSri").checked;
+      const payload = document.getElementById("sriPayload").value || "";
+
+      const scriptVal = scriptMode === "strict_nonce" ? "'nonce-r4nd0mN0nc3Val' 'strict-dynamic'" :
+        (scriptMode === "self_only" ? "'self'" : "'self' 'unsafe-inline' 'unsafe-eval'");
+
+      const parts = [
+        "default-src " + defSrc,
+        "script-src " + scriptVal,
+        "style-src 'self'",
+        "img-src " + imgOrigins,
+        "connect-src " + connectOrigins
+      ];
+      if (objBase) { parts.push("object-src 'none'"); parts.push("base-uri 'self'"); }
+      if (frameAnc !== "none_omitted") parts.push("frame-ancestors " + frameAnc);
+      if (trusted) { parts.push("upgrade-insecure-requests"); parts.push("require-trusted-types-for 'script'"); }
+      if (reportUri) parts.push("report-uri " + reportUri);
+
+      const headerVal = parts.join("; ") + ";";
+      const integrity = sha384Base64(payload);
+      const sriTag = "<" + 'script src="https://assets.example.com/checkout-widget.min.js"\n        integrity="' + integrity + '"\n        crossorigin="anonymous"\n        referrerpolicy="strict-origin-when-cross-origin"></scr' + 'ipt>';
+
+      const hasWildcard = /\*/.test(connectOrigins) || defSrc === "https:";
+      const checks = [
+        { name: "1. Default Deny", sub: defSrc, ok: defSrc === "'none'" || defSrc === "'self'", w: 18 },
+        { name: "2. Script Gate", sub: scriptMode === "strict_nonce" ? "strict-dynamic" : scriptMode, ok: scriptMode !== "unsafe_inline", w: 28 },
+        { name: "3. SRI SHA-384", sub: sri ? "integrity enforced" : "missing SRI", ok: sri, w: 20 },
+        { name: "4. Framing & Base", sub: frameAnc === "none_omitted" ? "framing open" : "locked", ok: objBase && frameAnc !== "none_omitted", w: 18 },
+        { name: "5. Types & Report", sub: trusted && reportUri ? "TT + Telemetry" : "partial", ok: trusted && Boolean(reportUri) && !hasWildcard, w: 16 }
+      ];
+      const score = checks.reduce((a, c) => a + (c.ok ? c.w : 0), 0);
+      const grade = score >= 95 ? "A+" : score >= 82 ? "A" : score >= 68 ? "B" : score >= 50 ? "C" : "F";
+
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiScore").style.color = score >= 82 ? "var(--emerald)" : (score >= 60 ? "var(--amber)" : "var(--rose)");
+      document.getElementById("kpiGradeSub").textContent = "Grade " + grade;
+      document.getElementById("kpiXss").textContent = scriptMode === "unsafe_inline" ? "EXPOSED" : "BLOCKED";
+      document.getElementById("kpiXss").style.color = scriptMode === "unsafe_inline" ? "var(--rose)" : "var(--emerald)";
+      document.getElementById("kpiXssSub").textContent = scriptMode === "strict_nonce" ? "Nonce + strict-dynamic" : (scriptMode === "self_only" ? "No inline eval" : "unsafe-inline risk");
+      document.getElementById("kpiMage").textContent = sri && scriptMode !== "unsafe_inline" ? "GUARDED" : "AT RISK";
+      document.getElementById("kpiMage").style.color = sri && scriptMode !== "unsafe_inline" ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiBytes").textContent = headerVal.length + " B";
+
+      const gb = document.getElementById("gradeBadge");
+      gb.className = score >= 82 ? "badge b-pass" : (score >= 60 ? "badge b-med" : "badge b-crit");
+      gb.textContent = "GRADE " + grade + " · " + score + "/100";
+
+      const fullCfg = [
+        "# Raw HTTP Response Header",
+        "Content-Security-Policy: " + headerVal,
+        "Strict-Transport-Security: max-age=63072000; includeSubDomains; preload",
+        "X-Content-Type-Options: nosniff",
+        "Referrer-Policy: strict-origin-when-cross-origin",
+        "",
+        "# Nginx add_header Directive",
+        'add_header Content-Security-Policy "' + headerVal + '" always;'
+      ].join("\n");
+
+      document.getElementById("headerBox").textContent = fullCfg;
+      document.getElementById("sriBox").textContent = sriTag;
+      renderChainSvg(checks, score, grade);
+
+      lastCsp = { headerVal, fullCfg, sriTag, integrity, score, grade };
+    }
+
+    function renderChainSvg(checks, score, grade) {
+      const W = 680, H = 205;
+      let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-height:210px;" xmlns="http://www.w3.org/2000/svg">`;
+      svg += `<rect width="${W}" height="${H}" rx="10" fill="#0A0F18"/>`;
+      svg += `<text x="16" y="22" fill="#F3CF8A" font-size="11" font-weight="700" font-family="ui-monospace,monospace">BROWSER XSS &amp; MAGECART 5-STAGE DEFENSE CHAIN · GRADE ${grade} (${score}/100)</text>`;
+
+      const bw = 116, bh = 94, gap = 15, x0 = 18, y0 = 44;
+      checks.forEach((c, i) => {
+        const col = c.ok ? "#4ADE80" : "#F87171";
+        const x = x0 + i * (bw + gap);
+        svg += `<rect x="${x}" y="${y0}" width="${bw}" height="${bh}" rx="9" fill="#111826" stroke="${col}" stroke-width="1.6"/>`;
+        svg += `<rect x="${x}" y="${y0}" width="${bw}" height="22" rx="9" fill="${col}" fill-opacity="0.18"/>`;
+        svg += `<text x="${x + bw / 2}" y="${y0 + 15}" text-anchor="middle" fill="${col}" font-size="9.3" font-weight="800" font-family="ui-monospace,monospace">${c.ok ? "ENFORCED" : "BYPASSED"}</text>`;
+        svg += `<text x="${x + bw / 2}" y="${y0 + 46}" text-anchor="middle" fill="#F5F7FA" font-size="10" font-weight="700">${c.name}</text>`;
+        svg += `<text x="${x + bw / 2}" y="${y0 + 64}" text-anchor="middle" fill="#94A3B8" font-size="8.4" font-family="ui-monospace,monospace">${c.sub}</text>`;
+        svg += `<text x="${x + bw / 2}" y="${y0 + 82}" text-anchor="middle" fill="${col}" font-size="8.8" font-weight="700" font-family="ui-monospace,monospace">+${c.ok ? c.w : 0}/${c.w} pts</text>`;
+        if (i < checks.length - 1) {
+          const ax = x + bw + 2, ay = y0 + bh / 2;
+          svg += `<line x1="${ax}" y1="${ay}" x2="${ax + gap - 4}" y2="${ay}" stroke="#64748B" stroke-width="1.6"/>`;
+          svg += `<polygon points="${ax + gap - 2},${ay} ${ax + gap - 7},${ay - 4} ${ax + gap - 7},${ay + 4}" fill="#D9A75A"/>`;
+        }
+      });
+
+      svg += `<rect x="18" y="156" width="644" height="34" rx="8" fill="#101723" stroke="rgba(217,167,90,0.32)" stroke-width="1"/>`;
+      svg += `<text x="30" y="177" fill="#CBD5E1" font-size="9.4" font-family="ui-monospace,monospace">PCI-DSS 4.0.1 Req 6.4.3 / 11.6.1 Script Tamper Mitigation Posture: ${score >= 82 ? "HARDENED" : "NEEDS NONCE + SRI"}</text>`;
+      svg += `</svg>`;
+      document.getElementById("chainSvg").innerHTML = svg;
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const p = PRESETS[key];
+      document.getElementById("defaultSrc").value = p.defaultSrc;
+      document.getElementById("scriptMode").value = p.scriptMode;
+      document.getElementById("frameAnc").value = p.frameAnc;
+      document.getElementById("connectOrigins").value = p.connectOrigins;
+      document.getElementById("imgOrigins").value = p.imgOrigins;
+      document.getElementById("reportUri").value = p.reportUri;
+      document.getElementById("chkObjBase").checked = p.objBase;
+      document.getElementById("chkTrusted").checked = p.trusted;
+      document.getElementById("chkSri").checked = p.sri;
+      document.getElementById("sriPayload").value = p.payload;
+      buildCsp();
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadHeaders() {
+      if (!lastCsp) return;
+      downloadFile("csp_sri_security_headers.txt", lastCsp.fullCfg + "\n\n# SRI Script Tag\n" + lastCsp.sriTag + "\n", "text/plain;charset=utf-8");
+      showToast("Exported Security Headers (.txt)");
+    }
+
+    function copyHeader() {
+      if (!lastCsp) return;
+      navigator.clipboard.writeText("Content-Security-Policy: " + lastCsp.headerVal).then(() => showToast("Copied CSP Header"));
+    }
+
+    function copySriTag() {
+      if (!lastCsp) return;
+      navigator.clipboard.writeText(lastCsp.sriTag).then(() => showToast("Copied SRI SHA-384 Tag"));
+    }
+
+    loadPreset("strict_nonce_pci", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

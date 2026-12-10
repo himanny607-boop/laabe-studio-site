@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Local LLM &amp; Ollama GGUF VRAM + KV Cache Calculator — Laabe Studio</title>
+  <meta name="description" content="Calculate exact local LLM GPU/Apple Silicon VRAM usage for Ollama &amp; llama.cpp GGUF models. Compare fp16 vs q8_0 KV cache quantization, concurrent OLLAMA_NUM_PARALLEL slots, and copy ready-to-run launch commands.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Local LLM &amp; Ollama GGUF VRAM + KV Cache Calculator — Laabe Studio">
+  <meta property="og:description" content="Real-time local AI memory calculator: GGUF weights + fp16 vs q8_0 KV cache + multi-slot concurrency. 100% offline, zero tracking.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Local LLM & Ollama GGUF VRAM and KV Cache Calculator",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0D121A;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(840px 460px at 50% -100px, rgba(217, 167, 90, 0.14), transparent 70%),
+        radial-gradient(640px 440px at 88% 18%, rgba(96, 165, 250, 0.08), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 18px; font-size: 13.5px; color: var(--text-secondary); }
+    .nav-links a:hover { color: var(--gold-400); }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.1);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .hero { padding: 36px 0 22px; }
+    .hero h1 {
+      font-size: clamp(26px, 4vw, 40px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 780px; font-size: 15.5px; }
+    .grid-main { display: grid; grid-template-columns: 1fr 1.25fr; gap: 22px; margin: 18px 0 36px; align-items: start; }
+    @media (max-width: 920px) { .grid-main { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 22px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 16px; font-weight: 700; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .field { margin-bottom: 14px; }
+    .field label { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+    .field label span { font-family: var(--font-mono); color: var(--gold-400); }
+    select, input[type="number"] {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-sans);
+      font-size: 14px; padding: 10px 12px; outline: none;
+    }
+    select:focus, input[type="number"]:focus { border-color: var(--gold-500); }
+    input[type="range"] { width: 100%; accent-color: var(--gold-500); cursor: pointer; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 560px) { .row-2, .row-3 { grid-template-columns: 1fr; } }
+    .toggle-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .toggle-btn {
+      padding: 9px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);
+      background: var(--bg-input); color: var(--text-secondary); font-family: var(--font-mono);
+      font-size: 12.5px; font-weight: 700; cursor: pointer; text-align: center; transition: all 0.15s ease;
+    }
+    .toggle-btn.active { background: rgba(217, 167, 90, 0.16); border-color: var(--gold-500); color: var(--gold-400); }
+    .status-banner {
+      padding: 16px 18px; border-radius: var(--radius-sm); margin-bottom: 16px;
+      border: 1px solid var(--border-subtle); background: var(--bg-elevated);
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    }
+    .status-banner.fit-ok { border-color: rgba(74, 222, 128, 0.45); background: rgba(74, 222, 128, 0.07); }
+    .status-banner.fit-tight { border-color: rgba(251, 191, 36, 0.5); background: rgba(251, 191, 36, 0.08); }
+    .status-banner.fit-over { border-color: rgba(248, 113, 113, 0.55); background: rgba(248, 113, 113, 0.08); }
+    .big-num { font-family: var(--font-mono); font-size: 32px; font-weight: 800; line-height: 1.1; }
+    .stacked-bar {
+      width: 100%; height: 22px; border-radius: 999px; background: rgba(255,255,255,0.06);
+      overflow: hidden; display: flex; margin: 12px 0 8px; border: 1px solid var(--border-subtle);
+    }
+    .seg-weights { background: linear-gradient(90deg, #D9A75A, #F3CF8A); height: 100%; transition: width 0.2s ease; }
+    .seg-kv { background: #60A5FA; height: 100%; transition: width 0.2s ease; }
+    .seg-overhead { background: #94A3B8; height: 100%; transition: width 0.2s ease; }
+    .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin-bottom: 16px; }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    @media (max-width: 560px) { .kpi-grid { grid-template-columns: 1fr; } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px; }
+    .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    .kpi-val { font-family: var(--font-mono); font-size: 18px; font-weight: 700; margin-top: 3px; }
+    .cmd-box {
+      background: #070A0F; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+      padding: 12px 14px; font-family: var(--font-mono); font-size: 12.5px; color: var(--gold-400);
+      overflow-x: auto; white-space: pre-wrap; word-break: break-all; margin: 10px 0 12px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border-subtle); }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    td.mono { font-family: var(--font-mono); }
+    tr.active-row { background: rgba(217, 167, 90, 0.1); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.16s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-banner {
+      margin: 12px 0 42px; padding: 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.13), rgba(20, 26, 36, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-banner h2 { font-size: 20px; margin-bottom: 6px; color: var(--gold-400); }
+    .cta-banner p { font-size: 14px; color: var(--text-secondary); max-width: 680px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 24px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; padding: 10px 16px; border-radius: 10px;
+      background: #141A24; border: 1px solid var(--gold-500); color: var(--gold-400);
+      font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 90;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 56 Tools</a>
+        <a href="./tool_01_etsy_13tag_seo_auditor.html">Etsy 13-Tag</a>
+        <a href="./tool_03_epub3_kdp_royalty_delivery_calculator.html">EPUB3 Royalty</a>
+        <a href="./tool_04_utm_campaign_link_builder.html">UTM Builder</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=llm_vram_calc#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">12 Pro Toolkits &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <span class="pill">Tool 02 &middot; Ollama &amp; llama.cpp &middot; Zero External API</span>
+      <h1>Local LLM GGUF VRAM &amp; KV Cache Quantization Calculator</h1>
+      <p>Size exact GPU VRAM or Apple Silicon unified memory requirements before pulling multi-gigabyte GGUF models. Compare <strong>fp16 vs q8_0 vs q4_0 KV Cache</strong>, multiply by concurrent <code>OLLAMA_NUM_PARALLEL</code> slots, and copy optimized launch flags.</p>
+    </section>
+
+    <section class="grid-main">
+      <div class="card">
+        <h2 class="card-title">Model &amp; Runtime Parameters</h2>
+
+        <div class="field">
+          <label for="modelPreset">Open-Weight Model Preset</label>
+          <select id="modelPreset" onchange="applyModelPreset()">
+            <option value="qwen25_14b" selected>Qwen 2.5 14B (48L · 8 KV Heads · 128 Dim)</option>
+            <option value="llama31_8b">Llama 3.1 8B (32L · 8 KV Heads · 128 Dim)</option>
+            <option value="qwen25_7b">Qwen 2.5 7B (28L · 4 KV Heads · 128 Dim)</option>
+            <option value="deepseek_14b">DeepSeek-R1-Distill-Qwen 14B (48L · 8 KV · 128 Dim)</option>
+            <option value="qwen25_32b">Qwen 2.5 / DeepSeek-R1 32B (64L · 8 KV · 128 Dim)</option>
+            <option value="gemma2_9b">Gemma 2 9B (42L · 8 KV Heads · 256 Dim)</option>
+            <option value="gemma2_27b">Gemma 2 27B (46L · 16 KV Heads · 128 Dim)</option>
+            <option value="llama33_70b">Llama 3.3 70B (80L · 8 KV Heads · 128 Dim)</option>
+            <option value="qwen25_72b">Qwen 2.5 72B (80L · 8 KV Heads · 128 Dim)</option>
+            <option value="custom">Custom Architecture (Edit Below)</option>
+          </select>
+        </div>
+
+        <div class="row-3">
+          <div class="field">
+            <label for="paramsB">Params (B)</label>
+            <input type="number" id="paramsB" step="0.1" min="0.5" max="671" value="14.7" oninput="calc()">
+          </div>
+          <div class="field">
+            <label for="layers">Layers</label>
+            <input type="number" id="layers" step="1" min="8" max="160" value="48" oninput="calc()">
+          </div>
+          <div class="field">
+            <label for="kvHeads">KV Heads</label>
+            <input type="number" id="kvHeads" step="1" min="1" max="128" value="8" oninput="calc()">
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="headDim">Head Dim</label>
+            <input type="number" id="headDim" step="16" min="64" max="256" value="128" oninput="calc()">
+          </div>
+          <div class="field">
+            <label for="weightQuant">GGUF Weight Quantization</label>
+            <select id="weightQuant" onchange="calc()">
+              <option value="Q2_K">Q2_K (~3.35 bpw — ultra-compressed)</option>
+              <option value="Q3_K_M">Q3_K_M (~3.91 bpw — compact)</option>
+              <option value="Q4_K_M" selected>Q4_K_M (~4.85 bpw — Ollama default)</option>
+              <option value="Q5_K_M">Q5_K_M (~5.69 bpw — high fidelity)</option>
+              <option value="Q6_K">Q6_K (~6.59 bpw — near-lossless)</option>
+              <option value="Q8_0">Q8_0 (~8.50 bpw — 8-bit exact)</option>
+              <option value="FP16">FP16 (16.00 bpw — unquantized)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Context Window (<code>num_ctx</code>) <span id="ctxLabel">16,384 tokens</span></label>
+          <select id="ctxTokens" onchange="calc()">
+            <option value="2048">2,048 (2K — short chat)</option>
+            <option value="4096">4,096 (4K — Ollama legacy default)</option>
+            <option value="8192">8,192 (8K — RAG standard)</option>
+            <option value="16384" selected>16,384 (16K — multi-doc RAG / coding)</option>
+            <option value="32768">32,768 (32K — long document analysis)</option>
+            <option value="65536">65,536 (64K — full codebase context)</option>
+            <option value="131072">131,072 (128K — maximum window)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>KV Cache Precision (<code>OLLAMA_KV_CACHE_TYPE</code>)</label>
+          <div class="toggle-group">
+            <button type="button" class="toggle-btn" data-kv="f16" onclick="setKV('f16')">f16 (2 B/elem)</button>
+            <button type="button" class="toggle-btn active" data-kv="q8_0" onclick="setKV('q8_0')">q8_0 (1.06 B)</button>
+            <button type="button" class="toggle-btn" data-kv="q4_0" onclick="setKV('q4_0')">q4_0 (0.56 B)</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Concurrent Request Slots (<code>OLLAMA_NUM_PARALLEL</code>) <span id="slotsLabel">2 slots</span></label>
+          <input type="range" id="slots" min="1" max="16" value="2" oninput="calc()">
+        </div>
+
+        <div class="field">
+          <label for="gpuPreset">Target GPU / Apple Silicon Hardware</label>
+          <select id="gpuPreset" onchange="applyGpuPreset()">
+            <option value="12|360">NVIDIA RTX 3060 / 4070 (12 GB VRAM)</option>
+            <option value="16|504">NVIDIA RTX 4060 Ti / 4080 / 5070 Ti (16 GB VRAM)</option>
+            <option value="24|1008" selected>NVIDIA RTX 3090 / 4090 (24 GB VRAM · 1008 GB/s)</option>
+            <option value="32|1792">NVIDIA RTX 5090 (32 GB VRAM · 1792 GB/s)</option>
+            <option value="18|273">Apple Silicon M4 / M3 Pro 24 GB (~18 GB usable GPU)</option>
+            <option value="27|400">Apple Silicon M4 Pro 36 GB (~27 GB usable GPU)</option>
+            <option value="48|546">Apple Silicon M3/M4 Max 64 GB (~48 GB usable GPU)</option>
+            <option value="96|800">Apple Silicon M2/M3 Ultra 128 GB (~96 GB usable GPU)</option>
+            <option value="48|1008">Dual RTX 3090 / 4090 (48 GB Total VRAM)</option>
+          </select>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="vramBudget">Usable VRAM Budget (GB)</label>
+            <input type="number" id="vramBudget" step="1" min="4" max="512" value="24" oninput="calc()">
+          </div>
+          <div class="field">
+            <label for="memBw">Memory Bandwidth (GB/s)</label>
+            <input type="number" id="memBw" step="10" min="50" max="4000" value="1008" oninput="calc()">
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div id="statusBanner" class="status-banner fit-ok">
+            <div>
+              <div style="font-size:11.5px;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);">Total Estimated VRAM Footprint</div>
+              <div id="totalVramBig" class="big-num" style="color:var(--emerald);">0.00 GB</div>
+            </div>
+            <div style="text-align:right;">
+              <div id="fitBadge" style="font-size:15px;font-weight:800;">FULL GPU OFFLOAD</div>
+              <div id="headroomText" style="font-size:12.5px;color:var(--text-secondary);">Headroom: +0.00 GB</div>
+            </div>
+          </div>
+
+          <div class="stacked-bar">
+            <div id="segWeights" class="seg-weights" style="width:60%"></div>
+            <div id="segKv" class="seg-kv" style="width:20%"></div>
+            <div id="segOverhead" class="seg-overhead" style="width:10%"></div>
+          </div>
+          <div class="legend">
+            <span><i class="dot" style="background:var(--gold-400);"></i>Weights: <strong id="legWeights">0 GB</strong></span>
+            <span><i class="dot" style="background:var(--sky);"></i>KV Cache: <strong id="legKv">0 GB</strong></span>
+            <span><i class="dot" style="background:#94A3B8;"></i>Runtime/Graph: <strong id="legOverhead">0 GB</strong></span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-label">KV Saved vs f16</div>
+              <div id="kpiKvSaved" class="kpi-val" style="color:var(--emerald);">0.00 GB</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Max Fit Slots</div>
+              <div id="kpiMaxSlots" class="kpi-val">0 slots</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Est. Decode Speed</div>
+              <div id="kpiTps" class="kpi-val" style="color:var(--gold-400);">0 tok/s</div>
+            </div>
+          </div>
+
+          <div style="font-size:12.5px;font-weight:700;color:var(--gold-400);text-transform:uppercase;letter-spacing:0.05em;">Ready-to-Run Ollama Environment Command</div>
+          <div id="ollamaCmd" class="cmd-box"></div>
+          <button class="btn btn-primary" onclick="copyCmd()">Copy Ollama Launch Command</button>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Quantization &amp; KV Precision Matrix <span style="font-size:12px;color:var(--text-muted);font-weight:500;">(Current Context &amp; Slots)</span></h2>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>GGUF Quant</th>
+                  <th>Weights</th>
+                  <th>Total (f16 KV)</th>
+                  <th>Total (q8_0 KV)</th>
+                  <th>Fit Verdict</th>
+                </tr>
+              </thead>
+              <tbody id="matrixBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-banner">
+      <div>
+        <h2>Ship Production Local-AI Workflows Without Cloud API Leakage</h2>
+        <p>Pair your sized Ollama rig with <strong>LS-07: LocalDoc Vault ($69)</strong> (100% offline zero-API Ollama RAG over PDFs/Markdown) and <strong>LS-10: AgentGuard Pro ($79)</strong> (18-class PII/secret scanner, prompt-injection firewall &amp; zero-trust Ollama proxy).</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=web_tool&utm_campaign=llm_vram_calc#products" target="_blank" rel="noopener noreferrer">Explore LS-07 &amp; LS-10 &rarr;</a>
+        <a class="btn" href="https://quantong4.gumroad.com/?utm_source=free_tools&utm_medium=web_tool&utm_campaign=llm_vram_calc" target="_blank" rel="noopener noreferrer">Free Gumroad Starters</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Estimates based on GQA KV-cache tensor formula (2 &times; L &times; H_kv &times; D &times; Ctx &times; Slots).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">Free Tools Hub</a> &middot; <a href="https://laabestudio.substack.com/?utm_source=free_tools&utm_medium=footer&utm_campaign=llm_vram_calc" target="_blank" rel="noopener noreferrer">Substack Dispatch</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const MODELS = {
+      llama31_8b:  { p: 8.03,  l: 32, kv: 8,  d: 128, tag: "llama3.1:8b" },
+      qwen25_7b:   { p: 7.62,  l: 28, kv: 4,  d: 128, tag: "qwen2.5:7b" },
+      qwen25_14b:  { p: 14.77, l: 48, kv: 8,  d: 128, tag: "qwen2.5:14b" },
+      deepseek_14b:{ p: 14.77, l: 48, kv: 8,  d: 128, tag: "deepseek-r1:14b" },
+      qwen25_32b:  { p: 32.76, l: 64, kv: 8,  d: 128, tag: "qwen2.5:32b" },
+      gemma2_9b:   { p: 9.24,  l: 42, kv: 8,  d: 256, tag: "gemma2:9b" },
+      gemma2_27b:  { p: 27.23, l: 46, kv: 16, d: 128, tag: "gemma2:27b" },
+      llama33_70b: { p: 70.55, l: 80, kv: 8,  d: 128, tag: "llama3.3:70b" },
+      qwen25_72b:  { p: 72.71, l: 80, kv: 8,  d: 128, tag: "qwen2.5:72b" }
+    };
+
+    const QUANT_BPW = {
+      Q2_K: 3.35, Q3_K_M: 3.91, Q4_K_M: 4.85,
+      Q5_K_M: 5.69, Q6_K: 6.59, Q8_0: 8.50, FP16: 16.00
+    };
+
+    const KV_BYTES = { f16: 2.0, q8_0: 1.0625, q4_0: 0.5625 };
+    let selectedKV = "q8_0";
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2000);
+    }
+
+    function applyModelPreset() {
+      const key = document.getElementById("modelPreset").value;
+      const m = MODELS[key];
+      if (!m) return;
+      document.getElementById("paramsB").value = m.p;
+      document.getElementById("layers").value = m.l;
+      document.getElementById("kvHeads").value = m.kv;
+      document.getElementById("headDim").value = m.d;
+      calc();
+    }
+
+    function applyGpuPreset() {
+      const [gb, bw] = document.getElementById("gpuPreset").value.split("|").map(Number);
+      document.getElementById("vramBudget").value = gb;
+      document.getElementById("memBw").value = bw;
+      calc();
+    }
+
+    function setKV(mode) {
+      selectedKV = mode;
+      document.querySelectorAll(".toggle-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.kv === mode);
+      });
+      calc();
+    }
+
+    function calcWeightsGB(paramsB, quantKey) {
+      return (paramsB * 1e9 * (QUANT_BPW[quantKey] / 8)) / (1024 ** 3);
+    }
+
+    function calcKvGB(layers, kvHeads, headDim, ctx, slots, kvKey) {
+      const bytesPerToken = 2 * layers * kvHeads * headDim * KV_BYTES[kvKey];
+      return (bytesPerToken * ctx * slots) / (1024 ** 3);
+    }
+
+    function calc() {
+      const paramsB = Math.max(0.5, Number(document.getElementById("paramsB").value) || 8);
+      const layers  = Math.max(1, Number(document.getElementById("layers").value) || 32);
+      const kvHeads = Math.max(1, Number(document.getElementById("kvHeads").value) || 8);
+      const headDim = Math.max(32, Number(document.getElementById("headDim").value) || 128);
+      const qKey    = document.getElementById("weightQuant").value;
+      const ctx     = Number(document.getElementById("ctxTokens").value) || 16384;
+      const slots   = Number(document.getElementById("slots").value) || 1;
+      const vram    = Math.max(4, Number(document.getElementById("vramBudget").value) || 24);
+      const bw      = Math.max(50, Number(document.getElementById("memBw").value) || 500);
+
+      document.getElementById("ctxLabel").textContent = `${ctx.toLocaleString()} tokens`;
+      document.getElementById("slotsLabel").textContent = `${slots} slot${slots > 1 ? 's' : ''}`;
+
+      const weightsGB = calcWeightsGB(paramsB, qKey);
+      const kvGB      = calcKvGB(layers, kvHeads, headDim, ctx, slots, selectedKV);
+      const kvF16GB   = calcKvGB(layers, kvHeads, headDim, ctx, slots, "f16");
+      const overheadGB = Math.max(0.6, 0.45 + 0.03 * weightsGB + 0.06 * slots);
+      const totalGB   = weightsGB + kvGB + overheadGB;
+      const headroom  = vram - totalGB;
+      const kvSaved   = Math.max(0, kvF16GB - kvGB);
+
+      // Max concurrent slots that still fit inside VRAM
+      const singleSlotKv = calcKvGB(layers, kvHeads, headDim, ctx, 1, selectedKV);
+      const availForKv = vram - weightsGB - 0.55;
+      const maxSlots = availForKv <= 0 ? 0 : Math.floor(availForKv / Math.max(0.01, singleSlotKv + 0.06));
+
+      // Rough memory-bandwidth-bound token/s estimate for single-stream decode (~72% effective BW utilization)
+      const estTps = headroom >= 0
+        ? Math.min(260, Math.max(2, (bw * 0.72) / Math.max(0.8, weightsGB + (kvGB / slots) * 0.35)))
+        : Math.max(1.5, ((bw * 0.14) / Math.max(1, weightsGB)));
+
+      const banner = document.getElementById("statusBanner");
+      const totalBig = document.getElementById("totalVramBig");
+      const fitBadge = document.getElementById("fitBadge");
+      banner.className = "status-banner";
+
+      if (headroom >= 1.5) {
+        banner.classList.add("fit-ok");
+        totalBig.style.color = "var(--emerald)";
+        fitBadge.style.color = "var(--emerald)";
+        fitBadge.textContent = "FULL GPU OFFLOAD";
+      } else if (headroom >= 0) {
+        banner.classList.add("fit-tight");
+        totalBig.style.color = "var(--amber)";
+        fitBadge.style.color = "var(--amber)";
+        fitBadge.textContent = "TIGHT FIT (MONITOR OOM)";
+      } else {
+        banner.classList.add("fit-over");
+        totalBig.style.color = "var(--rose)";
+        fitBadge.style.color = "var(--rose)";
+        fitBadge.textContent = `EXCEEDS VRAM BY ${Math.abs(headroom).toFixed(2)} GB`;
+      }
+
+      totalBig.textContent = `${totalGB.toFixed(2)} GB`;
+      document.getElementById("headroomText").textContent =
+        `${headroom >= 0 ? "Free Headroom: +" : "Shortfall: "}${headroom.toFixed(2)} GB (Budget: ${vram} GB)`;
+
+      const barBase = Math.max(vram, totalGB);
+      document.getElementById("segWeights").style.width = `${(weightsGB / barBase) * 100}%`;
+      document.getElementById("segKv").style.width = `${(kvGB / barBase) * 100}%`;
+      document.getElementById("segOverhead").style.width = `${(overheadGB / barBase) * 100}%`;
+
+      document.getElementById("legWeights").textContent = `${weightsGB.toFixed(2)} GB`;
+      document.getElementById("legKv").textContent = `${kvGB.toFixed(2)} GB (${selectedKV})`;
+      document.getElementById("legOverhead").textContent = `${overheadGB.toFixed(2)} GB`;
+
+      document.getElementById("kpiKvSaved").textContent = selectedKV === "f16" ? "0.00 GB (baseline)" : `-${kvSaved.toFixed(2)} GB`;
+      document.getElementById("kpiMaxSlots").textContent = `${maxSlots} slot${maxSlots === 1 ? '' : 's'}`;
+      document.getElementById("kpiTps").textContent = headroom >= 0 ? `~${estTps.toFixed(0)} tok/s` : `~${estTps.toFixed(1)} tok/s (CPU)`;
+
+      const presetKey = document.getElementById("modelPreset").value;
+      const modelTag = (MODELS[presetKey] && MODELS[presetKey].tag) || "your-model:latest";
+      const cmd = `OLLAMA_FLASH_ATTENTION=1 OLLAMA_KV_CACHE_TYPE=${selectedKV} OLLAMA_NUM_PARALLEL=${slots} ollama serve\n# Then run with context window \nollama run ${modelTag} --num-ctx ${ctx}`;
+      document.getElementById("ollamaCmd").textContent = cmd;
+
+      const tbody = document.getElementById("matrixBody");
+      tbody.innerHTML = Object.keys(QUANT_BPW).map(q => {
+        const w = calcWeightsGB(paramsB, q);
+        const oh = Math.max(0.6, 0.45 + 0.03 * w + 0.06 * slots);
+        const tF16 = w + kvF16GB + oh;
+        const tQ8 = w + calcKvGB(layers, kvHeads, headDim, ctx, slots, "q8_0") + oh;
+        const verdict = tQ8 <= vram
+          ? (tF16 <= vram ? `<span style="color:var(--emerald);font-weight:700;">Fits (f16 &amp; q8_0)</span>` : `<span style="color:var(--gold-400);font-weight:700;">Fits w/ q8_0 KV!</span>`)
+          : `<span style="color:var(--rose);">Exceeds ${vram} GB</span>`;
+        return `<tr class="${q === qKey ? 'active-row' : ''}">
+          <td class="mono"><strong>${q}</strong></td>
+          <td class="mono">${w.toFixed(2)} GB</td>
+          <td class="mono">${tF16.toFixed(2)} GB</td>
+          <td class="mono">${tQ8.toFixed(2)} GB</td>
+          <td>${verdict}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function copyCmd() {
+      navigator.clipboard.writeText(document.getElementById("ollamaCmd").textContent).then(() => {
+        showToast("Copied Ollama launch command!");
+      });
+    }
+
+    calc();
+  </script>
+</body>
+</html>

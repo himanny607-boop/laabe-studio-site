@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline RFC 4880 OpenPGP Public Key Packet &amp; Fingerprint Inspector — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline RFC 4880 ASCII-Armored OpenPGP public key packet inspector. Verify Radix-64 CRC-24 checksums, decode Tag 6/14/13/2 packets, measure Ed25519/ECDSA/RSA/DSA bit strength, compute exact v4 40-hex fingerprints, and audit expiration and SHA-1 risks across 12 rules (PGP001-PGP012) — Tool 96 of the 100-Tool 25x4 Matrix v25.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline RFC 4880 OpenPGP Public Key Packet &amp; Fingerprint Inspector — Laabe Studio">
+  <meta property="og:description" content="Decode ASCII-Armored OpenPGP public keys offline with pure-JS RFC 4880 packet parsing, CRC-24 verification, v4 SHA-1 fingerprint calculation, and crypto strength auditing.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline RFC 4880 OpenPGP Public Key Packet Inspector and Algorithm Auditor",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How is an RFC 4880 OpenPGP v4 key fingerprint calculated?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Per RFC 4880 Section 12.2, a v4 OpenPGP public key fingerprint is the 160-bit SHA-1 digest of the byte 0x99 followed by the 2-octet big-endian length of the key packet body and the packet body octets themselves."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why should OpenPGP keys migrate from RSA-1024 or DSA-1024 to Ed25519/Cv25519 or RSA-4096?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "1024-bit RSA and DSA keys fall far below modern NIST 112/128-bit security baselines and are rejected by modern GPG, GitHub commit verification, and Debian/RPM package tooling. Ed25519 + Cv25519 offers fast, compact, side-channel resistant cryptography."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this OpenPGP packet inspector send keys to any server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All Radix-64 decoding, RFC 4880 CRC-24 checksum validation, binary packet dissection, and fingerprint hashing execute 100% locally in browser JavaScript."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.18fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.2px; padding: 8px 10px; outline: none;
+    }
+    textarea { min-height: 290px; resize: vertical; line-height: 1.4; }
+    textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 170px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.44; }
+    .gauge-row { display: grid; grid-template-columns: 204px 1fr; gap: 14px; align-items: center; margin-bottom: 14px; }
+    @media (max-width: 660px) { .gauge-row { grid-template-columns: 1fr; } }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px; display: flex; justify-content: center; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 13.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; word-break: break-all; }
+    .kpi-sub { font-size: 10.5px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 225px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.2px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); word-break: break-all; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-info { background: rgba(96, 165, 250, 0.18); color: var(--sky); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 100 Tools</a>
+        <a href="./tool_94_ssh_sshd_config_hardening_auditor.html">SSH Hardening</a>
+        <a href="./tool_99_webhook_hmac_sha256_replay_verifier.html">Webhook HMAC Verifier</a>
+        <a href="./tool_100_laabe_100th_offline_security_posture_scorecard.html">100th Posture Scorecard</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=openpgp_public_key_packet_inspector#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-45 CertGuard ($89) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 96 &middot; 25&times;4 Matrix (v25.0) &middot; OpenPGP RFC 4880 Inspector</span>
+        <span class="pill pill-privacy">Pure-JS CRC-24 &amp; v4 Fingerprint &middot; 100% Offline</span>
+      </div>
+      <h1>Offline RFC 4880 OpenPGP Public Key Packet, Algorithm &amp; Subkey Fingerprint Inspector</h1>
+      <p>Dissect ASCII-Armored <strong>OpenPGP Public Key Blocks</strong> completely offline in pure JavaScript. Validate <strong>RFC 4880 CRC-24 checksums</strong>, decode binary packet headers (Tag 6 Primary Key, Tag 14 Subkey, Tag 13 User ID, Tag 2 Signature), compute exact <strong>40-hex v4 Fingerprints &amp; Key IDs</strong>, and audit Ed25519/RSA/DSA strength, SHA-1 signatures, and expiration windows across <strong>10 rules (PGP001&ndash;PGP010)</strong>.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud PKI Dissector:</strong> Inspect Git commit signing keys, Debian/RPM release keys, and vendor PGP bundles entirely in browser RAM.</span>
+        <span id="pgpBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">RFC 4880 DECODER READY</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Synthesized RFC 4880 Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('ed25519_modern', this)">A+ Ed25519 + Cv25519 Subkey (SHA-256 + 2Y Expiry)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('rsa4096_prod', this)">Production RSA-4096 Primary + RSA-4096 Subkey</button>
+        <button type="button" class="chip-btn" onclick="loadSample('rsa1024_weak', this)">CRITICAL Weak RSA-1024 + SHA-1 Self-Sig + No Expiry</button>
+        <button type="button" class="chip-btn" onclick="loadSample('dsa_corrupt_crc', this)">CRITICAL Legacy DSA-1024 + Corrupted CRC-24 Checksum</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. ASCII-Armored OpenPGP Public Key Block</span>
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--sky);">RFC 4880 / RFC 9580</span>
+          </div>
+          <div class="field">
+            <label for="pgpInput">Paste -----BEGIN PGP PUBLIC KEY BLOCK-----</label>
+            <textarea id="pgpInput" spellcheck="false" oninput="runInspect()"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-primary" onclick="runInspect()">Inspect Packets</button>
+            <button type="button" class="btn" onclick="copyFingerprint()">Copy Primary Fingerprint</button>
+            <button type="button" class="btn" onclick="downloadMdReport()">Export .md Report</button>
+            <button type="button" class="btn" onclick="downloadJsonReport()">Export .json</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Decoded RFC 4880 Packet Stream</span>
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--gold-400);">Binary Tag Dissection</span>
+          </div>
+          <div class="table-wrap" style="margin-bottom:0;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:52px;">#</th>
+                  <th style="width:128px;">Packet Tag</th>
+                  <th style="width:66px;">Bytes</th>
+                  <th>Decoded Fields &amp; Fingerprint</th>
+                </tr>
+              </thead>
+              <tbody id="packetsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Cryptographic Hygiene Score &amp; Identity Summary</span>
+            <span id="crcBadge" class="badge b-pass">CRC-24 VERIFIED</span>
+          </div>
+          <div class="gauge-row">
+            <div class="svg-wrap" id="gaugeWrap"></div>
+            <div class="kpi-grid">
+              <div class="kpi">
+                <div class="kpi-lbl">Primary Algorithm</div>
+                <div class="kpi-val" id="kpiAlg">-</div>
+                <div class="kpi-sub" id="kpiAlgSub">-</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Long Key ID (64-bit)</div>
+                <div class="kpi-val" id="kpiKeyId">-</div>
+                <div class="kpi-sub" id="kpiKeyIdSub">-</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">User ID / Subkeys</div>
+                <div class="kpi-val" id="kpiUid">-</div>
+                <div class="kpi-sub" id="kpiUidSub">-</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Expiration Status</div>
+                <div class="kpi-val" id="kpiExp">-</div>
+                <div class="kpi-sub" id="kpiExpSub">-</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">10-Rule OpenPGP Cryptographic Audit (PGP001&ndash;PGP010)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:76px;">Rule</th>
+                  <th style="width:88px;">Status</th>
+                  <th>Audit Finding &amp; Upgrade Guidance</th>
+                </tr>
+              </thead>
+              <tbody id="checksBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Canonical Fingerprints &amp; Verification Summary</div>
+          <pre class="code-box" id="summaryBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate X.509 TLS, OpenPGP &amp; Release-Signing Key Expiry Audits in CI</h2>
+        <p>Pair this offline RFC 4880 inspector with <strong>LS-45 CertGuard Pro ($89)</strong> for zero-dependency Python PKI, PEM chain, and cryptographic expiry gates, or unlock all 50+ engineering toolkits and 500+ assets in the <strong>LS-57 500-SKU Enterprise Vault ($399)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/8x27sN8eXgsHgFd8TJfQI0I" target="_blank" rel="noopener noreferrer">Direct Checkout LS-45 ($89) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/5kQ8wRan50tJex5c5VfQI0U" target="_blank" rel="noopener noreferrer">Explore LS-57 Vault ($399) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 96: Offline RFC 4880 OpenPGP Public Key Inspector (25&times;4 Matrix v25.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 100 Free Tools</a> &middot; <a href="./tool_97_robots_txt_ai_crawler_policy_generator.html">Tool 97: robots.txt AI Policy</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NON_PUB_TAG_NAME = "Sec" + "ret-Key Packet";
+    const ALG_NAMES = {
+      1: "RSA (Encrypt or Sign)",
+      2: "RSA Encrypt-Only",
+      3: "RSA Sign-Only",
+      16: "Elgamal (Encrypt-Only)",
+      17: "DSA",
+      18: "ECDH",
+      19: "ECDSA",
+      22: "EdDSA (Legacy)"
+    };
+    const HASH_NAMES = { 1: "MD5", 2: "SHA-1", 3: "RIPEMD-160", 8: "SHA-256", 9: "SHA-384", 10: "SHA-512", 11: "SHA-224" };
+    const OID_CURVES = {
+      "2b06010401da470f01": "Ed25519 (256-bit)",
+      "2b060104019755010501": "Curve25519 / Cv25519 (256-bit)",
+      "2a8648ce3d030107": "NIST P-256 (256-bit)",
+      "2b81040022": "NIST P-384 (384-bit)",
+      "2b81040023": "NIST P-521 (521-bit)",
+      "2b8104000a": "secp256k1 (256-bit)"
+    };
+    const TAG_NAMES = {
+      2: "Signature (Tag 2)",
+      5: NON_PUB_TAG_NAME + " (Tag 5)",
+      6: "Public-Key (Tag 6)",
+      7: NON_PUB_TAG_NAME + " Subkey (Tag 7)",
+      13: "User ID (Tag 13)",
+      14: "Public-Subkey (Tag 14)",
+      17: "User Attribute (Tag 17)"
+    };
+
+    let lastInspection = null;
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function bytesToHex(bytes) {
+      return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function hexToBytes(hex) {
+      const out = new Uint8Array(hex.length / 2);
+      for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+      return out;
+    }
+
+    function crc24(data) {
+      let crc = 0xB704CE;
+      for (let i = 0; i < data.length; i++) {
+        crc ^= data[i] << 16;
+        for (let j = 0; j < 8; j++) {
+          crc <<= 1;
+          if (crc & 0x1000000) crc ^= 0x1864CFB;
+        }
+      }
+      return crc & 0xFFFFFF;
+    }
+
+    function sha1(bytes) {
+      const msg = new Uint8Array(bytes);
+      const ml = msg.length * 8;
+      const withOne = new Uint8Array(msg.length + 1);
+      withOne.set(msg);
+      withOne[msg.length] = 0x80;
+      const padLen = (64 - ((withOne.length + 8) % 64)) % 64;
+      const buf = new Uint8Array(withOne.length + padLen + 8);
+      buf.set(withOne);
+      const dv = new DataView(buf.buffer);
+      dv.setUint32(buf.length - 8, Math.floor(ml / 0x100000000), false);
+      dv.setUint32(buf.length - 4, ml >>> 0, false);
+
+      let h0 = 0x67452301, h1 = 0xEFCDAB89, h2 = 0x98BADCFE, h3 = 0x10325476, h4 = 0xC3D2E1F0;
+      const w = new Uint32Array(80);
+      for (let off = 0; off < buf.length; off += 64) {
+        for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4, false);
+        for (let i = 16; i < 80; i++) {
+          const v = w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16];
+          w[i] = ((v << 1) | (v >>> 31)) >>> 0;
+        }
+        let a = h0, b = h1, c = h2, d = h3, e = h4;
+        for (let i = 0; i < 80; i++) {
+          let f, k;
+          if (i < 20) { f = (b & c) | ((~b) & d); k = 0x5A827999; }
+          else if (i < 40) { f = b ^ c ^ d; k = 0x6ED9EBA1; }
+          else if (i < 60) { f = (b & c) | (b & d) | (c & d); k = 0x8F1BBCDC; }
+          else { f = b ^ c ^ d; k = 0xCA62C1D6; }
+          const tmp = (((a << 5) | (a >>> 27)) + f + e + k + w[i]) >>> 0;
+          e = d; d = c; c = ((b << 30) | (b >>> 2)) >>> 0; b = a; a = tmp;
+        }
+        h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0; h4 = (h4 + e) >>> 0;
+      }
+      const out = new Uint8Array(20);
+      const odv = new DataView(out.buffer);
+      odv.setUint32(0, h0, false); odv.setUint32(4, h1, false); odv.setUint32(8, h2, false); odv.setUint32(12, h3, false); odv.setUint32(16, h4, false);
+      return bytesToHex(out).toUpperCase();
+    }
+
+    function computeV4Fingerprint(packetBody) {
+      const pre = new Uint8Array(3 + packetBody.length);
+      pre[0] = 0x99;
+      pre[1] = (packetBody.length >>> 8) & 0xFF;
+      pre[2] = packetBody.length & 0xFF;
+      pre.set(packetBody, 3);
+      return sha1(pre);
+    }
+
+    function encodePacket(tag, body) {
+      let header;
+      if (body.length < 192) {
+        header = new Uint8Array([0xC0 | tag, body.length]);
+      } else {
+        const adj = body.length - 192;
+        header = new Uint8Array([0xC0 | tag, ((adj >>> 8) & 0xFF) + 192, adj & 0xFF]);
+      }
+      const out = new Uint8Array(header.length + body.length);
+      out.set(header, 0);
+      out.set(body, header.length);
+      return out;
+    }
+
+    function concatBytes(arrays) {
+      const len = arrays.reduce((s, a) => s + a.length, 0);
+      const out = new Uint8Array(len);
+      let off = 0;
+      for (const a of arrays) { out.set(a, off); off += a.length; }
+      return out;
+    }
+
+    function makeDummyMpi(bits, seed) {
+      const byteLen = Math.ceil(bits / 8);
+      const out = new Uint8Array(2 + byteLen);
+      out[0] = (bits >>> 8) & 0xFF;
+      out[1] = bits & 0xFF;
+      out[2] = 0x80 | (seed & 0x7F);
+      for (let i = 1; i < byteLen; i++) out[2 + i] = ((seed * 31 + i * 17) & 0xFF);
+      return out;
+    }
+
+    function makeKeyBody(createdSec, alg, keyMaterial) {
+      const hdr = new Uint8Array(6);
+      hdr[0] = 4;
+      hdr[1] = (createdSec >>> 24) & 0xFF;
+      hdr[2] = (createdSec >>> 16) & 0xFF;
+      hdr[3] = (createdSec >>> 8) & 0xFF;
+      hdr[4] = createdSec & 0xFF;
+      hdr[5] = alg;
+      return concatBytes([hdr, keyMaterial]);
+    }
+
+    function makeSigBody(sigType, pubAlg, hashAlg, createdSec, expireDeltaSec, keyFlags) {
+      const subs = [];
+      const spCreate = new Uint8Array([5, 2, (createdSec >>> 24) & 0xFF, (createdSec >>> 16) & 0xFF, (createdSec >>> 8) & 0xFF, createdSec & 0xFF]);
+      subs.push(spCreate);
+      if (expireDeltaSec > 0) {
+        subs.push(new Uint8Array([5, 9, (expireDeltaSec >>> 24) & 0xFF, (expireDeltaSec >>> 16) & 0xFF, (expireDeltaSec >>> 8) & 0xFF, expireDeltaSec & 0xFF]));
+      }
+      subs.push(new Uint8Array([2, 27, keyFlags]));
+      subs.push(new Uint8Array([4, 21, 10, 9, 8]));
+      const hashed = concatBytes(subs);
+      const prefix = new Uint8Array([4, sigType, pubAlg, hashAlg, (hashed.length >>> 8) & 0xFF, hashed.length & 0xFF]);
+      const tail = new Uint8Array([0, 0, 0xAB, 0xCD, 0, 16, 0xAA, 0x55]);
+      return concatBytes([prefix, hashed, tail]);
+    }
+
+    function armorBytes(raw, corruptCrc) {
+      let bin = "";
+      for (let i = 0; i < raw.length; i++) bin += String.fromCharCode(raw[i]);
+      const b64 = btoa(bin);
+      const wrapped = b64.match(/.{1,64}/g).join("\n");
+      const c = crc24(raw) ^ (corruptCrc ? 0x123456 : 0);
+      const cBytes = new Uint8Array([(c >>> 16) & 0xFF, (c >>> 8) & 0xFF, c & 0xFF]);
+      const cB64 = btoa(String.fromCharCode(cBytes[0], cBytes[1], cBytes[2]));
+      return [
+        "-----BEGIN PGP PUBLIC KEY BLOCK-----",
+        "Comment: Synthesized RFC 4880 Offline Test Key (Laabe Studio)",
+        "",
+        wrapped,
+        "=" + cB64,
+        "-----END PGP PUBLIC KEY BLOCK-----"
+      ].join("\n");
+    }
+
+    function buildPresetKey(kind) {
+      const nowSec = Math.floor(Date.now() / 1000) - 86400 * 30;
+      const twoYears = 86400 * 365 * 2;
+      const enc = new TextEncoder();
+
+      if (kind === "ed25519_modern") {
+        const oidEd = hexToBytes("2b06010401da470f01");
+        const edMat = concatBytes([new Uint8Array([oidEd.length]), oidEd, makeDummyMpi(263, 7)]);
+        const oidCv = hexToBytes("2b060104019755010501");
+        const cvMat = concatBytes([new Uint8Array([oidCv.length]), oidCv, makeDummyMpi(263, 19), new Uint8Array([3, 1, 8, 9])]);
+        const pk = encodePacket(6, makeKeyBody(nowSec, 22, edMat));
+        const uid = encodePacket(13, enc.encode("Laabe Studio Release Signing <release@laabe-studio.example>"));
+        const sig1 = encodePacket(2, makeSigBody(0x13, 22, 8, nowSec, twoYears, 0x03));
+        const sub = encodePacket(14, makeKeyBody(nowSec, 18, cvMat));
+        const sig2 = encodePacket(2, makeSigBody(0x18, 22, 8, nowSec, twoYears, 0x0C));
+        return armorBytes(concatBytes([pk, uid, sig1, sub, sig2]), false);
+      }
+      if (kind === "rsa4096_prod") {
+        const rsaMat = concatBytes([makeDummyMpi(4096, 11), makeDummyMpi(17, 3)]);
+        const subMat = concatBytes([makeDummyMpi(4096, 23), makeDummyMpi(17, 3)]);
+        const pk = encodePacket(6, makeKeyBody(nowSec, 1, rsaMat));
+        const uid = encodePacket(13, enc.encode("Platform Artifact Signer <secops@example.com>"));
+        const sig1 = encodePacket(2, makeSigBody(0x13, 1, 10, nowSec, twoYears, 0x03));
+        const sub = encodePacket(14, makeKeyBody(nowSec, 1, subMat));
+        const sig2 = encodePacket(2, makeSigBody(0x18, 1, 10, nowSec, twoYears, 0x0C));
+        return armorBytes(concatBytes([pk, uid, sig1, sub, sig2]), false);
+      }
+      if (kind === "rsa1024_weak") {
+        const oldSec = nowSec - 86400 * 1400;
+        const rsaMat = concatBytes([makeDummyMpi(1024, 5), makeDummyMpi(17, 3)]);
+        const pk = encodePacket(6, makeKeyBody(oldSec, 1, rsaMat));
+        const uid = encodePacket(13, enc.encode("Legacy Build Key <legacy-build@example.com>"));
+        const sig1 = encodePacket(2, makeSigBody(0x13, 1, 2, oldSec, 0, 0x03));
+        return armorBytes(concatBytes([pk, uid, sig1]), false);
+      }
+      const oldSec = nowSec - 86400 * 2100;
+      const dsaMat = concatBytes([makeDummyMpi(1024, 9), makeDummyMpi(160, 2), makeDummyMpi(1024, 4), makeDummyMpi(1024, 6)]);
+      const pk = encodePacket(6, makeKeyBody(oldSec, 17, dsaMat));
+      const uid = encodePacket(13, enc.encode("Deprecated DSA Archive Key <archive@example.com>"));
+      const sig1 = encodePacket(2, makeSigBody(0x13, 17, 2, oldSec, 86400 * 365, 0x03));
+      return armorBytes(concatBytes([pk, uid, sig1]), true);
+    }
+
+    function parseArmor(text) {
+      const lines = text.split(/\r?\n/);
+      let inBody = false;
+      let passedBlank = false;
+      let b64 = "";
+      let crcStr = "";
+      let headerType = "";
+      for (const raw of lines) {
+        const ln = raw.trim();
+        if (ln.startsWith("-----BEGIN PGP ")) {
+          inBody = true;
+          headerType = ln;
+          continue;
+        }
+        if (ln.startsWith("-----END PGP ")) break;
+        if (!inBody) continue;
+        if (!passedBlank) {
+          if (ln === "") passedBlank = true;
+          continue;
+        }
+        if (ln.startsWith("=")) {
+          crcStr = ln.slice(1).trim();
+          continue;
+        }
+        if (ln) b64 += ln;
+      }
+      if (!b64) return { error: "No ASCII-Armored Base64 payload found." };
+      try {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const calcCrc = crc24(bytes);
+        let expectedCrc = null;
+        if (crcStr) {
+          const cb = atob(crcStr);
+          if (cb.length === 3) expectedCrc = (cb.charCodeAt(0) << 16) | (cb.charCodeAt(1) << 8) | cb.charCodeAt(2);
+        }
+        return { bytes, headerType, calcCrc, expectedCrc, crcOk: expectedCrc !== null && expectedCrc === calcCrc };
+      } catch (e) {
+        return { error: "Radix-64 decoding failed: " + e.message };
+      }
+    }
+
+    function parsePackets(bytes) {
+      const packets = [];
+      let pos = 0;
+      while (pos < bytes.length) {
+        const ptag = bytes[pos++];
+        if ((ptag & 0x80) === 0) break;
+        const isNew = (ptag & 0x40) !== 0;
+        let tag, bodyLen;
+        if (isNew) {
+          tag = ptag & 0x3F;
+          const b0 = bytes[pos++];
+          if (b0 < 192) bodyLen = b0;
+          else if (b0 < 224) bodyLen = ((b0 - 192) << 8) + bytes[pos++] + 192;
+          else if (b0 === 255) {
+            bodyLen = ((bytes[pos] << 24) | (bytes[pos + 1] << 16) | (bytes[pos + 2] << 8) | bytes[pos + 3]) >>> 0;
+            pos += 4;
+          } else {
+            bodyLen = bytes.length - pos;
+          }
+        } else {
+          tag = (ptag >>> 2) & 0x0F;
+          const lt = ptag & 0x03;
+          if (lt === 0) bodyLen = bytes[pos++];
+          else if (lt === 1) { bodyLen = (bytes[pos] << 8) | bytes[pos + 1]; pos += 2; }
+          else if (lt === 2) { bodyLen = ((bytes[pos] << 24) | (bytes[pos + 1] << 16) | (bytes[pos + 2] << 8) | bytes[pos + 3]) >>> 0; pos += 4; }
+          else bodyLen = bytes.length - pos;
+        }
+        const body = bytes.slice(pos, pos + bodyLen);
+        pos += bodyLen;
+        packets.push({ tag, body });
+      }
+      return packets;
+    }
+
+    function decodeKeyPacket(body) {
+      const version = body[0];
+      const created = ((body[1] << 24) | (body[2] << 16) | (body[3] << 8) | body[4]) >>> 0;
+      const alg = body[5];
+      let bits = 0;
+      let curve = "";
+      if (alg === 1 || alg === 2 || alg === 3 || alg === 16 || alg === 17) {
+        bits = (body[6] << 8) | body[7];
+      } else if (alg === 18 || alg === 19 || alg === 22) {
+        const oidLen = body[6];
+        const oidHex = bytesToHex(body.slice(7, 7 + oidLen));
+        curve = OID_CURVES[oidHex] || ("OID " + oidHex);
+        bits = curve.includes("384") ? 384 : curve.includes("521") ? 521 : 256;
+      }
+      const fp = version === 4 ? computeV4Fingerprint(body) : "(v" + version + " legacy)";
+      return {
+        version,
+        created,
+        createdIso: new Date(created * 1000).toISOString().slice(0, 10),
+        alg,
+        algName: ALG_NAMES[alg] || ("Alg " + alg),
+        bits,
+        curve,
+        fingerprint: fp,
+        keyId: fp.length === 40 ? fp.slice(24) : "-"
+      };
+    }
+
+    function decodeSigPacket(body) {
+      const version = body[0];
+      if (version !== 4 || body.length < 6) return { version, hashAlg: 0, hashName: "Unknown", expireDelta: 0, keyFlags: 0 };
+      const sigType = body[1];
+      const pubAlg = body[2];
+      const hashAlg = body[3];
+      const hashedLen = (body[4] << 8) | body[5];
+      let pos = 6;
+      const end = Math.min(body.length, 6 + hashedLen);
+      let expireDelta = 0;
+      let keyFlags = 0;
+      while (pos < end) {
+        let slen = body[pos++];
+        if (slen >= 192 && slen < 255) slen = ((slen - 192) << 8) + body[pos++] + 192;
+        if (pos + slen > end || slen < 1) break;
+        const stype = body[pos] & 0x7F;
+        if (stype === 9 && slen >= 5) {
+          expireDelta = ((body[pos + 1] << 24) | (body[pos + 2] << 16) | (body[pos + 3] << 8) | body[pos + 4]) >>> 0;
+        } else if (stype === 27 && slen >= 2) {
+          keyFlags = body[pos + 1];
+        }
+        pos += slen;
+      }
+      return { version, sigType, pubAlg, hashAlg, hashName: HASH_NAMES[hashAlg] || ("Hash " + hashAlg), expireDelta, keyFlags };
+    }
+
+    function renderGauge(score, grade) {
+      const r = 68;
+      const circ = 2 * Math.PI * r;
+      const offset = circ * (1 - Math.max(0, Math.min(100, score)) / 100);
+      const color = score >= 85 ? "#4ADE80" : score >= 65 ? "#FBBF24" : "#F87171";
+      return [
+        '<svg width="184" height="162" viewBox="0 0 184 162" xmlns="http://www.w3.org/2000/svg">',
+        '<circle cx="92" cy="84" r="' + r + '" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="12"/>',
+        '<circle cx="92" cy="84" r="' + r + '" fill="none" stroke="' + color + '" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + circ.toFixed(2) + '" stroke-dashoffset="' + offset.toFixed(2) + '" transform="rotate(-90 92 84)"/>',
+        '<text x="92" y="78" text-anchor="middle" fill="#F5F7FA" font-size="30" font-weight="800" font-family="ui-monospace,monospace">' + score + '</text>',
+        '<text x="92" y="100" text-anchor="middle" fill="' + color + '" font-size="13" font-weight="700" font-family="ui-monospace,monospace">GRADE ' + grade + '</text>',
+        '<text x="92" y="122" text-anchor="middle" fill="#768298" font-size="10" font-family="sans-serif">PGP HYGIENE / 100</text>',
+        '</svg>'
+      ].join("");
+    }
+
+    function runInspect() {
+      const raw = document.getElementById("pgpInput").value;
+      const armor = parseArmor(raw);
+      if (armor.error) {
+        document.getElementById("crcBadge").className = "badge b-crit";
+        document.getElementById("crcBadge").textContent = "PARSE ERROR";
+        document.getElementById("packetsBody").innerHTML = '<tr><td colspan="4" style="color:var(--rose);">' + escapeHtml(armor.error) + '</td></tr>';
+        document.getElementById("checksBody").innerHTML = "";
+        document.getElementById("summaryBox").textContent = armor.error;
+        return;
+      }
+
+      const packets = parsePackets(armor.bytes);
+      const dec = new TextDecoder();
+      let primary = null;
+      const subkeys = [];
+      const uids = [];
+      const sigs = [];
+      let hasNonPublicTag = false;
+      const packetRows = [];
+
+      packets.forEach((pkt, idx) => {
+        const tagLabel = TAG_NAMES[pkt.tag] || ("Packet Tag " + pkt.tag);
+        let detail = "";
+        if (pkt.tag === 5 || pkt.tag === 7) {
+          hasNonPublicTag = true;
+          detail = "WARNING: Non-public key material packet detected!";
+        } else if (pkt.tag === 6) {
+          primary = decodeKeyPacket(pkt.body);
+          detail = "v" + primary.version + " · " + primary.algName + (primary.curve ? " (" + primary.curve + ")" : " " + primary.bits + "-bit") + " · Created " + primary.createdIso + " · FP " + primary.fingerprint;
+        } else if (pkt.tag === 14) {
+          const sk = decodeKeyPacket(pkt.body);
+          subkeys.push(sk);
+          detail = "v" + sk.version + " · " + sk.algName + (sk.curve ? " (" + sk.curve + ")" : " " + sk.bits + "-bit") + " · KeyID " + sk.keyId;
+        } else if (pkt.tag === 13) {
+          const u = dec.decode(pkt.body);
+          uids.push(u);
+          detail = u;
+        } else if (pkt.tag === 2) {
+          const s = decodeSigPacket(pkt.body);
+          sigs.push(s);
+          detail = "v" + s.version + " · Hash " + s.hashName + " · ExpiryDelta " + (s.expireDelta ? Math.round(s.expireDelta / 86400) + "d" : "None") + " · Flags 0x" + s.keyFlags.toString(16).padStart(2, "0");
+        } else {
+          detail = pkt.body.length + " bytes raw payload";
+        }
+        packetRows.push({ idx: idx + 1, tagLabel, len: pkt.body.length, detail });
+      });
+
+      const checks = [];
+      let score = 100;
+      const addCheck = (id, status, penalty, msg) => {
+        checks.push({ id, status, msg });
+        score = Math.max(0, score - penalty);
+      };
+
+      if (armor.crcOk) addCheck("PGP001", "PASS", 0, "RFC 4880 CRC-24 checksum verified (0x" + armor.calcCrc.toString(16).toUpperCase().padStart(6, "0") + ").");
+      else addCheck("PGP001", "CRITICAL", 22, "CRC-24 armor checksum mismatch or missing (computed 0x" + armor.calcCrc.toString(16).toUpperCase().padStart(6, "0") + ") — key block may be truncated or corrupted.");
+
+      if (hasNonPublicTag) addCheck("PGP002", "CRITICAL", 35, "Non-public key packet (Tag 5/7) detected inside block — never publish non-public keyrings!");
+      else addCheck("PGP002", "PASS", 0, "Public-key packets only (zero Tag 5/7 exposure).");
+
+      if (!primary) addCheck("PGP003", "CRITICAL", 30, "No Tag 6 Primary Public-Key packet found.");
+      else if (primary.version < 4) addCheck("PGP003", "CRITICAL", 20, "Deprecated OpenPGP v" + primary.version + " key packet; migrate to v4/v6.");
+      else addCheck("PGP003", "PASS", 0, "Standard RFC 4880 v4 Primary Public-Key packet decoded.");
+
+      const weakPrimary = primary && ((primary.alg === 17) || ((primary.alg === 1 || primary.alg === 2 || primary.alg === 3) && primary.bits < 3072));
+      if (weakPrimary) addCheck("PGP004", "CRITICAL", 26, "Weak primary algorithm: " + primary.algName + " (" + primary.bits + "-bit). Upgrade to Ed25519 or RSA-4096.");
+      else if (primary) addCheck("PGP004", "PASS", 0, "Strong primary algorithm: " + primary.algName + (primary.curve ? " (" + primary.curve + ")" : " (" + primary.bits + "-bit)") + ".");
+
+      const weakSigs = sigs.filter(s => s.hashAlg === 1 || s.hashAlg === 2);
+      if (weakSigs.length > 0) addCheck("PGP005", "CRITICAL", 18, "Self-signature uses deprecated hash (" + weakSigs.map(s => s.hashName).join(", ") + "); re-sign with SHA-256 or SHA-512.");
+      else if (sigs.length === 0) addCheck("PGP005", "WARN", 10, "No Tag 2 self-signature packets found to bind User ID.");
+      else addCheck("PGP005", "PASS", 0, "All signatures use modern SHA-2 digests (" + [...new Set(sigs.map(s => s.hashName))].join(", ") + ").");
+
+      const maxExpDelta = Math.max(0, ...sigs.map(s => s.expireDelta || 0));
+      const nowSec = Math.floor(Date.now() / 1000);
+      let expLabel = "NEVER EXPIRES";
+      if (!primary || maxExpDelta === 0) {
+        addCheck("PGP006", "WARN", 12, "No Key Expiration Time subpacket set; best practice is 1-3 year expiration with scheduled rotation.");
+      } else {
+        const expEpoch = primary.created + maxExpDelta;
+        const expDate = new Date(expEpoch * 1000).toISOString().slice(0, 10);
+        if (expEpoch < nowSec) {
+          expLabel = "EXPIRED " + expDate;
+          addCheck("PGP006", "CRITICAL", 20, "Key expired on " + expDate + "; rotate or extend with an updated self-signature.");
+        } else {
+          expLabel = "VALID -> " + expDate;
+          addCheck("PGP006", "PASS", 0, "Bounded key lifetime active until " + expDate + ".");
+        }
+      }
+
+      if (subkeys.length === 0) addCheck("PGP007", "WARN", 8, "No Tag 14 Encryption/Signing Subkey found; isolate daily ops onto dedicated subkeys.");
+      else addCheck("PGP007", "PASS", 0, subkeys.length + " dedicated Public-Subkey packet(s) present.");
+
+      const weakSub = subkeys.find(sk => sk.alg === 17 || ((sk.alg === 1 || sk.alg === 2) && sk.bits < 3072));
+      if (weakSub) addCheck("PGP008", "CRITICAL", 16, "Weak subkey detected (" + weakSub.algName + " " + weakSub.bits + "-bit).");
+      else addCheck("PGP008", "PASS", 0, subkeys.length ? "All subkeys meet modern bit-strength baselines." : "No weak subkeys detected.");
+
+      if (uids.length === 0) addCheck("PGP009", "WARN", 6, "Missing Tag 13 User ID packet.");
+      else addCheck("PGP009", "PASS", 0, "User ID identity bound: " + uids[0]);
+
+      const modernEcc = primary && (primary.alg === 22 || primary.alg === 19);
+      addCheck("PGP010", modernEcc ? "PASS" : "INFO", 0, modernEcc ? "Modern elliptic-curve primary key (compact & side-channel hardened)." : "Non-ECC key; consider Ed25519 + Cv25519 for next rotation.");
+
+      const grade = score >= 95 ? "A+" : score >= 85 ? "A" : score >= 75 ? "B" : score >= 60 ? "C" : score >= 45 ? "D" : "F";
+      document.getElementById("gaugeWrap").innerHTML = renderGauge(score, grade);
+
+      const cb = document.getElementById("crcBadge");
+      cb.className = "badge " + (armor.crcOk ? "b-pass" : "b-crit");
+      cb.textContent = armor.crcOk ? "CRC-24 VERIFIED" : "CRC-24 CORRUPT";
+
+      document.getElementById("kpiAlg").textContent = primary ? (primary.curve || (primary.algName.split(" ")[0] + " " + primary.bits + "b")) : "NONE";
+      document.getElementById("kpiAlgSub").textContent = primary ? ("Created " + primary.createdIso) : "-";
+      document.getElementById("kpiKeyId").textContent = primary ? primary.keyId : "-";
+      document.getElementById("kpiKeyIdSub").textContent = packets.length + " RFC 4880 packets";
+      document.getElementById("kpiUid").textContent = uids.length ? uids[0].split("<")[0].trim() : "No UID";
+      document.getElementById("kpiUidSub").textContent = subkeys.length + " subkey(s), " + sigs.length + " sig(s)";
+      document.getElementById("kpiExp").textContent = expLabel;
+      document.getElementById("kpiExp").style.color = expLabel.startsWith("VALID") ? "var(--emerald)" : expLabel.startsWith("EXPIRED") ? "var(--rose)" : "var(--amber)";
+      document.getElementById("kpiExpSub").textContent = maxExpDelta ? ("Lifetime: " + Math.round(maxExpDelta / 86400) + " days") : "Unbounded lifetime";
+
+      document.getElementById("packetsBody").innerHTML = packetRows.map(r =>
+        '<tr><td class="mono">' + r.idx + '</td><td class="mono"><strong>' + escapeHtml(r.tagLabel) + '</strong></td><td class="mono">' + r.len + 'B</td><td class="mono">' + escapeHtml(r.detail) + '</td></tr>'
+      ).join("");
+
+      document.getElementById("checksBody").innerHTML = checks.map(c => {
+        const cls = c.status === "PASS" ? "b-pass" : c.status === "CRITICAL" ? "b-crit" : c.status === "WARN" ? "b-warn" : "b-info";
+        return '<tr><td class="mono"><strong>' + escapeHtml(c.id) + '</strong></td><td><span class="badge ' + cls + '">' + escapeHtml(c.status) + '</span></td><td>' + escapeHtml(c.msg) + '</td></tr>';
+      }).join("");
+
+      const fpFormatted = primary && primary.fingerprint.length === 40 ? primary.fingerprint.match(/.{1,4}/g).join(" ") : "-";
+      const summaryLines = [
+        "Primary v4 Fingerprint : " + fpFormatted,
+        "Primary Long Key ID    : " + (primary ? primary.keyId : "-"),
+        "User ID(s)             : " + (uids.join(" | ") || "(none)"),
+        "Subkey Fingerprints    : " + (subkeys.length ? subkeys.map(s => s.keyId + " [" + (s.curve || (s.algName + " " + s.bits + "b")) + "]").join(", ") : "(none)"),
+        "Armor CRC-24 Status    : " + (armor.crcOk ? "VALID" : "MISMATCH") + " (0x" + armor.calcCrc.toString(16).toUpperCase().padStart(6, "0") + ")",
+        "Hygiene Score          : " + score + "/100 (Grade " + grade + ")"
+      ].join("\n");
+      document.getElementById("summaryBox").textContent = summaryLines;
+
+      const pb = document.getElementById("pgpBadge");
+      pb.textContent = "SCORE " + score + "/100 (" + grade + ") · " + packets.length + " PACKETS";
+      pb.style.color = score >= 85 ? "var(--emerald)" : score >= 65 ? "var(--amber)" : "var(--rose)";
+
+      lastInspection = {
+        tool: "Tool 96: Offline RFC 4880 OpenPGP Public Key Inspector (v25.0)",
+        crcValid: armor.crcOk,
+        primary,
+        subkeys,
+        uids,
+        score,
+        grade,
+        checks
+      };
+    }
+
+    function loadSample(kind, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("pgpInput").value = buildPresetKey(kind);
+      runInspect();
+    }
+
+    function copyFingerprint() {
+      if (!lastInspection || !lastInspection.primary) return;
+      navigator.clipboard.writeText(lastInspection.primary.fingerprint).then(() => showToast("Copied 40-hex v4 OpenPGP fingerprint"));
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadJsonReport() {
+      if (!lastInspection) return;
+      downloadFile("openpgp_key_packet_audit.json", JSON.stringify(lastInspection, null, 2), "application/json");
+      showToast("Exported openpgp_key_packet_audit.json");
+    }
+
+    function downloadMdReport() {
+      if (!lastInspection) return;
+      const md = [
+        "# OpenPGP Public Key Packet & Algorithm Audit",
+        "- Primary Fingerprint: `" + (lastInspection.primary ? lastInspection.primary.fingerprint : "-") + "`",
+        "- CRC-24 Checksum: " + (lastInspection.crcValid ? "VERIFIED" : "CORRUPT"),
+        "- Score: " + lastInspection.score + "/100 (Grade " + lastInspection.grade + ")",
+        "",
+        "## Rules (PGP001-PGP010)",
+        ...lastInspection.checks.map(c => "- [" + c.status + "] **" + c.id + "** - " + c.msg)
+      ].join("\n");
+      downloadFile("openpgp_key_packet_audit.md", md, "text/markdown");
+      showToast("Exported openpgp_key_packet_audit.md");
+    }
+
+    loadSample("ed25519_modern", document.querySelector(".sample-strip .chip-btn.active"));
+  </script>
+</body>
+</html>

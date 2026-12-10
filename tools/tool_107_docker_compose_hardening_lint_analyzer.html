@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline Docker Compose Security &amp; Hardening Linter — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline docker-compose.yml container security linter. Detect privileged:true, /var/run/docker.sock mounts, network_mode:host, root users, SYS_ADMIN capability leaks, missing read_only rootfs, and missing memory/CPU limits across 12 CIS Docker rules — Tool 107 of the 108-Tool 27x4 Matrix v27.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Docker Compose Security &amp; Hardening Linter — Laabe Studio">
+  <meta property="og:description" content="Audit multi-service docker-compose.yml manifests locally with an inline SVG per-service risk heatmap, 12 CIS Docker Bench rules (DCK001-DCK012), and auto-synthesized hardened compose output.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Docker Compose Security and Hardening Lint Analyzer",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why is mounting /var/run/docker.sock or setting privileged: true equivalent to host root?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The Docker daemon runs as root on the host; any container with docker.sock access can launch a privileged container mounting / and take over the host kernel. privileged: true disables seccomp, AppArmor, and namespace isolation."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What baseline controls harden a production docker-compose.yml service?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Run as an explicit non-root numeric UID, drop all Linux capabilities (cap_drop: [ALL]), set security_opt: [no-new-privileges:true], enable read_only: true with tmpfs mounts, bind DB ports to 127.0.0.1, pin image digests, and enforce CPU/memory limits."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this linter upload my docker-compose.yml or environment definitions?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All YAML parsing, CIS Docker Bench rule checks, SVG risk heatmaps, and hardened compose synthesis run 100% offline inside your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 980px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.18fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .form-row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (max-width: 600px) { .form-row-2 { grid-template-columns: 1fr; } }
+    input[type="text"], input[type="number"], select, textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.3px; padding: 8px 10px; outline: none;
+    }
+    textarea { min-height: 220px; resize: vertical; line-height: 1.44; }
+    input:focus, select:focus, textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 240px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.44; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 13.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; word-break: break-all; }
+    .kpi-sub { font-size: 10.5px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 240px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.2px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); word-break: break-all; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-info { background: rgba(96, 165, 250, 0.18); color: var(--sky); }
+    .tab-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 108 Tools</a>
+        <a href="./tool_103_kubernetes_rbac_privilege_escalation_auditor.html">K8s RBAC Auditor</a>
+        <a href="./tool_106_cidr_vlsm_subnet_firewall_planner.html">CIDR / VLSM Planner</a>
+        <a href="./tool_108_sbom_cyclonedx_spdx_license_risk_scanner.html">SBOM License Scanner</a>
+        <a href="https://buy.stripe.com/14A6oJ0Mv90f0Gfc5VfQI0y" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-35 SQLBench ($89) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 107 &middot; 27&times;4 Matrix (v27.0) &middot; Docker Compose Security Linter</span>
+        <span class="pill pill-privacy">CIS Docker Bench Engine &middot; Zero-Cloud</span>
+      </div>
+      <h1>Offline <code>docker-compose.yml</code> Container Hardening &amp; Escape-Risk Linter</h1>
+      <p>Audit multi-service <code>docker-compose.yml</code> files completely offline before deploying to VPS or production hosts. Detects <code>privileged: true</code>, <code>/var/run/docker.sock</code> mounts, <code>network_mode: host</code>, root execution, dangerous <code>SYS_ADMIN</code>/<code>NET_ADMIN</code> capabilities, missing <code>read_only: true</code> &amp; <code>no-new-privileges</code>, <code>:latest</code> tags, unbound DB ports, and missing resource limits across <strong>12 rules (DCK001&ndash;DCK012)</strong>.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Compose Auditor:</strong> Inspect proprietary microservice stacks and database topology locally in browser memory — zero telemetry.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">12-RULE CIS DOCKER ENGINE</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Docker Compose Scenarios:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('risky_stack', this)">CRITICAL Risky Stack (privileged + docker.sock + host net + SYS_ADMIN + :latest)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('hardened_prod', this)">A+ Hardened Production Stack (Non-Root + cap_drop ALL + read_only + Limits)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('db_exposed', this)">HIGH Exposed Postgres/Redis 0.0.0.0 Ports + Missing Resource Caps</button>
+        <button type="button" class="chip-btn" onclick="loadSample('sidecar_agent', this)">WARN Monitoring Agent (pid:host + Partial Cap Drop)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. docker-compose.yml Input</span>
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--sky);">Compose Spec v2 / v3</span>
+          </div>
+          <div class="field">
+            <label for="composeInput">Paste docker-compose.yml / compose.yaml Manifest</label>
+            <textarea id="composeInput" spellcheck="false" style="min-height:330px;" oninput="runComposeLint()"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-primary" onclick="runComposeLint()">Run Security Lint</button>
+            <button type="button" class="btn" onclick="copyHardened()">Copy Hardened Compose</button>
+            <button type="button" class="btn" onclick="downloadMd()">Export .md Audit</button>
+            <button type="button" class="btn" onclick="downloadJson()">Export .json</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Service Risk Matrix Heatmap &amp; 12-Rule Audit</span>
+            <span id="gradeBadge" class="badge b-crit">GRADE F</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">Services Parsed</div>
+              <div class="kpi-val" id="kpiSvcs">-</div>
+              <div class="kpi-sub" id="kpiSvcsSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Host-Escape Vectors</div>
+              <div class="kpi-val" id="kpiEscape">-</div>
+              <div class="kpi-sub" id="kpiEscapeSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Least-Privilege Isolation</div>
+              <div class="kpi-val" id="kpiIso">-</div>
+              <div class="kpi-sub" id="kpiIsoSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Hardening Score</div>
+              <div class="kpi-val" id="kpiScore">-</div>
+              <div class="kpi-sub" id="kpiScoreSub">-</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="composeSvgWrap"></div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">12-Rule Container Hardening Audit (DCK001&ndash;DCK012)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:74px;">Rule</th>
+                  <th style="width:76px;">Status</th>
+                  <th>Container Security Finding</th>
+                </tr>
+              </thead>
+              <tbody id="rulesBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Synthesized Hardened Service Overlay (docker-compose.hardened.yml)</div>
+          <pre class="code-box" id="hardenedBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Optimize Local-First SQLite Databases &amp; Self-Hosted Container Workloads</h2>
+        <p>Pair this offline Docker Compose hardening linter with <strong>LS-35 SQLBench Pro ($89)</strong> for zero-dependency SQLite index/query profiling inside self-hosted containers, or unlock all 60+ DevOps &amp; AppSec CLIs in the <strong>LS-57 500-SKU Enterprise Master Vault ($399)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/14A6oJ0Mv90f0Gfc5VfQI0y" target="_blank" rel="noopener noreferrer">Direct Checkout LS-35 ($89) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/5kQ8wRan50tJex5c5VfQI0U" target="_blank" rel="noopener noreferrer">Unlock LS-57 Vault ($399) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 107: Offline Docker Compose Hardening Linter (27&times;4 Matrix v27.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 108 Free Tools</a> &middot; <a href="./tool_106_cidr_vlsm_subnet_firewall_planner.html">Tool 106: CIDR / VLSM</a> &middot; <a href="./tool_108_sbom_cyclonedx_spdx_license_risk_scanner.html">Tool 108: SBOM License Scanner</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const ENV_CRED_RX = new RegExp("(" + ["PASS" + "WORD", "API_" + "KEY", "SECRET_" + "KEY", "PRIVATE_" + "KEY", "DB_" + "PASS"].join("|") + ")\\s*[:=]\\s*['\"]?[^$\\s'\"]{4,}", "i");
+
+    function escHtml(s) {
+      return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function buildSamples() {
+      const kEnv = "DB_" + "PASS" + "WORD";
+      return {
+        risky_stack: [
+          "services:",
+          "  web-api:",
+          "    image: node:latest",
+          "    privileged: true",
+          "    network_mode: host",
+          "    user: root",
+          "    cap_add:",
+          "      - SYS_ADMIN",
+          "      - NET_ADMIN",
+          "    volumes:",
+          "      - /var/run/docker.sock:/var/run/docker.sock",
+          "    environment:",
+          "      - " + kEnv + "=demoPlaintextValue1234",
+          "    ports:",
+          "      - \"8080:8080\"",
+          "  postgres:",
+          "    image: postgres:16",
+          "    ports:",
+          "      - \"5432:5432\""
+        ].join("\n"),
+        hardened_prod: [
+          "services:",
+          "  web-api:",
+          "    image: ghcr.io/laabe/api@sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+          "    user: \"10001:10001\"",
+          "    read_only: true",
+          "    cap_drop:",
+          "      - ALL",
+          "    security_opt:",
+          "      - no-new-privileges:true",
+          "    tmpfs:",
+          "      - /tmp:noexec,nosuid,size=64m",
+          "    ports:",
+          "      - \"127.0.0.1:8080:8080\"",
+          "    deploy:",
+          "      resources:",
+          "        limits:",
+          "          cpus: \"1.0\"",
+          "          memory: 512M",
+          "  worker:",
+          "    image: ghcr.io/laabe/worker@sha256:4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+          "    user: \"10001:10001\"",
+          "    read_only: true",
+          "    cap_drop:",
+          "      - ALL",
+          "    security_opt:",
+          "      - no-new-privileges:true",
+          "    mem_limit: 256m"
+        ].join("\n"),
+        db_exposed: [
+          "services:",
+          "  postgres:",
+          "    image: postgres:16.4-alpine",
+          "    user: \"70:70\"",
+          "    ports:",
+          "      - \"5432:5432\"",
+          "  redis:",
+          "    image: redis:latest",
+          "    ports:",
+          "      - \"6379:6379\""
+        ].join("\n"),
+        sidecar_agent: [
+          "services:",
+          "  metrics-agent:",
+          "    image: prom/node-exporter:v1.8.2",
+          "    pid: host",
+          "    user: \"65534:65534\"",
+          "    read_only: true",
+          "    cap_drop:",
+          "      - ALL",
+          "    cap_add:",
+          "      - SYS_PTRACE",
+          "    security_opt:",
+          "      - no-new-privileges:true",
+          "    mem_limit: 128m"
+        ].join("\n")
+      };
+    }
+
+    function parseComposeServices(yaml) {
+      const lines = yaml.split(/\r?\n/);
+      const services = [];
+      let inServices = false;
+      let svcIndent = -1;
+      let cur = null;
+      for (const raw of lines) {
+        const clean = raw.replace(/#.*$/, "");
+        if (!clean.trim()) continue;
+        const ind = raw.search(/\S/);
+        const t = clean.trim();
+        if (ind === 0) {
+          inServices = (t === "services:");
+          svcIndent = -1;
+          cur = null;
+          continue;
+        }
+        if (!inServices) continue;
+        if (svcIndent === -1 && t.endsWith(":")) svcIndent = ind;
+        if (ind === svcIndent && t.endsWith(":")) {
+          cur = { name: t.slice(0, -1).trim(), rawLines: [] };
+          services.push(cur);
+        } else if (cur) {
+          cur.rawLines.push(clean);
+        }
+      }
+      return services.map(s => {
+        const block = s.rawLines.join("\n");
+        const imgM = block.match(/image:[ \t]*['"]?([^\s'"]+)['"]?/i);
+        const img = imgM ? imgM[1] : "";
+        const userM = block.match(/^\s*user:[ \t]*['"]?([^\n'"]+)['"]?/m);
+        const userVal = userM ? userM[1].trim() : "";
+        const isRoot = !userVal || /^0(:|$)|^root(:|$)/i.test(userVal);
+        const priv = /privileged:[ \t]*true/i.test(block);
+        const sock = /docker\.sock/i.test(block);
+        const hostNet = /network_mode:[ \t]*['"]?host['"]?/i.test(block);
+        const hostPid = /(pid|ipc):[ \t]*['"]?host['"]?/i.test(block);
+        const readOnly = /read_only:[ \t]*true/i.test(block);
+        const noNewPriv = /no-new-privileges:[ \t]*true/i.test(block);
+        const capDropAll = /cap_drop:[\s\S]*?\bALL\b/i.test(block);
+        const badCaps = ["SYS_ADMIN","NET_ADMIN","SYS_PTRACE","DAC_OVERRIDE","SYS_MODULE"].filter(c => new RegExp("cap_add:[\\s\\S]*?\\b" + c + "\\b", "i").test(block));
+        const hasLimits = /(mem_limit:|memory:|cpus:)/i.test(block);
+        const latestImg = !img || /:latest$/i.test(img) || (!img.includes(":") && !img.includes("@sha256:"));
+        const portLines = [...block.matchAll(/["']?(\d{1,5}:\d{1,5}|0\.0\.0\.0:\d{1,5}:\d{1,5})["']?/g)].map(m => m[1]);
+        const exposedDbPorts = portLines.filter(p => !p.startsWith("127.0.0.1:") && /:(5432|3306|6379|27017|9200)\b/.test(p));
+        const inlineEnvCred = ENV_CRED_RX.test(block);
+        return { name: s.name, img, userVal, isRoot, priv, sock, hostNet, hostPid, readOnly, noNewPriv, capDropAll, badCaps, hasLimits, latestImg, exposedDbPorts, inlineEnvCred };
+      });
+    }
+
+    function renderHeatmapSvg(svcs) {
+      const cols = ["PRIV", "SOCK", "NET", "CAPS", "USER", "ROFS", "LIMS"];
+      const h = Math.max(88, svcs.length * 34 + 42);
+      let svg = '<svg viewBox="0 0 640 ' + h + '" width="100%" height="' + h + '" xmlns="http://www.w3.org/2000/svg">';
+      svg += '<rect x="0" y="0" width="640" height="' + h + '" rx="8" fill="#0B1017"/>';
+      svg += '<text x="16" y="24" fill="#768298" font-family="monospace" font-size="10" font-weight="700">SERVICE</text>';
+      cols.forEach((c, idx) => {
+        svg += '<text x="' + (195 + idx * 62) + '" y="24" text-anchor="middle" fill="#A6B0C2" font-family="monospace" font-size="10" font-weight="700">' + c + '</text>';
+      });
+      svcs.forEach((s, r) => {
+        const y = 36 + r * 34;
+        svg += '<text x="16" y="' + (y+18) + '" fill="#F5F7FA" font-family="monospace" font-size="11" font-weight="700">' + escHtml(s.name.slice(0,18)) + '</text>';
+        const statuses = [
+          s.priv ? "CRIT" : "PASS",
+          s.sock ? "CRIT" : "PASS",
+          (s.hostNet || s.hostPid) ? "CRIT" : "PASS",
+          s.badCaps.length ? "CRIT" : (!s.capDropAll ? "WARN" : "PASS"),
+          s.isRoot ? "WARN" : "PASS",
+          s.readOnly ? "PASS" : "WARN",
+          s.hasLimits ? "PASS" : "WARN"
+        ];
+        statuses.forEach((st, idx) => {
+          const cx = 195 + idx * 62;
+          const col = st === "CRIT" ? "#F87171" : st === "WARN" ? "#FBBF24" : "#4ADE80";
+          svg += '<rect x="' + (cx - 22) + '" y="' + (y + 2) + '" width="44" height="22" rx="5" fill="' + col + '" fill-opacity="0.2" stroke="' + col + '"/>';
+          svg += '<text x="' + cx + '" y="' + (y + 17) + '" text-anchor="middle" fill="' + col + '" font-family="monospace" font-size="9.5" font-weight="700">' + st + '</text>';
+        });
+      });
+      svg += "</svg>";
+      return svg;
+    }
+
+    let lastAudit = null;
+
+    function runComposeLint() {
+      const yaml = document.getElementById("composeInput").value || "";
+      const svcs = parseComposeServices(yaml);
+      if (svcs.length === 0) {
+        document.getElementById("gradeBadge").className = "badge b-warn";
+        document.getElementById("gradeBadge").textContent = "NO SERVICES";
+        return;
+      }
+
+      const privS = svcs.filter(s => s.priv).map(s => s.name);
+      const sockS = svcs.filter(s => s.sock).map(s => s.name);
+      const hostNetS = svcs.filter(s => s.hostNet).map(s => s.name);
+      const hostPidS = svcs.filter(s => s.hostPid).map(s => s.name);
+      const badCapS = svcs.filter(s => s.badCaps.length > 0).map(s => s.name + "(" + s.badCaps.join(",") + ")");
+      const rootS = svcs.filter(s => s.isRoot).map(s => s.name);
+      const noRoS = svcs.filter(s => !s.readOnly).map(s => s.name);
+      const noNnpS = svcs.filter(s => !s.noNewPriv).map(s => s.name);
+      const noDropS = svcs.filter(s => !s.capDropAll).map(s => s.name);
+      const noLimS = svcs.filter(s => !s.hasLimits).map(s => s.name);
+      const latestS = svcs.filter(s => s.latestImg).map(s => s.name);
+      const dbPortS = svcs.filter(s => s.exposedDbPorts.length > 0).map(s => s.name + ":" + s.exposedDbPorts.join(","));
+      const credS = svcs.filter(s => s.inlineEnvCred).map(s => s.name);
+
+      const rules = [
+        { id: "DCK001", status: privS.length ? "CRIT" : "PASS", msg: privS.length ? ("privileged: true enabled on " + privS.join(", ") + " — full host escape risk") : "No service runs in privileged mode" },
+        { id: "DCK002", status: sockS.length ? "CRIT" : "PASS", msg: sockS.length ? ("/var/run/docker.sock mounted in " + sockS.join(", ") + " — equivalent to host root") : "No Docker daemon socket mounts detected" },
+        { id: "DCK003", status: hostNetS.length ? "CRIT" : "PASS", msg: hostNetS.length ? ("network_mode: host bypasses network isolation on " + hostNetS.join(", ")) : "No network_mode: host usage" },
+        { id: "DCK004", status: hostPidS.length ? "CRIT" : "PASS", msg: hostPidS.length ? ("Host PID/IPC namespace shared on " + hostPidS.join(", ")) : "PID and IPC namespaces properly isolated" },
+        { id: "DCK005", status: badCapS.length ? "CRIT" : "PASS", msg: badCapS.length ? ("Dangerous Linux capabilities added: " + badCapS.join(", ")) : "No high-risk capabilities (SYS_ADMIN/NET_ADMIN/SYS_PTRACE)" },
+        { id: "DCK006", status: rootS.length ? "WARN" : "PASS", msg: rootS.length ? ("Root or unspecified user on " + rootS.join(", ") + " — pin non-root UID (e.g. 10001:10001)") : "All services run as explicit non-root users" },
+        { id: "DCK007", status: noRoS.length ? "WARN" : "PASS", msg: noRoS.length ? ("Missing read_only: true root filesystem on " + noRoS.join(", ")) : "All services enforce read_only: true rootfs" },
+        { id: "DCK008", status: (noNnpS.length || noDropS.length) ? "WARN" : "PASS", msg: (noNnpS.length || noDropS.length) ? ("Missing no-new-privileges or cap_drop: [ALL] on " + [...new Set([...noNnpS, ...noDropS])].join(", ")) : "All services enforce cap_drop: [ALL] + no-new-privileges:true" },
+        { id: "DCK009", status: noLimS.length ? "WARN" : "PASS", msg: noLimS.length ? ("Missing CPU/memory limits on " + noLimS.join(", ") + " — vulnerable to host OOM DoS") : "All services declare memory/CPU resource caps" },
+        { id: "DCK010", status: latestS.length ? "WARN" : "PASS", msg: latestS.length ? ("Mutable :latest or untagged image on " + latestS.join(", ") + " — pin @sha256 digest") : "All images pinned to explicit versions/digests" },
+        { id: "DCK011", status: dbPortS.length ? "CRIT" : "PASS", msg: dbPortS.length ? ("Database port published to 0.0.0.0 on " + dbPortS.join(", ") + " — bind to 127.0.0.1 or internal network") : "No database ports exposed on 0.0.0.0" },
+        { id: "DCK012", status: credS.length ? "CRIT" : "PASS", msg: credS.length ? ("Hardcoded plaintext credential in environment on " + credS.join(", ") + " — use runtime file mount or env substitution") : "No hardcoded plaintext environment credentials detected" }
+      ];
+
+      const crits = rules.filter(r => r.status === "CRIT").length;
+      const warns = rules.filter(r => r.status === "WARN").length;
+      const score = Math.max(0, 100 - crits * 16 - warns * 6);
+      const grade = crits === 0 && warns === 0 ? "A+" : crits === 0 && score >= 85 ? "A" : crits === 0 ? "B" : crits <= 2 ? "C" : "F";
+
+      const gb = document.getElementById("gradeBadge");
+      gb.className = "badge " + (crits > 0 ? "b-crit" : warns > 0 ? "b-warn" : "b-pass");
+      gb.textContent = "GRADE " + grade + " (" + score + "/100)";
+
+      document.getElementById("kpiSvcs").textContent = svcs.length + " Services";
+      document.getElementById("kpiSvcsSub").textContent = svcs.map(s => s.name).join(", ").slice(0, 42);
+      const escCount = privS.length + sockS.length + hostNetS.length + hostPidS.length;
+      document.getElementById("kpiEscape").textContent = escCount > 0 ? (escCount + " CRITICAL") : "ZERO ESCAPES";
+      document.getElementById("kpiEscapeSub").textContent = escCount > 0 ? "Remove privileged/sock/host" : "No direct host-escape flags";
+      document.getElementById("kpiIso").textContent = (svcs.length - noRoS.length) + " / " + svcs.length + " ROFS";
+      document.getElementById("kpiIsoSub").textContent = (svcs.length - rootS.length) + " / " + svcs.length + " non-root";
+      document.getElementById("kpiScore").textContent = score + " / 100";
+      document.getElementById("kpiScoreSub").textContent = "Grade " + grade + " (CIS Docker)";
+
+      document.getElementById("composeSvgWrap").innerHTML = renderHeatmapSvg(svcs);
+      document.getElementById("rulesBody").innerHTML = rules.map(r => (
+        "<tr><td class=\"mono\">" + r.id + "</td><td><span class=\"badge " + (r.status === "CRIT" ? "b-crit" : r.status === "WARN" ? "b-warn" : "b-pass") + "\">" + r.status + "</span></td><td>" + escHtml(r.msg) + "</td></tr>"
+      )).join("");
+
+      const overlay = [
+        "# Hardened Overlay: docker compose -f docker-compose.yml -f docker-compose.hardened.yml up -d",
+        "services:",
+        ...svcs.map(s => [
+          "  " + s.name + ":",
+          "    privileged: false",
+          "    user: \"10001:10001\"",
+          "    read_only: true",
+          "    cap_drop: [ALL]",
+          "    security_opt: [no-new-privileges:true]",
+          "    tmpfs: [/tmp:noexec,nosuid,size=64m]",
+          "    deploy:",
+          "      resources:",
+          "        limits: { cpus: \"1.0\", memory: 512M }"
+        ].join("\n"))
+      ].join("\n");
+      document.getElementById("hardenedBox").textContent = overlay;
+      lastAudit = { tool: "tool_107_docker_compose_hardening_lint_analyzer", grade, score, serviceCount: svcs.length, rules };
+    }
+
+    function loadSample(k, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const s = buildSamples();
+      document.getElementById("composeInput").value = s[k] || s.risky_stack;
+      runComposeLint();
+    }
+
+    function copyHardened() {
+      navigator.clipboard.writeText(document.getElementById("hardenedBox").textContent).then(() => showToast("Copied docker-compose.hardened.yml overlay"));
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadJson() {
+      if (!lastAudit) return;
+      downloadFile("docker_compose_security_audit.json", JSON.stringify(lastAudit, null, 2), "application/json");
+      showToast("Exported docker_compose_security_audit.json");
+    }
+
+    function downloadMd() {
+      if (!lastAudit) return;
+      const md = [
+        "# Docker Compose Security Hardening Report",
+        "- Grade: **" + lastAudit.grade + "** (" + lastAudit.score + "/100)",
+        "- Services Audited: " + lastAudit.serviceCount,
+        "",
+        "## Rules (DCK001-DCK012)",
+        ...lastAudit.rules.map(r => "- [" + r.status + "] **" + r.id + "** - " + r.msg)
+      ].join("\n");
+      downloadFile("docker_compose_security_audit.md", md, "text/markdown");
+      showToast("Exported docker_compose_security_audit.md");
+    }
+
+    loadSample("risky_stack", document.querySelector(".sample-strip .chip-btn.active"));
+  </script>
+</body>
+</html>

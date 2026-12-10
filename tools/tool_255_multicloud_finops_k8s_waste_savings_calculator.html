@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Multi-Cloud FinOps (AWS/GCP/Azure) & Kubernetes Idle Compute/EBS/NAT/GPU Savings Calculator — Laabe Studio</title>
+  <meta name="description" content="100% offline Multi-Cloud FinOps calculator for AWS/GCP/Azure and Kubernetes idle compute, Spot, EBS, NAT Gateway, GPU waste, and RI/Savings Plan annual savings with SVG Cost Waterfall.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Multi-Cloud FinOps & K8s Waste Savings Calculator — Laabe Studio">
+  <meta property="og:description" content="Calculate annual AWS/GCP/Azure + Kubernetes savings across K8s rightsizing, Spot, GPU auto-stop, EBS, NAT Gateway, and RI/SP commitments.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline Multi-Cloud FinOps and Kubernetes Idle Compute EBS NAT GPU Annual Savings Calculator",
+  "applicationCategory": "FinanceApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Which FinOps lever typically delivers the fastest cloud bill reduction?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Deleting unattached EBS/PD volumes, routing S3/ECR traffic through VPC Gateway Endpoints instead of NAT Gateways, and auto-stopping idle GPU nodes deliver immediate savings within 7 days."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How much can Kubernetes rightsizing and Spot nodes save?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Most production clusters over-request CPU/RAM by 40%-55%. Combining Karpenter bin-packing with 30%-40% Spot adoption routinely cuts K8s compute spend by 35%-55%."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this FinOps calculator send cloud billing data to any backend?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All 6 savings levers, SVG waterfall charts, and CFO memos run 100% locally in your browser."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .pill-crown { background: linear-gradient(135deg, rgba(243, 207, 138, 0.3), rgba(217, 167, 90, 0.14)); border-color: rgba(243, 207, 138, 0.85); color: #FDE68A; box-shadow: 0 0 18px rgba(217, 167, 90, 0.25); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 340px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 11.6px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+    .crown-card { border-color: rgba(243, 207, 138, 0.65); background: linear-gradient(165deg, rgba(243, 207, 138, 0.08), var(--bg-card)); }
+
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 260 Tools</a>
+        <a href="./tool_247_enterprise_300seat_devsecops_roi_tco_calculator.html">Tool 247: 300-Seat TCO</a><a href="./tool_256_private_equity_lbo_irr_moic_debt_schedule_calculator.html">Tool 256: PE LBO Calc</a><a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=multicloud_finops_ls120#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-120 FinOps Guard ($129) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 255 &middot; 65&times;4 Matrix (v65.0) &middot; Multi-Cloud FinOps &amp; K8s CFO</span>
+        <span class="pill pill-privacy">AWS / GCP / Azure + K8s / EBS / NAT / GPU Waterfall &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline Multi-Cloud FinOps (AWS/GCP/Azure) &amp; Kubernetes Idle Compute, EBS, NAT &amp; GPU Annual Savings Calculator</h1>
+      <p>Quantify annual cloud waste across <strong>Kubernetes over-provisioned CPU/RAM nodes</strong>, <strong>Spot/Preemptible workload shifts</strong>, <strong>unattached EBS/PD block storage</strong>, <strong>NAT Gateway &amp; Cross-AZ egress</strong>, <strong>idle AI/ML GPU instances</strong>, and <strong>RI / Savings Plan / CUD commitments</strong> on a live <strong>SVG Multi-Cloud FinOps Cost Waterfall Chart</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud FinOps Confidentiality:</strong> Your AWS/GCP/Azure monthly bills, K8s cluster sizing, and GPU spend forecasts never leave local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">6 FINOPS SAVINGS LEVERS &middot; 3-YR CASH RETAINED &middot; SVG COST WATERFALL</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">Cloud Fleet Profiles:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('series_b_k8s_bloat', this)">Series B SaaS ($85k/mo · 52% K8s Idle + 45 TB NAT)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('ai_startup_gpu_nat_spike', this)">AI Inference Startup ($140k/mo · $72k/mo GPU 58% Idle)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('enterprise_multicloud_fleet', this)">Enterprise Multi-Cloud ($420k/mo · 3-Cloud Fleet)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Multi-Cloud Spend &amp; Waste Drivers</span>
+            <span id="finPill" class="mono" style="font-size:11px;color:var(--gold-400);">CFO Ready</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="monthlyCloudSpend">Total Monthly Cloud Spend ($)</label>
+              <input id="monthlyCloudSpend" type="number" min="5000" max="50000000" step="1000" value="85000" oninput="calcFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="k8sNodeMonthly">Monthly K8s Compute Nodes ($)</label>
+              <input id="k8sNodeMonthly" type="number" min="0" max="20000000" step="500" value="38000" oninput="calcFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="k8sIdlePct">K8s Idle / Over-Requested (%)</label>
+              <input id="k8sIdlePct" type="number" min="0" max="85" step="1" value="52" oninput="calcFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="spotShiftPct">Stateless K8s Shift to Spot (%)</label>
+              <input id="spotShiftPct" type="number" min="0" max="80" step="5" value="35" oninput="calcFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="ebsUnattachedGb">Unattached / Oversized EBS+PD (GB)</label>
+              <input id="ebsUnattachedGb" type="number" min="0" max="5000000" step="500" value="18000" oninput="calcFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="natGatewayTb">Monthly NAT / Cross-AZ Traffic (TB)</label>
+              <input id="natGatewayTb" type="number" min="0" max="5000" step="5" value="45" oninput="calcFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="gpuMonthlySpend">Monthly AI/ML GPU Spend ($)</label>
+              <input id="gpuMonthlySpend" type="number" min="0" max="10000000" step="1000" value="18000" oninput="calcFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="gpuIdlePct">Idle GPU Capacity Waste (%)</label>
+              <input id="gpuIdlePct" type="number" min="0" max="90" step="1" value="45" oninput="calcFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="riSpCoveragePct">Current RI / SP / CUD Coverage (%)</label>
+              <input id="riSpCoveragePct" type="number" min="0" max="90" step="5" value="20" oninput="calcFinops()">
+            </div>
+            <div>
+              <label class="field-lbl" for="targetRiSpPct">Target RI / SP / CUD Coverage (%)</label>
+              <input id="targetRiSpPct" type="number" min="0" max="95" step="5" value="65" oninput="calcFinops()">
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+            <button type="button" class="btn btn-primary" onclick="downloadFinMd()">Export FinOps Brief (.md)</button>
+            <button type="button" class="btn" onclick="downloadFinCsv()">Export 6 Levers (.csv)</button>
+            <button type="button" class="btn" onclick="downloadFinJson()">Export JSON (.json)</button>
+            <button type="button" class="btn" onclick="copyFinSummary()">Copy CFO Memo</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Annual Cost Waterfall &amp; FinOps Savings Verdict</span>
+            <span id="finBadge" class="badge b-pass">HIGH-ROI FINOPS TARGET</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Annualized Savings</div>
+              <div class="kpi-val" id="kpiSaveYr" style="color:var(--emerald);">$0</div>
+              <div class="kpi-sub" id="kpiSavePct">0% bill cut</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Optimized Run-Rate</div>
+              <div class="kpi-val" id="kpiOptYr">$0</div>
+              <div class="kpi-sub" id="kpiBaseSub">vs baseline</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">3-Year Cash Retained</div>
+              <div class="kpi-val" id="kpi3Yr" style="color:var(--sky);">$0</div>
+              <div class="kpi-sub">Cumulative EBITDA lift</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Payback vs LS-120</div>
+              <div class="kpi-val" id="kpiPayback" style="color:var(--amber);">&lt; 1d</div>
+              <div class="kpi-sub">LS-120 ($129) one-time</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="finSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>FinOps Optimization Lever</th>
+                  <th>Annual Savings</th>
+                  <th>Share</th>
+                  <th>Engineering Execution Action</th>
+                </tr>
+              </thead>
+              <tbody id="finBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Eliminate Idle K8s Nodes, Orphaned EBS Volumes, NAT Egress &amp; GPU Waste Automatically?</h2>
+        <p>Pair this offline FinOps waterfall calculator with <strong>LS-120 Multi-Cloud FinOps &amp; K8s Cost Guard Pro ($129 One-Time)</strong> (zero-dependency Python CLI auditing AWS CUR, GCP Billing, Azure Cost exports, Kubernetes requests/limits bloat &amp; orphaned volumes offline) &mdash; or unlock every toolkit for 300 seats in <strong>LS-115 300-Seat Enterprise Master Vault ($799 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=multicloud_finops_ls120#products" target="_blank" rel="noopener noreferrer">Unlock LS-120 FinOps Guard ($129) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=multicloud_finops_ls115#products" target="_blank" rel="noopener noreferrer">Unlock LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 255 of 260 &middot; Zero Backend &middot; 100% Offline (65&times;4 Matrix v65.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 260 Free Tools</a> &middot; <a href="./tool_256_private_equity_lbo_irr_moic_debt_schedule_calculator.html">Tool 256: PE LBO IRR/MOIC Calc</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    const PRESETS = {
+      series_b_k8s_bloat: { monthlyCloudSpend: 85000, k8sNodeMonthly: 38000, k8sIdlePct: 52, spotShiftPct: 35, ebsUnattachedGb: 18000, natGatewayTb: 45, gpuMonthlySpend: 18000, gpuIdlePct: 45, riSpCoveragePct: 20, targetRiSpPct: 65 },
+      ai_startup_gpu_nat_spike: { monthlyCloudSpend: 140000, k8sNodeMonthly: 32000, k8sIdlePct: 42, spotShiftPct: 30, ebsUnattachedGb: 24000, natGatewayTb: 90, gpuMonthlySpend: 72000, gpuIdlePct: 58, riSpCoveragePct: 15, targetRiSpPct: 60 },
+      enterprise_multicloud_fleet: { monthlyCloudSpend: 420000, k8sNodeMonthly: 190000, k8sIdlePct: 48, spotShiftPct: 40, ebsUnattachedGb: 65000, natGatewayTb: 180, gpuMonthlySpend: 65000, gpuIdlePct: 40, riSpCoveragePct: 30, targetRiSpPct: 75 }
+    };
+
+    let lastFin = null;
+
+    function fmtUsd(n) {
+      return "$" + Math.round(n).toLocaleString("en-US");
+    }
+
+    function fmtK(n) {
+      if (Math.abs(n) >= 1000000) return "$" + (n / 1000000).toFixed(2) + "M";
+      return "$" + Math.round(n / 1000) + "K";
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      Object.keys(p).forEach(k => {
+        const el = document.getElementById(k);
+        if (el) el.value = p[k];
+      });
+      calcFinops();
+    }
+
+    function renderWaterfallSvg(baseYr, levers, optYr) {
+      const W = 640, H = 236, topY = 40, botY = 188, plotH = botY - topY;
+      const scaleY = v => botY - (Math.max(0, v) / Math.max(1, baseYr)) * plotH;
+      const cols = [
+        { label: "Baseline", val: baseYr, top: baseYr, bot: 0, fill: "#60A5FA", txt: fmtK(baseYr) }
+      ];
+      let running = baseYr;
+      levers.forEach(lv => {
+        const next = Math.max(0, running - lv.save);
+        cols.push({ label: lv.short, val: lv.save, top: running, bot: next, fill: lv.color, txt: "-" + fmtK(lv.save) });
+        running = next;
+      });
+      cols.push({ label: "Optimized", val: optYr, top: optYr, bot: 0, fill: "#4ADE80", txt: fmtK(optYr) });
+
+      const step = 600 / cols.length;
+      const barW = Math.min(54, step - 14);
+      let bars = "", links = "";
+      cols.forEach((c, i) => {
+        const x = 22 + i * step + (step - barW) / 2;
+        const y1 = scaleY(c.top);
+        const y2 = scaleY(c.bot);
+        const h = Math.max(3, y2 - y1);
+        bars += '<rect x="' + x.toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="4" fill="' + c.fill + '" fill-opacity="0.88"/>' +
+          '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + Math.max(34, y1 - 5).toFixed(1) + '" text-anchor="middle" fill="#F5F7FA" font-size="8.6" font-weight="700" font-family="ui-monospace,monospace">' + c.txt + '</text>' +
+          '<text x="' + (x + barW / 2).toFixed(1) + '" y="206" text-anchor="middle" fill="#A6B0C2" font-size="8.4" font-family="ui-monospace,monospace">' + c.label + '</text>';
+        if (i < cols.length - 1) {
+          const connY = (i === 0) ? scaleY(c.top) : scaleY(c.bot);
+          const nx = 22 + (i + 1) * step + (step - barW) / 2;
+          links += '<line x1="' + (x + barW).toFixed(1) + '" y1="' + connY.toFixed(1) + '" x2="' + nx.toFixed(1) + '" y2="' + connY.toFixed(1) + '" stroke="rgba(255,255,255,0.22)" stroke-dasharray="3,2"/>';
+        }
+      });
+
+      return '<svg viewBox="0 0 640 236" width="100%" role="img" aria-label="Multi-Cloud FinOps Annual Cost Waterfall Chart">' +
+        '<rect width="640" height="236" rx="8" fill="#0B1017"/>' +
+        '<text x="14" y="20" fill="#F3CF8A" font-size="11" font-weight="700" font-family="ui-monospace,monospace">MULTI-CLOUD FINOPS ANNUAL COST WATERFALL (BASELINE &rarr; 6 LEVERS &rarr; OPTIMIZED)</text>' +
+        '<line x1="18" y1="' + botY + '" x2="624" y2="' + botY + '" stroke="rgba(255,255,255,0.16)"/>' +
+        links + bars +
+        '<text x="14" y="226" fill="#768298" font-size="8.8" font-family="ui-monospace,monospace">Savings capped at realistic 68% max bill reduction · Models AWS/GCP/Azure + Kubernetes + GPU workloads</text>' +
+      '</svg>';
+    }
+
+    function calcFinops() {
+      const monthlyCloudSpend = Math.max(1000, Number(document.getElementById("monthlyCloudSpend").value) || 0);
+      const k8sNodeMonthly = Math.max(0, Number(document.getElementById("k8sNodeMonthly").value) || 0);
+      const k8sIdlePct = Math.min(90, Math.max(0, Number(document.getElementById("k8sIdlePct").value) || 0));
+      const spotShiftPct = Math.min(85, Math.max(0, Number(document.getElementById("spotShiftPct").value) || 0));
+      const ebsUnattachedGb = Math.max(0, Number(document.getElementById("ebsUnattachedGb").value) || 0);
+      const natGatewayTb = Math.max(0, Number(document.getElementById("natGatewayTb").value) || 0);
+      const gpuMonthlySpend = Math.max(0, Number(document.getElementById("gpuMonthlySpend").value) || 0);
+      const gpuIdlePct = Math.min(95, Math.max(0, Number(document.getElementById("gpuIdlePct").value) || 0));
+      const riCur = Math.min(95, Math.max(0, Number(document.getElementById("riSpCoveragePct").value) || 0));
+      const riTgt = Math.min(95, Math.max(riCur, Number(document.getElementById("targetRiSpPct").value) || riCur));
+
+      const baseYr = monthlyCloudSpend * 12;
+      const k8sRightsize = k8sNodeMonthly * 12 * (k8sIdlePct / 100) * 0.72;
+      const remK8sYr = Math.max(0, k8sNodeMonthly * 12 - k8sRightsize);
+      const k8sSpot = remK8sYr * (spotShiftPct / 100) * 0.62;
+      const gpuSave = gpuMonthlySpend * 12 * (gpuIdlePct / 100) * 0.78;
+      const ebsSave = ebsUnattachedGb * 0.095 * 12;
+      const natSave = natGatewayTb * 1024 * 0.045 * 12 * 0.65;
+      const eligibleCommitBase = Math.max(0, baseYr - k8sRightsize - k8sSpot - gpuSave - ebsSave - natSave) * 0.65;
+      const riSave = eligibleCommitBase * ((riTgt - riCur) / 100) * 0.32;
+
+      const rawTotal = k8sRightsize + k8sSpot + gpuSave + ebsSave + natSave + riSave;
+      const scaleCap = rawTotal > baseYr * 0.68 ? (baseYr * 0.68) / rawTotal : 1;
+
+      const levers = [
+        { name: "K8s Pod Rightsizing + Karpenter", short: "K8s Right", save: k8sRightsize * scaleCap, color: "#F3CF8A", action: "Rightsize CPU/RAM requests via VPA/Goldilocks & consolidate nodes with Karpenter." },
+        { name: "Spot / Preemptible Stateless Nodes", short: "Spot/Pre", save: k8sSpot * scaleCap, color: "#A78BFA", action: "Shift stateless API, batch & CI workers onto Spot with On-Demand fallback." },
+        { name: "Idle GPU Auto-Stop & MIG Packing", short: "GPU Idle", save: gpuSave * scaleCap, color: "#F87171", action: "Auto-suspend dev/notebook GPUs after 15m idle & enable NVIDIA MIG/time-slicing." },
+        { name: "Unattached EBS/PD & gp3 Migration", short: "EBS/PD", save: ebsSave * scaleCap, color: "#FBBF24", action: "Delete unattached volumes, purge stale snapshots & migrate gp2 -> gp3 (-20%)." },
+        { name: "NAT Gateway -> VPC Endpoints", short: "NAT/AZ", save: natSave * scaleCap, color: "#38BDF8", action: "Route S3/ECR/GCS traffic via Gateway Endpoints & enforce topology-aware AZ routing." },
+        { name: "RI / Savings Plan / CUD Expansion", short: "RI/SP/CUD", save: riSave * scaleCap, color: "#34D399", action: "Expand 1-yr Compute Savings Plans / GCP CUDs from " + riCur + "% to " + riTgt + "% coverage." }
+      ];
+
+      const totalSave = levers.reduce((a, b) => a + b.save, 0);
+      const optYr = Math.max(0, baseYr - totalSave);
+      const savePct = (totalSave / Math.max(1, baseYr)) * 100;
+      const paybackHours = totalSave > 0 ? (129 / (totalSave / 8760)) : 9999;
+
+      document.getElementById("finPill").textContent = savePct.toFixed(1) + "% Bill Reduction";
+      document.getElementById("kpiSaveYr").textContent = fmtK(totalSave) + "/yr";
+      document.getElementById("kpiSavePct").textContent = savePct.toFixed(1) + "% annual cut";
+      document.getElementById("kpiOptYr").textContent = fmtK(optYr) + "/yr";
+      document.getElementById("kpiBaseSub").textContent = "vs " + fmtK(baseYr) + "/yr base";
+      document.getElementById("kpi3Yr").textContent = fmtK(totalSave * 3);
+      document.getElementById("kpiPayback").textContent = paybackHours < 24 ? paybackHours.toFixed(1) + " hrs" : (paybackHours / 24).toFixed(1) + " days";
+
+      const badge = document.getElementById("finBadge");
+      if (savePct >= 30) {
+        badge.className = "badge b-pass";
+        badge.textContent = "MASSIVE FINOPS OPPORTUNITY (" + savePct.toFixed(0) + "%)";
+      } else if (savePct >= 15) {
+        badge.className = "badge b-med";
+        badge.textContent = "SOLID FINOPS SAVINGS (" + savePct.toFixed(0) + "%)";
+      } else {
+        badge.className = "badge b-pass";
+        badge.textContent = "WELL-OPTIMIZED FLEET";
+      }
+
+      document.getElementById("finBody").innerHTML = levers.map(lv => {
+        const share = totalSave > 0 ? (lv.save / totalSave) * 100 : 0;
+        return "<tr><td><strong>" + lv.name + "</strong></td><td class='mono' style='color:var(--emerald);font-weight:700;'>" + fmtUsd(lv.save) + "</td><td class='mono'>" + share.toFixed(1) + "%</td><td>" + lv.action + "</td></tr>";
+      }).join("");
+
+      document.getElementById("finSvg").innerHTML = renderWaterfallSvg(baseYr, levers, optYr);
+      lastFin = { baseYr: Math.round(baseYr), optYr: Math.round(optYr), totalSave: Math.round(totalSave), savePct: Number(savePct.toFixed(1)), levers };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadFinMd() {
+      if (!lastFin) return;
+      const lines = [
+        "# Multi-Cloud FinOps & Kubernetes Annual Savings Report",
+        "",
+        "- Baseline Annual Cloud Spend: " + fmtUsd(lastFin.baseYr),
+        "- Annualized FinOps Savings: " + fmtUsd(lastFin.totalSave) + " (" + lastFin.savePct + "%)",
+        "- Optimized Annual Run-Rate: " + fmtUsd(lastFin.optYr),
+        "- 3-Year Cumulative Cash Retained: " + fmtUsd(lastFin.totalSave * 3),
+        "",
+        "| Optimization Lever | Annual Savings | Engineering Action |",
+        "|---|---|---|"
+      ];
+      lastFin.levers.forEach(lv => lines.push("| " + lv.name + " | " + fmtUsd(lv.save) + " | " + lv.action + " |"));
+      downloadBlob("multicloud_finops_savings_plan.md", lines.join(NL), "text/markdown");
+      showToast("Exported FinOps Brief (.md)");
+    }
+
+    function downloadFinCsv() {
+      if (!lastFin) return;
+      const rows = ["lever,annual_savings_usd,action"];
+      lastFin.levers.forEach(lv => rows.push(['"' + lv.name + '"', Math.round(lv.save), '"' + lv.action + '"'].join(",")));
+      downloadBlob("multicloud_finops_levers.csv", rows.join(NL), "text/csv");
+      showToast("Exported FinOps Levers (.csv)");
+    }
+
+    function downloadFinJson() {
+      if (!lastFin) return;
+      downloadBlob("multicloud_finops_model.json", JSON.stringify(lastFin, null, 2), "application/json");
+      showToast("Exported FinOps JSON (.json)");
+    }
+
+    function copyFinSummary() {
+      if (!lastFin) return;
+      const msg = "Multi-Cloud FinOps Summary: Baseline " + fmtUsd(lastFin.baseYr) + "/yr -> Savings " + fmtUsd(lastFin.totalSave) + "/yr (" + lastFin.savePct + "%) -> Optimized " + fmtUsd(lastFin.optYr) + "/yr (3-Yr Cash Retained: " + fmtUsd(lastFin.totalSave * 3) + ").";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(msg).then(() => showToast("Copied CFO FinOps Summary"));
+      } else {
+        showToast("CFO FinOps Summary ready");
+      }
+    }
+
+    loadPreset("series_b_k8s_bloat", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

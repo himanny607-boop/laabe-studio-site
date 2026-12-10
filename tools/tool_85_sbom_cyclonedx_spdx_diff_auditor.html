@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline CycloneDX &amp; SPDX SBOM Diff, Copyleft License &amp; PURL Auditor — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline CycloneDX 1.4/1.5/1.6 and SPDX 2.2/2.3 JSON SBOM diff auditor. Compare baseline vs candidate releases for added, upgraded, downgraded, and removed components, catch AGPL/GPL copyleft license drift, validate PURL coordinates and SHA-256 hashes across 12 supply-chain rules (SBM001-SBM012) — Tool 85 of the 88-Tool 22x4 Matrix v22.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline CycloneDX &amp; SPDX SBOM Diff, Copyleft License &amp; PURL Auditor — Laabe Studio">
+  <meta property="og:description" content="Diff CycloneDX and SPDX JSON SBOMs locally in browser RAM. Detect major upgrades, silent downgrades, AGPL/GPL copyleft license conflicts, missing PURLs, and unhashed components with zero uploads.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline CycloneDX and SPDX SBOM Diff, Copyleft License and PURL Compliance Auditor",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Can this SBOM diff tool compare a CycloneDX baseline against an SPDX candidate?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Both CycloneDX (1.4/1.5/1.6) and SPDX (2.2/2.3) JSON documents are normalized into a canonical component graph keyed by Package URL (PURL) or package name, enabling exact release-to-release diffs even across formats."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why should release pipelines flag silent dependency downgrades and copyleft license drift?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Silent downgrades often reintroduce patched CVEs when lockfiles are merged carelessly, while a single transitive dependency switching from MIT or Apache-2.0 to AGPL-3.0 or SSPL-1.0 can trigger severe commercial compliance obligations."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are my proprietary CycloneDX or SPDX SBOM files uploaded to any server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All JSON parsing, SemVer 2.0.0 diffing, PURL syntax verification, and SPDX copyleft conflict checks run 100% locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.16fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .form-row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (max-width: 600px) { .form-row-2 { grid-template-columns: 1fr; } }
+    input[type="text"], input[type="number"], select, textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.3px; padding: 8px 10px; outline: none;
+    }
+    textarea { min-height: 205px; resize: vertical; line-height: 1.42; }
+    input:focus, select:focus, textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 200px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.45; }
+    .gauge-row { display: grid; grid-template-columns: 204px 1fr; gap: 14px; align-items: center; margin-bottom: 14px; }
+    @media (max-width: 660px) { .gauge-row { grid-template-columns: 1fr; } }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px; display: flex; justify-content: center; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 14.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.6px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 235px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.2px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); word-break: break-all; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-info { background: rgba(96, 165, 250, 0.18); color: var(--sky); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 88 Tools</a>
+        <a href="./tool_86_terraform_iam_least_privilege_policy_linter.html">IAM Least-Privilege</a>
+        <a href="./tool_87_http3_quic_altsvc_header_config_validator.html">HTTP/3 Alt-Svc</a>
+        <a href="./tool_88_sqlite_wal_pragma_tuning_calculator.html">SQLite WAL Tuner</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=sbom_cyclonedx_spdx_diff_auditor#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-37 LicenseAudit Pro ($89) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 85 &middot; Supply-Chain SBOM Diff (v22.0)</span>
+        <span class="pill pill-privacy">CycloneDX &amp; SPDX &middot; PURL + Copyleft Gate &middot; 100% Offline</span>
+      </div>
+      <h1>Offline CycloneDX &amp; SPDX SBOM Diff, Copyleft License &amp; PURL Auditor</h1>
+      <p>Normalize and diff <strong>CycloneDX (1.4&ndash;1.6)</strong> and <strong>SPDX (2.2&ndash;2.3)</strong> JSON Software Bills of Materials offline. Spot <strong>added, upgraded, silently downgraded, and removed components</strong>, block <strong>AGPL/GPL/SSPL copyleft license drift</strong>, and verify <strong>PURL coordinates &amp; SHA-256 hashes</strong> across <strong>12 supply-chain rules (SBM001&ndash;SBM012)</strong>.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Upload Supply-Chain Sandbox:</strong> Inspect confidential internal release manifests and pre-M&amp;A dependency inventories purely in browser memory.</span>
+        <span id="formatBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">CYCLONEDX &harr; SPDX ENGINE READY</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">SBOM Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('clean_release', this)">A+ Clean CycloneDX 1.5 Patch Upgrade</button>
+        <button type="button" class="chip-btn" onclick="loadSample('copyleft_drift', this)">AGPL-3.0 / GPL-3.0 Copyleft Drift Alert</button>
+        <button type="button" class="chip-btn" onclick="loadSample('downgrade_unpinned', this)">Silent Downgrade + Missing PURL &amp; Hashes</button>
+        <button type="button" class="chip-btn" onclick="loadSample('spdx_cross_diff', this)">SPDX 2.3 Baseline vs Candidate Major Bump</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Baseline SBOM JSON (Previous Release)</span>
+            <span id="baseFmtTag" style="font-family:var(--font-mono);font-size:11px;color:var(--sky);">Auto-detect</span>
+          </div>
+          <div class="field">
+            <label for="baseInput">Paste CycloneDX or SPDX Baseline JSON</label>
+            <textarea id="baseInput" spellcheck="false" oninput="runAudit()"></textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Candidate SBOM JSON &amp; License Policy</span>
+            <span id="candFmtTag" style="font-family:var(--font-mono);font-size:11px;color:var(--gold-400);">Auto-detect</span>
+          </div>
+          <div class="field">
+            <label for="candInput">Paste CycloneDX or SPDX Candidate JSON</label>
+            <textarea id="candInput" spellcheck="false" oninput="runAudit()"></textarea>
+          </div>
+          <div class="form-row-2">
+            <div class="field">
+              <label for="policyMode">Distribution &amp; License Policy</label>
+              <select id="policyMode" onchange="runAudit()">
+                <option value="commercial_saas">Commercial SaaS / Proprietary Binary (Block GPL/AGPL/SSPL)</option>
+                <option value="internal_only">Internal Microservice (Block AGPL/SSPL, Warn GPL)</option>
+                <option value="permissive_oss">Apache-2.0 / MIT OSS Library (Block Copyleft)</option>
+                <option value="gpl_oss">GPL-3.0 Open Source Project (Allow GPL, Flag Unknown)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="diffFilter">Component Diff Table Filter</label>
+              <select id="diffFilter" onchange="runAudit()">
+                <option value="all">Show All Components</option>
+                <option value="changed">Changed / Added / Removed Only</option>
+                <option value="risky">Copyleft / Downgrade / Missing PURL Only</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+            <button type="button" class="btn btn-primary" onclick="copyDiffSummary()">Copy Diff Summary</button>
+            <button type="button" class="btn" onclick="downloadJsonReport()">Export Audit .json</button>
+            <button type="button" class="btn" onclick="downloadMdReport()">Export Report .md</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Release Supply-Chain Diff &amp; Compliance Gate</span>
+            <span id="postureBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">A+ RELEASE READY</span>
+          </div>
+
+          <div class="gauge-row">
+            <div class="svg-wrap">
+              <svg id="scoreGaugeSvg" viewBox="0 0 210 155" width="200" height="148" role="img" aria-label="SBOM Compliance Score Gauge"></svg>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi">
+                <div class="kpi-lbl">Candidate Components</div>
+                <div class="kpi-val" id="kpiTotal">0</div>
+                <div class="kpi-sub" id="kpiTotalSub">Baseline: 0</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Diff Delta (+ / &uarr; / &darr; / -)</div>
+                <div class="kpi-val" id="kpiDelta" style="color:var(--sky);">0 / 0 / 0 / 0</div>
+                <div class="kpi-sub" id="kpiDeltaSub">Release churn</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Copyleft / Unknown</div>
+                <div class="kpi-val" id="kpiLicense" style="color:var(--emerald);">0 / 0</div>
+                <div class="kpi-sub" id="kpiLicenseSub">Policy conflicts</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">PURL &amp; SHA-256</div>
+                <div class="kpi-val" id="kpiCoverage">100% / 100%</div>
+                <div class="kpi-sub" id="kpiCoverageSub">NTIA minimum elements</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Component Release Diff Matrix (Baseline &rarr; Candidate)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Component</th>
+                  <th>Delta</th>
+                  <th>Version</th>
+                  <th>License &amp; PURL</th>
+                </tr>
+              </thead>
+              <tbody id="diffBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Supply-Chain &amp; License Gate Rules (SBM001&ndash;SBM012)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule</th>
+                  <th>Status</th>
+                  <th>Diagnostic &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="checksBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:4px;">Release Gate Summary &amp; CI Checklist</div>
+          <pre class="code-box" id="summaryBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate SBOM Diffing, SPDX Copyleft Gates &amp; License Attribution in CI/CD</h2>
+        <p>Pair this browser auditor with <strong>LS-37 LicenseAudit Pro ($89)</strong> for zero-dependency Python CI/CD SBOM policy gates and automated legal notice generation, or unlock all 50+ local-first engineering toolkits inside <strong>LS-34 Enterprise Vault ($299)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=sbom_cyclonedx_spdx_diff_auditor#products" target="_blank" rel="noopener noreferrer">Explore LS-37 &amp; LS-34 Vault &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/dRm4gBgLtfoD88HgmbfQI0A" target="_blank" rel="noopener noreferrer">Direct Checkout LS-37 ($89)</a>
+        <a class="btn" href="https://buy.stripe.com/fZu28t52L4JZ9cLfi7fQI0x" target="_blank" rel="noopener noreferrer">LS-34 Enterprise Vault ($299)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 85: Offline CycloneDX &amp; SPDX SBOM Diff &amp; Copyleft Auditor (22&times;4 Matrix v22.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 88 Free Tools</a> &middot; <a href="./tool_86_terraform_iam_least_privilege_policy_linter.html">Tool 86: IAM Policy Linter</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PERMISSIVE_LICENSES = new Set([
+      "MIT", "APACHE-2.0", "BSD-2-CLAUSE", "BSD-3-CLAUSE", "ISC", "0BSD",
+      "UNLICENSE", "CC0-1.0", "ZLIB", "BSL-1.0", "PSF-2.0", "ARTISTIC-2.0"
+    ]);
+    const WEAK_COPYLEFT_LICENSES = new Set([
+      "LGPL-2.1-ONLY", "LGPL-2.1-OR-LATER", "LGPL-3.0-ONLY", "LGPL-3.0-OR-LATER",
+      "MPL-2.0", "EPL-2.0", "CDDL-1.0", "EUPL-1.2"
+    ]);
+    const STRONG_COPYLEFT_LICENSES = new Set([
+      "GPL-2.0-ONLY", "GPL-2.0-OR-LATER", "GPL-3.0-ONLY", "GPL-3.0-OR-LATER",
+      "AGPL-3.0-ONLY", "AGPL-3.0-OR-LATER", "SSPL-1.0", "CPAL-1.0", "OSL-3.0", "GPL-2.0", "GPL-3.0", "AGPL-3.0"
+    ]);
+    const KNOWN_PURL_TYPES = new Set([
+      "npm", "pypi", "cargo", "golang", "maven", "nuget", "gem", "composer",
+      "oci", "docker", "deb", "rpm", "apk", "generic", "github", "swift", "cocoapods", "pub"
+    ]);
+
+    const SBOM_SAMPLES = {
+      clean_release: {
+        policy: "commercial_saas",
+        base: {
+          bomFormat: "CycloneDX",
+          specVersion: "1.5",
+          version: 1,
+          metadata: {
+            timestamp: "2026-11-28T10:00:00Z",
+            tools: [{ vendor: "Laabe Studio", name: "licenseaudit-cli", version: "2.4.0" }],
+            component: { type: "application", name: "billing-api", version: "2.4.0" }
+          },
+          components: [
+            {
+              type: "library", name: "fastapi", version: "0.115.4",
+              purl: "pkg:pypi/fastapi@0.115.4",
+              licenses: [{ license: { id: "MIT" } }],
+              hashes: [{ alg: "SHA-256", content: "2c91a4b68d1e7f9023ab12cd45ef67890123456789abcdef0123456789abcdef" }]
+            },
+            {
+              type: "library", name: "pydantic", version: "2.9.2",
+              purl: "pkg:pypi/pydantic@2.9.2",
+              licenses: [{ license: { id: "MIT" } }],
+              hashes: [{ alg: "SHA-256", content: "8f31c9e7a2b40123456789abcdef0123456789abcdef0123456789abcdef1122" }]
+            },
+            {
+              type: "library", name: "httpx", version: "0.27.2",
+              purl: "pkg:pypi/httpx@0.27.2",
+              licenses: [{ license: { id: "BSD-3-Clause" } }],
+              hashes: [{ alg: "SHA-256", content: "4a77b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f607" }]
+            },
+            {
+              type: "library", name: "cryptography", version: "43.0.1",
+              purl: "pkg:pypi/cryptography@43.0.1",
+              licenses: [{ license: { id: "Apache-2.0" } }],
+              hashes: [{ alg: "SHA-256", content: "9d10e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1" }]
+            }
+          ]
+        },
+        cand: {
+          bomFormat: "CycloneDX",
+          specVersion: "1.5",
+          version: 2,
+          metadata: {
+            timestamp: "2026-12-09T04:30:00Z",
+            tools: [{ vendor: "Laabe Studio", name: "licenseaudit-cli", version: "2.5.0" }],
+            component: { type: "application", name: "billing-api", version: "2.5.0" }
+          },
+          components: [
+            {
+              type: "library", name: "fastapi", version: "0.115.6",
+              purl: "pkg:pypi/fastapi@0.115.6",
+              licenses: [{ license: { id: "MIT" } }],
+              hashes: [{ alg: "SHA-256", content: "5f91a4b68d1e7f9023ab12cd45ef67890123456789abcdef0123456789abc001" }]
+            },
+            {
+              type: "library", name: "pydantic", version: "2.10.3",
+              purl: "pkg:pypi/pydantic@2.10.3",
+              licenses: [{ license: { id: "MIT" } }],
+              hashes: [{ alg: "SHA-256", content: "7e31c9e7a2b40123456789abcdef0123456789abcdef0123456789abcdef9988" }]
+            },
+            {
+              type: "library", name: "httpx", version: "0.28.1",
+              purl: "pkg:pypi/httpx@0.28.1",
+              licenses: [{ license: { id: "BSD-3-Clause" } }],
+              hashes: [{ alg: "SHA-256", content: "3b77b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f608" }]
+            },
+            {
+              type: "library", name: "cryptography", version: "43.0.3",
+              purl: "pkg:pypi/cryptography@43.0.3",
+              licenses: [{ license: { id: "Apache-2.0" } }],
+              hashes: [{ alg: "SHA-256", content: "1c10e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d2" }]
+            },
+            {
+              type: "library", name: "structlog", version: "24.4.0",
+              purl: "pkg:pypi/structlog@24.4.0",
+              licenses: [{ license: { id: "Apache-2.0" } }],
+              hashes: [{ alg: "SHA-256", content: "6a12b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f80" }]
+            }
+          ]
+        }
+      },
+      copyleft_drift: {
+        policy: "commercial_saas",
+        base: {
+          bomFormat: "CycloneDX",
+          specVersion: "1.5",
+          metadata: {
+            timestamp: "2026-11-15T12:00:00Z",
+            component: { type: "application", name: "doc-renderer", version: "1.8.0" }
+          },
+          components: [
+            {
+              type: "library", name: "pdf-engine", version: "3.2.0",
+              purl: "pkg:npm/pdf-engine@3.2.0",
+              licenses: [{ license: { id: "Apache-2.0" } }],
+              hashes: [{ alg: "SHA-256", content: "aaaa1111bbbb2222cccc3333dddd4444eeee5555ffff66667777888899990000" }]
+            },
+            {
+              type: "library", name: "fast-xml", version: "4.4.1",
+              purl: "pkg:npm/fast-xml@4.4.1",
+              licenses: [{ license: { id: "MIT" } }],
+              hashes: [{ alg: "SHA-256", content: "bbbb1111cccc2222dddd3333eeee4444ffff5555000011112222333344445555" }]
+            },
+            {
+              type: "library", name: "redis-client", version: "4.6.10",
+              purl: "pkg:npm/redis-client@4.6.10",
+              licenses: [{ license: { id: "MIT" } }],
+              hashes: [{ alg: "SHA-256", content: "cccc1111dddd2222eeee3333ffff444400005555111122223333444455556666" }]
+            }
+          ]
+        },
+        cand: {
+          bomFormat: "CycloneDX",
+          specVersion: "1.5",
+          metadata: {
+            timestamp: "2026-12-09T04:45:00Z",
+            component: { type: "application", name: "doc-renderer", version: "2.0.0" }
+          },
+          components: [
+            {
+              type: "library", name: "pdf-engine", version: "4.0.0",
+              purl: "pkg:npm/pdf-engine@4.0.0",
+              licenses: [{ license: { id: "AGPL-3.0-only" } }],
+              hashes: [{ alg: "SHA-256", content: "aaaa9999bbbb2222cccc3333dddd4444eeee5555ffff66667777888899990001" }]
+            },
+            {
+              type: "library", name: "fast-xml", version: "4.5.0",
+              purl: "pkg:npm/fast-xml@4.5.0",
+              licenses: [{ license: { id: "MIT" } }],
+              hashes: [{ alg: "SHA-256", content: "bbbb9999cccc2222dddd3333eeee4444ffff5555000011112222333344445556" }]
+            },
+            {
+              type: "library", name: "redis-client", version: "5.0.0",
+              purl: "pkg:npm/redis-client@5.0.0",
+              licenses: [{ license: { id: "SSPL-1.0" } }],
+              hashes: [{ alg: "SHA-256", content: "cccc9999dddd2222eeee3333ffff444400005555111122223333444455556667" }]
+            },
+            {
+              type: "library", name: "ghost-codec", version: "1.2.4",
+              purl: "pkg:npm/ghost-codec@1.2.4",
+              licenses: [{ license: { id: "GPL-3.0-only" } }],
+              hashes: [{ alg: "SHA-256", content: "dddd9999eeee2222ffff33330000444411115555222233334444555566667777" }]
+            }
+          ]
+        }
+      },
+      downgrade_unpinned: {
+        policy: "commercial_saas",
+        base: {
+          bomFormat: "CycloneDX",
+          specVersion: "1.5",
+          metadata: {
+            timestamp: "2026-11-20T09:00:00Z",
+            component: { type: "application", name: "edge-gateway", version: "3.1.2" }
+          },
+          components: [
+            {
+              type: "library", name: "openssl-wrapper", version: "3.2.1",
+              purl: "pkg:cargo/openssl-wrapper@3.2.1",
+              licenses: [{ license: { id: "Apache-2.0" } }],
+              hashes: [{ alg: "SHA-256", content: "1111222233334444555566667777888899990000aaaabbbbccccddddeeeeffff" }]
+            },
+            {
+              type: "library", name: "hyper", version: "1.4.1",
+              purl: "pkg:cargo/hyper@1.4.1",
+              licenses: [{ license: { id: "MIT" } }],
+              hashes: [{ alg: "SHA-256", content: "222233334444555566667777888899990000aaaabbbbccccddddeeeeffff1111" }]
+            },
+            {
+              type: "library", name: "tokio", version: "1.40.0",
+              purl: "pkg:cargo/tokio@1.40.0",
+              licenses: [{ license: { id: "MIT" } }],
+              hashes: [{ alg: "SHA-256", content: "33334444555566667777888899990000aaaabbbbccccddddeeeeffff11112222" }]
+            }
+          ]
+        },
+        cand: {
+          bomFormat: "CycloneDX",
+          specVersion: "1.5",
+          components: [
+            {
+              type: "library", name: "openssl-wrapper", version: "3.0.8",
+              purl: "pkg:cargo/openssl-wrapper@3.0.8",
+              licenses: [{ license: { id: "Apache-2.0" } }]
+            },
+            {
+              type: "library", name: "hyper", version: "1.4.1",
+              purl: "invalid-purl-no-scheme",
+              licenses: [{ license: { id: "MIT" } }]
+            },
+            {
+              type: "library", name: "hyper", version: "0.14.28",
+              purl: "pkg:cargo/hyper@0.14.28",
+              licenses: [{ license: { id: "MIT" } }]
+            },
+            {
+              type: "library", name: "internal-codec", version: "0.9.1",
+              licenses: []
+            }
+          ]
+        }
+      },
+      spdx_cross_diff: {
+        policy: "permissive_oss",
+        base: {
+          spdxVersion: "SPDX-2.3",
+          SPDXID: "SPDXRef-DOCUMENT",
+          name: "analytics-sdk-2.1.0",
+          creationInfo: {
+            created: "2026-11-10T08:00:00Z",
+            creators: ["Tool: spdx-gen-2.1"]
+          },
+          packages: [
+            {
+              SPDXID: "SPDXRef-pkg-arrow",
+              name: "apache-arrow",
+              versionInfo: "17.0.0",
+              licenseConcluded: "Apache-2.0",
+              checksums: [{ algorithm: "SHA256", checksumValue: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" }],
+              externalRefs: [{ referenceCategory: "PACKAGE-MANAGER", referenceType: "purl", referenceLocator: "pkg:npm/apache-arrow@17.0.0" }]
+            },
+            {
+              SPDXID: "SPDXRef-pkg-zod",
+              name: "zod",
+              versionInfo: "3.23.8",
+              licenseConcluded: "MIT",
+              checksums: [{ algorithm: "SHA256", checksumValue: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08" }],
+              externalRefs: [{ referenceCategory: "PACKAGE-MANAGER", referenceType: "purl", referenceLocator: "pkg:npm/zod@3.23.8" }]
+            }
+          ]
+        },
+        cand: {
+          spdxVersion: "SPDX-2.3",
+          SPDXID: "SPDXRef-DOCUMENT",
+          name: "analytics-sdk-3.0.0",
+          creationInfo: {
+            created: "2026-12-09T05:00:00Z",
+            creators: ["Tool: spdx-gen-2.3"]
+          },
+          packages: [
+            {
+              SPDXID: "SPDXRef-pkg-arrow",
+              name: "apache-arrow",
+              versionInfo: "18.1.0",
+              licenseConcluded: "Apache-2.0",
+              checksums: [{ algorithm: "SHA256", checksumValue: "1f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a19" }],
+              externalRefs: [{ referenceCategory: "PACKAGE-MANAGER", referenceType: "purl", referenceLocator: "pkg:npm/apache-arrow@18.1.0" }]
+            },
+            {
+              SPDXID: "SPDXRef-pkg-zod",
+              name: "zod",
+              versionInfo: "3.24.1",
+              licenseConcluded: "MIT",
+              checksums: [{ algorithm: "SHA256", checksumValue: "2f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a20" }],
+              externalRefs: [{ referenceCategory: "PACKAGE-MANAGER", referenceType: "purl", referenceLocator: "pkg:npm/zod@3.24.1" }]
+            },
+            {
+              SPDXID: "SPDXRef-pkg-chart",
+              name: "canvas-plot",
+              versionInfo: "1.0.2",
+              licenseConcluded: "NOASSERTION",
+              externalRefs: [{ referenceCategory: "PACKAGE-MANAGER", referenceType: "purl", referenceLocator: "pkg:npm/canvas-plot@1.0.2" }]
+            }
+          ]
+        }
+      }
+    };
+
+    let lastAudit = null;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.remove("show"), 2400);
+    }
+
+    function escapeHtml(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function parseSemver(v) {
+      const m = String(v || "").trim().replace(/^v/i, "").match(/^(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?/);
+      if (!m) return null;
+      return {
+        major: parseInt(m[1], 10) || 0,
+        minor: parseInt(m[2] || "0", 10) || 0,
+        patch: parseInt(m[3] || "0", 10) || 0,
+        pre: m[4] || ""
+      };
+    }
+
+    function compareVersions(oldV, newV) {
+      if (String(oldV || "") === String(newV || "")) return { kind: "UNCHANGED", cmp: 0 };
+      const a = parseSemver(oldV);
+      const b = parseSemver(newV);
+      if (!a || !b) return { kind: "CHANGED", cmp: 1 };
+      if (b.major !== a.major) return { kind: b.major > a.major ? "UPGRADED_MAJOR" : "DOWNGRADED", cmp: b.major > a.major ? 1 : -1 };
+      if (b.minor !== a.minor) return { kind: b.minor > a.minor ? "UPGRADED_MINOR" : "DOWNGRADED", cmp: b.minor > a.minor ? 1 : -1 };
+      if (b.patch !== a.patch) return { kind: b.patch > a.patch ? "UPGRADED_PATCH" : "DOWNGRADED", cmp: b.patch > a.patch ? 1 : -1 };
+      if (a.pre && !b.pre) return { kind: "UPGRADED_PATCH", cmp: 1 };
+      if (!a.pre && b.pre) return { kind: "DOWNGRADED", cmp: -1 };
+      return { kind: b.pre > a.pre ? "UPGRADED_PATCH" : "DOWNGRADED", cmp: b.pre > a.pre ? 1 : -1 };
+    }
+
+    function validatePurl(purl) {
+      if (!purl || typeof purl !== "string") return { valid: false, reason: "Missing PURL" };
+      const s = purl.trim();
+      if (!s.startsWith("pkg:")) return { valid: false, reason: "Must start with pkg:" };
+      const rest = s.slice(4);
+      const slashIdx = rest.indexOf("/");
+      if (slashIdx <= 0) return { valid: false, reason: "Missing pkg:type/name" };
+      const ptype = rest.slice(0, slashIdx).toLowerCase();
+      const tail = rest.slice(slashIdx + 1);
+      const atIdx = tail.lastIndexOf("@");
+      const namePart = atIdx >= 0 ? tail.slice(0, atIdx) : tail;
+      const verPart = atIdx >= 0 ? tail.slice(atIdx + 1).split("?")[0].split("#")[0] : "";
+      if (!namePart) return { valid: false, reason: "Empty package name" };
+      if (!verPart) return { valid: false, reason: "Unpinned PURL (missing @version)" };
+      return { valid: true, type: ptype, knownType: KNOWN_PURL_TYPES.has(ptype), name: namePart, version: verPart };
+    }
+
+    function classifyLicense(rawExpr) {
+      const expr = String(rawExpr || "").trim();
+      if (!expr || expr.toUpperCase() === "NOASSERTION" || expr.toUpperCase() === "NONE" || expr.toUpperCase() === "UNKNOWN") {
+        return { category: "UNKNOWN", tokens: [expr || "UNKNOWN"] };
+      }
+      const tokens = expr
+        .replace(/[()]/g, " ")
+        .split(/\s+(?:AND|OR|WITH)\s+/i)
+        .map(t => t.trim().toUpperCase())
+        .filter(Boolean);
+      let hasStrong = false;
+      let hasWeak = false;
+      let hasPermissive = false;
+      let hasUnknown = false;
+      tokens.forEach(tok => {
+        if (STRONG_COPYLEFT_LICENSES.has(tok) || tok.indexOf("AGPL") !== -1 || tok.indexOf("SSPL") !== -1 || tok.startsWith("GPL-")) {
+          hasStrong = true;
+        } else if (WEAK_COPYLEFT_LICENSES.has(tok) || tok.startsWith("LGPL-") || tok.startsWith("MPL-")) {
+          hasWeak = true;
+        } else if (PERMISSIVE_LICENSES.has(tok)) {
+          hasPermissive = true;
+        } else {
+          hasUnknown = true;
+        }
+      });
+      const isOrExpr = /\s+OR\s+/i.test(expr);
+      if (isOrExpr && hasPermissive && !hasUnknown) return { category: "PERMISSIVE", tokens };
+      if (hasStrong) return { category: "STRONG_COPYLEFT", tokens };
+      if (hasWeak) return { category: "WEAK_COPYLEFT", tokens };
+      if (hasUnknown) return { category: "UNKNOWN", tokens };
+      return { category: "PERMISSIVE", tokens };
+    }
+
+    function extractCycloneDxLicense(comp) {
+      if (!Array.isArray(comp.licenses) || comp.licenses.length === 0) return "UNKNOWN";
+      const parts = [];
+      comp.licenses.forEach(item => {
+        if (item && item.expression) parts.push(item.expression);
+        else if (item && item.license && item.license.id) parts.push(item.license.id);
+        else if (item && item.license && item.license.name) parts.push(item.license.name);
+      });
+      return parts.length ? parts.join(" AND ") : "UNKNOWN";
+    }
+
+    function parseSbomDocument(rawText) {
+      let obj;
+      try {
+        obj = JSON.parse(rawText);
+      } catch (e) {
+        return { ok: false, error: "JSON parse error: " + e.message, format: "INVALID", components: [] };
+      }
+      if (!obj || typeof obj !== "object") {
+        return { ok: false, error: "Root value must be a JSON object", format: "INVALID", components: [] };
+      }
+
+      if (obj.bomFormat === "CycloneDX" || Array.isArray(obj.components)) {
+        const specVersion = String(obj.specVersion || "unknown");
+        const meta = obj.metadata || {};
+        const hasTimestamp = Boolean(meta.timestamp);
+        const hasRootComp = Boolean(meta.component && meta.component.name);
+        const comps = (Array.isArray(obj.components) ? obj.components : []).map(c => {
+          const purl = String(c.purl || "").trim();
+          const pInfo = validatePurl(purl);
+          const hashes = Array.isArray(c.hashes) ? c.hashes : [];
+          const hasStrongHash = hashes.some(h => {
+            const alg = String((h && h.alg) || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+            return (alg === "SHA256" || alg === "SHA384" || alg === "SHA512") && String(h.content || "").length >= 64;
+          });
+          const key = pInfo.valid ? (pInfo.type + "/" + pInfo.name) : String(c.name || "unnamed").toLowerCase();
+          return {
+            key,
+            name: String(c.name || "unnamed"),
+            version: String(c.version || ""),
+            purl,
+            purlInfo: pInfo,
+            license: extractCycloneDxLicense(c),
+            hasStrongHash,
+            hashCount: hashes.length
+          };
+        });
+        return {
+          ok: true,
+          format: "CycloneDX " + specVersion,
+          hasTimestamp,
+          hasRootComp,
+          components: comps
+        };
+      }
+
+      if (obj.spdxVersion || Array.isArray(obj.packages)) {
+        const spdxVer = String(obj.spdxVersion || "SPDX-unknown");
+        const ci = obj.creationInfo || {};
+        const hasTimestamp = Boolean(ci.created);
+        const hasRootComp = Boolean(obj.name);
+        const comps = (Array.isArray(obj.packages) ? obj.packages : []).map(p => {
+          let purl = "";
+          if (Array.isArray(p.externalRefs)) {
+            const ref = p.externalRefs.find(r => r && String(r.referenceType || "").toLowerCase() === "purl");
+            if (ref && ref.referenceLocator) purl = String(ref.referenceLocator).trim();
+          }
+          const pInfo = validatePurl(purl);
+          const checksums = Array.isArray(p.checksums) ? p.checksums : [];
+          const hasStrongHash = checksums.some(h => {
+            const alg = String((h && h.algorithm) || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+            return (alg === "SHA256" || alg === "SHA384" || alg === "SHA512") && String(h.checksumValue || "").length >= 64;
+          });
+          const lic = (p.licenseConcluded && p.licenseConcluded !== "NOASSERTION")
+            ? p.licenseConcluded
+            : (p.licenseDeclared || p.licenseConcluded || "NOASSERTION");
+          const key = pInfo.valid ? (pInfo.type + "/" + pInfo.name) : String(p.name || "unnamed").toLowerCase();
+          return {
+            key,
+            name: String(p.name || "unnamed"),
+            version: String(p.versionInfo || ""),
+            purl,
+            purlInfo: pInfo,
+            license: String(lic),
+            hasStrongHash,
+            hashCount: checksums.length
+          };
+        });
+        return {
+          ok: true,
+          format: spdxVer,
+          hasTimestamp,
+          hasRootComp,
+          components: comps
+        };
+      }
+
+      return { ok: false, error: "Unrecognized SBOM schema (expected CycloneDX components[] or SPDX packages[])", format: "UNKNOWN", components: [] };
+    }
+
+    function renderGauge(score, grade, color) {
+      const svg = document.getElementById("scoreGaugeSvg");
+      const r = 68;
+      const cx = 105;
+      const cy = 104;
+      const circ = Math.PI * r;
+      const pct = Math.max(0, Math.min(100, score)) / 100;
+      const dash = (pct * circ).toFixed(1);
+      svg.innerHTML = [
+        '<path d="M 37 104 A 68 68 0 0 1 173 104" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="14" stroke-linecap="round"/>',
+        '<path d="M 37 104 A 68 68 0 0 1 173 104" fill="none" stroke="' + color + '" stroke-width="14" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + circ.toFixed(1) + '"/>',
+        '<text x="105" y="92" text-anchor="middle" fill="' + color + '" font-family="ui-monospace,monospace" font-size="28" font-weight="800">' + score + '</text>',
+        '<text x="105" y="114" text-anchor="middle" fill="#F5F7FA" font-family="ui-monospace,monospace" font-size="13" font-weight="700">GRADE ' + grade + '</text>',
+        '<text x="105" y="136" text-anchor="middle" fill="#768298" font-family="sans-serif" font-size="10">SBOM RELEASE SCORE</text>'
+      ].join("");
+    }
+
+    function runAudit() {
+      const baseText = document.getElementById("baseInput").value;
+      const candText = document.getElementById("candInput").value;
+      const policy = document.getElementById("policyMode").value;
+      const filterMode = document.getElementById("diffFilter").value;
+
+      const baseDoc = parseSbomDocument(baseText);
+      const candDoc = parseSbomDocument(candText);
+
+      document.getElementById("baseFmtTag").textContent = baseDoc.ok ? baseDoc.format : "PARSE ERROR";
+      document.getElementById("candFmtTag").textContent = candDoc.ok ? candDoc.format : "PARSE ERROR";
+      document.getElementById("formatBadge").textContent = (baseDoc.ok && candDoc.ok)
+        ? (baseDoc.format + " -> " + candDoc.format)
+        : "CHECK JSON SYNTAX";
+
+      const baseMap = new Map();
+      const candMap = new Map();
+      const dupKeys = new Set();
+
+      baseDoc.components.forEach(c => {
+        if (!baseMap.has(c.key)) baseMap.set(c.key, c);
+      });
+      candDoc.components.forEach(c => {
+        if (candMap.has(c.key)) dupKeys.add(c.key);
+        else candMap.set(c.key, c);
+      });
+
+      const allKeys = Array.from(new Set([...baseMap.keys(), ...candMap.keys()])).sort();
+      const diffRows = [];
+      let addedCount = 0;
+      let removedCount = 0;
+      let upgradedCount = 0;
+      let majorUpgradeCount = 0;
+      let downgradedCount = 0;
+      let licenseDriftCount = 0;
+      let strongCopyleftCount = 0;
+      let weakCopyleftCount = 0;
+      let unknownLicenseCount = 0;
+      let validPurlCount = 0;
+      let strongHashCount = 0;
+
+      allKeys.forEach(key => {
+        const b = baseMap.get(key) || null;
+        const c = candMap.get(key) || null;
+        let status = "UNCHANGED";
+        let licClass = c ? classifyLicense(c.license) : classifyLicense(b.license);
+        let licenseDrifted = false;
+
+        if (!b && c) {
+          status = "ADDED";
+          addedCount++;
+        } else if (b && !c) {
+          status = "REMOVED";
+          removedCount++;
+        } else {
+          const cmp = compareVersions(b.version, c.version);
+          status = cmp.kind;
+          if (status === "UPGRADED_MAJOR") { upgradedCount++; majorUpgradeCount++; }
+          else if (status === "UPGRADED_MINOR" || status === "UPGRADED_PATCH" || status === "CHANGED") upgradedCount++;
+          else if (status === "DOWNGRADED") downgradedCount++;
+
+          const oldLicClass = classifyLicense(b.license);
+          if (b.license !== c.license) {
+            licenseDrifted = true;
+            if (oldLicClass.category !== licClass.category && (licClass.category === "STRONG_COPYLEFT" || licClass.category === "WEAK_COPYLEFT" || licClass.category === "UNKNOWN")) {
+              licenseDriftCount++;
+            }
+          }
+        }
+
+        if (c) {
+          if (licClass.category === "STRONG_COPYLEFT") strongCopyleftCount++;
+          else if (licClass.category === "WEAK_COPYLEFT") weakCopyleftCount++;
+          else if (licClass.category === "UNKNOWN") unknownLicenseCount++;
+          if (c.purlInfo.valid) validPurlCount++;
+          if (c.hasStrongHash) strongHashCount++;
+        }
+
+        diffRows.push({
+          key,
+          name: c ? c.name : b.name,
+          status,
+          oldVersion: b ? b.version : "-",
+          newVersion: c ? c.version : "-",
+          oldLicense: b ? b.license : "-",
+          newLicense: c ? c.license : "-",
+          licCategory: licClass.category,
+          licenseDrifted,
+          purl: c ? c.purl : (b ? b.purl : ""),
+          purlValid: c ? c.purlInfo.valid : true,
+          purlReason: c ? (c.purlInfo.reason || "") : "",
+          hasStrongHash: c ? c.hasStrongHash : true
+        });
+      });
+
+      const candCount = candDoc.components.length;
+      const purlPct = candCount ? Math.round((validPurlCount / candCount) * 100) : 0;
+      const hashPct = candCount ? Math.round((strongHashCount / candCount) * 100) : 0;
+      const policyBlocksStrong = (policy === "commercial_saas" || policy === "permissive_oss");
+      const policyBlocksWeak = (policy === "permissive_oss");
+
+      const checks = [];
+      function addCheck(id, sev, pass, msg) {
+        checks.push({ id, status: pass ? "PASS" : sev, msg });
+      }
+
+      addCheck("SBM001", "CRITICAL", baseDoc.ok && candDoc.ok,
+        (baseDoc.ok && candDoc.ok)
+          ? ("Valid SBOM documents parsed (" + baseDoc.format + " -> " + candDoc.format + ").")
+          : ("Schema error: " + (!baseDoc.ok ? baseDoc.error : candDoc.error)));
+
+      const copyleftFail = policyBlocksStrong ? strongCopyleftCount > 0 : (policy === "internal_only" && strongCopyleftCount > 0);
+      addCheck("SBM002", policyBlocksStrong ? "CRITICAL" : "WARN", !copyleftFail,
+        strongCopyleftCount > 0
+          ? (strongCopyleftCount + " strong copyleft component(s) (AGPL/GPL/SSPL) violate policy [" + policy + "].")
+          : "No strong copyleft (AGPL/GPL/SSPL) conflicts under policy [" + policy + "].");
+
+      addCheck("SBM003", "CRITICAL", licenseDriftCount === 0,
+        licenseDriftCount > 0
+          ? (licenseDriftCount + " component(s) drifted from permissive to copyleft or unknown license between releases.")
+          : "Zero adverse license category regressions between Baseline and Candidate.");
+
+      addCheck("SBM004", "WARN", unknownLicenseCount === 0,
+        unknownLicenseCount > 0
+          ? (unknownLicenseCount + " candidate component(s) have UNKNOWN or NOASSERTION licenses; legal review required.")
+          : "All candidate components declare recognized SPDX license identifiers.");
+
+      addCheck("SBM005", "CRITICAL", downgradedCount === 0,
+        downgradedCount > 0
+          ? (downgradedCount + " component(s) silently downgraded! Verify no patched CVEs were reintroduced.")
+          : "Zero component version downgrades detected.");
+
+      addCheck("SBM006", "WARN", majorUpgradeCount === 0,
+        majorUpgradeCount > 0
+          ? (majorUpgradeCount + " major-version upgrade(s) (+MAJOR) detected; run breaking-change integration suite.")
+          : "No breaking major-version jumps in this release.");
+
+      addCheck("SBM007", "WARN", candCount > 0 && purlPct === 100,
+        "Valid pinned PURL coverage is " + purlPct + "% (" + validPurlCount + "/" + candCount + ").");
+
+      addCheck("SBM008", "WARN", candCount > 0 && hashPct >= 90,
+        "Cryptographic SHA-256/512 component hash coverage is " + hashPct + "% (" + strongHashCount + "/" + candCount + ").");
+
+      addCheck("SBM009", "WARN", dupKeys.size === 0,
+        dupKeys.size > 0
+          ? ("Duplicate package coordinates detected (" + Array.from(dupKeys).join(", ") + "); prune multi-version bloat.")
+          : "Zero duplicate package coordinates in candidate SBOM.");
+
+      addCheck("SBM010", "INFO", removedCount === 0,
+        removedCount > 0
+          ? (removedCount + " component(s) removed from baseline; confirm runtime imports are cleaned up.")
+          : "No components removed relative to baseline.");
+
+      addCheck("SBM011", "WARN", candDoc.hasTimestamp && candDoc.hasRootComp,
+        (candDoc.hasTimestamp && candDoc.hasRootComp)
+          ? "NTIA minimum metadata present (timestamp + root application identity)."
+          : "Candidate SBOM missing top-level metadata timestamp or root component name.");
+
+      const weakFail = policyBlocksWeak && weakCopyleftCount > 0;
+      addCheck("SBM012", "WARN", !weakFail,
+        weakFail
+          ? (weakCopyleftCount + " weak copyleft (LGPL/MPL/EPL) package(s) require dynamic-linking review under permissive_oss.")
+          : ("Weak copyleft count: " + weakCopyleftCount + "; compatible with policy [" + policy + "]."));
+
+      let score = 100;
+      checks.forEach(c => {
+        if (c.status === "CRITICAL") score -= 22;
+        else if (c.status === "WARN") score -= 8;
+        else if (c.status === "INFO") score -= 2;
+      });
+      score = Math.max(0, Math.min(100, score));
+      const grade = score >= 95 ? "A+" : score >= 85 ? "A" : score >= 70 ? "B" : score >= 50 ? "C" : "F";
+      const color = score >= 85 ? "#4ADE80" : score >= 65 ? "#FBBF24" : "#F87171";
+
+      renderGauge(score, grade, color);
+      const pb = document.getElementById("postureBadge");
+      pb.textContent = "GRADE " + grade + " (" + score + "/100)";
+      pb.style.color = color;
+
+      document.getElementById("kpiTotal").textContent = String(candCount);
+      document.getElementById("kpiTotalSub").textContent = "Baseline: " + baseDoc.components.length;
+      document.getElementById("kpiDelta").textContent = "+" + addedCount + " / ↑" + upgradedCount + " / ↓" + downgradedCount + " / -" + removedCount;
+      document.getElementById("kpiDeltaSub").textContent = majorUpgradeCount + " major bump(s)";
+      document.getElementById("kpiLicense").textContent = strongCopyleftCount + " / " + unknownLicenseCount;
+      document.getElementById("kpiLicense").style.color = (strongCopyleftCount > 0 || unknownLicenseCount > 0) ? "var(--rose)" : "var(--emerald)";
+      document.getElementById("kpiLicenseSub").textContent = licenseDriftCount + " drift(s), " + weakCopyleftCount + " weak";
+      document.getElementById("kpiCoverage").textContent = purlPct + "% / " + hashPct + "%";
+      document.getElementById("kpiCoverageSub").textContent = dupKeys.size + " duplicate coordinate(s)";
+
+      const visibleDiffs = diffRows.filter(r => {
+        if (filterMode === "changed") return r.status !== "UNCHANGED" || r.licenseDrifted;
+        if (filterMode === "risky") return r.licCategory === "STRONG_COPYLEFT" || r.licCategory === "UNKNOWN" || r.status === "DOWNGRADED" || !r.purlValid || !r.hasStrongHash;
+        return true;
+      });
+
+      const diffBody = document.getElementById("diffBody");
+      diffBody.innerHTML = visibleDiffs.length ? visibleDiffs.map(r => {
+        let cls = "b-pass";
+        if (r.status === "DOWNGRADED" || r.licCategory === "STRONG_COPYLEFT") cls = "b-crit";
+        else if (r.status === "UPGRADED_MAJOR" || r.status === "REMOVED" || r.licenseDrifted || !r.purlValid) cls = "b-warn";
+        else if (r.status === "ADDED" || r.status.startsWith("UPGRADED")) cls = "b-info";
+        const verStr = r.oldVersion === r.newVersion ? r.newVersion : (r.oldVersion + " -> " + r.newVersion);
+        const licStr = r.licenseDrifted ? (r.oldLicense + " -> " + r.newLicense) : r.newLicense;
+        const purlHint = r.purlValid ? (r.purl || "-") : ("INVALID: " + r.purlReason);
+        return "<tr>" +
+          "<td class=\"mono\">" + escapeHtml(r.name) + "</td>" +
+          "<td><span class=\"badge " + cls + "\">" + escapeHtml(r.status) + "</span></td>" +
+          "<td class=\"mono\">" + escapeHtml(verStr) + "</td>" +
+          "<td class=\"mono\">" + escapeHtml(licStr) + " [" + escapeHtml(r.licCategory) + "]<br><span style=\"color:var(--text-muted);font-size:10px;\">" + escapeHtml(purlHint) + (r.hasStrongHash ? " · SHA-256 OK" : " · NO SHA-256") + "</span></td>" +
+          "</tr>";
+      }).join("") : "<tr><td colspan=\"4\" style=\"color:var(--text-muted);\">No components match current filter.</td></tr>";
+
+      const checksBody = document.getElementById("checksBody");
+      checksBody.innerHTML = checks.map(c => {
+        const cls = c.status === "PASS" ? "b-pass" : c.status === "CRITICAL" ? "b-crit" : c.status === "WARN" ? "b-warn" : "b-info";
+        return "<tr>" +
+          "<td class=\"mono\"><strong>" + escapeHtml(c.id) + "</strong></td>" +
+          "<td><span class=\"badge " + cls + "\">" + escapeHtml(c.status) + "</span></td>" +
+          "<td>" + escapeHtml(c.msg) + "</td>" +
+          "</tr>";
+      }).join("");
+
+      const summaryLines = [
+        "# SBOM Release Diff & Compliance Gate Summary",
+        "Formats: " + baseDoc.format + " -> " + candDoc.format + " | Policy: " + policy,
+        "Score: " + score + "/100 (Grade " + grade + ")",
+        "Delta: +" + addedCount + " added, " + upgradedCount + " upgraded (" + majorUpgradeCount + " major), " + downgradedCount + " downgraded, -" + removedCount + " removed",
+        "Licenses: " + strongCopyleftCount + " strong copyleft, " + weakCopyleftCount + " weak copyleft, " + unknownLicenseCount + " unknown, " + licenseDriftCount + " adverse drifts",
+        "NTIA Coverage: PURL " + purlPct + "%, SHA-256/512 " + hashPct + "%",
+        "",
+        "Findings:",
+        ...checks.filter(c => c.status !== "PASS").map(c => "- [" + c.status + "] " + c.id + " - " + c.msg)
+      ];
+      if (checks.every(c => c.status === "PASS")) {
+        summaryLines.push("- [PASS] All 12 supply-chain rules (SBM001-SBM012) passed with zero blockers.");
+      }
+      const summaryText = summaryLines.join("\n");
+      document.getElementById("summaryBox").textContent = summaryText;
+
+      lastAudit = {
+        tool: "Tool 85: Offline CycloneDX & SPDX SBOM Diff Auditor (v22.0)",
+        policy,
+        score,
+        grade,
+        formats: { baseline: baseDoc.format, candidate: candDoc.format },
+        metrics: {
+          baselineCount: baseDoc.components.length,
+          candidateCount: candCount,
+          addedCount,
+          upgradedCount,
+          majorUpgradeCount,
+          downgradedCount,
+          removedCount,
+          strongCopyleftCount,
+          weakCopyleftCount,
+          unknownLicenseCount,
+          licenseDriftCount,
+          purlCoveragePct: purlPct,
+          sha256CoveragePct: hashPct
+        },
+        checks,
+        diffRows,
+        summaryText
+      };
+    }
+
+    function loadSample(key, btn) {
+      const s = SBOM_SAMPLES[key];
+      if (!s) return;
+      document.querySelectorAll(".chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("policyMode").value = s.policy;
+      document.getElementById("baseInput").value = JSON.stringify(s.base, null, 2);
+      document.getElementById("candInput").value = JSON.stringify(s.cand, null, 2);
+      runAudit();
+    }
+
+    function copyDiffSummary() {
+      if (!lastAudit) return;
+      navigator.clipboard.writeText(lastAudit.summaryText).then(() => showToast("Copied SBOM diff summary"));
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadJsonReport() {
+      if (!lastAudit) return;
+      downloadFile("sbom_diff_audit_report.json", JSON.stringify(lastAudit, null, 2), "application/json");
+      showToast("Exported sbom_diff_audit_report.json");
+    }
+
+    function downloadMdReport() {
+      if (!lastAudit) return;
+      const md = [
+        lastAudit.summaryText,
+        "",
+        "## Component Diff Table",
+        "| Component | Status | Version | License | PURL Valid | SHA-256 |",
+        "|---|---|---|---|---|---|",
+        ...lastAudit.diffRows.map(r => "| `" + r.name + "` | " + r.status + " | " + r.oldVersion + " -> " + r.newVersion + " | " + r.newLicense + " | " + r.purlValid + " | " + r.hasStrongHash + " |")
+      ].join("\n");
+      downloadFile("sbom_diff_audit_report.md", md, "text/markdown");
+      showToast("Exported sbom_diff_audit_report.md");
+    }
+
+    loadSample("clean_release", document.querySelector(".chip-btn.active"));
+  </script>
+</body>
+</html>

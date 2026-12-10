@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Cloud LLM API vs Local Ollama 36-Month TCO &amp; Break-Even ROI Calculator — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline 36-month TCO and break-even ROI calculator comparing Cloud LLM API token costs (input/output rates, prompt cache hit rate, monthly traffic growth) vs Local Mac Studio or GPU workstation Ollama deployments (hardware CapEx, electricity, depreciation) with interactive SVG dual-line crossover chart and CSV export.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Cloud LLM API vs Local Ollama 36-Month TCO &amp; Break-Even ROI Calculator — Laabe Studio">
+  <meta property="og:description" content="Compare 36-month cumulative Cloud LLM API bills against Mac Studio / GPU Ollama hardware CapEx, kWh electricity, and depreciation with exact break-even month calculation, SVG crossover curve, and CSV export.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Cloud LLM API vs Local Ollama 36-Month TCO and Break-Even ROI Calculator",
+    "applicationCategory": "FinanceApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How is the exact hardware break-even month calculated between Cloud LLM API and Local Ollama?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Each month accumulates Cloud API token bills (factoring in prompt cache hit rates, cached token discounts, and compounding monthly request growth) against Local Workstation cumulative TCO (upfront hardware purchase plus ongoing monthly electricity and maintenance). When cumulative Cloud spend crosses cumulative Local TCO, linear interpolation computes the exact fractional payback month."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How much does prompt caching reduce Cloud LLM API TCO?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "With a 90% cached-input discount and a 40% to 60% cache hit rate on repeated system prompts or RAG context, input token spend drops by 36% to 54%. However, uncached output tokens and compounding traffic growth often still favor local Apple Silicon or GPU workstations over a 12-to-36 month horizon."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this calculator transmit any financial or usage data to a server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. This is a 100% client-side, zero-CDN HTML utility. Every 36-month TCO projection, SVG chart, and CSV export runs locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.14), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(74, 222, 128, 0.08), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.1);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 920px; font-size: 15.2px; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; align-items: center; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-right: 4px; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.24fr; gap: 20px; margin-bottom: 22px; align-items: start; }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15.5px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-bottom: 11px; }
+    .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 11px; }
+    @media (max-width: 640px) { .form-row, .form-row-3 { grid-template-columns: 1fr; } }
+    .field { margin-bottom: 11px; }
+    .field label { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .field-val { color: var(--gold-400); font-family: var(--font-mono); font-size: 12px; }
+    select, input[type="number"] {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12.4px; padding: 7px 9px; outline: none;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--gold-500); cursor: pointer; }
+    select:focus, input:focus { border-color: var(--gold-500); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 680px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 11px; }
+    .kpi-label { font-size: 10.2px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    .kpi-val { font-family: var(--font-mono); font-size: 16.5px; font-weight: 800; margin-top: 2px; }
+    .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 14px; }
+    .verdict-box {
+      padding: 13px 15px; border-radius: var(--radius-sm); margin-bottom: 14px;
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.3);
+      font-size: 13px; color: var(--text-secondary);
+    }
+    .verdict-box.cloud-wins {
+      background: rgba(251, 191, 36, 0.09); border-color: rgba(251, 191, 36, 0.35);
+    }
+    .verdict-box strong { color: var(--text-primary); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-xs { padding: 4px 10px; font-size: 11px; }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .data-table th, .data-table td { text-align: right; padding: 8px 7px; border-bottom: 1px solid var(--border-subtle); font-family: var(--font-mono); }
+    .data-table th:first-child, .data-table td:first-child { text-align: left; font-family: var(--font-sans); }
+    .data-table th { color: var(--text-muted); font-size: 10.4px; text-transform: uppercase; letter-spacing: 0.04em; font-family: var(--font-sans); }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+    }
+    .b-gold { background: rgba(217, 167, 90, 0.16); color: var(--gold-400); border: 1px solid var(--border-gold); }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.14), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 680px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 56 Tools</a>
+        <a href="./tool_02_local_llm_vram_quant_calculator.html">Ollama VRAM</a>
+        <a href="./tool_21_rag_chunk_size_overlap_token_visualizer.html">RAG Chunks</a>
+        <a href="./tool_23_saas_mrr_churn_cohort_runway_projector.html">SaaS Runway</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=llm_tco_roi_calc#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-26 CostPulse Pro ($99) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 29 &middot; AI FinOps &amp; CapEx ROI</span>
+        <span class="pill pill-privacy">&#9889; 100% Offline 36-Month TCO &amp; Break-Even Calculator</span>
+      </div>
+      <h1>Cloud LLM API vs Local Ollama 36-Month TCO &amp; ROI Calculator</h1>
+      <p>Compare 36-month cumulative <strong>Cloud LLM API</strong> token costs (input/output pricing, prompt cache hit rate, monthly traffic growth) against a dedicated <strong>Local Mac Studio or GPU Workstation</strong> running Ollama (hardware CapEx, electricity kWh, ops &amp; depreciation) with exact break-even payback month, inline SVG crossover curve, and 1-click CSV export.</p>
+      <div class="sample-strip">
+        <span class="sample-lbl">Deployment Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('indie_dev', this)">Indie Dev (Mac Studio 64GB)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('content_studio', this)">Content Studio (Ultra 128GB)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('team_rag', this)">Team RAG (Dual GPU Rig)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('agency', this)">Agency (2&times; Ultra Cluster)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Cloud LLM API Usage &amp; Token Pricing</span>
+          </div>
+
+          <div class="field">
+            <label for="apiTierSelect">Cloud API Rate Profile</label>
+            <select id="apiTierSelect" onchange="applyApiTier()">
+              <option value="frontier" selected>Frontier Reasoning ($3.00 in / $15.00 out per 1M)</option>
+              <option value="balanced">Balanced Flagship ($1.25 in / $5.00 out per 1M)</option>
+              <option value="midtier">Mid-Tier Production ($0.80 in / $3.20 out per 1M)</option>
+              <option value="economy">High-Speed Economy ($0.25 in / $1.25 out per 1M)</option>
+            </select>
+          </div>
+
+          <div class="form-row-3">
+            <div class="field" style="margin-bottom:0;">
+              <label for="inputPrice">Input $/1M</label>
+              <input id="inputPrice" type="number" min="0.01" max="100" step="0.05" value="3.00" oninput="updateModel()">
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="outputPrice">Output $/1M</label>
+              <input id="outputPrice" type="number" min="0.01" max="200" step="0.05" value="15.00" oninput="updateModel()">
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="cacheDiscountPct">Cache Disc %</label>
+              <input id="cacheDiscountPct" type="number" min="0" max="98" step="1" value="90" oninput="updateModel()">
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:11px;">
+            <label>Prompt Cache Hit Rate <span class="field-val" id="cacheHitVal">35%</span></label>
+            <input id="cacheHitPct" type="range" min="0" max="90" step="5" value="35" oninput="updateModel()">
+          </div>
+
+          <div class="form-row-3">
+            <div class="field" style="margin-bottom:0;">
+              <label for="dailyRequests">Daily Requests</label>
+              <input id="dailyRequests" type="number" min="10" max="1000000" step="50" value="800" oninput="updateModel()">
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="avgInputTokens">Avg In Tokens</label>
+              <input id="avgInputTokens" type="number" min="50" max="200000" step="100" value="2400" oninput="updateModel()">
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="avgOutputTokens">Avg Out Tokens</label>
+              <input id="avgOutputTokens" type="number" min="20" max="50000" step="50" value="650" oninput="updateModel()">
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:11px;margin-bottom:0;">
+            <label>Monthly Request Growth Rate <span class="field-val" id="growthVal">+5.0% / mo</span></label>
+            <input id="monthlyGrowthPct" type="range" min="0" max="25" step="0.5" value="5" oninput="updateModel()">
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Local Ollama Workstation (Mac Studio / GPU)</span>
+          </div>
+
+          <div class="form-row">
+            <div class="field" style="margin-bottom:0;">
+              <label for="hardwareCapex">Hardware Purchase ($)</label>
+              <input id="hardwareCapex" type="number" min="400" max="150000" step="100" value="3499" oninput="updateModel()">
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="depreciationMonths">Depreciation (Months)</label>
+              <input id="depreciationMonths" type="number" min="12" max="60" step="6" value="36" oninput="updateModel()">
+            </div>
+          </div>
+
+          <div class="form-row-3" style="margin-top:11px;">
+            <div class="field" style="margin-bottom:0;">
+              <label for="avgWatts">Avg Draw (W)</label>
+              <input id="avgWatts" type="number" min="10" max="3000" step="5" value="42" oninput="updateModel()">
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="kwhRate">Power $/kWh</label>
+              <input id="kwhRate" type="number" min="0.02" max="1.00" step="0.01" value="0.18" oninput="updateModel()">
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="monthlyMaint">Ops/Cooling $/mo</label>
+              <input id="monthlyMaint" type="number" min="0" max="1000" step="5" value="10" oninput="updateModel()">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>36-Month Cumulative TCO &amp; Hardware Payback</span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-xs btn-primary" onclick="exportCsv()">Export 36-Mo CSV</button>
+              <button type="button" class="btn btn-xs" onclick="copyMarkdown()">Copy Markdown</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-label">Break-Even Month</div>
+              <div class="kpi-val" id="kpiBreakEven" style="color:var(--emerald);">-</div>
+              <div class="kpi-sub" id="kpiBreakSub">Cashflow crossover</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">36-Mo Cloud API TCO</div>
+              <div class="kpi-val" id="kpiCloud36" style="color:var(--rose);">$0</div>
+              <div class="kpi-sub" id="kpiCloudMo1">Mo 1: $0</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">36-Mo Local Ollama TCO</div>
+              <div class="kpi-val" id="kpiLocal36" style="color:var(--gold-400);">$0</div>
+              <div class="kpi-sub" id="kpiLocalOpex">OpEx: $0/mo</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">36-Mo Net Savings</div>
+              <div class="kpi-val" id="kpiSavings36" style="color:var(--emerald);">$0</div>
+              <div class="kpi-sub" id="kpiRoiPct">ROI: 0%</div>
+            </div>
+          </div>
+
+          <div class="verdict-box" id="verdictBox">Computing 36-month TCO trajectory...</div>
+
+          <div class="svg-wrap">
+            <svg id="tcoSvg" viewBox="0 0 680 280" width="100%" height="280" role="img" aria-label="36-Month Cumulative TCO Crossover Chart"></svg>
+          </div>
+
+          <div class="card-title" style="margin-top:6px;">
+            <span>36-Month TCO Schedule &amp; Amortized Comparison</span>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <span class="badge b-gold" id="unitCostBadge">Local vs Cloud / 1M tok</span>
+              <button type="button" class="btn btn-xs" id="toggleRowsBtn" onclick="toggleTableMode()">Show All 36 Months</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  <th>Monthly Req</th>
+                  <th>Cloud/Mo</th>
+                  <th>Local OpEx</th>
+                  <th>Cloud Cumul.</th>
+                  <th>Local Cumul.</th>
+                  <th>Amort. Local/Mo</th>
+                  <th>Net Advantage</th>
+                </tr>
+              </thead>
+              <tbody id="scheduleBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Monitor Live Token Spend &amp; Local GPU ROI Automatically</h2>
+        <p>Upgrade from manual planning to <strong>LS-26 CostPulse Pro ($99)</strong> — a local-first Python CLI &amp; SQLite FinOps engine that parses OpenAI, Anthropic, Gemini &amp; Ollama usage logs, detects runaway agent loops, forecasts monthly API burn, and generates board-ready CapEx vs OpEx audits. Try the free <strong>Product19 CostPulse Mini</strong> edition on Gumroad first.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=llm_tco_roi_calc#products" target="_blank" rel="noopener noreferrer">Get LS-26 CostPulse Pro ($99) &rarr;</a>
+        <a class="btn" href="https://quantong4.gumroad.com/?utm_source=free_tools&utm_medium=cta&utm_campaign=llm_tco_roi_calc" target="_blank" rel="noopener noreferrer">Free Product19 CostPulse Mini</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 29: Cloud LLM API vs Local Ollama 36-Month TCO &amp; ROI Calculator.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 56 Free Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast">Copied</div>
+
+  <script>
+    let latestModel = null;
+    let showAllMonths = false;
+
+    function round2(n) {
+      return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+    }
+
+    function fmtUsd(n) {
+      const sign = n < 0 ? "-" : "";
+      const abs = Math.abs(n);
+      if (abs >= 1000) return sign + "$" + abs.toLocaleString("en-US", { maximumFractionDigits: 0 });
+      return sign + "$" + abs.toFixed(2);
+    }
+
+    function fmtUsdExact(n) {
+      const sign = n < 0 ? "-" : "";
+      return sign + "$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function fmtInt(n) {
+      return Math.round(n).toLocaleString("en-US");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function computeTcoModel(params) {
+      const horizon = Math.max(12, Math.min(60, Math.round(Number(params.horizonMonths) || 36)));
+      const inputPrice = Math.max(0, Number(params.inputPrice) || 0);
+      const outputPrice = Math.max(0, Number(params.outputPrice) || 0);
+      const cacheHit = Math.max(0, Math.min(1, (Number(params.cacheHitPct) || 0) / 100));
+      const cacheDisc = Math.max(0, Math.min(1, (Number(params.cacheDiscountPct) || 0) / 100));
+      const dailyReq0 = Math.max(1, Number(params.dailyRequests) || 1);
+      const avgInTok = Math.max(1, Number(params.avgInputTokens) || 1);
+      const avgOutTok = Math.max(1, Number(params.avgOutputTokens) || 1);
+      const growthRate = Math.max(0, Number(params.monthlyGrowthPct) || 0) / 100;
+
+      const capex = Math.max(0, Number(params.hardwareCapex) || 0);
+      const depMonths = Math.max(1, Math.round(Number(params.depreciationMonths) || 36));
+      const avgWatts = Math.max(0, Number(params.avgWatts) || 0);
+      const kwhRate = Math.max(0, Number(params.kwhRate) || 0);
+      const monthlyMaint = Math.max(0, Number(params.monthlyMaint) || 0);
+
+      const monthlyKwh = (avgWatts / 1000) * 24 * 30;
+      const monthlyPowerCost = monthlyKwh * kwhRate;
+      const localMonthlyOpex = monthlyPowerCost + monthlyMaint;
+      const monthlyDep = capex / depMonths;
+      const effectiveInPrice = inputPrice * (1 - cacheHit) + inputPrice * (1 - cacheDisc) * cacheHit;
+
+      const months = [];
+      let cloudCum = 0;
+      let localCum = capex;
+      let totalTokensM = 0;
+      let breakEvenMonth = null;
+      let prevCloudCum = 0;
+      let prevLocalCum = capex;
+
+      for (let m = 1; m <= horizon; m++) {
+        const monthlyReq = dailyReq0 * 30 * Math.pow(1 + growthRate, m - 1);
+        const inTokensM = (monthlyReq * avgInTok) / 1e6;
+        const outTokensM = (monthlyReq * avgOutTok) / 1e6;
+        totalTokensM += (inTokensM + outTokensM);
+
+        const cloudMonthly = inTokensM * effectiveInPrice + outTokensM * outputPrice;
+        cloudCum += cloudMonthly;
+        localCum += localMonthlyOpex;
+        const amortizedLocalMonthly = (m <= depMonths ? monthlyDep : 0) + localMonthlyOpex;
+        const netSavings = cloudCum - localCum;
+
+        if (breakEvenMonth === null && cloudCum >= localCum) {
+          const prevGap = prevLocalCum - prevCloudCum;
+          const monthlyDelta = cloudMonthly - localMonthlyOpex;
+          if (prevGap <= 0) {
+            breakEvenMonth = 0;
+          } else if (monthlyDelta > 0) {
+            breakEvenMonth = round2((m - 1) + (prevGap / monthlyDelta));
+          } else {
+            breakEvenMonth = m;
+          }
+        }
+
+        months.push({
+          month: m,
+          monthlyReq: Math.round(monthlyReq),
+          inTokensM: round2(inTokensM),
+          outTokensM: round2(outTokensM),
+          cloudMonthly: round2(cloudMonthly),
+          localMonthlyOpex: round2(localMonthlyOpex),
+          amortizedLocalMonthly: round2(amortizedLocalMonthly),
+          cloudCumulative: round2(cloudCum),
+          localCumulative: round2(localCum),
+          netSavings: round2(netSavings)
+        });
+
+        prevCloudCum = cloudCum;
+        prevLocalCum = localCum;
+      }
+
+      const last = months[months.length - 1];
+      const netSavings36 = round2(last.cloudCumulative - last.localCumulative);
+      const roiPct = last.localCumulative > 0 ? round2((netSavings36 / last.localCumulative) * 100) : 0;
+      const cloudCostPer1M = totalTokensM > 0 ? round2(last.cloudCumulative / totalTokensM) : 0;
+      const localCostPer1M = totalTokensM > 0 ? round2(last.localCumulative / totalTokensM) : 0;
+
+      return {
+        horizon,
+        capex: round2(capex),
+        monthlyKwh: round2(monthlyKwh),
+        monthlyPowerCost: round2(monthlyPowerCost),
+        localMonthlyOpex: round2(localMonthlyOpex),
+        monthlyDep: round2(monthlyDep),
+        effectiveInPrice: round2(effectiveInPrice),
+        cloudMonth1: months[0].cloudMonthly,
+        cloud36: last.cloudCumulative,
+        local36: last.localCumulative,
+        netSavings36,
+        roiPct,
+        breakEvenMonth,
+        totalTokensM: round2(totalTokensM),
+        cloudCostPer1M,
+        localCostPer1M,
+        months
+      };
+    }
+
+    function renderTcoSvg(model) {
+      const svg = document.getElementById("tcoSvg");
+      if (!svg) return;
+      const W = 680, H = 280;
+      const padL = 68, padR = 24, padT = 26, padB = 38;
+      const cw = W - padL - padR;
+      const ch = H - padT - padB;
+      const maxY = Math.max(model.cloud36, model.local36, 1000) * 1.12;
+
+      const xOf = (m) => padL + (m / model.horizon) * cw;
+      const yOf = (v) => padT + ch - (v / maxY) * ch;
+
+      const cloudPts = [[0, 0], ...model.months.map(r => [r.month, r.cloudCumulative])];
+      const localPts = [[0, model.capex], ...model.months.map(r => [r.month, r.localCumulative])];
+
+      const toPath = (pts) => pts.map((p, i) => `${i === 0 ? "M" : "L"}${xOf(p[0]).toFixed(1)},${yOf(p[1]).toFixed(1)}`).join(" ");
+
+      let parts = [];
+      for (let i = 0; i <= 4; i++) {
+        const val = (maxY / 4) * i;
+        const y = yOf(val);
+        parts.push(`<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,0.07)" stroke-dasharray="3,4"/>`);
+        parts.push(`<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#768298" font-size="10.5" font-family="ui-monospace,monospace">${fmtUsd(val)}</text>`);
+      }
+
+      for (let m = 0; m <= model.horizon; m += 6) {
+        const x = xOf(m);
+        parts.push(`<line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${padT + ch}" stroke="rgba(255,255,255,0.04)"/>`);
+        parts.push(`<text x="${x.toFixed(1)}" y="${H - 14}" text-anchor="middle" fill="#768298" font-size="10.5" font-family="ui-monospace,monospace">Mo ${m}</text>`);
+      }
+
+      if (model.breakEvenMonth !== null && model.breakEvenMonth <= model.horizon) {
+        const bx = xOf(model.breakEvenMonth);
+        const bVal = model.capex + model.breakEvenMonth * model.localMonthlyOpex;
+        const by = yOf(bVal);
+        const startIdx = Math.ceil(model.breakEvenMonth);
+        const upper = [[model.breakEvenMonth, bVal]];
+        const lower = [];
+        for (let i = startIdx; i <= model.horizon; i++) {
+          const row = model.months[i - 1];
+          if (row) {
+            upper.push([row.month, row.cloudCumulative]);
+            lower.unshift([row.month, row.localCumulative]);
+          }
+        }
+        const poly = upper.concat(lower).map(p => `${xOf(p[0]).toFixed(1)},${yOf(p[1]).toFixed(1)}`).join(" ");
+        parts.push(`<polygon points="${poly}" fill="rgba(74,222,128,0.12)"/>`);
+      }
+
+      parts.push(`<path d="${toPath(cloudPts)}" fill="none" stroke="#F87171" stroke-width="2.6" stroke-linecap="round"/>`);
+      parts.push(`<path d="${toPath(localPts)}" fill="none" stroke="#4ADE80" stroke-width="2.6" stroke-linecap="round"/>`);
+
+      if (model.breakEvenMonth !== null && model.breakEvenMonth <= model.horizon) {
+        const bx = xOf(model.breakEvenMonth);
+        const bVal = model.capex + model.breakEvenMonth * model.localMonthlyOpex;
+        const by = yOf(bVal);
+        parts.push(`<line x1="${bx.toFixed(1)}" y1="${padT}" x2="${bx.toFixed(1)}" y2="${padT + ch}" stroke="#F3CF8A" stroke-width="1.3" stroke-dasharray="4,4"/>`);
+        parts.push(`<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="5.5" fill="#F3CF8A" stroke="#090C11" stroke-width="2"/>`);
+        const lblX = bx > W - 180 ? bx - 10 : bx + 10;
+        const anchor = bx > W - 180 ? "end" : "start";
+        parts.push(`<text x="${lblX.toFixed(1)}" y="${Math.max(padT + 14, by - 10).toFixed(1)}" text-anchor="${anchor}" fill="#F3CF8A" font-size="11.5" font-weight="700" font-family="ui-monospace,monospace">Break-Even: Mo ${model.breakEvenMonth.toFixed(1)} (${fmtUsd(bVal)})</text>`);
+      }
+
+      parts.push(`<rect x="${padL + 10}" y="${padT + 4}" width="10" height="3" fill="#F87171"/>`);
+      parts.push(`<text x="${padL + 26}" y="${padT + 9}" fill="#F5F7FA" font-size="11" font-family="sans-serif">Cloud LLM API Cumulative TCO (${fmtUsd(model.cloud36)})</text>`);
+      parts.push(`<rect x="${padL + 10}" y="${padT + 20}" width="10" height="3" fill="#4ADE80"/>`);
+      parts.push(`<text x="${padL + 26}" y="${padT + 25}" fill="#F5F7FA" font-size="11" font-family="sans-serif">Local Ollama Workstation Cumulative TCO (${fmtUsd(model.local36)})</text>`);
+
+      svg.innerHTML = parts.join("");
+    }
+
+    function renderScheduleTable(model) {
+      const tbody = document.getElementById("scheduleBody");
+      if (!tbody) return;
+      const milestones = new Set([1, 3, 6, 9, 12, 18, 24, 30, 36]);
+      const rows = showAllMonths ? model.months : model.months.filter(r => milestones.has(r.month));
+      tbody.innerHTML = rows.map(r => {
+        const advColor = r.netSavings >= 0 ? "var(--emerald)" : "var(--amber)";
+        const advPrefix = r.netSavings >= 0 ? "+" : "";
+        return `<tr>
+          <td><strong>Month ${r.month}</strong></td>
+          <td>${fmtInt(r.monthlyReq)}</td>
+          <td style="color:var(--rose);">${fmtUsdExact(r.cloudMonthly)}</td>
+          <td style="color:var(--text-secondary);">${fmtUsdExact(r.localMonthlyOpex)}</td>
+          <td>${fmtUsd(r.cloudCumulative)}</td>
+          <td style="color:var(--gold-400);">${fmtUsd(r.localCumulative)}</td>
+          <td>${fmtUsdExact(r.amortizedLocalMonthly)}</td>
+          <td style="color:${advColor};font-weight:700;">${advPrefix}${fmtUsd(r.netSavings)}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function updateModel() {
+      const cacheHitPct = Number(document.getElementById("cacheHitPct").value);
+      const monthlyGrowthPct = Number(document.getElementById("monthlyGrowthPct").value);
+      document.getElementById("cacheHitVal").textContent = `${cacheHitPct}%`;
+      document.getElementById("growthVal").textContent = `+${monthlyGrowthPct.toFixed(1)}% / mo`;
+
+      const params = {
+        horizonMonths: 36,
+        inputPrice: Number(document.getElementById("inputPrice").value),
+        outputPrice: Number(document.getElementById("outputPrice").value),
+        cacheHitPct,
+        cacheDiscountPct: Number(document.getElementById("cacheDiscountPct").value),
+        dailyRequests: Number(document.getElementById("dailyRequests").value),
+        avgInputTokens: Number(document.getElementById("avgInputTokens").value),
+        avgOutputTokens: Number(document.getElementById("avgOutputTokens").value),
+        monthlyGrowthPct,
+        hardwareCapex: Number(document.getElementById("hardwareCapex").value),
+        depreciationMonths: Number(document.getElementById("depreciationMonths").value),
+        avgWatts: Number(document.getElementById("avgWatts").value),
+        kwhRate: Number(document.getElementById("kwhRate").value),
+        monthlyMaint: Number(document.getElementById("monthlyMaint").value)
+      };
+
+      const m = computeTcoModel(params);
+      latestModel = m;
+
+      const kpiBE = document.getElementById("kpiBreakEven");
+      const kpiBESub = document.getElementById("kpiBreakSub");
+      if (m.breakEvenMonth !== null) {
+        kpiBE.textContent = `Mo ${m.breakEvenMonth.toFixed(1)}`;
+        kpiBE.style.color = m.breakEvenMonth <= 12 ? "var(--emerald)" : "var(--gold-400)";
+        kpiBESub.textContent = m.breakEvenMonth <= 12 ? "Fast payback (<1 yr)" : "Multi-year payback";
+      } else {
+        kpiBE.textContent = "> 36 mo";
+        kpiBE.style.color = "var(--amber)";
+        kpiBESub.textContent = "Cloud cheaper over 36 mo";
+      }
+
+      document.getElementById("kpiCloud36").textContent = fmtUsd(m.cloud36);
+      document.getElementById("kpiCloudMo1").textContent = `Mo 1: ${fmtUsdExact(m.cloudMonth1)}`;
+      document.getElementById("kpiLocal36").textContent = fmtUsd(m.local36);
+      document.getElementById("kpiLocalOpex").textContent = `Power+Ops: ${fmtUsdExact(m.localMonthlyOpex)}/mo`;
+
+      const savEl = document.getElementById("kpiSavings36");
+      savEl.textContent = (m.netSavings36 >= 0 ? "+" : "") + fmtUsd(m.netSavings36);
+      savEl.style.color = m.netSavings36 >= 0 ? "var(--emerald)" : "var(--amber)";
+      document.getElementById("kpiRoiPct").textContent = `36-Mo ROI: ${m.roiPct >= 0 ? "+" : ""}${m.roiPct}%`;
+      document.getElementById("unitCostBadge").textContent = `Local $${m.localCostPer1M.toFixed(2)} vs Cloud $${m.cloudCostPer1M.toFixed(2)} / 1M tok`;
+
+      const verdict = document.getElementById("verdictBox");
+      if (m.netSavings36 >= 0 && m.breakEvenMonth !== null) {
+        verdict.classList.remove("cloud-wins");
+        verdict.innerHTML = `<strong>Local Ollama Workstation Wins:</strong> Hardware CapEx of <strong>${fmtUsd(m.capex)}</strong> breaks even in <strong>Month ${m.breakEvenMonth.toFixed(1)}</strong> and saves <strong>${fmtUsd(m.netSavings36)}</strong> (${m.roiPct}% ROI) over 36 months across <strong>${fmtInt(m.totalTokensM)}M total tokens</strong>. Monthly power draw (${m.monthlyKwh} kWh) costs just ${fmtUsdExact(m.monthlyPowerCost)}/mo.`;
+      } else {
+        verdict.classList.add("cloud-wins");
+        verdict.innerHTML = `<strong>Cloud LLM API Stays Cheaper Over 36 Months:</strong> At current request volume and prompt caching (${cacheHitPct}% hit rate), Cloud API saves <strong>${fmtUsd(Math.abs(m.netSavings36))}</strong> versus buying ${fmtUsd(m.capex)} local hardware upfront. Consider local Ollama when daily requests scale higher or strict data privacy is mandatory.`;
+      }
+
+      renderTcoSvg(m);
+      renderScheduleTable(m);
+    }
+
+    function toggleTableMode() {
+      showAllMonths = !showAllMonths;
+      document.getElementById("toggleRowsBtn").textContent = showAllMonths ? "Show Milestones Only" : "Show All 36 Months";
+      if (latestModel) renderScheduleTable(latestModel);
+    }
+
+    function applyApiTier() {
+      const t = document.getElementById("apiTierSelect").value;
+      const tiers = {
+        frontier: { inP: 3.00, outP: 15.00 },
+        balanced: { inP: 1.25, outP: 5.00 },
+        midtier: { inP: 0.80, outP: 3.20 },
+        economy: { inP: 0.25, outP: 1.25 }
+      };
+      const cfg = tiers[t] || tiers.frontier;
+      document.getElementById("inputPrice").value = cfg.inP;
+      document.getElementById("outputPrice").value = cfg.outP;
+      updateModel();
+    }
+
+    function loadPreset(key, btn) {
+      if (btn) {
+        document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+      }
+      const presets = {
+        indie_dev: { tier: "frontier", inP: 3.00, outP: 15.00, cacheHit: 35, cacheDisc: 90, daily: 800, inTok: 2400, outTok: 650, growth: 5, capex: 3499, dep: 36, watts: 42, kwh: 0.18, maint: 10 },
+        content_studio: { tier: "balanced", inP: 1.25, outP: 5.00, cacheHit: 25, cacheDisc: 90, daily: 2800, inTok: 3400, outTok: 1200, growth: 6, capex: 5499, dep: 36, watts: 68, kwh: 0.20, maint: 20 },
+        team_rag: { tier: "frontier", inP: 3.00, outP: 15.00, cacheHit: 50, cacheDisc: 90, daily: 5500, inTok: 4600, outTok: 750, growth: 5, capex: 7800, dep: 36, watts: 260, kwh: 0.16, maint: 45 },
+        agency: { tier: "balanced", inP: 1.25, outP: 5.00, cacheHit: 40, cacheDisc: 90, daily: 14000, inTok: 4000, outTok: 1050, growth: 4, capex: 11998, dep: 36, watts: 145, kwh: 0.22, maint: 80 }
+      };
+      const p = presets[key] || presets.indie_dev;
+      document.getElementById("apiTierSelect").value = p.tier;
+      document.getElementById("inputPrice").value = p.inP;
+      document.getElementById("outputPrice").value = p.outP;
+      document.getElementById("cacheHitPct").value = p.cacheHit;
+      document.getElementById("cacheDiscountPct").value = p.cacheDisc;
+      document.getElementById("dailyRequests").value = p.daily;
+      document.getElementById("avgInputTokens").value = p.inTok;
+      document.getElementById("avgOutputTokens").value = p.outTok;
+      document.getElementById("monthlyGrowthPct").value = p.growth;
+      document.getElementById("hardwareCapex").value = p.capex;
+      document.getElementById("depreciationMonths").value = p.dep;
+      document.getElementById("avgWatts").value = p.watts;
+      document.getElementById("kwhRate").value = p.kwh;
+      document.getElementById("monthlyMaint").value = p.maint;
+      updateModel();
+    }
+
+    function exportCsv() {
+      if (!latestModel) return;
+      const header = "Month,MonthlyRequests,InputTokensM,OutputTokensM,CloudMonthlyUSD,LocalMonthlyOpExUSD,AmortizedLocalMonthlyUSD,CloudCumulativeUSD,LocalCumulativeUSD,NetLocalAdvantageUSD";
+      const lines = latestModel.months.map(r =>
+        `${r.month},${r.monthlyReq},${r.inTokensM},${r.outTokensM},${r.cloudMonthly},${r.localMonthlyOpex},${r.amortizedLocalMonthly},${r.cloudCumulative},${r.localCumulative},${r.netSavings}`
+      );
+      const csv = [header, ...lines].join("\n") + "\n";
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "llm_api_vs_local_ollama_36mo_tco.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported 36-month TCO CSV");
+    }
+
+    function copyMarkdown() {
+      if (!latestModel) return;
+      const be = latestModel.breakEvenMonth !== null ? `Month ${latestModel.breakEvenMonth.toFixed(1)}` : "> 36 Months";
+      const rows = [
+        "### Cloud LLM API vs Local Ollama — 36-Month TCO Summary",
+        `- **Exact Break-Even Month**: ${be}`,
+        `- **36-Mo Cloud API TCO**: ${fmtUsdExact(latestModel.cloud36)} ($${latestModel.cloudCostPer1M.toFixed(2)} / 1M tokens)`,
+        `- **36-Mo Local Ollama TCO**: ${fmtUsdExact(latestModel.local36)} ($${latestModel.localCostPer1M.toFixed(2)} / 1M tokens)`,
+        `- **36-Mo Net Local Savings**: ${fmtUsdExact(latestModel.netSavings36)} (ROI: ${latestModel.roiPct}%)`,
+        "",
+        "| Month | Monthly Req | Cloud/Mo | Local OpEx | Cloud Cumul. | Local Cumul. | Net Advantage |",
+        "| :---: | :---: | :---: | :---: | :---: | :---: | :---: |"
+      ];
+      [1, 6, 12, 18, 24, 36].forEach(idx => {
+        const r = latestModel.months[idx - 1];
+        if (r) rows.push(`| M${r.month} | ${fmtInt(r.monthlyReq)} | ${fmtUsdExact(r.cloudMonthly)} | ${fmtUsdExact(r.localMonthlyOpex)} | ${fmtUsd(r.cloudCumulative)} | ${fmtUsd(r.localCumulative)} | ${fmtUsd(r.netSavings)} |`);
+      });
+      const md = rows.join("\n");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(md).then(() => showToast("Markdown TCO report copied"));
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = md;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        showToast("Markdown TCO report copied");
+      }
+    }
+
+    if (typeof window !== "undefined" && typeof document !== "undefined") {
+      window.addEventListener("DOMContentLoaded", () => {
+        loadPreset("indie_dev", document.querySelector(".sample-strip .chip-btn"));
+      });
+    }
+  </script>
+</body>
+</html>

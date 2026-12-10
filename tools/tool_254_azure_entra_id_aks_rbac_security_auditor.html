@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Azure Entra ID Conditional Access & AKS Workload Identity / RBAC 14-Rule Auditor — Laabe Studio</title>
+  <meta name="description" content="100% offline Azure Entra ID Conditional Access (FIDO2, PIM) and AKS Workload Identity / RBAC 14-rule hardening auditor with interactive SVG Zero-Trust Authorization Chain.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Azure Entra ID Conditional Access & AKS RBAC 14-Rule Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit Entra ID Conditional Access, FIDO2 MFA, PIM JIT, AKS disableLocalAccounts, OIDC Workload Identity, and Cilium NetworkPolicy offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline Azure Entra ID Conditional Access and AKS Workload Identity RBAC Security Auditor",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why should disableLocalAccounts be true on production AKS clusters?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Local AKS accounts issue non-expiring cluster-admin kubeconfig credentials that bypass Entra ID Conditional Access, MFA, and RBAC revocation."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How does AKS Workload Identity improve Kubernetes pod security?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Workload Identity uses short-lived OIDC federated tokens bound to specific Kubernetes ServiceAccounts, eliminating static service principal credentials."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this Azure Entra & AKS auditor upload tenant JSON externally?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All 14 checks, SVG zero-trust diagrams, and exports execute 100% locally in your browser."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .pill-crown { background: linear-gradient(135deg, rgba(243, 207, 138, 0.3), rgba(217, 167, 90, 0.14)); border-color: rgba(243, 207, 138, 0.85); color: #FDE68A; box-shadow: 0 0 18px rgba(217, 167, 90, 0.25); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 340px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 11.6px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+    .crown-card { border-color: rgba(243, 207, 138, 0.65); background: linear-gradient(165deg, rgba(243, 207, 138, 0.08), var(--bg-card)); }
+
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 260 Tools</a>
+        <a href="./tool_253_gcp_bigquery_vpc_sc_perimeter_auditor.html">Tool 253: GCP BigQuery VPC-SC</a><a href="./tool_260_260th_tool_kubernetes_networkpolicy_egress_visualizer.html">Tool 260: K8s NetPol Visualizer</a><a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=azure_entra_aks_ls115#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 254 &middot; 65&times;4 Matrix (v65.0) &middot; Azure Zero-Trust Identity &amp; AKS</span>
+        <span class="pill pill-privacy">14-Rule Entra ID CA + AKS Workload Identity &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline Azure Entra ID Conditional Access &amp; AKS Workload Identity / RBAC 14-Rule Hardening Auditor</h1>
+      <p>Harden <strong>Microsoft Entra ID Conditional Access</strong> (FIDO2 phishing-resistant MFA, PIM JIT, legacy auth block, compliant devices) and <strong>Azure Kubernetes Service (AKS)</strong> (<code>disableLocalAccounts</code>, Entra RBAC, OIDC Workload Identity, Private API Server, Cilium NetworkPolicy &amp; Key Vault CSI rotation) across <strong>14 controls</strong> on a live <strong>SVG Zero-Trust Auth Chain Diagram</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Tenant Privacy:</strong> Your Azure tenant policies, Conditional Access JSON, AKS cluster configs, and RBAC rules stay 100% in local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">14 ENTRA ID &amp; AKS RULES &middot; WORKLOAD IDENTITY OIDC &middot; SVG AUTH CHAIN</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">Azure Security Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('legacy_local_aks_no_ca_crit', this)">Local AKS Admin + 0.0.0.0/0 API + Report-Only CA (Critical)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('hybrid_entra_aks_drift', this)">Entra RBAC + OIDC Enabled, Public API &amp; Missing Policy (Drift)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('zero_trust_entra_aks_gold', this)">FIDO2 CA + PIM + Private AKS + Workload Identity + Cilium (Gold)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Entra ID Conditional Access &amp; AKS Security Config</span>
+            <span id="azPill" class="mono" style="font-size:11px;color:var(--gold-400);">0/14 passed</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="aksClusters">Production AKS Clusters</label>
+              <input id="aksClusters" type="number" min="1" max="200" step="1" value="6" oninput="auditAz()">
+            </div>
+            <div>
+              <label class="field-lbl" for="totalNodes">Total AKS Worker Nodes</label>
+              <input id="totalNodes" type="number" min="1" max="5000" step="1" value="48" oninput="auditAz()">
+            </div>
+            <div>
+              <label class="field-lbl" for="humanAdmins">Standing Privileged Admins</label>
+              <input id="humanAdmins" type="number" min="0" max="200" step="1" value="14" oninput="auditAz()">
+            </div>
+            <div>
+              <label class="field-lbl" for="workloadIds">Federated Workload Identities</label>
+              <input id="workloadIds" type="number" min="0" max="2000" step="1" value="32" oninput="auditAz()">
+            </div>
+          </div>
+          <label class="field-lbl" for="entraJsonInput">Entra ID Conditional Access &amp; PIM Policy (JSON)</label>
+          <textarea id="entraJsonInput" spellcheck="false" oninput="auditAz()" style="min-height:142px;margin-bottom:10px;"></textarea>
+          <label class="field-lbl" for="aksJsonInput">AKS Cluster Security, OIDC Workload Identity &amp; Add-ons (JSON)</label>
+          <textarea id="aksJsonInput" spellcheck="false" oninput="auditAz()" style="min-height:142px;"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadAzMd()">Export Audit (.md)</button>
+            <button type="button" class="btn" onclick="downloadAzCsv()">Export Matrix (.csv)</button>
+            <button type="button" class="btn" onclick="downloadAzJson()">Export Hardened Spec (.json)</button>
+            <button type="button" class="btn" onclick="copyHardenedAz()">Copy Gold Config</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Zero-Trust Authorization Chain &amp; Hardening Verdict</span>
+            <span id="azBadge" class="badge b-crit">CRITICAL IDENTITY EXPOSURE</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Hardening Score</div>
+              <div class="kpi-val" id="kpiScore">0/100</div>
+              <div class="kpi-sub" id="kpiPassSub">0 / 14 rules</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">AKS Auth Mode</div>
+              <div class="kpi-val" id="kpiAuth" style="color:var(--rose);font-size:13px;">LOCAL</div>
+              <div class="kpi-sub" id="kpiOidcSub">OIDC Workload ID</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">MFA Strength</div>
+              <div class="kpi-val" id="kpiMfa" style="color:var(--amber);font-size:13px;">WEAK</div>
+              <div class="kpi-sub" id="kpiPimSub">PIM JIT status</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">API Plane</div>
+              <div class="kpi-val" id="kpiPlane" style="color:var(--rose);font-size:13px;">PUBLIC</div>
+              <div class="kpi-sub" id="kpiCniSub">Network Policy</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="azSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule ID &amp; Entra ID / AKS Control</th>
+                  <th>Status</th>
+                  <th>Detected Signal &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="azBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Continuously Audit Azure Entra ID Conditional Access &amp; AKS Terraform Modules in CI/CD?</h2>
+        <p>Pair this offline 14-rule Zero-Trust auditor with <strong>LS-119 AzureEntraAKSGuard Pro</strong> (zero-dependency Python CLI validating Entra CA policies, PIM standing-admin drift, AKS OIDC Workload Identity, Private Cluster &amp; Cilium manifests with SARIF reports) &mdash; or unlock every toolkit for 300 seats in <strong>LS-115 300-Seat Enterprise Master Vault ($799 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=azure_entra_aks_ls119#products" target="_blank" rel="noopener noreferrer">Explore LS-119 Azure Entra AKS Guard &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=azure_entra_aks_ls115#products" target="_blank" rel="noopener noreferrer">Unlock LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 254 of 260 &middot; Zero Backend &middot; 100% Offline (65&times;4 Matrix v65.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 260 Free Tools</a> &middot; <a href="./tool_260_260th_tool_kubernetes_networkpolicy_egress_visualizer.html">Tool 260: K8s NetworkPolicy Visualizer</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    const PRESETS = {
+      legacy_local_aks_no_ca_crit: {
+        aksClusters: 6, totalNodes: 48, humanAdmins: 16, workloadIds: 0,
+        entraJson: [
+          "{",
+          '  "policyName": "CA-Admins-Baseline",',
+          '  "state": "enabledForReportingButNotEnforced",',
+          '  "grantControls": { "builtInControls": ["mfa"] },',
+          '  "blockLegacyAuth": false,',
+          '  "excludeUsers": ["All"],',
+          '  "pimEligibleOnly": false,',
+          '  "signInRiskLevels": [],',
+          '  "userRiskLevels": []',
+          "}"
+        ].join(NL),
+        aksJson: [
+          "{",
+          '  "clusterName": "aks-prod-eastus-01",',
+          '  "disableLocalAccounts": false,',
+          '  "aadProfile": { "managed": false, "enableAzureRBAC": false },',
+          '  "oidcIssuerProfile": { "enabled": false },',
+          '  "securityProfile": { "workloadIdentity": { "enabled": false }, "defender": { "securityMonitoring": { "enabled": false } } },',
+          '  "apiServerAccessProfile": { "enablePrivateCluster": false, "authorizedIPRanges": ["0.0.0.0/0"] },',
+          '  "networkProfile": { "networkPlugin": "kubenet", "networkPolicy": "none" },',
+          '  "addonProfiles": { "azurepolicy": { "enabled": false }, "azureKeyvaultSecretsProvider": { "enabled": false } },',
+          '  "diagnosticLogs": []',
+          "}"
+        ].join(NL)
+      },
+      hybrid_entra_aks_drift: {
+        aksClusters: 8, totalNodes: 72, humanAdmins: 7, workloadIds: 24,
+        entraJson: [
+          "{",
+          '  "policyName": "CA-Admins-Enforced",',
+          '  "state": "enabled",',
+          '  "grantControls": { "authenticationStrength": "PhishingResistantFIDO2", "builtInControls": ["mfa"] },',
+          '  "blockLegacyAuth": true,',
+          '  "excludeUsers": ["breakglass-01@corp.example"],',
+          '  "pimEligibleOnly": true,',
+          '  "signInRiskLevels": [],',
+          '  "userRiskLevels": []',
+          "}"
+        ].join(NL),
+        aksJson: [
+          "{",
+          '  "clusterName": "aks-prod-westus2-02",',
+          '  "disableLocalAccounts": true,',
+          '  "aadProfile": { "managed": true, "enableAzureRBAC": true },',
+          '  "oidcIssuerProfile": { "enabled": true },',
+          '  "securityProfile": { "workloadIdentity": { "enabled": true }, "defender": { "securityMonitoring": { "enabled": false } } },',
+          '  "apiServerAccessProfile": { "enablePrivateCluster": false, "authorizedIPRanges": ["0.0.0.0/0"] },',
+          '  "networkProfile": { "networkPlugin": "azure", "networkPolicy": "calico" },',
+          '  "addonProfiles": { "azurepolicy": { "enabled": false }, "azureKeyvaultSecretsProvider": { "enabled": true, "enableSecretRotation": false } },',
+          '  "diagnosticLogs": ["kube-audit-admin"]',
+          "}"
+        ].join(NL)
+      },
+      zero_trust_entra_aks_gold: {
+        aksClusters: 10, totalNodes: 110, humanAdmins: 2, workloadIds: 64,
+        entraJson: [
+          "{",
+          '  "policyName": "CA-ZeroTrust-Privileged-FIDO2",',
+          '  "state": "enabled",',
+          '  "grantControls": { "authenticationStrength": "PhishingResistantFIDO2", "builtInControls": ["compliantDevice", "mfa"] },',
+          '  "blockLegacyAuth": true,',
+          '  "excludeUsers": ["breakglass-fido2-01@corp.example"],',
+          '  "pimEligibleOnly": true,',
+          '  "signInRiskLevels": ["high", "medium"],',
+          '  "userRiskLevels": ["high"]',
+          "}"
+        ].join(NL),
+        aksJson: [
+          "{",
+          '  "clusterName": "aks-zerotrust-prod-01",',
+          '  "disableLocalAccounts": true,',
+          '  "aadProfile": { "managed": true, "enableAzureRBAC": true },',
+          '  "oidcIssuerProfile": { "enabled": true },',
+          '  "securityProfile": { "workloadIdentity": { "enabled": true }, "defender": { "securityMonitoring": { "enabled": true } } },',
+          '  "apiServerAccessProfile": { "enablePrivateCluster": true, "authorizedIPRanges": ["10.240.0.0/16"] },',
+          '  "networkProfile": { "networkPlugin": "azure", "networkPluginMode": "overlay", "networkPolicy": "cilium" },',
+          '  "addonProfiles": { "azurepolicy": { "enabled": true, "podSecurityAdmission": "restricted" }, "azureKeyvaultSecretsProvider": { "enabled": true, "enableSecretRotation": true } },',
+          '  "diagnosticLogs": ["kube-audit-admin", "guard", "SignInLogs"]',
+          "}"
+        ].join(NL)
+      }
+    };
+
+    let lastAz = null;
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("aksClusters").value = p.aksClusters;
+      document.getElementById("totalNodes").value = p.totalNodes;
+      document.getElementById("humanAdmins").value = p.humanAdmins;
+      document.getElementById("workloadIds").value = p.workloadIds;
+      document.getElementById("entraJsonInput").value = p.entraJson;
+      document.getElementById("aksJsonInput").value = p.aksJson;
+      auditAz();
+    }
+
+    function renderAzSvg(st) {
+      const stages = [
+        { x: 14, title: "1. ENTRA ID CA", sub1: st.r1 ? "FIDO2 Phish-Res" : "Weak MFA Only", sub2: st.r2 ? "Legacy Blocked" : "Legacy Open", ok: st.r1 && st.r2 && st.r6 },
+        { x: 138, title: "2. PIM & DEVICE", sub1: st.r7 ? "PIM JIT <=4 Adm" : st.humanAdmins + " Standing Adm", sub2: st.r8 ? "Compliant Dev" : "Unmanaged Dev", ok: st.r7 && st.r8 },
+        { x: 262, title: "3. OIDC FED", sub1: st.r4 ? "Workload ID ON" : "Static SPN Risk", sub2: st.workloadIds + " Fed Pods", ok: st.r4 },
+        { x: 386, title: "4. AKS API/RBAC", sub1: st.r3 ? "Entra RBAC Only" : "Local Admin ON", sub2: st.r5 ? "Private / Scoped" : "0.0.0.0/0 Open", ok: st.r3 && st.r5 },
+        { x: 510, title: "5. POD RUNTIME", sub1: st.r10 ? "Cilium / Calico" : "No NetPolicy", sub2: st.r11 && st.r12 ? "KV CSI + Defend" : "CSI/Def Missing", ok: st.r9 && st.r10 && st.r11 && st.r12 }
+      ];
+      let boxes = "", arrows = "";
+      stages.forEach((s, i) => {
+        const col = s.ok ? "#4ADE80" : "#F87171";
+        const bg = s.ok ? "rgba(74,222,128,0.08)" : "rgba(248,113,113,0.08)";
+        boxes += '<rect x="' + s.x + '" y="46" width="114" height="106" rx="8" fill="' + bg + '" stroke="' + col + '" stroke-width="1.6"/>' +
+          '<text x="' + (s.x + 57) + '" y="68" text-anchor="middle" fill="' + col + '" font-size="8.8" font-weight="700" font-family="ui-monospace,monospace">' + s.title + '</text>' +
+          '<text x="' + (s.x + 57) + '" y="94" text-anchor="middle" fill="#F5F7FA" font-size="8.5" font-family="ui-monospace,monospace">' + esc(s.sub1) + '</text>' +
+          '<text x="' + (s.x + 57) + '" y="114" text-anchor="middle" fill="#A6B0C2" font-size="8.2" font-family="ui-monospace,monospace">' + esc(s.sub2) + '</text>' +
+          '<text x="' + (s.x + 57) + '" y="138" text-anchor="middle" fill="' + col + '" font-size="8.4" font-weight="700" font-family="ui-monospace,monospace">' + (s.ok ? "VERIFIED" : "ACTION REQ") + '</text>';
+        if (i < stages.length - 1) {
+          arrows += '<line x1="' + (s.x + 114) + '" y1="99" x2="' + (s.x + 124) + '" y2="99" stroke="#F3CF8A" stroke-width="2"/>';
+        }
+      });
+
+      const barW = Math.round((st.score / 100) * 560);
+      const barCol = st.score >= 85 ? "#4ADE80" : st.score >= 55 ? "#FBBF24" : "#F87171";
+
+      return '<svg viewBox="0 0 640 222" width="100%" role="img" aria-label="Azure Entra ID and AKS Zero-Trust Authorization Chain">' +
+        '<rect width="640" height="222" rx="8" fill="#0B1017"/>' +
+        '<text x="14" y="22" fill="#F3CF8A" font-size="11" font-weight="700" font-family="ui-monospace,monospace">AZURE ENTRA ID &rarr; AKS WORKLOAD IDENTITY ZERO-TRUST CHAIN (' + st.aksClusters + ' CLUSTERS / ' + st.totalNodes + ' NODES)</text>' +
+        boxes + arrows +
+        '<text x="14" y="178" fill="#A6B0C2" font-size="9.2" font-family="ui-monospace,monospace">OVERALL ZERO-TRUST POSTURE: ' + st.score + '/100 (' + st.passed + '/14 RULES) · LOGS: ' + (st.r14 ? "SENTINEL READY" : "AUDIT GAP") + '</text>' +
+        '<rect x="14" y="188" width="560" height="14" rx="7" fill="#141A24" stroke="rgba(255,255,255,0.1)"/>' +
+        '<rect x="14" y="188" width="' + barW + '" height="14" rx="7" fill="' + barCol + '"/>' +
+        '<text x="584" y="199" fill="' + barCol + '" font-size="10" font-weight="700" font-family="ui-monospace,monospace">' + st.score + '%</text>' +
+      '</svg>';
+    }
+
+    function auditAz() {
+      const aksClusters = Math.max(1, Number(document.getElementById("aksClusters").value) || 1);
+      const totalNodes = Math.max(1, Number(document.getElementById("totalNodes").value) || 1);
+      const humanAdmins = Math.max(0, Number(document.getElementById("humanAdmins").value) || 0);
+      const workloadIds = Math.max(0, Number(document.getElementById("workloadIds").value) || 0);
+      const entraTxt = document.getElementById("entraJsonInput").value || "";
+      const aksTxt = document.getElementById("aksJsonInput").value || "";
+
+      const r1 = /PhishingResistant|FIDO2|Passkey/i.test(entraTxt);
+      const r2 = /"blockLegacyAuth"[ \t]*:[ \t]*true/i.test(entraTxt);
+      const r3 = /"disableLocalAccounts"[ \t]*:[ \t]*true/i.test(aksTxt) && /"enableAzureRBAC"[ \t]*:[ \t]*true/i.test(aksTxt);
+      const r4 = /"oidcIssuerProfile"[ \t]*:[ \t]*\{[^}]*"enabled"[ \t]*:[ \t]*true/i.test(aksTxt) && /"workloadIdentity"[ \t]*:[ \t]*\{[^}]*"enabled"[ \t]*:[ \t]*true/i.test(aksTxt);
+      const r5 = /"enablePrivateCluster"[ \t]*:[ \t]*true/i.test(aksTxt) || (!/0\.0\.0\.0\/0/.test(aksTxt) && /authorizedIPRanges/i.test(aksTxt));
+      const r6 = /"state"[ \t]*:[ \t]*"enabled"/i.test(entraTxt) && !/"excludeUsers"[ \t]*:[ \t]*\[[ \t]*"All"/i.test(entraTxt);
+      const r7 = /"pimEligibleOnly"[ \t]*:[ \t]*true/i.test(entraTxt) && humanAdmins <= 4;
+      const r8 = /compliantDevice|domainJoinedDevice/i.test(entraTxt);
+      const r9 = /"azurepolicy"[ \t]*:[ \t]*\{[^}]*"enabled"[ \t]*:[ \t]*true/i.test(aksTxt);
+      const r10 = /"networkPolicy"[ \t]*:[ \t]*"(cilium|calico)"/i.test(aksTxt);
+      const r11 = /"azureKeyvaultSecretsProvider"[ \t]*:[ \t]*\{[^}]*"enableSecretRotation"[ \t]*:[ \t]*true/i.test(aksTxt);
+      const r12 = /"defender"[ \t]*:[ \t]*\{[^}]*"enabled"[ \t]*:[ \t]*true/i.test(aksTxt);
+      const r13 = /"signInRiskLevels"[ \t]*:[ \t]*\[[^\]]*"high"/i.test(entraTxt) && /"userRiskLevels"[ \t]*:[ \t]*\[[^\]]*"high"/i.test(entraTxt);
+      const r14 = /kube-audit-admin/i.test(aksTxt) && /guard|SignInLogs/i.test(aksTxt);
+
+      const rules = [
+        { id: "AZ-01", name: "Phishing-Resistant FIDO2/Passkey MFA Strength", sev: "CRIT", pass: r1, detail: r1 ? "FIDO2/Passkey authenticationStrength enforced for admins." : "Basic MFA is vulnerable to AiTM proxy phishing; enforce PhishingResistantFIDO2." },
+        { id: "AZ-02", name: "Block Legacy Auth Protocols", sev: "CRIT", pass: r2, detail: r2 ? "Legacy basic auth endpoints blocked via Conditional Access." : "Enable blockLegacyAuth: true to close non-MFA legacy auth bypasses." },
+        { id: "AZ-03", name: "Disable AKS Local Accounts & Enforce Entra RBAC", sev: "CRIT", pass: r3, detail: r3 ? "AKS local kubeconfig admin disabled; Azure RBAC enforced." : "Local cluster-admin kubeconfig bypasses Entra ID CA; set disableLocalAccounts: true." },
+        { id: "AZ-04", name: "AKS OIDC Issuer & Federated Workload Identity", sev: "CRIT", pass: r4, detail: r4 ? "Short-lived OIDC federated tokens active for Kubernetes pods." : "Enable oidcIssuerProfile & workloadIdentity to eliminate static service principal creds." },
+        { id: "AZ-05", name: "Private AKS API Server or Scoped Authorized IPs", sev: "HIGH", pass: r5, detail: r5 ? "Control plane restricted via Private Cluster or CIDR allowlist." : "API server exposed to 0.0.0.0/0; enable Private Cluster or narrow authorizedIPRanges." },
+        { id: "AZ-06", name: "Conditional Access Enforced & Scoped Break-Glass", sev: "HIGH", pass: r6, detail: r6 ? "CA policy state is enabled with minimal break-glass exclusions." : "CA policy is report-only or excludes All users — enforce immediately." },
+        { id: "AZ-07", name: "PIM Just-in-Time & <=4 Standing Admins", sev: "HIGH", pass: r7, detail: r7 ? "PIM JIT active with " + humanAdmins + " standing admins." : "Reduce standing admins (" + humanAdmins + ") to <=4 and require PIM JIT activation." },
+        { id: "AZ-08", name: "Managed Compliant Device Grant Control", sev: "HIGH", pass: r8, detail: r8 ? "Intune compliantDevice required for privileged sessions." : "Require compliantDevice so unmanaged endpoints cannot run kubectl admin." },
+        { id: "AZ-09", name: "Azure Policy for AKS & Pod Security Admission", sev: "HIGH", pass: r9, detail: r9 ? "Azure Policy Gatekeeper addon enforces pod security guardrails." : "Enable azurepolicy addon & Pod Security Admission restricted mode." },
+        { id: "AZ-10", name: "Cilium eBPF or Calico NetworkPolicy Engine", sev: "HIGH", pass: r10, detail: r10 ? "L3/L4/L7 pod micro-segmentation active via Cilium/Calico." : "No NetworkPolicy CNI configured; enable Cilium Overlay or Calico." },
+        { id: "AZ-11", name: "Key Vault CSI Driver Auto-Rotation", sev: "MED", pass: r11, detail: r11 ? "azureKeyvaultSecretsProvider with automatic rotation active." : "Enable Key Vault CSI driver with enableSecretRotation: true." },
+        { id: "AZ-12", name: "Microsoft Defender for Containers", sev: "MED", pass: r12, detail: r12 ? "Runtime threat detection & ACR image assessment enabled." : "Enable Defender for Containers securityMonitoring on AKS clusters." },
+        { id: "AZ-13", name: "Entra ID Protection Sign-In & User Risk Policies", sev: "MED", pass: r13, detail: r13 ? "High/Medium sign-in and High user risk CA enforcement active." : "Add signInRiskLevels and userRiskLevels auto-remediation to Conditional Access." },
+        { id: "AZ-14", name: "kube-audit-admin & Entra SignInLogs Streaming", sev: "MED", pass: r14, detail: r14 ? "Control plane & Entra audit telemetry streaming to SIEM." : "Stream kube-audit-admin, guard, and SignInLogs to Log Analytics / Sentinel." }
+      ];
+
+      const passed = rules.filter(r => r.pass).length;
+      const critFail = rules.filter(r => !r.pass && r.sev === "CRIT").length;
+      const score = Math.round((passed / rules.length) * 100);
+
+      document.getElementById("azPill").textContent = passed + "/14 passed";
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiPassSub").textContent = passed + " / 14 rules passed";
+      document.getElementById("kpiAuth").textContent = r3 ? "ENTRA RBAC" : "LOCAL ADMIN";
+      document.getElementById("kpiAuth").style.color = r3 ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiOidcSub").textContent = r4 ? "OIDC Workload ID ON" : "OIDC Missing";
+      document.getElementById("kpiMfa").textContent = r1 ? "FIDO2" : "BASIC MFA";
+      document.getElementById("kpiMfa").style.color = r1 ? "var(--emerald)" : "var(--amber)";
+      document.getElementById("kpiPimSub").textContent = r7 ? "PIM JIT Active" : "Standing Admins: " + humanAdmins;
+      document.getElementById("kpiPlane").textContent = r5 ? "PRIVATE" : "0.0.0.0/0";
+      document.getElementById("kpiPlane").style.color = r5 ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiCniSub").textContent = r10 ? "Cilium/Calico ON" : "No NetPolicy";
+
+      const badge = document.getElementById("azBadge");
+      if (critFail > 0 || score < 55) {
+        badge.className = "badge b-crit";
+        badge.textContent = "CRITICAL IDENTITY EXPOSURE";
+      } else if (score < 85) {
+        badge.className = "badge b-med";
+        badge.textContent = "ZERO-TRUST CONFIG DRIFT";
+      } else {
+        badge.className = "badge b-pass";
+        badge.textContent = "AZURE ZERO-TRUST GOLD";
+      }
+
+      document.getElementById("azBody").innerHTML = rules.map(r => {
+        const cls = r.pass ? "b-pass" : r.sev === "CRIT" ? "b-crit" : r.sev === "HIGH" ? "b-high" : "b-med";
+        return "<tr><td><strong>" + r.id + "</strong> &middot; " + esc(r.name) + "</td><td><span class='badge " + cls + "'>" + (r.pass ? "PASS" : r.sev + " FAIL") + "</span></td><td>" + esc(r.detail) + "</td></tr>";
+      }).join("");
+
+      document.getElementById("azSvg").innerHTML = renderAzSvg({
+        r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14,
+        aksClusters, totalNodes, humanAdmins, workloadIds, score, passed
+      });
+
+      lastAz = { score, passed, critFail, aksClusters, totalNodes, rules };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadAzMd() {
+      if (!lastAz) return;
+      const lines = [
+        "# Azure Entra ID Conditional Access & AKS RBAC 14-Rule Audit",
+        "",
+        "- Zero-Trust Score: " + lastAz.score + "/100 (" + lastAz.passed + "/14 passed)",
+        "- Scope: " + lastAz.aksClusters + " AKS Clusters / " + lastAz.totalNodes + " Nodes",
+        "",
+        "| Rule | Status | Severity | Remediation |",
+        "|---|---|---|---|"
+      ];
+      lastAz.rules.forEach(r => lines.push("| " + r.id + " " + r.name + " | " + (r.pass ? "PASS" : "FAIL") + " | " + r.sev + " | " + r.detail + " |"));
+      downloadBlob("azure_entra_aks_security_audit.md", lines.join(NL), "text/markdown");
+      showToast("Exported Azure Entra & AKS Audit (.md)");
+    }
+
+    function downloadAzCsv() {
+      if (!lastAz) return;
+      const rows = ["rule_id,control,status,severity,detail"];
+      lastAz.rules.forEach(r => rows.push([r.id, '"' + r.name + '"', r.pass ? "PASS" : "FAIL", r.sev, '"' + r.detail.replace(/"/g, '""') + '"'].join(",")));
+      downloadBlob("azure_entra_aks_matrix.csv", rows.join(NL), "text/csv");
+      showToast("Exported Azure Matrix (.csv)");
+    }
+
+    function downloadAzJson() {
+      const payload = {
+        entraConditionalAccess: JSON.parse(PRESETS.zero_trust_entra_aks_gold.entraJson),
+        aksClusterSecurity: JSON.parse(PRESETS.zero_trust_entra_aks_gold.aksJson)
+      };
+      downloadBlob("azure_entra_aks_zerotrust_gold.json", JSON.stringify(payload, null, 2), "application/json");
+      showToast("Exported Hardened Azure Spec (.json)");
+    }
+
+    function copyHardenedAz() {
+      const txt = ["// GOLD ENTRA ID CA", PRESETS.zero_trust_entra_aks_gold.entraJson, "", "// GOLD AKS SECURITY", PRESETS.zero_trust_entra_aks_gold.aksJson].join(NL);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("Copied Gold Azure Entra & AKS Config"));
+      } else {
+        showToast("Gold Azure Entra & AKS Config ready");
+      }
+    }
+
+    loadPreset("legacy_local_aks_no_ca_crit", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

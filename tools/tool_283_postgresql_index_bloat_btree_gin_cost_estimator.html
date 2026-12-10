@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline PostgreSQL Index Bloat, B-Tree / GIN / BRIN / HNSW Vector Storage &amp; Write Amp Estimator — Laabe Studio</title>
+  <meta name="description" content="100% offline PostgreSQL 16/17 and pgvector index cost calculator comparing Heap, B-Tree, GIN, BRIN, and HNSW vector storage size, RAM hit ratio, dead-tuple bloat, and write amplification with SVG Chart and copy-ready SQL.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline PostgreSQL B-Tree / GIN / BRIN / HNSW Index Bloat &amp; Cost Estimator — Laabe Studio">
+  <meta property="og:description" content="Estimate PostgreSQL B-Tree, GIN, BRIN, and pgvector HNSW storage, RAM fit, and write amplification 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline PostgreSQL Index Bloat B-Tree GIN BRIN HNSW Vector Storage and Write Amplification Estimator",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why must pgvector HNSW indexes fit inside available PostgreSQL RAM?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "HNSW graph traversal performs random pointer hops across layers. Once the graph exceeds shared_buffers and OS page cache, random disk reads cause p99 search latency to spike 10x-50x; switching to halfvec (fp16) cuts RAM footprint in half."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "When does a PostgreSQL BRIN index beat B-Tree by over 99%?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "On append-only time-series or log tables where physical heap page order correlates with created_at, BRIN stores only min/max summaries per 128-page block range instead of every row key."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this PostgreSQL index estimator transmit database metrics to any server?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All storage formulas, SVG charts, and generated DDL scripts run 100% locally in your browser."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 11.6px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 284 Tools</a>
+        <a href="./tool_282_grpc_protobuf_backward_compatibility_security_auditor.html">Tool 282: gRPC/Protobuf Auditor</a>
+        <a href="./tool_284_robots_txt_llms_txt_ai_crawler_policy_generator.html">Tool 284: robots.txt + llms.txt</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=postgres_index_ls109_ls115#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 283 &middot; 71&times;4 Matrix (v71.0) &middot; PostgreSQL DBA FinOps</span>
+        <span class="pill pill-privacy">B-Tree / GIN / BRIN / HNSW Vector Cost &amp; Bloat &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline PostgreSQL Index Bloat, <code>B-Tree</code> / <code>GIN</code> / <code>BRIN</code> / <code>HNSW</code> Vector Storage, RAM Hit &amp; Write Amplification Estimator</h1>
+      <p>Model PostgreSQL 16/17 + <code>pgvector</code> storage and memory behavior before running <code>CREATE INDEX</code> in production: compare <strong>Heap Table</strong>, <strong>B-Tree</strong>, <strong>GIN (JSONB/FTS)</strong>, <strong>BRIN (Append-Only Time-Series)</strong>, and <strong>HNSW Vector Graph</strong> footprints, dead-tuple bloat, <code>shared_buffers</code> RAM residency, and write amplification on an interactive <strong>SVG Index Comparison Chart</strong> with copy-ready tuning SQL.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud DBA Privacy:</strong> Row counts, table widths, vector dimensions, and generated PostgreSQL DDL stay 100% in local browser memory.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">B-TREE &middot; GIN &middot; BRIN &middot; PGVECTOR HNSW &middot; COPY-READY TUNING SQL</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">PostgreSQL Workload Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('high_churn_bloat_btree_gin_alert', this)">High-Churn OLTP + 1536d HNSW Exceeds 16GB RAM (Bloat Alert)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('timeseries_brin_vs_btree_win', this)">250M Append-Only Event Logs (BRIN Saves 99.6% vs B-Tree)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('rag_pgvector_hnsw_tuned_gold', this)">Tuned 5M RAG pgvector HNSW (768d halfvec + 64GB RAM Gold)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Table Scale, Churn, RAM Budget &amp; Index Parameters</span>
+            <span id="pgPill" class="mono" style="font-size:11px;color:var(--gold-400);">Total: 0 GB</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="pgRowsM">Table Live Rows (Millions)</label>
+              <input id="pgRowsM" type="number" min="0.1" max="2000" step="1" value="40" oninput="calcPg()">
+            </div>
+            <div>
+              <label class="field-lbl" for="pgRowBytes">Avg Heap Row Width (Bytes)</label>
+              <input id="pgRowBytes" type="number" min="32" max="4096" step="16" value="280" oninput="calcPg()">
+            </div>
+            <div>
+              <label class="field-lbl" for="pgChurn">Daily UPDATE/DELETE Churn (%)</label>
+              <input id="pgChurn" type="number" min="0" max="100" step="1" value="22" oninput="calcPg()">
+            </div>
+            <div>
+              <label class="field-lbl" for="pgBloat">Dead-Tuple Index Bloat (%)</label>
+              <input id="pgBloat" type="number" min="0" max="150" step="5" value="40" oninput="calcPg()">
+            </div>
+            <div>
+              <label class="field-lbl" for="pgFill">B-Tree Fillfactor (50&ndash;100)</label>
+              <input id="pgFill" type="number" min="50" max="100" step="5" value="90" oninput="calcPg()">
+            </div>
+            <div>
+              <label class="field-lbl" for="pgRamGb">Available Index RAM / Buffers (GB)</label>
+              <input id="pgRamGb" type="number" min="1" max="2048" step="4" value="16" oninput="calcPg()">
+            </div>
+            <div>
+              <label class="field-lbl" for="pgKeyBytes">B-Tree Indexed Key Width (Bytes)</label>
+              <input id="pgKeyBytes" type="number" min="4" max="256" step="4" value="24" oninput="calcPg()">
+            </div>
+            <div>
+              <label class="field-lbl" for="pgGinTok">GIN Avg Distinct Keys / Row</label>
+              <input id="pgGinTok" type="number" min="1" max="200" step="2" value="18" oninput="calcPg()">
+            </div>
+            <div>
+              <label class="field-lbl" for="pgVecDim">pgvector HNSW Dimensions</label>
+              <select id="pgVecDim" onchange="calcPg()">
+                <option value="1536">1536d (float32 / OpenAI large)</option>
+                <option value="768">768d (float32 / Nomic / BGE)</option>
+                <option value="768_fp16">768d halfvec (fp16 &middot; 50% RAM)</option>
+                <option value="384">384d (float32 / MiniLM)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="pgHnswM">HNSW Graph Degree (m)</label>
+              <select id="pgHnswM" onchange="calcPg()">
+                <option value="16">m = 16 (Balanced Recall/RAM)</option>
+                <option value="24">m = 24 (High Recall)</option>
+                <option value="8">m = 8 (Compact RAM)</option>
+              </select>
+            </div>
+          </div>
+          <label class="field-lbl" for="pgSqlBox">Generated PostgreSQL DDL &amp; Autovacuum / Reindex Tuning Script</label>
+          <pre id="pgSqlBox" class="code-box"></pre>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadPgMd()">Export DBA Report (.md)</button>
+            <button type="button" class="btn" onclick="downloadPgCsv()">Export Comparison (.csv)</button>
+            <button type="button" class="btn" onclick="downloadPgSql()">Export Tuning SQL (.sql)</button>
+            <button type="button" class="btn" onclick="copyPgSql()">Copy Tuning SQL</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Index Storage Footprint, RAM Hit &amp; Write Amplification</span>
+            <span id="pgBadge" class="badge b-crit">RAM OVERFLOW / BLOAT RISK</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">B-Tree + GIN</div>
+              <div class="kpi-val" id="kpiIdxGb">0 GB</div>
+              <div class="kpi-sub" id="kpiHeapSub">Heap: 0 GB</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">HNSW Vector</div>
+              <div class="kpi-val" id="kpiHnswGb" style="color:var(--rose);">0 GB</div>
+              <div class="kpi-sub" id="kpiHnswFit">RAM fit: 0%</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">BRIN vs B-Tree</div>
+              <div class="kpi-val" id="kpiBrinSave" style="color:var(--emerald);">99.5%</div>
+              <div class="kpi-sub" id="kpiBrinMb">BRIN: 0 MB</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Est. Write Amp</div>
+              <div class="kpi-val" id="kpiWa" style="color:var(--amber);">0.0x</div>
+              <div class="kpi-sub" id="kpiHotSub">HOT Update status</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="pgSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Engine Structure</th>
+                  <th>Est. Size</th>
+                  <th>RAM Fit</th>
+                  <th>Write Amp &amp; DBA Guidance</th>
+                </tr>
+              </thead>
+              <tbody id="pgBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate PostgreSQL Schema, Index Bloat &amp; Migration Linting in CI?</h2>
+        <p>Upgrade to <strong>LS-109 PostgreSQL Performance, Index Bloat &amp; Zero-Downtime Migration Guard</strong> (zero-dependency offline Python CLI detecting lock-unsafe DDL, redundant indexes, GIN write-amp traps, and pgvector sizing) &mdash; or unlock every toolkit in <strong>LS-115 300-Seat Enterprise Master Vault ($799 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=postgres_index_ls109#products" target="_blank" rel="noopener noreferrer">Explore LS-109 PostgreSQL Guard &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=postgres_index_ls115#products" target="_blank" rel="noopener noreferrer">Unlock LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 283 of 284 &middot; Zero Backend &middot; 100% Offline (71&times;4 Matrix v71.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 284 Free Tools</a> &middot; <a href="./tool_284_robots_txt_llms_txt_ai_crawler_policy_generator.html">Tool 284: robots.txt + llms.txt AI Crawler Policy</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    const PRESETS = {
+      high_churn_bloat_btree_gin_alert: {
+        pgRowsM: 40, pgRowBytes: 320, pgChurn: 28, pgBloat: 45, pgFill: 95,
+        pgRamGb: 16, pgKeyBytes: 32, pgGinTok: 24, pgVecDim: "1536", pgHnswM: "16"
+      },
+      timeseries_brin_vs_btree_win: {
+        pgRowsM: 250, pgRowBytes: 180, pgChurn: 1, pgBloat: 5, pgFill: 100,
+        pgRamGb: 32, pgKeyBytes: 16, pgGinTok: 6, pgVecDim: "384", pgHnswM: "8"
+      },
+      rag_pgvector_hnsw_tuned_gold: {
+        pgRowsM: 5, pgRowBytes: 256, pgChurn: 6, pgBloat: 10, pgFill: 80,
+        pgRamGb: 64, pgKeyBytes: 16, pgGinTok: 12, pgVecDim: "768_fp16", pgHnswM: "16"
+      }
+    };
+
+    let lastPg = null;
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      Object.keys(p).forEach(k => {
+        const el = document.getElementById(k);
+        if (el) el.value = p[k];
+      });
+      calcPg();
+    }
+
+    function fmtSize(gb) {
+      if (gb < 0.01) return (gb * 1024).toFixed(2) + " MB";
+      if (gb < 1) return (gb * 1024).toFixed(1) + " MB";
+      return gb.toFixed(2) + " GB";
+    }
+
+    function renderPgSvg(m) {
+      const items = [
+        { lbl: "Heap Table", gb: m.heapGb, wa: "1.0x", col: "#60A5FA" },
+        { lbl: "B-Tree Index", gb: m.btreeGb, wa: m.btreeWa.toFixed(1) + "x", col: "#F3CF8A" },
+        { lbl: "GIN (JSONB/FTS)", gb: m.ginGb, wa: m.ginWa.toFixed(1) + "x", col: "#FB923C" },
+        { lbl: "BRIN (128p)", gb: m.brinGb, wa: "1.1x", col: "#4ADE80" },
+        { lbl: "HNSW Vector", gb: m.hnswGb, wa: m.hnswWa.toFixed(1) + "x", col: m.hnswGb > m.pgRamGb ? "#F87171" : "#A78BFA" }
+      ];
+      const maxGb = Math.max(m.pgRamGb * 1.15, ...items.map(i => i.gb), 1);
+      const barStart = 128, barMaxW = 385;
+      const ramX = barStart + Math.min(1, m.pgRamGb / maxGb) * barMaxW;
+
+      let rows = "";
+      items.forEach((it, idx) => {
+        const y = 38 + idx * 30;
+        const w = Math.max(4, (it.gb / maxGb) * barMaxW);
+        rows += '<text x="16" y="' + (y + 14) + '" fill="#D9E1EE" font-size="9.4" font-weight="700" font-family="ui-monospace,monospace">' + it.lbl + '</text>' +
+          '<rect x="' + barStart + '" y="' + y + '" width="' + w.toFixed(1) + '" height="18" rx="4" fill="' + it.col + '"/>' +
+          '<text x="' + (barStart + w + 6).toFixed(1) + '" y="' + (y + 13) + '" fill="#F5F7FA" font-size="8.9" font-family="ui-monospace,monospace">' + fmtSize(it.gb) + ' (WA ' + it.wa + ')</text>';
+      });
+
+      return '<svg viewBox="0 0 640 212" width="100%" role="img" aria-label="PostgreSQL Index Size and RAM Comparison">' +
+        '<rect width="640" height="212" rx="8" fill="#0B1017"/>' +
+        '<text x="14" y="19" fill="#F3CF8A" font-size="10.6" font-weight="700" font-family="ui-monospace,monospace">POSTGRESQL INDEX FOOTPRINT vs RAM BUDGET (' + m.pgRamGb + ' GB SHARED BUFFERS LINE)</text>' +
+        rows +
+        '<line x1="' + ramX.toFixed(1) + '" y1="30" x2="' + ramX.toFixed(1) + '" y2="188" stroke="#4ADE80" stroke-width="1.8" stroke-dasharray="4,3"/>' +
+        '<text x="' + Math.min(520, ramX + 5).toFixed(1) + '" y="198" fill="#4ADE80" font-size="8.8" font-weight="700" font-family="ui-monospace,monospace">RAM Line: ' + m.pgRamGb + ' GB</text>' +
+        '<text x="16" y="198" fill="#A6B0C2" font-size="8.8" font-family="ui-monospace,monospace">Rows: ' + m.pgRowsM + 'M | Bloat: ' + m.pgBloat + '% | Churn: ' + m.pgChurn + '%/day | BRIN Savings vs B-Tree: ' + m.brinSavePct.toFixed(2) + '%</text>' +
+      '</svg>';
+    }
+
+    function calcPg() {
+      const pgRowsM = Math.max(0.1, Number(document.getElementById("pgRowsM").value) || 1);
+      const pgRowBytes = Math.max(24, Number(document.getElementById("pgRowBytes").value) || 200);
+      const pgChurn = Math.max(0, Number(document.getElementById("pgChurn").value) || 0);
+      const pgBloat = Math.max(0, Number(document.getElementById("pgBloat").value) || 0);
+      const pgFill = Math.min(100, Math.max(50, Number(document.getElementById("pgFill").value) || 90));
+      const pgRamGb = Math.max(1, Number(document.getElementById("pgRamGb").value) || 16);
+      const pgKeyBytes = Math.max(4, Number(document.getElementById("pgKeyBytes").value) || 16);
+      const pgGinTok = Math.max(1, Number(document.getElementById("pgGinTok").value) || 10);
+      const pgVecDim = document.getElementById("pgVecDim").value;
+      const pgHnswM = Number(document.getElementById("pgHnswM").value) || 16;
+
+      const rows = pgRowsM * 1e6;
+      const bloatMult = 1 + pgBloat / 100;
+      const fillMult = 100 / pgFill;
+      const gbDiv = 1024 * 1024 * 1024;
+
+      const heapGb = (rows * (pgRowBytes + 28) * 1.06 * (1 + (pgBloat * 0.65) / 100)) / gbDiv;
+      const btreeGb = (rows * (pgKeyBytes + 16) * fillMult * bloatMult * 1.08) / gbDiv;
+      const ginGb = (rows * (pgGinTok * 6.5 + 24) * (1 + (pgBloat * 0.8) / 100)) / gbDiv;
+      const heapPages = (heapGb * gbDiv) / 8192;
+      const brinRanges = Math.max(1, heapPages / 128);
+      const brinGb = (brinRanges * (pgKeyBytes * 2 + 48)) / gbDiv;
+
+      const isFp16 = pgVecDim === "768_fp16";
+      const dims = isFp16 ? 768 : Number(pgVecDim) || 1536;
+      const bytesPerDim = isFp16 ? 2 : 4;
+      const hnswGb = (rows * (dims * bytesPerDim + pgHnswM * 2 * 8 + 32) * 1.18 * (1 + (pgBloat * 0.3) / 100)) / gbDiv;
+
+      const btreeWa = 1.4 + (pgChurn / 100) * (pgFill > 85 ? 2.4 : 1.2);
+      const ginWa = 3.2 + (pgChurn / 100) * 5.8 + (pgGinTok / 20);
+      const hnswWa = 5.5 + (pgHnswM / 8) * 1.6 + (pgChurn / 100) * 4.5;
+      const brinSavePct = btreeGb > 0 ? Math.max(0, (1 - brinGb / btreeGb) * 100) : 99.5;
+
+      const btreeFit = Math.min(100, (pgRamGb / Math.max(0.01, btreeGb)) * 100);
+      const ginFit = Math.min(100, (pgRamGb / Math.max(0.01, ginGb)) * 100);
+      const hnswFit = Math.min(100, (pgRamGb / Math.max(0.01, hnswGb)) * 100);
+      const totalIdx = btreeGb + ginGb;
+
+      document.getElementById("pgPill").textContent = "Heap+Idx: " + fmtSize(heapGb + btreeGb + ginGb);
+      document.getElementById("kpiIdxGb").textContent = fmtSize(totalIdx);
+      document.getElementById("kpiHeapSub").textContent = "Heap: " + fmtSize(heapGb);
+      document.getElementById("kpiHnswGb").textContent = fmtSize(hnswGb);
+      document.getElementById("kpiHnswGb").style.color = hnswFit >= 95 ? "var(--emerald)" : hnswFit >= 60 ? "var(--amber)" : "var(--rose)";
+      document.getElementById("kpiHnswFit").textContent = "RAM fit: " + hnswFit.toFixed(0) + "%";
+      document.getElementById("kpiBrinSave").textContent = brinSavePct.toFixed(2) + "%";
+      document.getElementById("kpiBrinMb").textContent = "BRIN: " + fmtSize(brinGb);
+      document.getElementById("kpiWa").textContent = ginWa.toFixed(1) + "x";
+      document.getElementById("kpiWa").style.color = ginWa > 6 ? "var(--rose)" : ginWa > 4 ? "var(--amber)" : "var(--emerald)";
+      document.getElementById("kpiHotSub").textContent = (pgChurn > 15 && pgFill > 85) ? "Lower fillfactor -> 75" : "HOT-friendly fillfactor";
+
+      const badge = document.getElementById("pgBadge");
+      if (hnswFit < 60 || pgBloat >= 35 || (pgChurn >= 20 && pgFill >= 90)) {
+        badge.className = "badge b-crit";
+        badge.textContent = "RAM OVERFLOW / HIGH BLOAT RISK";
+      } else if (hnswFit < 95 || pgBloat >= 20) {
+        badge.className = "badge b-med";
+        badge.textContent = "MODERATE INDEX PRESSURE";
+      } else {
+        badge.className = "badge b-pass";
+        badge.textContent = "OPTIMAL PG INDEX POSTURE";
+      }
+
+      const tableRows = [
+        ["Heap Table (8KB pages)", fmtSize(heapGb), Math.min(100, (pgRamGb / Math.max(0.01, heapGb)) * 100).toFixed(0) + "%", "1.0x base write | Set autovacuum_vacuum_scale_factor = 0.02 on high-churn tables."],
+        ["B-Tree Index (fillfactor=" + pgFill + ")", fmtSize(btreeGb), btreeFit.toFixed(0) + "%", btreeWa.toFixed(1) + "x write amp | " + (pgChurn > 15 && pgFill > 85 ? "Drop fillfactor to 75-80 to unlock HOT updates." : "Well-sized for point lookups & range scans.")],
+        ["GIN Index (" + pgGinTok + " tokens/row)", fmtSize(ginGb), ginFit.toFixed(0) + "%", ginWa.toFixed(1) + "x write amp | Cap gin_pending_list_limit=4MB to prevent vacuum latency spikes."],
+        ["BRIN Index (128 pages/range)", fmtSize(brinGb), "100%", "1.1x write amp | " + (pgChurn <= 5 ? "Ideal! Saves " + brinSavePct.toFixed(2) + "% vs B-Tree on append-only timestamps." : "Caution: " + pgChurn + "% random churn degrades BRIN block correlation.")],
+        ["HNSW Vector (" + dims + "d" + (isFp16 ? " fp16" : " fp32") + ", m=" + pgHnswM + ")", fmtSize(hnswGb), hnswFit.toFixed(0) + "%", hnswWa.toFixed(1) + "x write amp | " + (hnswFit < 90 ? "Spills to disk! Switch to halfvec(fp16), binary quantization, or scale RAM." : "Fits inside RAM budget for sub-15ms ANN recall.")]
+      ];
+
+      document.getElementById("pgBody").innerHTML = tableRows.map(r => "<tr><td><strong>" + esc(r[0]) + "</strong></td><td class='mono'>" + esc(r[1]) + "</td><td class='mono'>" + esc(r[2]) + "</td><td>" + esc(r[3]) + "</td></tr>").join("");
+
+      const recFill = pgChurn >= 15 ? 75 : pgFill;
+      const sqlLines = [
+        "-- Generated PostgreSQL 16/17 + pgvector Index & Bloat Tuning Script",
+        "ALTER TABLE public.events SET (fillfactor = " + recFill + ", autovacuum_vacuum_scale_factor = 0.02, autovacuum_analyze_scale_factor = 0.01);",
+        "CREATE INDEX CONCURRENTLY idx_events_created_brin ON public.events USING brin (created_at) WITH (pages_per_range = 128);",
+        "CREATE INDEX CONCURRENTLY idx_events_payload_gin ON public.events USING gin (payload jsonb_path_ops) WITH (fastupdate = on, gin_pending_list_limit = 4096);",
+        "CREATE INDEX CONCURRENTLY idx_docs_emb_hnsw ON public.docs USING hnsw (" + (isFp16 ? "(embedding::halfvec(" + dims + ")) halfvec_cosine_ops" : "embedding vector_cosine_ops") + ") WITH (m = " + pgHnswM + ", ef_construction = 128);",
+        "-- Reclaim " + pgBloat + "% dead-tuple index bloat without table locks:",
+        "REINDEX INDEX CONCURRENTLY idx_events_pkey;"
+      ].join(NL);
+      document.getElementById("pgSqlBox").textContent = sqlLines;
+
+      const model = {
+        pgRowsM, pgRowBytes, pgChurn, pgBloat, pgFill, pgRamGb, pgKeyBytes, pgGinTok, dims, isFp16, pgHnswM,
+        heapGb, btreeGb, ginGb, brinGb, hnswGb, btreeWa, ginWa, hnswWa, brinSavePct, btreeFit, ginFit, hnswFit, sqlLines
+      };
+      document.getElementById("pgSvg").innerHTML = renderPgSvg(model);
+      lastPg = model;
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadPgMd() {
+      if (!lastPg) return;
+      const m = lastPg;
+      const lines = [
+        "# PostgreSQL Index Bloat & Storage Cost Estimate",
+        "",
+        "- Live Rows: " + m.pgRowsM + "M | Bloat: " + m.pgBloat + "% | Churn: " + m.pgChurn + "%/day | RAM: " + m.pgRamGb + " GB",
+        "- Heap: " + fmtSize(m.heapGb) + " | B-Tree: " + fmtSize(m.btreeGb) + " | GIN: " + fmtSize(m.ginGb) + " | BRIN: " + fmtSize(m.brinGb) + " | HNSW: " + fmtSize(m.hnswGb),
+        "",
+        "```sql",
+        m.sqlLines,
+        "```"
+      ];
+      downloadBlob("postgresql_index_bloat_estimate.md", lines.join(NL), "text/markdown");
+      showToast("Exported DBA Report (.md)");
+    }
+
+    function downloadPgCsv() {
+      if (!lastPg) return;
+      const m = lastPg;
+      const rows = [
+        "structure,size_gb,ram_fit_pct,write_amp",
+        "Heap," + m.heapGb.toFixed(3) + "," + Math.min(100, (m.pgRamGb / Math.max(0.01, m.heapGb)) * 100).toFixed(1) + ",1.0",
+        "B-Tree," + m.btreeGb.toFixed(3) + "," + m.btreeFit.toFixed(1) + "," + m.btreeWa.toFixed(2),
+        "GIN," + m.ginGb.toFixed(3) + "," + m.ginFit.toFixed(1) + "," + m.ginWa.toFixed(2),
+        "BRIN," + m.brinGb.toFixed(5) + ",100.0,1.1",
+        "HNSW," + m.hnswGb.toFixed(3) + "," + m.hnswFit.toFixed(1) + "," + m.hnswWa.toFixed(2)
+      ];
+      downloadBlob("postgresql_index_comparison.csv", rows.join(NL), "text/csv");
+      showToast("Exported Index CSV (.csv)");
+    }
+
+    function downloadPgSql() {
+      if (!lastPg) return;
+      downloadBlob("postgresql_index_tuning.sql", lastPg.sqlLines, "text/sql");
+      showToast("Exported Tuning SQL (.sql)");
+    }
+
+    function copyPgSql() {
+      if (!lastPg) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastPg.sqlLines).then(() => showToast("Copied PostgreSQL Tuning SQL"));
+      } else {
+        showToast("PostgreSQL Tuning SQL ready");
+      }
+    }
+
+    loadPreset("high_churn_bloat_btree_gin_alert", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

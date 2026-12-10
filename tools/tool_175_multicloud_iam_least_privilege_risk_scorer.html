@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Multi-Cloud IAM Privilege Escalation &amp; OIDC Federation Risk Scorer — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline AWS, GCP, and Azure IAM least-privilege and OIDC federation risk scorer: detect wildcard grants, PassRole/setIamPolicy/RBAC escalation chains, loose GitHub OIDC sub claims, and render an SVG Privilege Convergence Funnel.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Multi-Cloud IAM &amp; OIDC Least-Privilege Risk Scorer — Laabe Studio">
+  <meta property="og:description" content="Audit AWS/GCP/Azure IAM policies and GitHub Actions OIDC federation trusts 100% offline with an SVG privilege convergence chart.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Multi-Cloud IAM Least-Privilege and OIDC Federation Risk Scorer",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What are the most common IAM privilege escalation paths across AWS, GCP, and Azure?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "High-risk escalation chains include iam:PassRole combined with compute creation, iam:CreatePolicyVersion or sts:AssumeRole on wildcard resources in AWS, iam.serviceAccounts.getAccessToken or setIamPolicy in GCP, and Microsoft.Authorization/roleAssignments/write in Azure."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why is an unconstrained GitHub Actions OIDC sub claim dangerous?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Using a wildcard sub claim like repo:org/*:* allows any fork, feature branch, or pull request workflow in the organization to assume production cloud roles. Production OIDC trusts must pin exact repository, branch or environment, and audience claims."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are my AWS, GCP, or Azure IAM JSON policies sent to a backend server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All escalation-path analysis, OIDC federation checks, SVG privilege convergence charts, and scoped policy exports execute 100% locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .pill-milestone { background: linear-gradient(135deg, rgba(243, 207, 138, 0.28), rgba(217, 167, 90, 0.18)); border-color: #F3CF8A; color: #FFF3D4; box-shadow: 0 0 18px rgba(217, 167, 90, 0.25); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-gold { border-color: rgba(217, 167, 90, 0.55); background: linear-gradient(160deg, rgba(217, 167, 90, 0.11), #141A24 46%); }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 280px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 310px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 210px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .check-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 8px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); margin-bottom: 6px; font-size: 11.8px; cursor: pointer; }
+    .check-row:hover { border-color: var(--border-gold); }
+    .check-row input[type="checkbox"] { accent-color: #D9A75A; width: 15px; height: 15px; flex-shrink: 0; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 11.8px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 180 Tools</a>
+        <a href="./tool_174_graphql_query_complexity_dos_calculator.html">Tool 174: GraphQL DoS</a>
+        <a href="./tool_180_180th_laabe_devsecops_stack_maturity_compass.html">Tool 180: 180th Compass</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=multicloud_iam_risk_ls87#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-87 100-Seat Vault ($599) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 175 &middot; 45&times;4 Matrix (v45.0) &middot; AWS / GCP / Azure IAM &amp; OIDC</span>
+        <span class="pill pill-privacy">12 Escalation &amp; Federation Controls &middot; SVG Privilege Convergence Funnel</span>
+      </div>
+      <h1>Offline Multi-Cloud IAM Privilege Escalation &amp; OIDC Federation Risk Scorer</h1>
+      <p>Audit <strong>AWS IAM JSON</strong>, <strong>GCP IAM Bindings</strong>, and <strong>Azure RBAC Role Definitions</strong> plus <strong>CI/CD OIDC Federation Trusts</strong> 100% offline: detect wildcard <code>*:*</code> grants, <code>iam:PassRole</code> / <code>setIamPolicy</code> / <code>roleAssignments/write</code> escalation paths, loose GitHub OIDC <code>sub</code> claims, and visualize blast-radius reduction on an <strong>SVG Privilege Convergence Chart</strong>.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Identity Privacy:</strong> Cloud account IDs, role ARNs, project IDs, and OIDC federation trusts never leave local browser memory.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">AWS + GCP + AZURE ENGINE &middot; OIDC SUB VALIDATOR &middot; SVG CONVERGENCE CHART</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Cloud Policy Profiles:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('aws_wild', this)">AWS Admin Wildcard + Loose OIDC Wildcard (Critical)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('gcp_azure_broad', this)">GCP/Azure Multi-Cloud CI/CD Broad Escalation Role (High)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('hardened_oidc', this)">Hardened Resource-Scoped Role + Exact-Ref OIDC (Pass)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Paste Multi-Cloud IAM Policy JSON &amp; OIDC Federation Spec</span>
+            <span id="cloudBadge" class="mono" style="font-size:11px;color:var(--sky);">Cloud: AWS + OIDC</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="cloudProvider">Target Cloud Provider</label>
+              <select id="cloudProvider" onchange="runIamAudit()">
+                <option value="aws">AWS IAM + STS OIDC</option>
+                <option value="gcp">GCP Workload Identity + IAM</option>
+                <option value="azure">Azure Federated Identity + RBAC</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="oidcSub">OIDC Subject Claim (<code>sub</code>)</label>
+              <input type="text" id="oidcSub" value="repo:acme-corp/*:*" oninput="runIamAudit()">
+            </div>
+            <div>
+              <label class="field-lbl" for="sessionMins">Max Federated Session TTL (Minutes)</label>
+              <input type="number" id="sessionMins" value="480" min="15" max="1440" step="15" oninput="runIamAudit()">
+            </div>
+            <div>
+              <label class="field-lbl" for="hasBoundary">Permissions Boundary / SCP Guardrail</label>
+              <select id="hasBoundary" onchange="runIamAudit()">
+                <option value="no">Not Attached</option>
+                <option value="yes">Enforced Boundary / Org Policy</option>
+              </select>
+            </div>
+          </div>
+          <textarea id="iamInput" spellcheck="false" style="min-height:215px;" oninput="runIamAudit()"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadReportMd()">Export IAM Audit (.md)</button>
+            <button type="button" class="btn" onclick="downloadScopedJson()">Download Scoped Policy (.json)</button>
+            <button type="button" class="btn" onclick="copyScoped()">Copy Scoped IAM + OIDC</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Least-Privilege Convergence Score &amp; Escalation Paths</span>
+            <span id="gradeBadge" class="badge b-crit">CRITICAL RISK &middot; 0/100</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Least-Priv Score</div>
+              <div class="kpi-val" id="kpiScore">0/100</div>
+              <div class="kpi-sub" id="kpiTierSub">Exposure Critical</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Escalation Paths</div>
+              <div class="kpi-val" id="kpiEsc" style="color:var(--rose);">0</div>
+              <div class="kpi-sub">Cross-service chains</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Scope Reduction</div>
+              <div class="kpi-val" id="kpiReduce" style="color:var(--emerald);">0%</div>
+              <div class="kpi-sub">Privilege surface cut</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">OIDC Trust Grade</div>
+              <div class="kpi-val" id="kpiOidc" style="color:var(--amber);">WEAK</div>
+              <div class="kpi-sub" id="kpiTtlSub">TTL 480m</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="funnelSvg"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:66px;">Rule</th>
+                  <th style="width:74px;">Severity</th>
+                  <th>Privilege Escalation / OIDC Finding</th>
+                </tr>
+              </thead>
+              <tbody id="iamBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--gold-400);margin-bottom:6px;">Synthesized Least-Privilege IAM + Exact-Ref OIDC Policy (JSON)</div>
+          <pre class="code-box" id="scopedBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate Multi-Cloud AWS/GCP/Azure IAM &amp; OIDC Drift Audits in CI/CD?</h2>
+        <p>Pair this offline scorer with <strong>LS-90 Multi-Cloud IAM &amp; OIDC Federation Least-Privilege CLI</strong> &mdash; or unlock every enterprise DevSecOps CLI and 100-seat commercial asset inside the flagship <strong>LS-87 100-Seat Enterprise Master Vault ($599 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=multicloud_iam_ls90#products" target="_blank" rel="noopener noreferrer">Explore LS-90 Multi-Cloud IAM CLI &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=multicloud_iam_ls87#products" target="_blank" rel="noopener noreferrer">Unlock LS-87 100-Seat Vault ($599) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 175 of 180 &middot; Zero Backend &middot; 100% Offline (45&times;4 Matrix v45.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 180 Free Tools</a> &middot; <a href="./tool_176_agency_retainer_utilization_margin_calculator.html">Tool 176: Agency Retainer</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const ESC_PATTERNS = [
+      { id: "IAM001", sev: "CRIT", rx: /"action"\s*:\s*"\*"|"\*:\*"|"roles\/owner"|"\/subscriptions\/[^"]*"\s*,\s*"actions"\s*:\s*\["\*"\]/i, label: "Full Wildcard / Owner Grant (*:*)", desc: "Policy grants unrestricted administrative actions across all services." },
+      { id: "IAM002", sev: "CRIT", rx: /iam:passrole|iam\.serviceaccounts\.actas/i, label: "PassRole / ActAs Escalation Chain", desc: "Workload can attach higher-privilege service roles to newly spawned compute." },
+      { id: "IAM003", sev: "CRIT", rx: /iam:createpolicyversion|iam:attachrolepolicy|iam:putrolepolicy|setiampolicy|roleassignments\/write/i, label: "Direct Policy Mutation / Role Assignment", desc: "Identity can rewrite its own IAM policy or grant Owner/Admin RBAC roles." },
+      { id: "IAM004", sev: "HIGH", rx: /sts:assumerole|getaccesstoken|impersonate/i, label: "Lateral Role Assumption / Impersonation", desc: "Ensure AssumeRole / impersonation targets explicit ARNs, never wildcard *." },
+      { id: "IAM005", sev: "HIGH", rx: /"resource"\s*:\s*"\*"|"resource"\s*:\s*\[\s*"\*"\s*\]/i, label: "Unbounded Resource Wildcard (*)", desc: "Scope Resource ARNs/URIs to specific bucket prefixes, clusters, or KMS aliases." },
+      { id: "IAM006", sev: "HIGH", rx: /kms:decrypt|secretsmanager:getsecretvalue|secretmanager\.versions\.access|keyvault\/vaults\/secrets/i, label: "Broad Secret/KMS Read Scope", desc: "Restrict decrypt/secret reads with explicit key ARNs and encryption-context conditions." },
+      { id: "IAM007", sev: "MED", rx: /s3:\*|ec2:\*|storage\.\*|compute\.\*|microsoft\.compute\/\*/i, label: "Service-Level Wildcard Actions", desc: "Replace service:* with exact read/write actions required by the runtime." },
+      { id: "IAM008", sev: "MED", rx: /notaction|notresource/i, label: "Inverse NotAction / NotResource Logic", desc: "NotAction policies implicitly allow newly introduced cloud APIs; prefer explicit Allow." }
+    ];
+
+    const PRESETS = {
+      aws_wild: {
+        provider: "aws", oidc: "repo:acme-corp/*:*", ttl: 480, boundary: "no",
+        text: JSON.stringify({
+          Version: "2012-10-17",
+          Statement: [
+            {
+              Sid: "OverBroadDeploy",
+              Effect: "Allow",
+              Action: ["*", "iam:PassRole", "iam:AttachRolePolicy", "sts:AssumeRole", "kms:Decrypt"],
+              Resource: "*"
+            }
+          ]
+        }, null, 2)
+      },
+      gcp_azure_broad: {
+        provider: "gcp", oidc: "repo:acme-corp/platform-infra:ref:refs/heads/*", ttl: 180, boundary: "no",
+        text: JSON.stringify({
+          bindings: [
+            {
+              role: "roles/iam.serviceAccountTokenCreator",
+              members: ["principalSet://iam.googleapis.com/projects/102938/locations/global/workloadIdentityPools/gh/*"],
+              permissions: ["iam.serviceAccounts.actAs", "resourcemanager.projects.setIamPolicy", "storage.*"]
+            }
+          ],
+          azureRbacEquivalent: {
+            actions: ["Microsoft.Authorization/roleAssignments/write", "Microsoft.Compute/*"],
+            assignableScopes: ["/subscriptions/00000000-1111-2222-3333-444444444444"]
+          }
+        }, null, 2)
+      },
+      hardened_oidc: {
+        provider: "aws", oidc: "repo:acme-corp/payments-api:environment:production", ttl: 30, boundary: "yes",
+        text: JSON.stringify({
+          Version: "2012-10-17",
+          Statement: [
+            {
+              Sid: "ScopedArtifactPublish",
+              Effect: "Allow",
+              Action: ["s3:PutObject", "s3:GetObject", "ecr:PutImage"],
+              Resource: [
+                "arn:aws:s3:::acme-prod-artifacts/payments/*",
+                "arn:aws:ecr:us-east-1:123456789012:repository/payments-api"
+              ],
+              Condition: {
+                StringEquals: {
+                  "aws:RequestedRegion": "us-east-1",
+                  "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
+                }
+              }
+            }
+          ]
+        }, null, 2)
+      }
+    };
+
+    let lastIam = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function runIamAudit() {
+      const provider = document.getElementById("cloudProvider").value;
+      const oidcSub = (document.getElementById("oidcSub").value || "").trim();
+      const ttl = Math.max(15, parseInt(document.getElementById("sessionMins").value, 10) || 60);
+      const hasBoundary = document.getElementById("hasBoundary").value === "yes";
+      const raw = document.getElementById("iamInput").value || "";
+
+      document.getElementById("cloudBadge").textContent = "Cloud: " + provider.toUpperCase() + " + OIDC";
+
+      const findings = [];
+      let escCount = 0;
+      let penalty = 0;
+      const w = { CRIT: 18, HIGH: 11, MED: 6 };
+
+      ESC_PATTERNS.forEach(rule => {
+        const hit = rule.rx.test(raw);
+        if (hit) {
+          penalty += w[rule.sev];
+          if (rule.sev === "CRIT" || rule.id === "IAM004") escCount++;
+        }
+        findings.push({
+          id: rule.id,
+          sev: hit ? rule.sev : "PASS",
+          label: rule.label,
+          desc: hit ? rule.desc : "No risky pattern detected for " + rule.label + "."
+        });
+      });
+
+      const oidcHasWild = oidcSub.includes("*") || !oidcSub.includes(":") || oidcSub.length < 10;
+      const oidcExact = /repo:[^/*\s]+\/[^/*\s]+:(ref:refs\/heads\/[^*\s]+|environment:[^*\s]+)/.test(oidcSub);
+      if (oidcHasWild || !oidcExact) penalty += 16;
+      findings.push({
+        id: "OIDC09",
+        sev: (oidcHasWild || !oidcExact) ? "CRIT" : "PASS",
+        label: "OIDC Exact Repo + Ref/Environment Pinning",
+        desc: (oidcHasWild || !oidcExact)
+          ? "OIDC sub '" + oidcSub + "' contains wildcards or lacks branch/environment lock. Pin exact repo:org/name:environment:production."
+          : "OIDC sub is strictly pinned to exact repository and branch/environment."
+      });
+
+      const ttlBad = ttl > 60;
+      if (ttlBad) penalty += 8;
+      findings.push({
+        id: "OIDC10",
+        sev: ttlBad ? "HIGH" : "PASS",
+        label: "Short-Lived Federated Session TTL (<= 60m)",
+        desc: ttlBad ? ("Session TTL is " + ttl + " min. Reduce to 15-60 min to shrink stolen-token replay windows.") : ("Short-lived token TTL (" + ttl + " min) meets zero-trust standard.")
+      });
+
+      const hasCond = /"condition"\s*:|requestedregion|stringequals/i.test(raw);
+      if (!hasCond) penalty += 7;
+      findings.push({
+        id: "IAM11",
+        sev: hasCond ? "PASS" : "MED",
+        label: "Contextual Condition Guardrails (Region / Audience)",
+        desc: hasCond ? "Explicit Condition block constrains execution context." : "Add Condition keys (aws:RequestedRegion, PrincipalTag, or OIDC aud)."
+      });
+
+      if (!hasBoundary) penalty += 8;
+      findings.push({
+        id: "IAM12",
+        sev: hasBoundary ? "PASS" : "HIGH",
+        label: "Permissions Boundary / Org SCP Ceiling",
+        desc: hasBoundary ? "Permissions boundary / Organization Policy caps maximum effective permissions." : "Attach a Permissions Boundary or Organization SCP to block privilege creep."
+      });
+
+      const score = Math.max(0, Math.min(100, 100 - penalty));
+      const exposureRatio = Math.max(4, Math.min(100, 100 - Math.round(score * 0.92)));
+      const reductionPct = Math.max(0, 100 - exposureRatio);
+
+      let tier = "CRITICAL RISK", bClass = "b-crit";
+      if (score >= 88) { tier = "CONVERGED LEAST-PRIV"; bClass = "b-pass"; }
+      else if (score >= 70) { tier = "MODERATE DRIFT"; bClass = "b-med"; }
+      else if (score >= 45) { tier = "HIGH EXPOSURE"; bClass = "b-high"; }
+
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiTierSub").textContent = tier;
+      document.getElementById("kpiEsc").textContent = String(escCount);
+      document.getElementById("kpiReduce").textContent = reductionPct + "%";
+      document.getElementById("kpiOidc").textContent = oidcExact && !oidcHasWild ? "STRICT" : "WILDCARD";
+      document.getElementById("kpiOidc").style.color = (oidcExact && !oidcHasWild) ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiTtlSub").textContent = "TTL " + ttl + "m · " + (hasBoundary ? "SCP On" : "No SCP");
+      const gb = document.getElementById("gradeBadge");
+      gb.className = "badge " + bClass;
+      gb.textContent = tier + " · " + score + "/100";
+
+      document.getElementById("iamBody").innerHTML = findings.map(f => {
+        const cls = f.sev === "PASS" ? "b-pass" : (f.sev === "CRIT" ? "b-crit" : (f.sev === "HIGH" ? "b-high" : "b-med"));
+        return "<tr><td class='mono' style='color:var(--gold-400);'>" + f.id + "</td><td><span class='badge " + cls + "'>" + f.sev + "</span></td><td><strong>" + f.label + "</strong><div style='color:var(--text-secondary);margin-top:2px;'>" + f.desc + "</div></td></tr>";
+      }).join("");
+
+      const scoped = buildScopedPolicy(provider, oidcSub, ttl);
+      document.getElementById("scopedBox").textContent = scoped;
+      renderConvergenceSvg(score, exposureRatio, oidcExact && !oidcHasWild, hasBoundary, hasCond, escCount);
+      lastIam = { provider, score, tier, escCount, reductionPct, oidcSub, ttl, findings, scoped };
+    }
+
+    function renderConvergenceSvg(score, exposurePct, oidcStrict, hasBoundary, hasCond, escCount) {
+      const W = 680, H = 248;
+      const stages = [
+        { lbl: "1. Raw Cloud Account Scope", w: 540, color: "#F87171", note: "100% API Surface" },
+        { lbl: "2. Service-Scoped Actions", w: Math.round(540 * (escCount > 0 ? 0.78 : 0.42)), color: "#FB923C", note: escCount > 0 ? (escCount + " Escalation Paths Open") : "Escalation Paths Blocked" },
+        { lbl: "3. Resource ARN + Condition Lock", w: Math.round(540 * (hasCond ? 0.28 : 0.62)), color: "#FBBF24", note: hasCond ? "ARN & Region Constrained" : "Wildcard Resource Exposure" },
+        { lbl: "4. Exact OIDC + SCP Boundary", w: Math.round(540 * Math.max(0.09, exposurePct / 100)), color: score >= 85 ? "#4ADE80" : "#F3CF8A", note: (oidcStrict && hasBoundary) ? "Converged Least-Privilege (" + exposurePct + "%)" : "Residual Blast Radius (" + exposurePct + "%)" }
+      ];
+      let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-height:252px;" xmlns="http://www.w3.org/2000/svg">`;
+      svg += `<rect width="${W}" height="${H}" rx="10" fill="#0A0F18"/>`;
+      svg += `<text x="16" y="22" fill="#F3CF8A" font-size="11.2" font-weight="700" font-family="ui-monospace,monospace">MULTI-CLOUD IAM PRIVILEGE CONVERGENCE FUNNEL (LEAST-PRIVILEGE SCORE ${score}/100)</text>`;
+
+      stages.forEach((st, i) => {
+        const y = 42 + i * 47;
+        const x = Math.round((W - st.w) / 2);
+        svg += `<rect x="${x}" y="${y}" width="${st.w}" height="32" rx="7" fill="${st.color}" fill-opacity="0.18" stroke="${st.color}" stroke-width="1.5"/>`;
+        svg += `<text x="340" y="${y + 14}" text-anchor="middle" fill="#F8FAFC" font-size="10.2" font-weight="700">${st.lbl}</text>`;
+        svg += `<text x="340" y="${y + 26}" text-anchor="middle" fill="${st.color}" font-size="9" font-family="ui-monospace,monospace">${st.note}</text>`;
+      });
+
+      svg += `<text x="16" y="238" fill="#768298" font-size="9.4" font-family="ui-monospace,monospace">Narrower bottom bar = smaller blast radius · Target &lt; 15% residual scope with exact OIDC sub + SCP</text>`;
+      svg += `</svg>`;
+      document.getElementById("funnelSvg").innerHTML = svg;
+    }
+
+    function buildScopedPolicy(provider, oidcSub, ttl) {
+      const safeSub = oidcSub.includes("*") ? "repo:acme-corp/service-repo:environment:production" : oidcSub;
+      if (provider === "gcp") {
+        return JSON.stringify({
+          workloadIdentityProvider: "projects/123456789/locations/global/workloadIdentityPools/github-oidc/providers/gh",
+          attributeCondition: "assertion.sub == '" + safeSub + "' && assertion.aud == 'https://iam.googleapis.com/projects/123456789'",
+          maxTokenLifetimeSeconds: Math.min(3600, ttl * 60),
+          iamBinding: {
+            role: "roles/artifactregistry.writer",
+            condition: { title: "ProdRepoOnly", expression: "resource.name.startsWith('projects/prod-app/locations/us/repositories/releases')" }
+          }
+        }, null, 2);
+      }
+      if (provider === "azure") {
+        return JSON.stringify({
+          federatedIdentityCredential: {
+            issuer: "https://token.actions.githubusercontent.com",
+            subject: safeSub,
+            audiences: ["api://AzureADTokenExchange"]
+          },
+          rbacCustomRole: {
+            actions: ["Microsoft.ContainerRegistry/registries/push/write"],
+            notActions: ["Microsoft.Authorization/roleAssignments/write"],
+            assignableScopes: ["/subscriptions/prod-sub/resourceGroups/rg-releases"]
+          }
+        }, null, 2);
+      }
+      return JSON.stringify({
+        trustPolicy: {
+          Version: "2012-10-17",
+          MaxSessionDuration: Math.min(3600, ttl * 60),
+          Statement: [{
+            Effect: "Allow",
+            Principal: { Federated: "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com" },
+            Action: "sts:AssumeRoleWithWebIdentity",
+            Condition: {
+              StringEquals: {
+                "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+                "token.actions.githubusercontent.com:sub": safeSub
+              }
+            }
+          }]
+        },
+        scopedPermissions: {
+          Version: "2012-10-17",
+          Statement: [{
+            Sid: "LeastPrivilegeDeploy",
+            Effect: "Allow",
+            Action: ["s3:PutObject", "ecr:PutImage"],
+            Resource: ["arn:aws:s3:::prod-deploy-bucket/releases/*"],
+            Condition: { StringEquals: { "aws:RequestedRegion": "us-east-1" } }
+          }]
+        }
+      }, null, 2);
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const p = PRESETS[key];
+      document.getElementById("cloudProvider").value = p.provider;
+      document.getElementById("oidcSub").value = p.oidc;
+      document.getElementById("sessionMins").value = p.ttl;
+      document.getElementById("hasBoundary").value = p.boundary;
+      document.getElementById("iamInput").value = p.text;
+      runIamAudit();
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadReportMd() {
+      if (!lastIam) return;
+      const lines = [
+        "# Multi-Cloud IAM Least-Privilege & OIDC Risk Report",
+        "",
+        "- **Provider**: " + lastIam.provider.toUpperCase(),
+        "- **Least-Privilege Score**: " + lastIam.score + "/100 (" + lastIam.tier + ")",
+        "- **Escalation Paths Flagged**: " + lastIam.escCount,
+        "- **OIDC Subject**: `" + lastIam.oidcSub + "` (TTL: " + lastIam.ttl + " min)",
+        "",
+        "| Rule | Status | Finding |",
+        "|---|---|---|"
+      ];
+      lastIam.findings.forEach(f => lines.push("| " + f.id + " | " + f.sev + " | **" + f.label + "**: " + f.desc + " |"));
+      lines.push("", "## Synthesized Least-Privilege Policy", "```json", lastIam.scoped, "```");
+      downloadFile("multicloud_iam_oidc_audit.md", lines.join("\n"), "text/markdown;charset=utf-8");
+      showToast("Exported IAM Audit (.md)");
+    }
+
+    function downloadScopedJson() {
+      if (!lastIam) return;
+      downloadFile("scoped_iam_oidc_policy.json", lastIam.scoped, "application/json;charset=utf-8");
+      showToast("Downloaded Scoped Policy (.json)");
+    }
+
+    function copyScoped() {
+      if (!lastIam) return;
+      navigator.clipboard.writeText(lastIam.scoped).then(() => showToast("Copied Scoped IAM + OIDC JSON"));
+    }
+
+    loadPreset("aws_wild", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

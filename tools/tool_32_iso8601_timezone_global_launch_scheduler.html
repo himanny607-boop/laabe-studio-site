@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free ISO-8601 Global Launch Timezone Scheduler &amp; .ics Exporter — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline global launch timezone converter and .ics calendar generator for Substack, Amazon KDP, Stripe, and Product Hunt creators. Convert launch windows across PT, ET, UTC, London, Berlin, Tokyo &amp; Sydney with exact DST handling, ISO-8601 / RFC-2822 / Unix outputs, 24h conversion overlap heatmap SVG, and 1-click RFC 5545 .ics download.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="ISO-8601 Global Launch Timezone Scheduler &amp; .ics Exporter — Laabe Studio">
+  <meta property="og:description" content="Schedule Substack, KDP, and Stripe launches across 7 global markets (PT/ET/UTC/London/Berlin/Tokyo/Sydney) with DST-accurate ISO-8601, RFC-2822, Unix timestamps, 24h golden overlap SVG heatmap, and .ics calendar downloads.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "ISO-8601 Global Launch Timezone Scheduler and ICS Calendar Exporter",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Does this global launch scheduler automatically handle Daylight Saving Time (DST)?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. It uses the browser's built-in IANA timezone database via Intl.DateTimeFormat for America/Los_Angeles, America/New_York, UTC, Europe/London, Europe/Berlin, Asia/Tokyo, and Australia/Sydney, so winter and summer DST offsets are exact for any future date."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What is the best UTC launch window for Substack, Stripe, and Amazon KDP creators?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "13:00 to 15:00 UTC (09:00-11:00 ET / 14:00-16:00 London / 15:00-17:00 Berlin) typically achieves the highest US + European conversion overlap while catching late-evening Tokyo readers. Use the 24-hour overlap heatmap SVG to inspect every UTC slot."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are the generated .ics calendar files compatible with Apple Calendar, Google Calendar, and Outlook?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Downloaded .ics files follow RFC 5545 with UTC DTSTART/DTEND timestamps, CRLF line endings, and a full 7-market local time rundown inside the event description."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.14), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.1);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 920px; font-size: 15.2px; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; align-items: center; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-right: 4px; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 0.92fr 1.28fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 940px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15.5px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    @media (max-width: 560px) { .form-row { grid-template-columns: 1fr; } }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.8px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    select, input[type="date"], input[type="time"], input[type="text"], input[type="number"] {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12.6px; padding: 8px 10px; outline: none; color-scheme: dark;
+    }
+    select:focus, input:focus { border-color: var(--gold-500); }
+    .stamp-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .stamp-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+      padding: 8px 11px;
+    }
+    .stamp-lbl { font-size: 10.2px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing: 0.04em; }
+    .stamp-val { font-family: var(--font-mono); font-size: 12px; color: var(--gold-400); word-break: break-all; }
+    .cities-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 11px; margin-bottom: 16px; }
+    .city-card {
+      background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+      padding: 12px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .city-card.peak { border-color: rgba(74, 222, 128, 0.45); background: rgba(74, 222, 128, 0.05); }
+    .city-card.work { border-color: rgba(96, 165, 250, 0.35); }
+    .city-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .city-name { font-size: 13px; font-weight: 700; color: var(--text-primary); }
+    .city-off { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); }
+    .city-time { font-family: var(--font-mono); font-size: 20px; font-weight: 800; color: var(--gold-400); line-height: 1.2; }
+    .city-date { font-family: var(--font-mono); font-size: 11.2px; color: var(--text-secondary); }
+    .city-tag {
+      align-self: flex-start; margin-top: 3px; font-family: var(--font-mono); font-size: 10px;
+      font-weight: 700; padding: 2px 8px; border-radius: 999px;
+    }
+    .t-peak { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .t-work { background: rgba(96, 165, 250, 0.16); color: var(--sky); }
+    .t-edge { background: rgba(251, 191, 36, 0.15); color: var(--amber); }
+    .t-sleep { background: rgba(255, 255, 255, 0.06); color: var(--text-muted); }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 14px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-xs { padding: 4px 10px; font-size: 11px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+    }
+    .b-gold { background: rgba(217, 167, 90, 0.16); color: var(--gold-400); border: 1px solid var(--border-gold); }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.14), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 680px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 56 Tools</a>
+        <a href="./tool_13_cron_expression_builder_next_runs_visualizer.html">Cron Builder</a>
+        <a href="./tool_31_digital_product_launch_checklist_readiness_scorer.html">Launch Gate</a>
+        <a href="./tool_04_utm_campaign_link_builder.html">UTM Builder</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=global_launch_scheduler#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-16 CronWatch ($89) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 32 &middot; Global Launch &amp; ISO-8601 Timezones</span>
+        <span class="pill pill-privacy">&#127758; 7-Market DST Converter &middot; RFC 5545 .ics Generator</span>
+      </div>
+      <h1>ISO-8601 Global Launch Timezone Scheduler &amp; .ics Exporter</h1>
+      <p>Coordinate <strong>Substack dispatches, Amazon KDP releases, Stripe product launches &amp; Product Hunt drops</strong> across 7 high-converting markets (<strong>PT, ET, UTC, London, Berlin, Tokyo &amp; Sydney</strong>). Instantly generate DST-accurate <strong>ISO-8601, RFC-2822 &amp; Unix timestamps</strong>, visualize the 24-hour global conversion overlap heatmap in SVG, and download a universal <code>.ics</code> calendar invite.</p>
+      <div class="sample-strip">
+        <span class="sample-lbl">Launch Window Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('substack_peak', this)">Substack US/EU Morning (09:00 ET)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('product_hunt', this)">Product Hunt &amp; Stripe (00:01 PT)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('kdp_global', this)">KDP Global Drop (08:00 UTC)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('apac_eu_bridge', this)">Tokyo / EU Evening Bridge (20:00 JST)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Launch Event &amp; Base Timezone</span>
+          </div>
+
+          <div class="field">
+            <label for="eventTitle">Launch / Dispatch Title</label>
+            <input id="eventTitle" type="text" value="Laabe Studio Substack &amp; Stripe Product Launch" oninput="updateSchedule()">
+          </div>
+
+          <div class="form-row">
+            <div class="field" style="margin-bottom:0;">
+              <label for="launchDate">Launch Date</label>
+              <input id="launchDate" type="date" value="2026-09-15" oninput="updateSchedule()">
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="launchTime">Launch Time (24h)</label>
+              <input id="launchTime" type="time" value="09:00" oninput="updateSchedule()">
+            </div>
+          </div>
+
+          <div class="form-row" style="margin-top:10px;">
+            <div class="field" style="margin-bottom:0;">
+              <label for="baseZone">Base Timezone</label>
+              <select id="baseZone" onchange="updateSchedule()">
+                <option value="America/Los_Angeles">San Francisco / LA (PT)</option>
+                <option value="America/New_York" selected>New York (ET)</option>
+                <option value="UTC">UTC (Canonical)</option>
+                <option value="Europe/London">London (UK)</option>
+                <option value="Europe/Berlin">Berlin (CET/CEST)</option>
+                <option value="Asia/Tokyo">Tokyo (JST)</option>
+                <option value="Australia/Sydney">Sydney (AET)</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="durationMin">Event Duration (min)</label>
+              <input id="durationMin" type="number" min="15" max="480" step="15" value="60" oninput="updateSchedule()">
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:10px;margin-bottom:0;">
+            <label for="launchUrl">Launch URL (Embedded in .ics)</label>
+            <input id="launchUrl" type="text" value="https://laabestudio.substack.com/" oninput="updateSchedule()">
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Canonical Machine Timestamps</span>
+            <button type="button" class="btn btn-xs btn-primary" onclick="downloadIcs()">Download .ics Event</button>
+          </div>
+          <div class="stamp-list">
+            <div class="stamp-row">
+              <div>
+                <div class="stamp-lbl">ISO-8601 (UTC)</div>
+                <div class="stamp-val" id="outIsoUtc">-</div>
+              </div>
+              <button type="button" class="btn btn-xs" onclick="copyTextById('outIsoUtc', 'ISO-8601 UTC')">Copy</button>
+            </div>
+            <div class="stamp-row">
+              <div>
+                <div class="stamp-lbl">ISO-8601 (Base Zone Offset)</div>
+                <div class="stamp-val" id="outIsoLocal">-</div>
+              </div>
+              <button type="button" class="btn btn-xs" onclick="copyTextById('outIsoLocal', 'ISO-8601 Local')">Copy</button>
+            </div>
+            <div class="stamp-row">
+              <div>
+                <div class="stamp-lbl">RFC-2822 (Email / RSS Header)</div>
+                <div class="stamp-val" id="outRfc2822">-</div>
+              </div>
+              <button type="button" class="btn btn-xs" onclick="copyTextById('outRfc2822', 'RFC-2822')">Copy</button>
+            </div>
+            <div class="stamp-row">
+              <div>
+                <div class="stamp-lbl">Unix Epoch (Seconds)</div>
+                <div class="stamp-val" id="outUnixSec">-</div>
+              </div>
+              <button type="button" class="btn btn-xs" onclick="copyTextById('outUnixSec', 'Unix Timestamp')">Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>7 Core Markets Local Launch Times</span>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <span class="badge b-gold" id="goldenScoreBadge">Overlap Score: - / 100</span>
+              <button type="button" class="btn btn-xs" onclick="copyMarkdownTable()">Copy Markdown Schedule</button>
+            </div>
+          </div>
+
+          <div class="cities-grid" id="citiesGrid"></div>
+
+          <div class="card-title" style="margin-top:4px;">
+            <span>24-Hour Global Golden Conversion Overlap Heatmap (UTC)</span>
+            <span style="font-size:11.5px;color:var(--emerald);font-family:var(--font-mono);" id="bestUtcHint">Best UTC Slot: -</span>
+          </div>
+          <div class="svg-wrap">
+            <svg id="heatmapSvg" viewBox="0 0 680 265" width="100%" height="265" role="img" aria-label="24-Hour Global Conversion Overlap Heatmap"></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Ship Global Releases on Time — Every Substack Dispatch &amp; Cron Window</h2>
+        <p>Subscribe to the <strong>Laabe Studio Substack Dispatch</strong> for weekly indie-publishing launch playbooks, and pair your scheduled webhooks &amp; release jobs with <strong>LS-16 CronWatch API Sentinel Pro ($89)</strong> — a local-first Python monitor that tracks UTC cron heartbeats, API uptime, and webhook SLAs without monthly SaaS fees.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabestudio.substack.com/?utm_source=free_tools&utm_medium=cta&utm_campaign=global_launch_scheduler" target="_blank" rel="noopener noreferrer">Join Substack Dispatch &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=global_launch_scheduler#products" target="_blank" rel="noopener noreferrer">Get LS-16 CronWatch ($89)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 32: ISO-8601 Global Launch Timezone Scheduler &amp; .ics Exporter.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 56 Free Tools</a> &middot; <a href="https://laabestudio.substack.com/" target="_blank" rel="noopener noreferrer">Substack</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast">Copied</div>
+
+  <script>
+    const MARKETS = [
+      { code: "PT", label: "San Francisco (PT)", zone: "America/Los_Angeles", weight: 20, role: "US West / Tech / PH" },
+      { code: "ET", label: "New York (ET)", zone: "America/New_York", weight: 26, role: "US East / Substack / KDP" },
+      { code: "UTC", label: "UTC (Canonical)", zone: "UTC", weight: 8, role: "Cron / API / Global" },
+      { code: "UK", label: "London (UK)", zone: "Europe/London", weight: 15, role: "UK / Gumroad / Etsy" },
+      { code: "EU", label: "Berlin (CET/CEST)", zone: "Europe/Berlin", weight: 14, role: "DACH / EU Core" },
+      { code: "JP", label: "Tokyo (JST)", zone: "Asia/Tokyo", weight: 10, role: "Japan KDP / APAC" },
+      { code: "AU", label: "Sydney (AET)", zone: "Australia/Sydney", weight: 7, role: "ANZ / Oceania" }
+    ];
+
+    let latestSchedule = null;
+
+    function pad2(n) {
+      return String(Math.floor(Math.abs(n))).padStart(2, "0");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function getZonedParts(utcMs, ianaZone) {
+      const d = new Date(utcMs);
+      const fmt = new Intl.DateTimeFormat("en-US", {
+        timeZone: ianaZone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        weekday: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hourCycle: "h23"
+      });
+      const map = {};
+      fmt.formatToParts(d).forEach(p => {
+        if (p.type !== "literal") map[p.type] = p.value;
+      });
+      const year = Number(map.year);
+      const month = Number(map.month);
+      const day = Number(map.day);
+      const hour = Number(map.hour) % 24;
+      const minute = Number(map.minute);
+      const second = Number(map.second);
+      const asUtc = Date.UTC(year, month - 1, day, hour, minute, second);
+      const offsetMin = Math.round((asUtc - Math.floor(utcMs / 1000) * 1000) / 60000);
+      return { year, month, day, hour, minute, second, weekday: map.weekday, offsetMin };
+    }
+
+    function zonedWallTimeToUtcMs(dateStr, timeStr, ianaZone) {
+      const dMatch = String(dateStr || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const tMatch = String(timeStr || "").match(/^(\d{2}):(\d{2})/);
+      const y = dMatch ? Number(dMatch[1]) : 2026;
+      const mo = dMatch ? Number(dMatch[2]) : 9;
+      const da = dMatch ? Number(dMatch[3]) : 15;
+      const hh = tMatch ? Number(tMatch[1]) : 9;
+      const mm = tMatch ? Number(tMatch[2]) : 0;
+
+      const targetWallAsUtc = Date.UTC(y, mo - 1, da, hh, mm, 0);
+      let guessUtc = targetWallAsUtc;
+      for (let i = 0; i < 3; i++) {
+        const p = getZonedParts(guessUtc, ianaZone);
+        const wallOfGuess = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+        const diff = targetWallAsUtc - wallOfGuess;
+        if (diff === 0) break;
+        guessUtc += diff;
+      }
+      return guessUtc;
+    }
+
+    function formatOffset(offsetMin) {
+      if (offsetMin === 0) return "Z";
+      const sign = offsetMin > 0 ? "+" : "-";
+      const abs = Math.abs(offsetMin);
+      return `${sign}${pad2(Math.floor(abs / 60))}:${pad2(abs % 60)}`;
+    }
+
+    function formatIsoInZone(utcMs, ianaZone) {
+      const p = getZonedParts(utcMs, ianaZone);
+      const off = ianaZone === "UTC" ? "Z" : formatOffset(p.offsetMin);
+      return `${p.year}-${pad2(p.month)}-${pad2(p.day)}T${pad2(p.hour)}:${pad2(p.minute)}:${pad2(p.second)}${off}`;
+    }
+
+    function formatRfc2822Utc(utcMs) {
+      const d = new Date(utcMs);
+      const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      const mons = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      return `${days[d.getUTCDay()]}, ${pad2(d.getUTCDate())} ${mons[d.getUTCMonth()]} ${d.getUTCFullYear()} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(d.getUTCSeconds())} +0000`;
+    }
+
+    function classifyLocalHour(hour) {
+      if ((hour >= 8 && hour <= 11) || (hour >= 17 && hour <= 20)) {
+        return { band: "GOLDEN PEAK", tier: "peak", weightFactor: 1.0 };
+      }
+      if (hour >= 12 && hour <= 16) {
+        return { band: "WORKDAY", tier: "work", weightFactor: 0.72 };
+      }
+      if (hour === 7 || hour === 21 || hour === 22) {
+        return { band: "SHOULDER", tier: "edge", weightFactor: 0.35 };
+      }
+      return { band: "OVERNIGHT", tier: "sleep", weightFactor: 0.05 };
+    }
+
+    function computeGlobalSchedule(dateStr, timeStr, baseZone, durationMin) {
+      const utcMs = zonedWallTimeToUtcMs(dateStr, timeStr, baseZone);
+      const dur = Math.max(15, Math.min(480, Math.round(Number(durationMin) || 60)));
+      const endUtcMs = utcMs + dur * 60000;
+      const baseParts = getZonedParts(utcMs, baseZone);
+      const baseDayKey = Date.UTC(baseParts.year, baseParts.month - 1, baseParts.day);
+
+      let weightedSum = 0;
+      let totalWeight = 0;
+
+      const cities = MARKETS.map(m => {
+        const p = getZonedParts(utcMs, m.zone);
+        const cls = classifyLocalHour(p.hour);
+        weightedSum += m.weight * cls.weightFactor;
+        totalWeight += m.weight;
+        const cityDayKey = Date.UTC(p.year, p.month - 1, p.day);
+        const dayDiff = Math.round((cityDayKey - baseDayKey) / 86400000);
+        const dayDeltaLbl = dayDiff === 0 ? "Same day" : dayDiff > 0 ? `+${dayDiff}d` : `${dayDiff}d`;
+        return {
+          code: m.code,
+          label: m.label,
+          zone: m.zone,
+          role: m.role,
+          time24: `${pad2(p.hour)}:${pad2(p.minute)}`,
+          dateLine: `${p.weekday}, ${p.year}-${pad2(p.month)}-${pad2(p.day)} (${dayDeltaLbl})`,
+          offsetLabel: p.offsetMin === 0 ? "UTC+0" : `UTC${formatOffset(p.offsetMin)}`,
+          hour: p.hour,
+          band: cls.band,
+          tier: cls.tier,
+          iso: formatIsoInZone(utcMs, m.zone)
+        };
+      });
+
+      const goldenScore = Math.round((weightedSum / totalWeight) * 100);
+
+      // Build 24h UTC heatmap anchored on the UTC date of launch
+      const utcDate = new Date(utcMs);
+      const utcMidnightMs = Date.UTC(utcDate.getUTCFullYear(), utcDate.getUTCMonth(), utcDate.getUTCDate(), 0, 0, 0);
+      const selectedUtcHour = utcDate.getUTCHours();
+
+      const hourlySlots = [];
+      let bestUtcHour = 0;
+      let bestUtcScore = -1;
+
+      for (let h = 0; h < 24; h++) {
+        const slotMs = utcMidnightMs + h * 3600000;
+        let slotSum = 0;
+        const cellTiers = MARKETS.map(m => {
+          const p = getZonedParts(slotMs, m.zone);
+          const cls = classifyLocalHour(p.hour);
+          slotSum += m.weight * cls.weightFactor;
+          return { code: m.code, hour: p.hour, tier: cls.tier };
+        });
+        const slotScore = Math.round((slotSum / totalWeight) * 100);
+        if (slotScore > bestUtcScore) {
+          bestUtcScore = slotScore;
+          bestUtcHour = h;
+        }
+        hourlySlots.push({ utcHour: h, score: slotScore, cells: cellTiers });
+      }
+
+      return {
+        utcMs,
+        endUtcMs,
+        durationMin: dur,
+        baseZone,
+        selectedUtcHour,
+        isoUtc: formatIsoInZone(utcMs, "UTC"),
+        isoBase: formatIsoInZone(utcMs, baseZone),
+        rfc2822: formatRfc2822Utc(utcMs),
+        unixSec: Math.floor(utcMs / 1000),
+        goldenScore,
+        bestUtcHour,
+        bestUtcScore,
+        cities,
+        hourlySlots
+      };
+    }
+
+    function formatIcsUtcStamp(utcMs) {
+      const d = new Date(utcMs);
+      return `${d.getUTCFullYear()}${pad2(d.getUTCMonth() + 1)}${pad2(d.getUTCDate())}T${pad2(d.getUTCHours())}${pad2(d.getUTCMinutes())}${pad2(d.getUTCSeconds())}Z`;
+    }
+
+    function escapeIcsText(s) {
+      return String(s || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+    }
+
+    function generateIcsContent(sched, title, url) {
+      const uid = `laabe-launch-${sched.unixSec}@laabe-studio.pages.dev`;
+      const summary = escapeIcsText(title || "Global Digital Product Launch");
+      const cityLines = sched.cities.map(c => `${c.label}: ${c.time24} ${c.dateLine} [${c.band}]`).join("\n");
+      const desc = escapeIcsText(`Global Launch Schedule (Overlap Score: ${sched.goldenScore}/100)\nISO-8601 UTC: ${sched.isoUtc}\n\n${cityLines}\n\nLaunch URL: ${url || "https://laabestudio.substack.com/"}`);
+      const lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Laabe Studio//Global Launch Timezone Scheduler v8.0//EN",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+        "BEGIN:VEVENT",
+        `UID:${uid}`,
+        `DTSTAMP:${formatIcsUtcStamp(Date.now())}`,
+        `DTSTART:${formatIcsUtcStamp(sched.utcMs)}`,
+        `DTEND:${formatIcsUtcStamp(sched.endUtcMs)}`,
+        `SUMMARY:${summary}`,
+        `DESCRIPTION:${desc}`,
+        `URL:${(url || "https://laabestudio.substack.com/").trim()}`,
+        "END:VEVENT",
+        "END:VCALENDAR"
+      ];
+      return lines.join("\r\n") + "\r\n";
+    }
+
+    function renderHeatmapSvg(sched) {
+      const svg = document.getElementById("heatmapSvg");
+      if (!svg) return;
+      const padL = 78, padT = 26, cellW = 24, cellH = 21, gap = 1;
+      const colorMap = {
+        peak: "#4ADE80",
+        work: "#60A5FA",
+        edge: "#D9A75A",
+        sleep: "#18202D"
+      };
+      const opacityMap = { peak: 0.85, work: 0.55, edge: 0.38, sleep: 0.9 };
+
+      let parts = [];
+      for (let h = 0; h < 24; h++) {
+        const x = padL + h * cellW;
+        if (h % 2 === 0) {
+          parts.push(`<text x="${x + cellW / 2}" y="16" text-anchor="middle" fill="${h === sched.selectedUtcHour ? "#F3CF8A" : "#768298"}" font-size="9.5" font-family="ui-monospace,monospace" font-weight="${h === sched.selectedUtcHour ? "800" : "500"}">${pad2(h)}</text>`);
+        }
+      }
+
+      MARKETS.forEach((m, rowIdx) => {
+        const y = padT + rowIdx * cellH;
+        parts.push(`<text x="${padL - 8}" y="${y + 14}" text-anchor="end" fill="#A6B0C2" font-size="10.5" font-family="ui-monospace,monospace" font-weight="700">${m.code} (${m.zone === "UTC" ? "UTC" : m.label.split(" ")[0]})</text>`);
+        sched.hourlySlots.forEach((slot, h) => {
+          const cell = slot.cells[rowIdx];
+          const x = padL + h * cellW;
+          parts.push(`<rect x="${x + gap}" y="${y + gap}" width="${cellW - gap * 2}" height="${cellH - gap * 2}" rx="3" fill="${colorMap[cell.tier]}" fill-opacity="${opacityMap[cell.tier]}"/>`);
+          if (h === sched.selectedUtcHour) {
+            parts.push(`<text x="${x + cellW / 2}" y="${y + 13.5}" text-anchor="middle" fill="${cell.tier === "sleep" ? "#A6B0C2" : "#090C11"}" font-size="9" font-family="ui-monospace,monospace" font-weight="800">${pad2(cell.hour)}</text>`);
+          }
+        });
+      });
+
+      // Highlight selected UTC column
+      const selX = padL + sched.selectedUtcHour * cellW;
+      parts.push(`<rect x="${selX}" y="${padT - 2}" width="${cellW}" height="${MARKETS.length * cellH + 4}" rx="4" fill="none" stroke="#F3CF8A" stroke-width="2"/>`);
+
+      // Bottom overlap score mini-bars
+      const barBaseY = padT + MARKETS.length * cellH + 54;
+      const maxBarH = 40;
+      parts.push(`<text x="${padL - 8}" y="${barBaseY - 12}" text-anchor="end" fill="#F3CF8A" font-size="10" font-family="sans-serif" font-weight="700">Overlap</text>`);
+      sched.hourlySlots.forEach((slot, h) => {
+        const x = padL + h * cellW + 3;
+        const bh = Math.max(3, (slot.score / 100) * maxBarH);
+        const col = h === sched.selectedUtcHour ? "#F3CF8A" : h === sched.bestUtcHour ? "#4ADE80" : "rgba(217,167,90,0.4)";
+        parts.push(`<rect x="${x}" y="${(barBaseY - bh).toFixed(1)}" width="${cellW - 6}" height="${bh.toFixed(1)}" rx="2" fill="${col}"/>`);
+      });
+
+      // Legend
+      const legY = barBaseY + 24;
+      const legend = [
+        { lbl: "Golden Peak (08-11 / 17-20)", col: "#4ADE80", x: 78 },
+        { lbl: "Workday (12-16)", col: "#60A5FA", x: 270 },
+        { lbl: "Shoulder (07 / 21-22)", col: "#D9A75A", x: 392 },
+        { lbl: "Overnight", col: "#18202D", x: 540 }
+      ];
+      legend.forEach(lg => {
+        parts.push(`<rect x="${lg.x}" y="${legY - 9}" width="10" height="10" rx="2" fill="${lg.col}" stroke="rgba(255,255,255,0.2)"/>`);
+        parts.push(`<text x="${lg.x + 14}" y="${legY}" fill="#A6B0C2" font-size="10" font-family="sans-serif">${lg.lbl}</text>`);
+      });
+
+      svg.innerHTML = parts.join("");
+    }
+
+    function updateSchedule() {
+      const dateStr = document.getElementById("launchDate").value || "2026-09-15";
+      const timeStr = document.getElementById("launchTime").value || "09:00";
+      const baseZone = document.getElementById("baseZone").value || "America/New_York";
+      const durationMin = Number(document.getElementById("durationMin").value) || 60;
+
+      const sched = computeGlobalSchedule(dateStr, timeStr, baseZone, durationMin);
+      latestSchedule = sched;
+
+      document.getElementById("outIsoUtc").textContent = sched.isoUtc;
+      document.getElementById("outIsoLocal").textContent = sched.isoBase;
+      document.getElementById("outRfc2822").textContent = sched.rfc2822;
+      document.getElementById("outUnixSec").textContent = String(sched.unixSec);
+      document.getElementById("goldenScoreBadge").textContent = `Global Overlap Score: ${sched.goldenScore} / 100`;
+      document.getElementById("bestUtcHint").textContent = `Best UTC Slot: ${pad2(sched.bestUtcHour)}:00 UTC (${sched.bestUtcScore}/100)`;
+
+      const grid = document.getElementById("citiesGrid");
+      grid.innerHTML = sched.cities.map(c => {
+        const tagCls = c.tier === "peak" ? "t-peak" : c.tier === "work" ? "t-work" : c.tier === "edge" ? "t-edge" : "t-sleep";
+        return `<div class="city-card ${c.tier}">
+          <div class="city-top">
+            <span class="city-name">${c.label}</span>
+            <span class="city-off">${c.offsetLabel}</span>
+          </div>
+          <div class="city-time">${c.time24}</div>
+          <div class="city-date">${c.dateLine}</div>
+          <span class="city-tag ${tagCls}">${c.band} &middot; ${c.role}</span>
+        </div>`;
+      }).join("");
+
+      renderHeatmapSvg(sched);
+    }
+
+    function loadPreset(key, btn) {
+      if (btn) {
+        document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+      }
+      const presets = {
+        substack_peak: { title: "Substack Dispatch & Stripe Launch (US/EU Peak)", date: "2026-09-15", time: "09:00", zone: "America/New_York", dur: 60, url: "https://laabestudio.substack.com/" },
+        product_hunt: { title: "Product Hunt & Stripe Direct Launch Day", date: "2026-09-22", time: "00:01", zone: "America/Los_Angeles", dur: 90, url: "https://laabe-studio.pages.dev/" },
+        kdp_global: { title: "Amazon KDP 5-Language Book Release Window", date: "2026-10-01", time: "08:00", zone: "UTC", dur: 60, url: "https://laabe-studio.pages.dev/#books" },
+        apac_eu_bridge: { title: "Tokyo & EU Bilingual Creator Drop", date: "2026-10-12", time: "20:00", zone: "Asia/Tokyo", dur: 60, url: "https://laabestudio.substack.com/" }
+      };
+      const p = presets[key] || presets.substack_peak;
+      document.getElementById("eventTitle").value = p.title;
+      document.getElementById("launchDate").value = p.date;
+      document.getElementById("launchTime").value = p.time;
+      document.getElementById("baseZone").value = p.zone;
+      document.getElementById("durationMin").value = p.dur;
+      document.getElementById("launchUrl").value = p.url;
+      updateSchedule();
+    }
+
+    function copyText(txt, label) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast(`${label} copied`));
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        showToast(`${label} copied`);
+      }
+    }
+
+    function copyTextById(id, label) {
+      const el = document.getElementById(id);
+      if (el) copyText(el.textContent, label);
+    }
+
+    function copyMarkdownTable() {
+      if (!latestSchedule) return;
+      const title = document.getElementById("eventTitle").value || "Global Launch";
+      const rows = [
+        `### ${title} — 7-Market Launch Schedule`,
+        `- **ISO-8601 (UTC)**: \`${latestSchedule.isoUtc}\``,
+        `- **RFC-2822**: \`${latestSchedule.rfc2822}\``,
+        `- **Unix Epoch**: \`${latestSchedule.unixSec}\``,
+        `- **Global Golden Overlap Score**: **${latestSchedule.goldenScore} / 100**`,
+        "",
+        "| Market | Local Time | Date & Offset | Conversion Window |",
+        "| :--- | :---: | :--- | :---: |"
+      ];
+      latestSchedule.cities.forEach(c => {
+        rows.push(`| ${c.label} | **${c.time24}** | ${c.dateLine} (${c.offsetLabel}) | ${c.band} |`);
+      });
+      copyText(rows.join("\n"), "Markdown 7-market schedule");
+    }
+
+    function downloadIcs() {
+      if (!latestSchedule) return;
+      const title = document.getElementById("eventTitle").value || "Global Launch";
+      const url = document.getElementById("launchUrl").value || "https://laabestudio.substack.com/";
+      const ics = generateIcsContent(latestSchedule, title, url);
+      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 42) || "global_launch";
+      const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+      const dlUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = dlUrl;
+      a.download = `${slug}.ics`;
+      a.click();
+      URL.revokeObjectURL(dlUrl);
+      showToast("Downloaded RFC 5545 .ics calendar file");
+    }
+
+    if (typeof window !== "undefined" && typeof document !== "undefined") {
+      window.addEventListener("DOMContentLoaded", () => {
+        loadPreset("substack_peak", document.querySelector(".sample-strip .chip-btn"));
+      });
+    }
+  </script>
+</body>
+</html>

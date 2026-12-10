@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Shopify &amp; DTC Unit Economics, Break-Even ROAS &amp; Return Sensitivity Calculator — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline Shopify and DTC e-commerce unit economics calculator: model AOV, landed COGS, shipping, payment fees, return rate reverse-logistics drag, true Break-Even ROAS, 5x5 Return vs ROAS sensitivity matrix, and monthly cashflow SVG waterfall.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Shopify &amp; DTC Unit Economics, Break-Even ROAS &amp; Cashflow Calculator — Laabe Studio">
+  <meta property="og:description" content="Calculate true Shopify/DTC contribution margin, return-adjusted Break-Even ROAS, max CPA, 5x5 sensitivity matrix, and monthly profit waterfall 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Shopify DTC Unit Economics Break-Even ROAS and Cashflow Calculator",
+    "applicationCategory": "FinanceApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why is naive Break-Even ROAS (1 / Gross Margin) dangerously inaccurate for DTC brands?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Naive Break-Even ROAS ignores refund/return rates, non-refundable payment gateway fees, outbound shipping sunk on returned orders, and reverse-logistics restocking costs. This calculator computes true return-adjusted contribution margin so your paid media targets protect net cashflow."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What is a healthy Contribution Margin after Paid Ads (CM3) for scaling Shopify stores?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "High-performing DTC brands typically target 55% to 75% pre-ad contribution margin (CM2) and 15% to 25%+ post-ad contribution margin (CM3) so fixed overhead, inventory replenishment, and seasonal CPM spikes do not wipe out cashflow."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are my Shopify AOV, COGS, ROAS, or fixed OpEx figures uploaded anywhere?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All unit-economics modeling, 5x5 return sensitivity calculations, SVG waterfalls, and CSV/Markdown exports run 100% locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.2), transparent 72%), radial-gradient(660px 440px at 86% 20%, rgba(74, 222, 128, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1020px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"] { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus { border-color: var(--border-gold); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    th { background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    td.row-hdr { text-align: left; font-weight: 700; color: var(--gold-400); font-family: var(--font-mono); }
+    .cell-pos { background: rgba(74, 222, 128, 0.14); color: #86EFAC; font-family: var(--font-mono); font-weight: 700; }
+    .cell-flat { background: rgba(251, 191, 36, 0.14); color: #FDE68A; font-family: var(--font-mono); font-weight: 700; }
+    .cell-neg { background: rgba(248, 113, 113, 0.18); color: #FECACA; font-family: var(--font-mono); font-weight: 700; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 164 Tools</a>
+        <a href="./tool_05_creator_platform_net_margin_calculator.html">Tool 05: Net Margin</a>
+        <a href="./tool_160_cissp_domain_readiness_gap_analyzer.html">Tool 160 Milestone</a>
+        <a href="https://buy.stripe.com/14A4gBbr9gsHagP7PFfQI19" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-72 600-SKU Vault ($499) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 164 &middot; 41&times;4 Matrix (v41.0) &middot; Shopify &amp; DTC Unit Economics</span>
+        <span class="pill pill-privacy">Break-Even ROAS &middot; Return Sensitivity Matrix &middot; Cashflow SVG Waterfall</span>
+      </div>
+      <h1>Offline Shopify &amp; DTC Unit Economics, Break-Even ROAS &amp; Cashflow Calculator</h1>
+      <p>Model true <strong>Shopify &amp; DTC e-commerce unit economics</strong> 100% locally: factor landed COGS, 3PL pick/pack &amp; shipping, payment gateway fees, <strong>return rate &amp; reverse-logistics drag</strong>, and paid ad ROAS to calculate exact <strong>Break-Even ROAS</strong>, <strong>Max Allowable CPA</strong>, a <strong>5&times;5 Return Rate &times; ROAS Sensitivity Matrix</strong>, and monthly net cashflow.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud E-Commerce P&amp;L Privacy:</strong> Landed SKU COGS, supplier margins, ad ROAS, and monthly OpEx stay strictly in local browser memory.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">RETURN-ADJUSTED BE-ROAS &middot; 5&times;5 HEATMAP &middot; WATERFALL SVG + CSV/MD EXPORT</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">DTC Store Profiles:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('beauty_dtc', this)">High-Margin Skincare DTC ($84 AOV · 6% Returns · 2.8x ROAS)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('apparel_high_ret', this)">Apparel Brand ($118 AOV · 18% High Returns · 2.5x ROAS)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('low_aov_trap', this)">Low-AOV Gadget Store ($36 AOV · Negative Paid CM3 Trap)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Order Unit Costs, Returns, Paid Media &amp; Scale</span>
+            <span id="marginBadge" class="badge b-pass">PROFITABLE SCALE</span>
+          </div>
+
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="aov">Average Order Value — AOV ($)</label>
+              <input type="number" id="aov" value="84" min="1" step="1" oninput="calcDtc()">
+            </div>
+            <div>
+              <label class="field-lbl" for="cogs">Landed COGS + Packaging ($)</label>
+              <input type="number" id="cogs" value="15" min="0" step="0.5" oninput="calcDtc()">
+            </div>
+            <div>
+              <label class="field-lbl" for="shipOut">3PL Pick/Pack &amp; Outbound Shipping ($)</label>
+              <input type="number" id="shipOut" value="7.5" min="0" step="0.5" oninput="calcDtc()">
+            </div>
+            <div>
+              <label class="field-lbl" for="payPct">Payment + Shopify Fee (%)</label>
+              <input type="number" id="payPct" value="2.9" min="0" max="20" step="0.1" oninput="calcDtc()">
+            </div>
+            <div>
+              <label class="field-lbl" for="payFixed">Payment Fixed Fee / Order ($)</label>
+              <input type="number" id="payFixed" value="0.3" min="0" step="0.05" oninput="calcDtc()">
+            </div>
+            <div>
+              <label class="field-lbl" for="returnPct">Return / Refund Rate (%)</label>
+              <input type="number" id="returnPct" value="6" min="0" max="60" step="1" oninput="calcDtc()">
+            </div>
+            <div>
+              <label class="field-lbl" for="revShip">Reverse Shipping &amp; Restock Loss / Return ($)</label>
+              <input type="number" id="revShip" value="9" min="0" step="0.5" oninput="calcDtc()">
+            </div>
+            <div>
+              <label class="field-lbl" for="paidRoas">Actual / Target Paid Ad ROAS (x)</label>
+              <input type="number" id="paidRoas" value="2.8" min="0.5" max="20" step="0.1" oninput="calcDtc()">
+            </div>
+            <div>
+              <label class="field-lbl" for="monthlyOrders">Monthly Order Volume (Orders/mo)</label>
+              <input type="number" id="monthlyOrders" value="1200" min="10" step="50" oninput="calcDtc()">
+            </div>
+            <div>
+              <label class="field-lbl" for="fixedOpex">Monthly Fixed OpEx (Team/Apps/Rent $)</label>
+              <input type="number" id="fixedOpex" value="12000" min="0" step="500" oninput="calcDtc()">
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" onclick="downloadMemoMd()">Export DTC P&amp;L Memo (.md)</button>
+            <button type="button" class="btn" onclick="downloadMatrixCsv()">Export 5&times;5 Matrix (.csv)</button>
+            <button type="button" class="btn" onclick="copyBrief()">Copy Executive Summary</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Unit Waterfall SVG, Break-Even ROAS &amp; 5&times;5 Return Matrix</span>
+            <span id="beRoasBadge" class="badge b-pass">BE-ROAS: 1.60x</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">True Break-Even ROAS</div>
+              <div class="kpi-val" id="kpiBeRoas">0.00x</div>
+              <div class="kpi-sub" id="kpiMaxCpa">Max CPA: $0.00</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">CM2 (Pre-Ad Margin)</div>
+              <div class="kpi-val" id="kpiCm2" style="color:var(--sky);">$0.00</div>
+              <div class="kpi-sub" id="kpiCm2Pct">0% of Gross AOV</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">CM3 (Post-Ad / Ord)</div>
+              <div class="kpi-val" id="kpiCm3" style="color:var(--emerald);">$0.00</div>
+              <div class="kpi-sub" id="kpiCpaSub">Ad CPA: $0.00</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Monthly Net Cash</div>
+              <div class="kpi-val" id="kpiNetMo" style="color:var(--amber);">$0</div>
+              <div class="kpi-sub" id="kpiRevMo">Gross Rev: $0</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="waterfallSvg"></div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--gold-400);margin-bottom:6px;">5&times;5 Return Rate &times; Paid ROAS Sensitivity Matrix (Net Profit / Order $)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Return Rate \ ROAS</th>
+                  <th>1.5x</th>
+                  <th>2.0x</th>
+                  <th>2.5x</th>
+                  <th>3.0x</th>
+                  <th>4.0x</th>
+                </tr>
+              </thead>
+              <tbody id="matrixBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Want the Full Shopify &amp; DTC 12-Month Cashflow, SKU Inventory &amp; ROAS Dashboard Spreadsheet?</h2>
+        <p>Pair this offline unit-economics calculator with <strong>ET-138 Shopify &amp; DTC Unit Economics, ROAS &amp; Inventory Cashflow Planner</strong> &mdash; or unlock all 600+ commercial studio spreadsheets, templates, and offline Python CLIs in the flagship <strong>LS-72 600-SKU 50-Seat Enterprise Master Vault ($499 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/14A4gBbr9gsHagP7PFfQI19" target="_blank" rel="noopener noreferrer">Unlock LS-72 600-SKU Vault ($499) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=shopify_dtc_unit_economics_roas_calculator#products" target="_blank" rel="noopener noreferrer">Explore ET-138 &amp; Full Catalog &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 164 of 164 &middot; Zero Backend &middot; 100% Offline (41&times;4 Matrix v41.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 164 Free Tools</a> &middot; <a href="./tool_160_cissp_domain_readiness_gap_analyzer.html">Tool 160 Milestone</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      beauty_dtc: { aov: 84, cogs: 15, shipOut: 7.5, payPct: 2.9, payFixed: 0.3, returnPct: 6, revShip: 9, paidRoas: 2.8, monthlyOrders: 1200, fixedOpex: 12000 },
+      apparel_high_ret: { aov: 118, cogs: 33, shipOut: 9, payPct: 2.9, payFixed: 0.3, returnPct: 18, revShip: 12, paidRoas: 2.5, monthlyOrders: 950, fixedOpex: 16500 },
+      low_aov_trap: { aov: 36, cogs: 11, shipOut: 6.8, payPct: 3.2, payFixed: 0.3, returnPct: 10, revShip: 7.5, paidRoas: 2.1, monthlyOrders: 1500, fixedOpex: 6000 }
+    };
+
+    const ROAS_COLS = [1.5, 2.0, 2.5, 3.0, 4.0];
+    const RET_ROWS = [0, 5, 10, 15, 20];
+    let lastModel = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function num(id) { return Math.max(0, parseFloat(document.getElementById(id).value) || 0); }
+
+    function unitProfitAt(p, retPct, roas) {
+      const r = retPct / 100;
+      const refundDrag = p.aov * r;
+      const revLogDrag = p.revShip * r;
+      const netCogs = p.cogs * (1 - r * 0.5); // assume 50% of returned inventory restockable
+      const payFee = p.aov * (p.payPct / 100) + p.payFixed;
+      const cm2 = p.aov - refundDrag - netCogs - p.shipOut - payFee - revLogDrag;
+      const cpa = roas > 0 ? p.aov / roas : p.aov;
+      return { refundDrag, revLogDrag, netCogs, payFee, cm2, cpa, cm3: cm2 - cpa };
+    }
+
+    function calcDtc() {
+      const p = {
+        aov: Math.max(1, num("aov")),
+        cogs: num("cogs"),
+        shipOut: num("shipOut"),
+        payPct: num("payPct"),
+        payFixed: num("payFixed"),
+        returnPct: Math.min(80, num("returnPct")),
+        revShip: num("revShip"),
+        paidRoas: Math.max(0.2, num("paidRoas")),
+        monthlyOrders: Math.max(1, num("monthlyOrders")),
+        fixedOpex: num("fixedOpex")
+      };
+
+      const res = unitProfitAt(p, p.returnPct, p.paidRoas);
+      const beRoas = res.cm2 > 0 ? (p.aov / res.cm2) : 99.99;
+      const cm2Pct = (res.cm2 / p.aov) * 100;
+      const grossRevMo = p.aov * p.monthlyOrders;
+      const netCashMo = res.cm3 * p.monthlyOrders - p.fixedOpex;
+
+      document.getElementById("kpiBeRoas").textContent = res.cm2 > 0 ? beRoas.toFixed(2) + "x" : "UNPROFITABLE";
+      document.getElementById("kpiMaxCpa").textContent = "Max CPA: $" + Math.max(0, res.cm2).toFixed(2);
+      document.getElementById("kpiCm2").textContent = "$" + res.cm2.toFixed(2);
+      document.getElementById("kpiCm2Pct").textContent = cm2Pct.toFixed(1) + "% of AOV";
+      document.getElementById("kpiCm3").textContent = (res.cm3 >= 0 ? "$" : "-$") + Math.abs(res.cm3).toFixed(2);
+      document.getElementById("kpiCm3").style.color = res.cm3 >= 0 ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiCpaSub").textContent = "Paid CPA: $" + res.cpa.toFixed(2);
+      document.getElementById("kpiNetMo").textContent = (netCashMo >= 0 ? "$" : "-$") + Math.round(Math.abs(netCashMo)).toLocaleString("en-US");
+      document.getElementById("kpiNetMo").style.color = netCashMo >= 0 ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiRevMo").textContent = "Gross Rev: $" + Math.round(grossRevMo).toLocaleString("en-US");
+
+      const mb = document.getElementById("marginBadge");
+      if (netCashMo > 0 && res.cm3 > 0) {
+        mb.textContent = "PROFITABLE SCALE";
+        mb.className = "badge b-pass";
+      } else if (res.cm3 > 0) {
+        mb.textContent = "BELOW FIXED OPEX";
+        mb.className = "badge b-med";
+      } else {
+        mb.textContent = "NEGATIVE UNIT MARGIN";
+        mb.className = "badge b-crit";
+      }
+
+      const bb = document.getElementById("beRoasBadge");
+      bb.textContent = "BE-ROAS: " + (res.cm2 > 0 ? beRoas.toFixed(2) + "x" : "N/A");
+      bb.className = "badge " + (p.paidRoas >= beRoas * 1.2 ? "b-pass" : p.paidRoas >= beRoas ? "b-med" : "b-crit");
+
+      renderWaterfallSvg(p, res);
+
+      const matrixRows = [];
+      document.getElementById("matrixBody").innerHTML = RET_ROWS.map(rPct => {
+        const vals = ROAS_COLS.map(ro => unitProfitAt(p, rPct, ro).cm3);
+        matrixRows.push({ rPct, vals });
+        const tds = vals.map(v => {
+          const cls = v >= 6 ? "cell-pos" : v >= 0 ? "cell-flat" : "cell-neg";
+          return `<td class="${cls}">${v >= 0 ? "+" : "-"}$${Math.abs(v).toFixed(2)}</td>`;
+        }).join("");
+        return `<tr><td class="row-hdr">${rPct}% Returns</td>${tds}</tr>`;
+      }).join("");
+
+      lastModel = { p, res, beRoas, cm2Pct, grossRevMo, netCashMo, matrixRows };
+    }
+
+    function renderWaterfallSvg(p, res) {
+      const items = [
+        { lbl: "Gross AOV", val: p.aov, col: "#60A5FA" },
+        { lbl: "Returns & RevShip", val: -(res.refundDrag + res.revLogDrag), col: "#F87171" },
+        { lbl: "Net COGS", val: -res.netCogs, col: "#FB923C" },
+        { lbl: "Ship + Fees", val: -(p.shipOut + res.payFee), col: "#FBBF24" },
+        { lbl: "Paid Ad CPA", val: -res.cpa, col: "#A78BFA" },
+        { lbl: "Net CM3 / Ord", val: res.cm3, col: res.cm3 >= 0 ? "#4ADE80" : "#F87171" }
+      ];
+      const maxAbs = Math.max(p.aov, Math.abs(res.cm3), 1);
+      let svg = `<svg viewBox="0 0 600 156" width="100%" height="156" xmlns="http://www.w3.org/2000/svg">`;
+      svg += `<text x="12" y="15" fill="#A6B0C2" font-size="10" font-family="ui-monospace,monospace">PER-ORDER CONTRIBUTION WATERFALL ($ USD)</text>`;
+      items.forEach((it, i) => {
+        const y = 26 + i * 21;
+        const w = Math.max(4, (Math.abs(it.val) / maxAbs) * 355);
+        svg += `<text x="12" y="${y + 12}" fill="#D9E1EE" font-size="10" font-family="ui-monospace,monospace">${it.lbl}</text>`;
+        svg += `<rect x="148" y="${y + 2}" width="${w.toFixed(1)}" height="13" rx="4" fill="${it.col}" opacity="0.9"/>`;
+        const sign = it.val < 0 ? "-" : (i === 5 && it.val >= 0 ? "+" : "");
+        svg += `<text x="${Math.min(590, 154 + w).toFixed(1)}" y="${y + 12}" fill="#F5F7FA" font-size="9.8" font-family="ui-monospace,monospace" font-weight="700">${sign}$${Math.abs(it.val).toFixed(2)}</text>`;
+      });
+      svg += `</svg>`;
+      document.getElementById("waterfallSvg").innerHTML = svg;
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const p = PRESETS[key] || PRESETS.beauty_dtc;
+      Object.keys(p).forEach(k => { const el = document.getElementById(k); if (el) el.value = p[k]; });
+      calcDtc();
+    }
+
+    function downloadFile(name, content, type) {
+      const blob = new Blob([content], { type });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    function downloadMemoMd() {
+      if (!lastModel) return;
+      const { p, res, beRoas, cm2Pct, grossRevMo, netCashMo } = lastModel;
+      const lines = [
+        "# Shopify / DTC Unit Economics & Break-Even ROAS Memo",
+        "",
+        `- **Gross AOV**: $${p.aov.toFixed(2)} | **Return Rate**: ${p.returnPct}%`,
+        `- **Pre-Ad Contribution Margin (CM2)**: $${res.cm2.toFixed(2)} (${cm2Pct.toFixed(1)}%)`,
+        `- **True Return-Adjusted Break-Even ROAS**: ${beRoas.toFixed(2)}x (Max CPA: $${Math.max(0, res.cm2).toFixed(2)})`,
+        `- **Post-Ad Contribution (CM3 at ${p.paidRoas}x ROAS)**: $${res.cm3.toFixed(2)} / order`,
+        `- **Monthly Gross Revenue (${p.monthlyOrders} orders)**: $${Math.round(grossRevMo).toLocaleString("en-US")}`,
+        `- **Monthly Net Cashflow (After $${p.fixedOpex.toLocaleString("en-US")} OpEx)**: $${Math.round(netCashMo).toLocaleString("en-US")}`
+      ];
+      downloadFile("shopify_dtc_unit_economics_memo.md", lines.join("\n"), "text/markdown");
+      showToast("Exported shopify_dtc_unit_economics_memo.md");
+    }
+
+    function downloadMatrixCsv() {
+      if (!lastModel) return;
+      const lines = ["ReturnRatePct,ROAS_1.5x,ROAS_2.0x,ROAS_2.5x,ROAS_3.0x,ROAS_4.0x"];
+      lastModel.matrixRows.forEach(r => {
+        lines.push(`${r.rPct}%,${r.vals.map(v => v.toFixed(2)).join(",")}`);
+      });
+      downloadFile("dtc_return_roas_sensitivity_matrix.csv", lines.join("\n") + "\n", "text/csv");
+      showToast("Exported dtc_return_roas_sensitivity_matrix.csv");
+    }
+
+    function copyBrief() {
+      if (!lastModel) return;
+      const txt = `DTC Unit Economics: AOV $${lastModel.p.aov} | True BE-ROAS ${lastModel.beRoas.toFixed(2)}x | CM3 $${lastModel.res.cm3.toFixed(2)}/ord | Monthly Net Cash $${Math.round(lastModel.netCashMo).toLocaleString("en-US")}`;
+      navigator.clipboard.writeText(txt).then(() => showToast("Copied DTC economics brief"));
+    }
+
+    loadPreset("beauty_dtc", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

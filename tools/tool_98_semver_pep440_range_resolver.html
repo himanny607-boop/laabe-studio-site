@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline SemVer 2.0 &amp; PEP 440 Range Intersection &amp; Lockfile Risk Resolver — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline SemVer 2.0 (npm/Cargo/Go) and Python PEP 440 version range intersection solver. Resolve multi-constraint diamond dependencies, detect empty-set conflicts, unpinned wildcards, 0.x breaking risks, and lockfile downgrades — Tool 98 of the 100-Tool 25x4 Matrix v25.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline SemVer 2.0 &amp; PEP 440 Range Intersection &amp; Lockfile Risk Auditor — Laabe Studio">
+  <meta property="og:description" content="Compute exact SemVer 2.0 and PEP 440 constraint intersections locally, audit lockfile downgrades and wildcard supply-chain risks, and visualize surviving candidate versions.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline SemVer 2.0 and PEP 440 Version Range Intersection Resolver",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What is the difference between SemVer caret (^), tilde (~), and PEP 440 compatible release (~=)?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "In SemVer 2.0, ^2.4.1 permits updates up to <3.0.0 while ~2.4.1 permits patch updates <2.5.0. In Python PEP 440, ~=2.4.1 translates to >=2.4.1, ==2.4.* (<2.5.0), whereas ~=2.4 translates to >=2.4, ==2.* (<3.0.0)."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why are unbounded >= or * wildcard dependency constraints dangerous for supply-chain security?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Unbounded ranges silently pull breaking major upgrades or compromised future releases whenever lockfiles regenerate, increasing supply-chain attack surface and build non-reproducibility."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this range resolver query npmjs or PyPI over the internet?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. All constraint parsing, mathematical interval intersection, candidate version matching, and lockfile downgrade checks run 100% locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.18fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .form-row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (max-width: 600px) { .form-row-2 { grid-template-columns: 1fr; } }
+    input[type="text"], select, textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.4px; padding: 8px 10px; outline: none;
+    }
+    textarea { min-height: 150px; resize: vertical; line-height: 1.44; }
+    input:focus, select:focus, textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 170px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.44; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 14px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.5px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 225px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.2px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); word-break: break-all; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-info { background: rgba(96, 165, 250, 0.18); color: var(--sky); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 100 Tools</a>
+        <a href="./tool_97_robots_txt_ai_crawler_policy_generator.html">robots.txt AI Policy</a>
+        <a href="./tool_99_webhook_hmac_sha256_replay_verifier.html">Webhook HMAC Verifier</a>
+        <a href="./tool_100_laabe_100th_offline_security_posture_scorecard.html">100th Posture Scorecard</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=semver_pep440_range_resolver#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-55 SBOMDiff ($89) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 98 &middot; 25&times;4 Matrix (v25.0) &middot; SemVer 2.0 &amp; PEP 440 Resolver</span>
+        <span class="pill pill-privacy">Interval Intersection &middot; Lockfile Downgrade Guard &middot; 100% Offline</span>
+      </div>
+      <h1>Offline SemVer 2.0 &amp; PEP 440 Version Range Intersection &amp; Lockfile Risk Auditor</h1>
+      <p>Solve multi-package <strong>SemVer 2.0 (npm / Cargo / Go)</strong> and <strong>Python PEP 440</strong> constraint intersections locally. Catch unsatisfiable <strong>diamond dependency conflicts</strong>, dangerous <code>*</code> / unbounded <code>&gt;=</code> wildcards, <code>0.x</code> breaking-minor traps, and <strong>lockfile downgrade regressions</strong> against a candidate release registry across <strong>10 rules (VER001&ndash;VER010)</strong>.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Dependency Solver:</strong> Test private monorepo constraints, PEP 440 <code>~=</code> compatible releases, and CVE fix floors offline in browser RAM.</span>
+        <span id="verBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">SOLVER ENGINE READY</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Dependency Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('semver_clean', this)">A+ Clean SemVer Intersection (^2.4.0 &cap; &lt;2.9.0 &cap; !=2.6.1)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('pep440_compat', this)">Python PEP 440 Compatible (~=3.11.2, &gt;=3.11.4, !=3.11.7)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('diamond_conflict', this)">CRITICAL Empty-Set Diamond Conflict (Unsatisfiable)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('wildcard_downgrade', this)">CRITICAL Wildcard (*) + Lockfile Downgrade + 0.x Risk</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Constraint Set &amp; Lockfile Baseline</span>
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--sky);">SemVer 2.0.0 / PEP 440</span>
+          </div>
+          <div class="form-row-2">
+            <div class="field">
+              <label for="ecoMode">Ecosystem Spec</label>
+              <select id="ecoMode" onchange="runResolve()">
+                <option value="semver" selected>SemVer 2.0 (npm / Cargo / Go)</option>
+                <option value="pep440">Python PEP 440 (pip / uv / Poetry)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="pkgName">Package Name</label>
+              <input id="pkgName" type="text" value="acme-http-client" oninput="runResolve()">
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="field">
+              <label for="prevLock">Previous Lockfile Version</label>
+              <input id="prevLock" type="text" value="2.5.0" oninput="runResolve()">
+            </div>
+            <div class="field">
+              <label for="currLock">Proposed / Current Lockfile Version</label>
+              <input id="currLock" type="text" value="2.8.2" oninput="runResolve()">
+            </div>
+          </div>
+          <div class="field">
+            <label for="constraintsInput">Version Range Constraints (one per line or comma-separated)</label>
+            <textarea id="constraintsInput" style="min-height:115px;" spellcheck="false" oninput="runResolve()"></textarea>
+          </div>
+          <div class="field">
+            <label for="candidatesInput">Available Registry Candidate Versions (comma or newline separated)</label>
+            <textarea id="candidatesInput" style="min-height:95px;" spellcheck="false" oninput="runResolve()"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-primary" onclick="runResolve()">Solve Intersection</button>
+            <button type="button" class="btn" onclick="copyPinnedSpec()">Copy Recommended Pin</button>
+            <button type="button" class="btn" onclick="downloadMdReport()">Export .md Report</button>
+            <button type="button" class="btn" onclick="downloadJsonReport()">Export .json</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Mathematical Intersection &amp; Supply-Chain Risk</span>
+            <span id="solveBadge" class="badge b-pass">SATISFIABLE</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">Intersection Interval</div>
+              <div class="kpi-val" id="kpiRange">-</div>
+              <div class="kpi-sub" id="kpiRangeSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Matching Releases</div>
+              <div class="kpi-val" id="kpiMatches">-</div>
+              <div class="kpi-sub" id="kpiMatchesSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Recommended Best</div>
+              <div class="kpi-val" id="kpiBest">-</div>
+              <div class="kpi-sub" id="kpiBestSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Lockfile Delta</div>
+              <div class="kpi-val" id="kpiLock">-</div>
+              <div class="kpi-sub" id="kpiLockSub">-</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="axisWrap"></div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Candidate Version Evaluation Matrix</div>
+          <div class="table-wrap" style="max-height:165px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Candidate</th>
+                  <th style="width:95px;">Status</th>
+                  <th>Reason / Blocking Constraint</th>
+                </tr>
+              </thead>
+              <tbody id="candBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">10-Rule Dependency Hygiene Audit (VER001&ndash;VER010)</div>
+          <div class="table-wrap" style="max-height:190px;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:76px;">Rule</th>
+                  <th style="width:86px;">Status</th>
+                  <th>Audit Finding</th>
+                </tr>
+              </thead>
+              <tbody id="checksBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Synthesized Safe Pin Recommendation</div>
+          <pre class="code-box" id="pinBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate CycloneDX / SPDX SBOM Diffs &amp; Supply-Chain Regression Gates in CI</h2>
+        <p>Pair this offline SemVer &amp; PEP 440 solver with <strong>LS-55 SBOMDiff Pro ($89)</strong> for zero-dependency Python SBOM diffing, version-downgrade detection, and license gates, or unlock all 50+ engineering toolkits and 500+ assets in the <strong>LS-57 500-SKU Enterprise Vault ($399)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/cNicN77aT0tJcoX2vlfQI0S" target="_blank" rel="noopener noreferrer">Direct Checkout LS-55 ($89) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/5kQ8wRan50tJex5c5VfQI0U" target="_blank" rel="noopener noreferrer">Explore LS-57 Vault ($399) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 98: Offline SemVer 2.0 &amp; PEP 440 Range Resolver (25&times;4 Matrix v25.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 100 Free Tools</a> &middot; <a href="./tool_99_webhook_hmac_sha256_replay_verifier.html">Tool 99: Webhook HMAC</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let lastSolve = null;
+
+    const VER_SAMPLES = {
+      semver_clean: {
+        eco: "semver",
+        pkg: "acme-http-client",
+        prevLock: "2.5.0",
+        currLock: "2.8.2",
+        constraints: "^2.4.0\n>=2.5.1 <2.9.0\n!=2.6.1",
+        candidates: "2.3.9, 2.4.0, 2.5.1, 2.6.1, 2.7.4, 2.8.2, 2.9.0, 3.0.0"
+      },
+      pep440_compat: {
+        eco: "pep440",
+        pkg: "pydantic-core",
+        prevLock: "3.11.4",
+        currLock: "3.11.9",
+        constraints: "~=3.11.2\n>=3.11.4, <3.12.0\n!=3.11.7",
+        candidates: "3.11.1, 3.11.2, 3.11.4, 3.11.6, 3.11.7, 3.11.9, 3.12.0, 4.0.0a1"
+      },
+      diamond_conflict: {
+        eco: "semver",
+        pkg: "shared-crypto-sdk",
+        prevLock: "2.2.0",
+        currLock: "2.2.0",
+        constraints: "^2.1.0\n>=3.0.0 <4.0.0",
+        candidates: "1.9.0, 2.1.0, 2.4.5, 3.0.0, 3.2.1, 4.0.0"
+      },
+      wildcard_downgrade: {
+        eco: "semver",
+        pkg: "edge-auth-middleware",
+        prevLock: "0.9.4",
+        currLock: "0.8.2",
+        constraints: "*\n>=0.7.0",
+        candidates: "0.7.0, 0.8.2, 0.9.4, 1.0.0-rc.1, 1.0.0, 2.0.0"
+      }
+    };
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function parseVersion(str) {
+      const s = String(str || "").trim().replace(/^v/i, "");
+      const m = s.match(/^(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:[-.]?(a|b|rc|alpha|beta|dev|post)[\.-]?(\d*))?/i);
+      if (!m) return null;
+      const major = parseInt(m[1], 10);
+      const minor = m[2] !== undefined ? parseInt(m[2], 10) : 0;
+      const patch = m[3] !== undefined ? parseInt(m[3], 10) : 0;
+      const preTag = m[4] ? m[4].toLowerCase() : "";
+      const preNum = m[5] ? parseInt(m[5], 10) : 0;
+      const partsCount = m[3] !== undefined ? 3 : m[2] !== undefined ? 2 : 1;
+      const preRank = !preTag ? 10 : (preTag === "post" ? 11 : preTag === "rc" ? 8 : (preTag === "b" || preTag === "beta") ? 6 : (preTag === "a" || preTag === "alpha") ? 4 : 2);
+      return { raw: s, major, minor, patch, preTag, preNum, preRank, isPre: Boolean(preTag && preTag !== "post"), partsCount };
+    }
+
+    function cmpVer(a, b) {
+      if (a.major !== b.major) return a.major - b.major;
+      if (a.minor !== b.minor) return a.minor - b.minor;
+      if (a.patch !== b.patch) return a.patch - b.patch;
+      if (a.preRank !== b.preRank) return a.preRank - b.preRank;
+      return a.preNum - b.preNum;
+    }
+
+    function fmtVer(v) {
+      if (!v) return "inf";
+      return v.major + "." + v.minor + "." + v.patch + (v.preTag ? "-" + v.preTag + (v.preNum ? "." + v.preNum : "") : "");
+    }
+
+    function expandClause(token, eco) {
+      const t = token.trim();
+      if (!t) return [];
+      if (t === "*" || t.toLowerCase() === "x") return [{ op: "WILDCARD", raw: t }];
+
+      if (t.startsWith("~=")) {
+        const v = parseVersion(t.slice(2));
+        if (!v) return [{ op: "INVALID", raw: t }];
+        const upper = v.partsCount >= 3
+          ? { major: v.major, minor: v.minor + 1, patch: 0, preRank: 10, preNum: 0, preTag: "" }
+          : { major: v.major + 1, minor: 0, patch: 0, preRank: 10, preNum: 0, preTag: "" };
+        return [{ op: ">=", ver: v, raw: t }, { op: "<", ver: upper, raw: t }];
+      }
+      if (t.startsWith("^")) {
+        const v = parseVersion(t.slice(1));
+        if (!v) return [{ op: "INVALID", raw: t }];
+        let upper;
+        if (v.major > 0) upper = { major: v.major + 1, minor: 0, patch: 0, preRank: 10, preNum: 0, preTag: "" };
+        else if (v.minor > 0) upper = { major: 0, minor: v.minor + 1, patch: 0, preRank: 10, preNum: 0, preTag: "" };
+        else upper = { major: 0, minor: 0, patch: v.patch + 1, preRank: 10, preNum: 0, preTag: "" };
+        return [{ op: ">=", ver: v, raw: t }, { op: "<", ver: upper, raw: t }];
+      }
+      if (t.startsWith("~")) {
+        const v = parseVersion(t.slice(1));
+        if (!v) return [{ op: "INVALID", raw: t }];
+        const upper = v.partsCount >= 2
+          ? { major: v.major, minor: v.minor + 1, patch: 0, preRank: 10, preNum: 0, preTag: "" }
+          : { major: v.major + 1, minor: 0, patch: 0, preRank: 10, preNum: 0, preTag: "" };
+        return [{ op: ">=", ver: v, raw: t }, { op: "<", ver: upper, raw: t }];
+      }
+      const opMatch = t.match(/^(>=|<=|!=|==|>|<|=)\s*(.+)$/);
+      if (opMatch) {
+        const op = opMatch[1] === "=" ? "==" : opMatch[1];
+        const rhs = opMatch[2].trim();
+        if (rhs.endsWith(".*") || rhs.toLowerCase().endsWith(".x")) {
+          const base = parseVersion(rhs.slice(0, -2));
+          if (!base) return [{ op: "INVALID", raw: t }];
+          const upper = base.partsCount >= 2
+            ? { major: base.major, minor: base.minor + 1, patch: 0, preRank: 10, preNum: 0, preTag: "" }
+            : { major: base.major + 1, minor: 0, patch: 0, preRank: 10, preNum: 0, preTag: "" };
+          return [{ op: ">=", ver: base, raw: t }, { op: "<", ver: upper, raw: t }];
+        }
+        const v = parseVersion(rhs);
+        if (!v) return [{ op: "INVALID", raw: t }];
+        if (op === "==") return [{ op: ">=", ver: v, raw: t }, { op: "<=", ver: v, raw: t }];
+        return [{ op, ver: v, raw: t }];
+      }
+      const exact = parseVersion(t);
+      if (exact) return [{ op: ">=", ver: exact, raw: t }, { op: "<=", ver: exact, raw: t }];
+      return [{ op: "INVALID", raw: t }];
+    }
+
+    function satisfies(v, atom) {
+      const c = cmpVer(v, atom.ver);
+      if (atom.op === ">=") return c >= 0;
+      if (atom.op === ">") return c > 0;
+      if (atom.op === "<=") return c <= 0;
+      if (atom.op === "<") return c < 0;
+      if (atom.op === "!=") return c !== 0;
+      return true;
+    }
+
+    function renderAxisSvg(candidates, evals) {
+      if (!candidates.length) {
+        return '<svg width="560" height="72" viewBox="0 0 560 72" xmlns="http://www.w3.org/2000/svg"><text x="280" y="40" text-anchor="middle" fill="#768298" font-size="11" font-family="ui-monospace,monospace">Add candidate versions to visualize interval</text></svg>';
+      }
+      const w = 560;
+      const pad = 42;
+      const span = w - pad * 2;
+      const step = candidates.length > 1 ? span / (candidates.length - 1) : 0;
+      const nodes = evals.map((ev, i) => {
+        const x = candidates.length > 1 ? pad + i * step : w / 2;
+        const fill = ev.ok ? "#4ADE80" : "#F87171";
+        return '<circle cx="' + x.toFixed(1) + '" cy="34" r="7" fill="' + fill + '" stroke="#090C11" stroke-width="2"/>' +
+          '<text x="' + x.toFixed(1) + '" y="58" text-anchor="middle" fill="' + (ev.ok ? "#F5F7FA" : "#768298") + '" font-size="9.5" font-family="ui-monospace,monospace">' + escapeHtml(ev.ver.raw) + '</text>';
+      }).join("");
+      return '<svg width="100%" height="74" viewBox="0 0 560 74" xmlns="http://www.w3.org/2000/svg">' +
+        '<line x1="' + pad + '" y1="34" x2="' + (w - pad) + '" y2="34" stroke="rgba(255,255,255,0.16)" stroke-width="3" stroke-linecap="round"/>' +
+        nodes + '</svg>';
+    }
+
+    function runResolve() {
+      const eco = document.getElementById("ecoMode").value;
+      const pkg = document.getElementById("pkgName").value.trim() || "package";
+      const prevLock = parseVersion(document.getElementById("prevLock").value);
+      const currLock = parseVersion(document.getElementById("currLock").value);
+
+      const rawClauses = document.getElementById("constraintsInput").value
+        .split(/[\r\n,]+/)
+        .flatMap(line => line.trim().split(/\s+(?=[<>!~^=])/))
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      const atoms = [];
+      let wildcardFound = false;
+      let invalidClauses = [];
+      for (const cl of rawClauses) {
+        for (const a of expandClause(cl, eco)) {
+          if (a.op === "WILDCARD") wildcardFound = true;
+          else if (a.op === "INVALID") invalidClauses.push(a.raw);
+          else atoms.push(a);
+        }
+      }
+
+      let lower = null;
+      let lowerInc = true;
+      let upper = null;
+      let upperInc = false;
+      const excludes = [];
+
+      for (const a of atoms) {
+        if (a.op === ">=" || a.op === ">") {
+          if (!lower || cmpVer(a.ver, lower) > 0 || (cmpVer(a.ver, lower) === 0 && a.op === ">")) {
+            lower = a.ver;
+            lowerInc = a.op === ">=";
+          }
+        } else if (a.op === "<=" || a.op === "<") {
+          if (!upper || cmpVer(a.ver, upper) < 0 || (cmpVer(a.ver, upper) === 0 && a.op === "<")) {
+            upper = a.ver;
+            upperInc = a.op === "<=";
+          }
+        } else if (a.op === "!=") {
+          excludes.push(a.ver);
+        }
+      }
+
+      let emptySet = false;
+      if (lower && upper) {
+        const c = cmpVer(lower, upper);
+        if (c > 0 || (c === 0 && (!lowerInc || !upperInc))) emptySet = true;
+      }
+
+      const rawCands = document.getElementById("candidatesInput").value.split(/[\r\n,]+/).map(s => s.trim()).filter(Boolean);
+      const candidates = rawCands.map(parseVersion).filter(Boolean).sort(cmpVer);
+      const evals = candidates.map(v => {
+        if (emptySet) return { ver: v, ok: false, reason: "Empty constraint intersection" };
+        if (v.isPre && !atoms.some(a => a.ver && a.ver.isPre)) return { ver: v, ok: false, reason: "Pre-release excluded by stable constraints" };
+        for (const a of atoms) {
+          if (!satisfies(v, a)) return { ver: v, ok: false, reason: "Failed " + a.raw + " (" + a.op + fmtVer(a.ver) + ")" };
+        }
+        return { ver: v, ok: true, reason: "Satisfies all constraints" };
+      });
+
+      const matching = evals.filter(e => e.ok).map(e => e.ver);
+      const best = matching.length ? matching[matching.length - 1] : null;
+
+      const checks = [];
+      const addCheck = (id, status, msg) => checks.push({ id, status, msg });
+
+      addCheck("VER001", emptySet ? "CRITICAL" : "PASS", emptySet ? "Unsatisfiable diamond conflict: lower bound " + fmtVer(lower) + " exceeds upper bound " + fmtVer(upper) + "." : "Mathematical interval intersection is non-empty and satisfiable.");
+      addCheck("VER002", wildcardFound ? "CRITICAL" : "PASS", wildcardFound ? "Unbounded wildcard (*) detected — exposes builds to breaking major jumps and supply-chain compromise." : "No wildcard (*) constraint detected.");
+      addCheck("VER003", !upper ? "CRITICAL" : "PASS", !upper ? "Missing upper version bound (<X.0.0); unbounded >= range permits silent breaking upgrades." : "Upper major/minor ceiling pinned (" + (upperInc ? "<=" : "<") + fmtVer(upper) + ").");
+      addCheck("VER004", invalidClauses.length ? "WARN" : "PASS", invalidClauses.length ? ("Unparsed clauses: " + invalidClauses.join(", ")) : "All " + rawClauses.length + " constraint clauses parsed cleanly.");
+
+      let lockDelta = "NO CHANGE";
+      let isDowngrade = false;
+      if (prevLock && currLock) {
+        const d = cmpVer(currLock, prevLock);
+        if (d < 0) { lockDelta = "DOWNGRADE"; isDowngrade = true; }
+        else if (d > 0) lockDelta = (currLock.major > prevLock.major ? "MAJOR UP" : currLock.minor > prevLock.minor ? "MINOR UP" : "PATCH UP");
+      }
+      addCheck("VER005", isDowngrade ? "CRITICAL" : "PASS", isDowngrade ? ("Lockfile downgrade detected (" + prevLock.raw + " -> " + currLock.raw + ") — verify against CVE rollback attacks.") : ("Lockfile transition healthy (" + (prevLock ? prevLock.raw : "-") + " -> " + (currLock ? currLock.raw : "-") + ")."));
+
+      const zeroXRisk = (lower && lower.major === 0) || (currLock && currLock.major === 0);
+      addCheck("VER006", zeroXRisk ? "WARN" : "PASS", zeroXRisk ? "0.x pre-1.0 version in use: minor bumps (0.8 -> 0.9) may carry breaking API changes under SemVer." : "Stable >=1.0.0 major line.");
+
+      const currFits = currLock && !emptySet && atoms.every(a => satisfies(currLock, a));
+      addCheck("VER007", currLock && !currFits ? "CRITICAL" : "PASS", currLock && !currFits ? ("Current lockfile version " + currLock.raw + " violates active constraint intersection!") : "Current lockfile version satisfies all active constraints.");
+      addCheck("VER008", excludes.length > 0 ? "INFO" : "PASS", excludes.length > 0 ? ("Explicit CVE/broken exclusions active: " + excludes.map(v => "!=" + fmtVer(v)).join(", ")) : "No != exclusion pins configured.");
+      addCheck("VER009", matching.length === 0 ? "CRITICAL" : "PASS", matching.length === 0 ? "Zero registry candidate versions satisfy the combined constraints." : (matching.length + " candidate version(s) satisfy the intersection; highest is " + best.raw + "."));
+      addCheck("VER010", "INFO", "Ecosystem grammar active: " + (eco === "pep440" ? "Python PEP 440 (~= compatible release)" : "SemVer 2.0.0 (^ caret / ~ tilde)") + ".");
+
+      const intervalStr = emptySet ? "EMPTY SET" : ((lower ? (lowerInc ? "[" : "(") + fmtVer(lower) : "(-inf") + ", " + (upper ? fmtVer(upper) + (upperInc ? "]" : ")") : "+inf)"));
+      document.getElementById("kpiRange").textContent = intervalStr;
+      document.getElementById("kpiRange").style.color = emptySet ? "var(--rose)" : !upper ? "var(--amber)" : "var(--gold-400)";
+      document.getElementById("kpiRangeSub").textContent = excludes.length ? ("Excl: " + excludes.map(fmtVer).join(", ")) : "No exclusions";
+
+      document.getElementById("kpiMatches").textContent = matching.length + " / " + candidates.length;
+      document.getElementById("kpiMatches").style.color = matching.length > 0 ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiMatchesSub").textContent = matching.length ? ("Min: " + matching[0].raw) : "No valid release";
+
+      document.getElementById("kpiBest").textContent = best ? best.raw : "NONE";
+      document.getElementById("kpiBest").style.color = best ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiBestSub").textContent = best ? "Highest safe match" : "Resolve conflict first";
+
+      document.getElementById("kpiLock").textContent = lockDelta;
+      document.getElementById("kpiLock").style.color = isDowngrade ? "var(--rose)" : "var(--sky)";
+      document.getElementById("kpiLockSub").textContent = (prevLock ? prevLock.raw : "-") + " -> " + (currLock ? currLock.raw : "-");
+
+      const sb = document.getElementById("solveBadge");
+      const hasCrit = checks.some(c => c.status === "CRITICAL");
+      sb.className = "badge " + (emptySet || hasCrit ? "b-crit" : "b-pass");
+      sb.textContent = emptySet ? "EMPTY SET CONFLICT" : hasCrit ? "RISKS DETECTED" : "INTERSECTION CLEAN";
+
+      document.getElementById("axisWrap").innerHTML = renderAxisSvg(candidates, evals);
+      document.getElementById("candBody").innerHTML = evals.map(e =>
+        '<tr><td class="mono"><strong>' + escapeHtml(e.ver.raw) + '</strong></td><td><span class="badge ' + (e.ok ? "b-pass" : "b-crit") + '">' + (e.ok ? "MATCH" : "EXCLUDED") + '</span></td><td>' + escapeHtml(e.reason) + '</td></tr>'
+      ).join("");
+
+      document.getElementById("checksBody").innerHTML = checks.map(c => {
+        const cls = c.status === "PASS" ? "b-pass" : c.status === "CRITICAL" ? "b-crit" : c.status === "WARN" ? "b-warn" : "b-info";
+        return '<tr><td class="mono"><strong>' + escapeHtml(c.id) + '</strong></td><td><span class="badge ' + cls + '">' + escapeHtml(c.status) + '</span></td><td>' + escapeHtml(c.msg) + '</td></tr>';
+      }).join("");
+
+      const pinText = best
+        ? (eco === "pep440"
+          ? [
+              "# requirements.txt / pyproject.toml (bounded & auditable)",
+              pkg + ">=" + best.raw + ",<" + (best.major + 1) + ".0.0" + (excludes.length ? "," + excludes.map(v => "!=" + fmtVer(v)).join(",") : ""),
+              "# Exact lock pin",
+              pkg + "==" + best.raw
+            ].join("\n")
+          : [
+              "// package.json (bounded caret + exact lock)",
+              '"' + pkg + '": "^' + best.raw + '"',
+              "// Exact lockfile pin",
+              '"' + pkg + '": "' + best.raw + '"'
+            ].join("\n"))
+        : "# No satisfiable version found — align conflicting major constraints before locking.";
+      document.getElementById("pinBox").textContent = pinText;
+
+      const vb = document.getElementById("verBadge");
+      vb.textContent = emptySet ? "UNSATISFIABLE DIAMOND CONFLICT" : ("SOLVED: " + intervalStr + " · BEST " + (best ? best.raw : "NONE"));
+      vb.style.color = hasCrit ? "var(--rose)" : "var(--emerald)";
+
+      lastSolve = {
+        tool: "Tool 98: Offline SemVer 2.0 & PEP 440 Range Resolver (v25.0)",
+        ecosystem: eco,
+        packageName: pkg,
+        interval: intervalStr,
+        bestMatch: best ? best.raw : null,
+        matchingCandidates: matching.map(v => v.raw),
+        checks,
+        recommendedPin: pinText
+      };
+    }
+
+    function loadSample(key, btn) {
+      const s = VER_SAMPLES[key];
+      if (!s) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("ecoMode").value = s.eco;
+      document.getElementById("pkgName").value = s.pkg;
+      document.getElementById("prevLock").value = s.prevLock;
+      document.getElementById("currLock").value = s.currLock;
+      document.getElementById("constraintsInput").value = s.constraints;
+      document.getElementById("candidatesInput").value = s.candidates;
+      runResolve();
+    }
+
+    function copyPinnedSpec() {
+      if (!lastSolve) return;
+      navigator.clipboard.writeText(lastSolve.recommendedPin).then(() => showToast("Copied recommended dependency pin"));
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadJsonReport() {
+      if (!lastSolve) return;
+      downloadFile("semver_pep440_resolution_audit.json", JSON.stringify(lastSolve, null, 2), "application/json");
+      showToast("Exported semver_pep440_resolution_audit.json");
+    }
+
+    function downloadMdReport() {
+      if (!lastSolve) return;
+      const md = [
+        "# SemVer 2.0 & PEP 440 Range Resolution Audit",
+        "- Package: `" + lastSolve.packageName + "` (" + lastSolve.ecosystem + ")",
+        "- Solved Interval: `" + lastSolve.interval + "`",
+        "- Highest Safe Match: `" + (lastSolve.bestMatch || "NONE") + "`",
+        "",
+        "## Rules (VER001-VER010)",
+        ...lastSolve.checks.map(c => "- [" + c.status + "] **" + c.id + "** - " + c.msg),
+        "",
+        "## Recommended Pin",
+        "```",
+        lastSolve.recommendedPin,
+        "```"
+      ].join("\n");
+      downloadFile("semver_pep440_resolution_audit.md", md, "text/markdown");
+      showToast("Exported semver_pep440_resolution_audit.md");
+    }
+
+    loadSample("semver_clean", document.querySelector(".sample-strip .chip-btn.active"));
+  </script>
+</body>
+</html>

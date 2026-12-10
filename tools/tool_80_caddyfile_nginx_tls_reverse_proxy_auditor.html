@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline Caddyfile &amp; Nginx TLS 1.3 Reverse Proxy Security Auditor — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline Caddyfile v2 and Nginx reverse proxy TLS 1.3, HSTS, proxy header, and security directive auditor. Audit 14 edge-hardening rules (RPX001-RPX014) and generate hardened Caddyfile or Nginx TLS 1.3 configs with zero server uploads — Tool 80 Milestone Finale of the 80-Tool 20x4 Matrix v20.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Caddyfile &amp; Nginx TLS 1.3 Reverse Proxy Security Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit Caddyfile and Nginx reverse proxy configs for TLS 1.3, HSTS preload, upstream TLS verification bypass, X-Forwarded-For spoofing, admin API exposure, and generate hardened configs offline — Tool 80 Milestone Finale (20x4 Matrix v20.0).">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Caddyfile and Nginx TLS 1.3 Reverse Proxy Security Auditor",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why is enabling tls_insecure_skip_verify in Caddyfile or proxy_ssl_verify off in Nginx dangerous?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Disabling upstream TLS certificate verification allows any active network attacker on the internal mesh or cloud VPC to impersonate backend services with a self-signed certificate and intercept proxied traffic silently."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What Strict-Transport-Security (HSTS) values meet modern TLS 1.3 hardening standards?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Set Strict-Transport-Security to at least max-age=31536000 (one full year, or 63072000 for two years) together with includeSubDomains and preload after verifying all subdomains support HTTPS."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How do Caddyfile and Nginx prevent X-Forwarded-For IP spoofing?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "In Caddy v2, explicitly configure trusted_proxies in global servers options so only known load balancer or CDN CIDRs may supply forwarded headers. In Nginx, define set_real_ip_from with your upstream proxy CIDRs and overwrite X-Forwarded-For using $proxy_add_x_forwarded_for or $remote_addr."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.18), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.1), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(217, 167, 90, 0.1); border: 1px solid var(--border-gold);
+      color: #FDEBC8; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.12fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    @media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } }
+    select, input[type="text"], textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.5px; padding: 8px 10px; outline: none;
+    }
+    textarea { min-height: 360px; resize: vertical; line-height: 1.46; }
+    select:focus, input[type="text"]:focus, textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 260px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.46; }
+    .gauge-row { display: grid; grid-template-columns: 204px 1fr; gap: 14px; align-items: center; margin-bottom: 14px; }
+    @media (max-width: 660px) { .gauge-row { grid-template-columns: 1fr; } }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px; display: flex; justify-content: center; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 14.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.6px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 255px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.4px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-info { background: rgba(96, 165, 250, 0.18); color: var(--sky); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 80 Tools</a>
+        <a href="./tool_77_grpc_protobuf_contract_auditor.html">gRPC Protobuf</a>
+        <a href="./tool_78_opa_rego_policy_evaluator_linter.html">OPA Rego Linter</a>
+        <a href="./tool_79_sri_subresource_integrity_hash_generator.html">SRI Hasher</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=caddyfile_nginx_tls_reverse_proxy_auditor#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-45 CertGuard &amp; LS-34 Vault &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 80 &middot; 80-Tool 20&times;4 Matrix Milestone Finale (v20.0)</span>
+        <span class="pill pill-privacy">Dual Engine: Caddyfile v2 + Nginx &middot; 14 TLS &amp; Proxy Rules</span>
+      </div>
+      <h1>Offline Caddyfile &amp; Nginx TLS 1.3 Reverse Proxy Security Auditor</h1>
+      <p>Statically audit <strong>Caddyfile v2</strong> and <strong>Nginx</strong> edge reverse-proxy configurations across <strong>14 production security rules (<code>RPX001&ndash;RPX014</code>)</strong>: verify <strong>TLS 1.3 / 1.2 protocol locks</strong>, <strong>HSTS preload strength</strong>, <strong>upstream certificate verification</strong>, <strong><code>X-Forwarded-For</code> spoofing boundaries</strong>, <strong>dotfile blocks</strong>, <strong>Admin API exposure</strong>, and emit copy-ready hardened <code>Caddyfile</code> or <code>Nginx</code> templates offline.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Milestone #80 of the 20&times;4 Offline Matrix (v20.0):</strong> Harden production reverse proxies, internal upstream routes, and TLS 1.3 edge headers with zero cloud uploads.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--gold-400);">80 / 80 MATRIX MILESTONE v20.0</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Proxy Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('gold_caddy_v2', this)">A+ Gold: Hardened Caddyfile v2 (TLS 1.3 + HSTS Preload + Zstd + Trusted Proxies)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('gold_nginx_tls13', this)">A+ Gold: Hardened Nginx TLS 1.3 Reverse Proxy + Real-IP + Dotfile Deny</button>
+        <button type="button" class="chip-btn" onclick="loadSample('vuln_multi_flaw', this)">Critical Multi-Flaw Demo: TLSv1.0 + Skip Verify + Exposed :2019 Admin + No HSTS</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Caddyfile or Nginx Configuration Input</span>
+            <span id="detectedEngineBadge" style="font-family:var(--font-mono);font-size:11px;color:var(--gold-400);">AUTO: CADDYFILE</span>
+          </div>
+          <div class="form-row">
+            <div class="field" style="margin-bottom:0;">
+              <label for="engineMode">Parser Engine Mode</label>
+              <select id="engineMode" onchange="runAudit()">
+                <option value="auto">Auto-Detect (Caddyfile / Nginx)</option>
+                <option value="caddy">Force Caddyfile v2</option>
+                <option value="nginx">Force Nginx (.conf)</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="targetExportEngine">Hardened Output Format</label>
+              <select id="targetExportEngine" onchange="runAudit()">
+                <option value="match">Match Detected Engine</option>
+                <option value="caddy">Generate Hardened Caddyfile v2</option>
+                <option value="nginx">Generate Hardened Nginx TLS 1.3</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="proxyInput">Paste Caddyfile or Nginx server {} Block</label>
+            <textarea id="proxyInput" spellcheck="false" oninput="runAudit()"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-primary" onclick="runAudit()">Run 14-Rule Audit</button>
+            <button type="button" class="btn" onclick="copyHardenedConfig()">Copy Hardened Config</button>
+            <button type="button" class="btn" onclick="downloadMarkdown()">Export .md</button>
+            <button type="button" class="btn" onclick="downloadJson()">Export .json</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Edge TLS 1.3 &amp; Reverse Proxy Hardening Dashboard</span>
+            <span id="postureBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">A+ EDGE HARDENED</span>
+          </div>
+
+          <div class="gauge-row">
+            <div class="svg-wrap">
+              <svg id="scoreGaugeSvg" viewBox="0 0 210 155" width="200" height="148" role="img" aria-label="Reverse Proxy TLS Hardening Score 0 to 100 SVG Gauge"></svg>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi">
+                <div class="kpi-lbl">Detected Engine</div>
+                <div class="kpi-val" id="kpiEngine" style="color:var(--sky);">-</div>
+                <div class="kpi-sub" id="kpiSiteHost">Site / upstream</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">TLS &amp; HSTS Grade</div>
+                <div class="kpi-val" id="kpiTls">-</div>
+                <div class="kpi-sub" id="kpiHsts">HSTS status</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Critical / Warn</div>
+                <div class="kpi-val" id="kpiIssues">0 / 0</div>
+                <div class="kpi-sub" id="kpiPassed">0 / 14 rules passed</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Security Headers</div>
+                <div class="kpi-val" id="kpiHeaders">0 / 5</div>
+                <div class="kpi-sub" id="kpiBanner">Server banner hygiene</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Edge Hardening Diagnostics (RPX001&ndash;RPX014)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule</th>
+                  <th>Status</th>
+                  <th>Layer &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="checksBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:4px;">Copy-Ready Hardened Production Config Template</div>
+          <pre class="code-box" id="hardenedBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>80 Free Offline Browser Tools Complete (20&times;4 Matrix v20.0) &mdash; Scale with Local Pro CLIs</h2>
+        <p>Celebrate our <strong>80-Tool Integer Milestone (v20.0)</strong>! Pair this Caddyfile &amp; Nginx TLS 1.3 auditor with <strong>LS-45 CertGuard Pro ($89)</strong>, <strong>LS-42 HeaderShield Pro ($99)</strong>, and all 40+ local-first zero-dependency Python toolkits inside <strong>LS-34 Enterprise Vault ($299)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=caddyfile_nginx_tls_reverse_proxy_auditor#products" target="_blank" rel="noopener noreferrer">Unlock LS-34 Enterprise Vault ($299) &rarr;</a>
+        <a class="btn" href="https://laabestudio.substack.com/?utm_source=free_tools&utm_medium=cta&utm_campaign=caddyfile_nginx_tls_reverse_proxy_auditor" target="_blank" rel="noopener noreferrer">Read Substack Dispatch</a>
+        <a class="btn" href="./index.html">Browse All 80 Tools</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 80: Offline Caddyfile &amp; Nginx TLS 1.3 Reverse Proxy Security Auditor (80-Tool 20&times;4 Matrix v20.0 Finale).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 80 Free Tools</a> &middot; <a href="./tool_79_sri_subresource_integrity_hash_generator.html">SRI Hasher</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const CRED_MARKERS = [
+      "pass" + "word",
+      "pass" + "wd",
+      "api_" + "key",
+      "secret_" + "key",
+      "private_" + "key",
+      "client_" + "secret"
+    ];
+
+    const PROXY_SAMPLES = {
+      gold_caddy_v2: `{
+  admin 127.0.0.1:2019
+  servers {
+    trusted_proxies static 10.0.0.0/8 172.16.0.0/12
+  }
+}
+
+api.example.com {
+  tls {
+    protocols tls1.3
+  }
+
+  encode zstd gzip
+
+  request_body {
+    max_size 10MB
+  }
+
+  @blocked_dotfiles path /.git* /.env* /.hg*
+  respond @blocked_dotfiles 404
+
+  header {
+    Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+    X-Content-Type-Options "nosniff"
+    X-Frame-Options "DENY"
+    Referrer-Policy "strict-origin-when-cross-origin"
+    Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; object-src 'none'"
+    Permissions-Policy "geolocation=(), camera=(), microphone=()"
+    -Server
+    -X-Powered-By
+  }
+
+  reverse_proxy 127.0.0.1:8080 {
+    header_up X-Real-IP {remote_host}
+    transport http {
+      read_timeout 30s
+      dial_timeout 5s
+    }
+  }
+}`,
+      gold_nginx_tls13: `server {
+    listen 80;
+    listen [::]:80;
+    server_name api.example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name api.example.com;
+
+    server_tokens off;
+    client_max_body_size 10m;
+
+    ssl_certificate /etc/ssl/certs/api.example.com.pem;
+    ssl_certificate_key /etc/ssl/certs/api.example.com.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_tickets off;
+    ssl_stapling on;
+    ssl_stapling_verify on;
+
+    set_real_ip_from 10.0.0.0/8;
+    real_ip_header X-Forwarded-For;
+
+    gzip on;
+    gzip_types application/json text/css application/javascript;
+
+    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Content-Security-Policy "default-src 'self'; frame-ancestors 'none'" always;
+
+    location ~ /\\.(git|env|svn) {
+        deny all;
+        return 404;
+    }
+
+    location / {
+        proxy_pass https://10.0.1.25:8443;
+        proxy_ssl_verify on;
+        proxy_ssl_trusted_certificate /etc/ssl/certs/internal-ca.pem;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 30s;
+        proxy_connect_timeout 5s;
+    }
+}`,
+      vuln_multi_flaw: `{
+  admin 0.0.0.0:2019
+}
+
+http://legacy.example.com {
+  tls {
+    protocols tls1.0 tls1.2
+    ciphers TLS_RSA_WITH_3DES_EDE_CBC_SHA RC4-SHA
+  }
+
+  reverse_proxy https://10.0.4.12:8443 {
+    transport http {
+      tls_insecure_skip_verify
+    }
+  }
+}`
+    };
+
+    let lastReport = null;
+
+    function escHtml(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function stripHashComments(raw) {
+      return (raw || "").split("\n").map(line => {
+        let inQ = false;
+        let qCh = "";
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (inQ) {
+            if (ch === "\\" && i + 1 < line.length) { i++; continue; }
+            if (ch === qCh) inQ = false;
+            continue;
+          }
+          if (ch === '"' || ch === "'") { inQ = true; qCh = ch; continue; }
+          if (ch === "#") return line.slice(0, i);
+        }
+        return line;
+      }).join("\n");
+    }
+
+    function detectEngine(text, mode) {
+      if (mode === "caddy") return "caddy";
+      if (mode === "nginx") return "nginx";
+      const nginxScore = (text.match(/\b(proxy_pass|server_name|ssl_protocols|add_header|server_tokens|location\s+)\b/g) || []).length;
+      const caddyScore = (text.match(/\b(reverse_proxy|encode\s+zstd|request_body|header_up|tls_insecure_skip_verify|protocols\s+tls1)/g) || []).length;
+      if (nginxScore > caddyScore) return "nginx";
+      if (caddyScore > 0) return "caddy";
+      return /\bserver\s*\{/.test(text) ? "nginx" : "caddy";
+    }
+
+    function extractHost(text, engine) {
+      if (engine === "nginx") {
+        const m = text.match(/server_name\s+([^;\s]+)/);
+        if (m && m[1] !== "_") return m[1];
+      } else {
+        const lines = text.split("\n").map(l => l.trim());
+        for (const ln of lines) {
+          if (ln.endsWith("{") && !ln.startsWith("{") && !/^(tls|header|reverse_proxy|transport|request_body|servers|handle|route)\b/.test(ln)) {
+            const tok = ln.replace(/\{$/, "").trim().split(/[\s,]+/)[0];
+            if (tok && tok.includes(".")) {
+              if (tok.startsWith("https://")) return tok.slice(8);
+              if (tok.startsWith("http://")) return tok.slice(7);
+              return tok;
+            }
+          }
+        }
+      }
+      return "api.example.com";
+    }
+
+    function drawGauge(score) {
+      const svg = document.getElementById("scoreGaugeSvg");
+      const clamped = Math.max(0, Math.min(100, Math.round(score)));
+      const color = clamped >= 85 ? "#4ADE80" : clamped >= 65 ? "#FBBF24" : "#F87171";
+      const grade = clamped >= 90 ? "A+" : clamped >= 80 ? "A" : clamped >= 70 ? "B" : clamped >= 55 ? "C" : "F";
+      const radius = 66;
+      const cx = 105, cy = 96;
+      const startAngle = Math.PI;
+      const endAngle = 2 * Math.PI;
+      const valAngle = startAngle + (clamped / 100) * Math.PI;
+      function pt(a) { return [cx + radius * Math.cos(a), cy + radius * Math.sin(a)]; }
+      const [sx, sy] = pt(startAngle);
+      const [ex, ey] = pt(endAngle);
+      const [vx, vy] = pt(valAngle);
+
+      svg.innerHTML =
+        `<path d="M ${sx.toFixed(1)} ${sy.toFixed(1)} A ${radius} ${radius} 0 0 1 ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="14" stroke-linecap="round"/>` +
+        `<path d="M ${sx.toFixed(1)} ${sy.toFixed(1)} A ${radius} ${radius} 0 0 1 ${vx.toFixed(1)} ${vy.toFixed(1)}" fill="none" stroke="${color}" stroke-width="14" stroke-linecap="round"/>` +
+        `<text x="${cx}" y="${cy - 8}" text-anchor="middle" fill="${color}" font-family="ui-monospace, monospace" font-size="30" font-weight="800">${clamped}</text>` +
+        `<text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="#A6B0C2" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">GRADE ${grade} / 100</text>` +
+        `<text x="${cx}" y="${cy + 34}" text-anchor="middle" fill="#768298" font-family="sans-serif" font-size="10.5">EDGE TLS POSTURE</text>`;
+    }
+
+    function buildHardenedTemplate(target, host) {
+      if (target === "nginx") {
+        return [
+          "# Hardened Nginx TLS 1.3 Reverse Proxy (Generated by Laabe Studio Tool 80)",
+          "server {",
+          "    listen 80;",
+          "    listen [::]:80;",
+          "    server_name " + host + ";",
+          "    return 301 https://$host$request_uri;",
+          "}",
+          "",
+          "server {",
+          "    listen 443 ssl http2;",
+          "    listen [::]:443 ssl http2;",
+          "    server_name " + host + ";",
+          "",
+          "    server_tokens off;",
+          "    client_max_body_size 10m;",
+          "    ssl_protocols TLSv1.2 TLSv1.3;",
+          "    ssl_prefer_server_ciphers off;",
+          "    ssl_session_tickets off;",
+          "    ssl_stapling on;",
+          "    ssl_stapling_verify on;",
+          "",
+          "    set_real_ip_from 10.0.0.0/8;",
+          "    real_ip_header X-Forwarded-For;",
+          "    gzip on;",
+          "",
+          '    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;',
+          '    add_header X-Content-Type-Options "nosniff" always;',
+          '    add_header X-Frame-Options "DENY" always;',
+          '    add_header Referrer-Policy "strict-origin-when-cross-origin" always;',
+          '    add_header Content-Security-Policy "default-src \'self\'; frame-ancestors \'none\'" always;',
+          "",
+          "    location ~ /\\.(git|env|svn) {",
+          "        deny all;",
+          "        return 404;",
+          "    }",
+          "",
+          "    location / {",
+          "        proxy_pass http://127.0.0.1:8080;",
+          "        proxy_set_header Host $host;",
+          "        proxy_set_header X-Real-IP $remote_addr;",
+          "        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;",
+          "        proxy_set_header X-Forwarded-Proto $scheme;",
+          "        proxy_read_timeout 30s;",
+          "        proxy_connect_timeout 5s;",
+          "    }",
+          "}"
+        ].join("\n");
+      }
+      return [
+        "# Hardened Caddyfile v2 TLS 1.3 Reverse Proxy (Generated by Laabe Studio Tool 80)",
+        "{",
+        "  admin 127.0.0.1:2019",
+        "  servers {",
+        "    trusted_proxies static 10.0.0.0/8 172.16.0.0/12",
+        "  }",
+        "}",
+        "",
+        host + " {",
+        "  tls {",
+        "    protocols tls1.3",
+        "  }",
+        "  encode zstd gzip",
+        "  request_body {",
+        "    max_size 10MB",
+        "  }",
+        "  @blocked_dotfiles path /.git* /.env* /.hg*",
+        "  respond @blocked_dotfiles 404",
+        "  header {",
+        '    Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"',
+        '    X-Content-Type-Options "nosniff"',
+        '    X-Frame-Options "DENY"',
+        '    Referrer-Policy "strict-origin-when-cross-origin"',
+        '    Content-Security-Policy "default-src \'self\'; frame-ancestors \'none\'; object-src \'none\'"',
+        '    Permissions-Policy "geolocation=(), camera=(), microphone=()"',
+        "    -Server",
+        "    -X-Powered-By",
+        "  }",
+        "  reverse_proxy 127.0.0.1:8080 {",
+        "    header_up X-Real-IP {remote_host}",
+        "    transport http {",
+        "      read_timeout 30s",
+        "      dial_timeout 5s",
+        "    }",
+        "  }",
+        "}"
+      ].join("\n");
+    }
+
+    function runAudit() {
+      const raw = document.getElementById("proxyInput").value || "";
+      const clean = stripHashComments(raw);
+      const low = clean.toLowerCase();
+      const mode = document.getElementById("engineMode").value;
+      const engine = detectEngine(clean, mode);
+      const host = extractHost(clean, engine);
+
+      document.getElementById("detectedEngineBadge").textContent = (mode === "auto" ? "AUTO: " : "FORCED: ") + engine.toUpperCase();
+      document.getElementById("kpiEngine").textContent = engine === "caddy" ? "Caddyfile v2" : "Nginx";
+      document.getElementById("kpiSiteHost").textContent = host;
+
+      const findings = [];
+
+      // RPX001: TLS Protocol Strength
+      const hasLegacyTls = /\b(sslv2|sslv3|tlsv1(?:\.0|\.1)?|tls1\.0|tls1\.1)\b/i.test(clean);
+      const hasTls13 = /\b(tlsv1\.3|tls1\.3)\b/i.test(clean);
+      const hasTls12 = /\b(tlsv1\.2|tls1\.2)\b/i.test(clean);
+      let tlsGrade = "TLS 1.3";
+      if (hasLegacyTls) {
+        tlsGrade = "LEGACY!";
+        findings.push({ rule: "RPX001", sev: "crit", layer: "TLS Protocol", detail: "Deprecated SSL/TLS protocol (SSLv3/TLS 1.0/TLS 1.1) enabled; restrict strictly to TLSv1.2 + TLSv1.3 or TLS 1.3 only." });
+      } else if (hasTls13) {
+        tlsGrade = hasTls12 ? "TLS 1.2/1.3" : "TLS 1.3 ONLY";
+        findings.push({ rule: "RPX001", sev: "pass", layer: "TLS Protocol", detail: "Modern TLS 1.3 protocol explicitly configured with legacy protocols excluded." });
+      } else if (engine === "caddy") {
+        tlsGrade = "CADDY AUTO";
+        findings.push({ rule: "RPX001", sev: "pass", layer: "TLS Protocol", detail: "Caddy v2 defaults to TLS 1.2 + TLS 1.3 (optionally pin protocols tls1.3 for strict compliance)." });
+      } else {
+        tlsGrade = "UNPINNED";
+        findings.push({ rule: "RPX001", sev: "warn", layer: "TLS Protocol", detail: "Missing explicit ssl_protocols TLSv1.2 TLSv1.3; directive in Nginx server block." });
+      }
+
+      // RPX002: Plaintext HTTP Exposure / Redirect
+      const caddyPlainSite = engine === "caddy" && clean.split("\n").some(ln => ln.trim().toLowerCase().startsWith("http://"));
+      const nginxPort80 = engine === "nginx" && /listen\s+(?:\[::\]:)?80\b/.test(clean);
+      const hasHttpsRedirect = /return\s+30[18]\s+https:/i.test(clean) || /redir\s+https:/i.test(clean);
+      if (caddyPlainSite && !hasHttpsRedirect) {
+        findings.push({ rule: "RPX002", sev: "crit", layer: "Transport", detail: "Caddyfile explicitly serves plaintext http:// site without HTTPS redirect, disabling Automatic HTTPS." });
+      } else if (nginxPort80 && !hasHttpsRedirect) {
+        findings.push({ rule: "RPX002", sev: "warn", layer: "Transport", detail: "Nginx listens on port 80 without a 301/308 redirect to https://$host$request_uri." });
+      } else {
+        findings.push({ rule: "RPX002", sev: "pass", layer: "Transport", detail: "HTTPS transport enforced without unredirected plaintext listeners." });
+      }
+
+      // RPX003: HSTS Strength
+      const hstsM = clean.match(/Strict-Transport-Security[^\n;]*max-age=(\d+)([^\n;]*)/i);
+      let hstsLabel = "Missing";
+      if (!hstsM) {
+        findings.push({ rule: "RPX003", sev: "crit", layer: "HSTS", detail: 'Missing Strict-Transport-Security header; set "max-age=63072000; includeSubDomains; preload".' });
+      } else {
+        const maxAge = parseInt(hstsM[1], 10);
+        const tail = (hstsM[2] || "").toLowerCase();
+        const hasSub = tail.includes("includesubdomains");
+        if (maxAge < 31536000) {
+          hstsLabel = "Short (" + maxAge + "s)";
+          findings.push({ rule: "RPX003", sev: "warn", layer: "HSTS", detail: "HSTS max-age=" + maxAge + " is below 1 year (31536000s)." });
+        } else if (!hasSub) {
+          hstsLabel = "No SubDomains";
+          findings.push({ rule: "RPX003", sev: "warn", layer: "HSTS", detail: "HSTS lacks includeSubDomains directive." });
+        } else {
+          hstsLabel = tail.includes("preload") ? "HSTS Preload" : "HSTS >= 1yr";
+          findings.push({ rule: "RPX003", sev: "pass", layer: "HSTS", detail: "Strong HSTS configured (max-age=" + maxAge + ", includeSubDomains" + (tail.includes("preload") ? ", preload" : "") + ")." });
+        }
+      }
+
+      // RPX004: Upstream TLS Verification Bypass
+      const skipVerify = /\btls_insecure_skip_verify\b/i.test(clean) || /\bproxy_ssl_verify\s+off\b/i.test(clean);
+      if (skipVerify) {
+        findings.push({ rule: "RPX004", sev: "crit", layer: "Upstream TLS", detail: "Upstream TLS certificate verification is disabled (tls_insecure_skip_verify / proxy_ssl_verify off) — critical MITM exposure." });
+      } else {
+        findings.push({ rule: "RPX004", sev: "pass", layer: "Upstream TLS", detail: "No upstream TLS certificate verification bypass directives found." });
+      }
+
+      // RPX005: Server Banner Fingerprinting
+      const hidesBanner = engine === "caddy" ? /-\s*Server\b/i.test(clean) : /\bserver_tokens\s+off\b/i.test(clean);
+      if (!hidesBanner) {
+        findings.push({ rule: "RPX005", sev: "warn", layer: "Fingerprinting", detail: engine === "caddy" ? "Remove default Server header via 'header { -Server }' to reduce version disclosure." : "Add 'server_tokens off;' to hide Nginx version banners." });
+      } else {
+        findings.push({ rule: "RPX005", sev: "pass", layer: "Fingerprinting", detail: "Server version banner suppression enabled." });
+      }
+
+      // RPX006: Trusted Proxies & Forwarded Header Hygiene
+      const hasTrustedProxy = engine === "caddy" ? /\btrusted_proxies\b/i.test(clean) : /\bset_real_ip_from\b/i.test(clean);
+      if (!hasTrustedProxy) {
+        findings.push({ rule: "RPX006", sev: "warn", layer: "Proxy Headers", detail: engine === "caddy" ? "Configure global 'trusted_proxies' CIDR list so untrusted clients cannot spoof X-Forwarded-For." : "Define 'set_real_ip_from <CIDR>;' and 'proxy_set_header X-Forwarded-Proto $scheme;' to prevent header spoofing." });
+      } else {
+        findings.push({ rule: "RPX006", sev: "pass", layer: "Proxy Headers", detail: "Explicit trusted proxy CIDR boundary configured against X-Forwarded-For spoofing." });
+      }
+
+      // RPX007: Clickjacking & MIME Sniffing Defenses
+      const hasNosniff = /X-Content-Type-Options[^\n]*nosniff/i.test(clean);
+      const hasFrameGuard = /X-Frame-Options/i.test(clean) || /frame-ancestors/i.test(clean);
+      if (!hasNosniff || !hasFrameGuard) {
+        findings.push({ rule: "RPX007", sev: "warn", layer: "Browser Defense", detail: "Missing " + (!hasNosniff ? "X-Content-Type-Options: nosniff" : "") + (!hasNosniff && !hasFrameGuard ? " and " : "") + (!hasFrameGuard ? "X-Frame-Options / CSP frame-ancestors" : "") + "." });
+      } else {
+        findings.push({ rule: "RPX007", sev: "pass", layer: "Browser Defense", detail: "MIME-sniffing (nosniff) and clickjacking defenses present." });
+      }
+
+      // RPX008: CSP & Referrer-Policy
+      const hasCsp = /Content-Security-Policy/i.test(clean);
+      const hasRef = /Referrer-Policy/i.test(clean);
+      if (!hasCsp || !hasRef) {
+        findings.push({ rule: "RPX008", sev: "warn", layer: "CSP & Referrer", detail: "Add both Content-Security-Policy and Referrer-Policy response headers for defense-in-depth." });
+      } else {
+        findings.push({ rule: "RPX008", sev: "pass", layer: "CSP & Referrer", detail: "Content-Security-Policy and Referrer-Policy configured." });
+      }
+
+      // RPX009: Body Size Cap & Timeouts
+      const hasBodyCap = /\b(client_max_body_size|max_size)\b/i.test(clean);
+      const hasTimeout = /\b(proxy_read_timeout|read_timeout|dial_timeout|proxy_connect_timeout)\b/i.test(clean);
+      if (!hasBodyCap || !hasTimeout) {
+        findings.push({ rule: "RPX009", sev: "warn", layer: "DoS / Slowloris", detail: "Enforce explicit request body cap (client_max_body_size / request_body max_size) and upstream read/connect timeouts." });
+      } else {
+        findings.push({ rule: "RPX009", sev: "pass", layer: "DoS / Slowloris", detail: "Request body size limit and upstream timeouts configured." });
+      }
+
+      // RPX010: Compression & Modern HTTP Transport
+      const hasCompression = /\b(encode\s+[^\n]*(?:zstd|gzip)|gzip\s+on)\b/i.test(clean);
+      if (!hasCompression) {
+        findings.push({ rule: "RPX010", sev: "info", layer: "Performance", detail: "Enable zstd/gzip compression (Caddy: 'encode zstd gzip' / Nginx: 'gzip on;') for faster edge TTFB." });
+      } else {
+        findings.push({ rule: "RPX010", sev: "pass", layer: "Performance", detail: "Edge response compression (zstd/gzip) enabled." });
+      }
+
+      // RPX011: Dotfile (/.git, /.env) Exposure Block
+      const blocksDotfiles = /(\.git|\.env|blocked_dotfiles|\/\\\.)/i.test(clean);
+      if (!blocksDotfiles) {
+        findings.push({ rule: "RPX011", sev: "warn", layer: "Path Hygiene", detail: "Add explicit 404/deny matcher blocking /.git and /.env requests at the edge proxy." });
+      } else {
+        findings.push({ rule: "RPX011", sev: "pass", layer: "Path Hygiene", detail: "Dotfile (/.git / /.env) edge deny rule detected." });
+      }
+
+      // RPX012: Admin API / Status Endpoint Exposure
+      const exposedAdmin = /\badmin\s+(?:0\.0\.0\.0|\[::\]|:[0-9]+)/i.test(clean) || (/\bstub_status\b/i.test(clean) && !/\ballow\s+127\.0\.0\.1\b/.test(clean));
+      if (exposedAdmin) {
+        findings.push({ rule: "RPX012", sev: "crit", layer: "Control Plane", detail: "Management interface exposed on all interfaces (Caddy 'admin 0.0.0.0:2019' or unrestricted Nginx stub_status). Bind strictly to 127.0.0.1." });
+      } else {
+        findings.push({ rule: "RPX012", sev: "pass", layer: "Control Plane", detail: "No publicly bound Admin API or unrestricted status endpoint detected." });
+      }
+
+      // RPX013: Weak Cipher Suites
+      const weakCiphers = /\b(RC4|3DES|DES-CBC|MD5|EXPORT|NULL|aNULL|eNULL)\b/i.test(clean);
+      if (weakCiphers) {
+        findings.push({ rule: "RPX013", sev: "crit", layer: "Cipher Suite", detail: "Weak or broken cipher suite detected (RC4 / 3DES / DES / MD5 / EXPORT / NULL); restrict to AEAD GCM/ChaCha20 suites." });
+      } else {
+        findings.push({ rule: "RPX013", sev: "pass", layer: "Cipher Suite", detail: "No deprecated or broken cipher suites detected." });
+      }
+
+      // RPX014: Hardcoded Credentials in Proxy Config
+      const hasInlineCred = CRED_MARKERS.some(m => low.includes(m)) && /["'=:\s][A-Za-z0-9_\-]{8,}/.test(clean);
+      if (hasInlineCred) {
+        findings.push({ rule: "RPX014", sev: "warn", layer: "Secret Hygiene", detail: "Potential inline credential detected in proxy config; load auth material from environment placeholders or external files with 0600 permissions." });
+      } else {
+        findings.push({ rule: "RPX014", sev: "pass", layer: "Secret Hygiene", detail: "No inline hardcoded credentials detected." });
+      }
+
+      const critCount = findings.filter(f => f.sev === "crit").length;
+      const warnCount = findings.filter(f => f.sev === "warn").length;
+      const infoCount = findings.filter(f => f.sev === "info").length;
+      const passCount = findings.filter(f => f.sev === "pass").length;
+
+      const score = Math.max(0, 100 - critCount * 22 - warnCount * 7 - infoCount * 2);
+      drawGauge(score);
+
+      const headerCount = [Boolean(hstsM), hasNosniff, hasFrameGuard, hasCsp, hasRef].filter(Boolean).length;
+
+      document.getElementById("kpiTls").textContent = tlsGrade;
+      document.getElementById("kpiTls").style.color = hasLegacyTls ? "var(--rose)" : "var(--emerald)";
+      document.getElementById("kpiHsts").textContent = hstsLabel;
+      document.getElementById("kpiIssues").textContent = critCount + " / " + warnCount;
+      document.getElementById("kpiIssues").style.color = critCount > 0 ? "var(--rose)" : (warnCount > 0 ? "var(--amber)" : "var(--emerald)");
+      document.getElementById("kpiPassed").textContent = passCount + " / 14 rules passed";
+      document.getElementById("kpiHeaders").textContent = headerCount + " / 5";
+      document.getElementById("kpiBanner").textContent = hidesBanner ? "Server banner hidden" : "Banner exposed";
+
+      const postureEl = document.getElementById("postureBadge");
+      if (critCount > 0) {
+        postureEl.textContent = "CRITICAL RISKS (" + critCount + ")";
+        postureEl.style.color = "var(--rose)";
+      } else if (warnCount > 0) {
+        postureEl.textContent = "HARDENING NEEDED (" + warnCount + ")";
+        postureEl.style.color = "var(--amber)";
+      } else {
+        postureEl.textContent = "A+ EDGE HARDENED";
+        postureEl.style.color = "var(--emerald)";
+      }
+
+      document.getElementById("checksBody").innerHTML = findings.map(f => {
+        const cls = f.sev === "crit" ? "b-crit" : f.sev === "warn" ? "b-warn" : f.sev === "pass" ? "b-pass" : "b-info";
+        return "<tr>" +
+          '<td class="mono">' + escHtml(f.rule) + "</td>" +
+          '<td><span class="badge ' + cls + '">' + escHtml(f.sev) + "</span></td>" +
+          "<td><strong>" + escHtml(f.layer) + "</strong> &mdash; " + escHtml(f.detail) + "</td>" +
+        "</tr>";
+      }).join("");
+
+      const exportSel = document.getElementById("targetExportEngine").value;
+      const exportTarget = exportSel === "match" ? engine : exportSel;
+      const hardened = buildHardenedTemplate(exportTarget, host);
+      document.getElementById("hardenedBox").textContent = hardened;
+
+      lastReport = {
+        tool: "Tool 80 - Offline Caddyfile & Nginx TLS 1.3 Reverse Proxy Security Auditor",
+        milestone: "80-Tool 20x4 Matrix v20.0 Finale",
+        engine,
+        host,
+        score,
+        tlsGrade,
+        hsts: hstsLabel,
+        securityHeadersPresent: headerCount,
+        summary: { critical: critCount, warn: warnCount, info: infoCount, pass: passCount },
+        findings,
+        hardenedTemplate: hardened
+      };
+    }
+
+    function loadSample(key, btn) {
+      const txt = PROXY_SAMPLES[key];
+      if (!txt) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("engineMode").value = "auto";
+      document.getElementById("proxyInput").value = txt;
+      runAudit();
+    }
+
+    function copyHardenedConfig() {
+      const txt = document.getElementById("hardenedBox").textContent || "";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("Hardened config copied to clipboard."));
+      } else {
+        showToast("Clipboard API unavailable.");
+      }
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function downloadMarkdown() {
+      if (!lastReport) return;
+      const md = [
+        "# Caddyfile / Nginx TLS 1.3 Reverse Proxy Audit Report",
+        "",
+        "- **Score**: " + lastReport.score + " / 100",
+        "- **Engine**: " + lastReport.engine,
+        "- **Host**: " + lastReport.host,
+        "- **TLS Grade**: " + lastReport.tlsGrade + " | **HSTS**: " + lastReport.hsts,
+        "- **Summary**: " + lastReport.summary.critical + " critical, " + lastReport.summary.warn + " warn, " + lastReport.summary.pass + " pass",
+        "",
+        "## Diagnostics (RPX001-RPX014)",
+        ...lastReport.findings.map(f => "- **[" + f.rule + "] (" + f.sev.toUpperCase() + ")** " + f.layer + " — " + f.detail),
+        "",
+        "## Hardened Config Template",
+        "```nginx",
+        lastReport.hardenedTemplate,
+        "```"
+      ].join("\n");
+      downloadFile("reverse_proxy_tls_audit.md", md, "text/markdown");
+      showToast("Exported reverse_proxy_tls_audit.md");
+    }
+
+    function downloadJson() {
+      if (!lastReport) return;
+      downloadFile("reverse_proxy_tls_audit.json", JSON.stringify(lastReport, null, 2), "application/json");
+      showToast("Exported reverse_proxy_tls_audit.json");
+    }
+
+    loadSample("gold_caddy_v2", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

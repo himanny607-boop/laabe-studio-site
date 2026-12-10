@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline PostgreSQL Autovacuum, Bloat, Index &amp; Memory Production Parameter Tuner — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline PostgreSQL 15/16/17 production configuration tuner: optimize shared_buffers, effective_cache_size, work_mem, maintenance_work_mem, max_connections, and per-table autovacuum scale factors with an SVG RAM budget chart and ready-to-apply postgresql.conf + ALTER TABLE SQL.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline PostgreSQL Autovacuum, Bloat &amp; Memory Parameter Tuner — Laabe Studio">
+  <meta property="og:description" content="Tune PostgreSQL shared_buffers, work_mem, max_connections, and autovacuum bloat controls 100% offline with an SVG RAM allocation bar chart and postgresql.conf generator.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline PostgreSQL Autovacuum Bloat Index and Memory Production Tuner",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why does default autovacuum_vacuum_scale_factor = 0.2 cause severe bloat on large PostgreSQL tables?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "On a 100-million-row table, a 20% scale factor waits until 20 million dead tuples accumulate before triggering autovacuum, bloating heap and B-tree indexes and risking Transaction ID (XID) wraparound. Lowering scale_factor to 0.01-0.02 per hot table keeps bloat bounded."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How can setting work_mem too high cause a PostgreSQL OOM kill?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "work_mem is allocated per sort or hash operator per query node, not per connection. Multiplying max_connections by 2-3 concurrent hash/sort nodes per query shows your worst-case transient RAM spike; pairing PgBouncer with disciplined max_connections prevents Linux OOM killer crashes."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are my database hardware specs or table sizes uploaded anywhere?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All PostgreSQL memory budgeting, autovacuum trigger math, SVG memory maps, and postgresql.conf/SQL exports execute 100% locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1040px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 200px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 295px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 205px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 11px 12px; margin-bottom: 9px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; font-size: 12px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+    .check-inline { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-secondary); cursor: pointer; }
+    .check-inline input { accent-color: #D9A75A; width: 15px; height: 15px; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 172 Tools</a>
+        <a href="./tool_161_sqlite_wal_pragma_performance_tuner.html">Tool 161: SQLite WAL</a>
+        <a href="./tool_172_cloud_egress_nat_gateway_cost_optimizer.html">Tool 172: Cloud Egress</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=postgres_vacuum_tuner_ls87#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-87 100-Seat Vault ($599) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 171 &middot; 43&times;4 Matrix (v43.0) &middot; PostgreSQL Production DBA</span>
+        <span class="pill pill-privacy">Autovacuum Bloat Guard &middot; OOM-Safe work_mem &middot; SVG Memory Map</span>
+      </div>
+      <h1>Offline PostgreSQL <code>autovacuum</code>, Bloat, Index &amp; Memory Production Parameter Tuner</h1>
+      <p>Calculate OOM-safe production parameters for <strong>PostgreSQL 15/16/17</strong> 100% locally: size <strong><code>shared_buffers</code></strong>, <strong><code>effective_cache_size</code></strong>, <strong><code>work_mem</code></strong>, <strong><code>maintenance_work_mem</code></strong>, <strong><code>max_connections</code></strong>, and <strong>hot-table <code>autovacuum_vacuum_scale_factor</code></strong> to eliminate dead-tuple bloat and XID wraparound spikes &mdash; with an interactive <strong>SVG RAM Allocation Budget Chart</strong>.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud DBA Tuning Privacy:</strong> Server RAM, vCPU counts, NVMe specs, and hot-table row counts stay 100% in local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">OOM HEADROOM GUARD &middot; AUTOVACUUM DEAD-TUPLE TRIGGER &middot; POSTGRESQL.CONF + SQL</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Workload Profiles:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('oltp_saas', this)">High-Write SaaS OLTP (64 GB RAM &middot; 16 vCPU &middot; NVMe &middot; 250 Conns)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('analytics_bi', this)">Analytics / BI Warehouse (128 GB RAM &middot; 32 vCPU &middot; Heavy Sorts)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('oom_trap_small', this)">OOM Risk Check (16 GB RAM &middot; 400 Direct Conns No PgBouncer)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Server Hardware, Connection Pool &amp; Hot Table Profile</span>
+            <span id="oomBadge" class="badge b-pass">OOM HEADROOM SAFE</span>
+          </div>
+
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="ramGb">Total Host RAM (GB)</label>
+              <input type="number" id="ramGb" value="64" min="2" max="2048" step="2" oninput="tunePg()">
+            </div>
+            <div>
+              <label class="field-lbl" for="vcpus">Host vCPU Cores</label>
+              <input type="number" id="vcpus" value="16" min="1" max="256" step="2" oninput="tunePg()">
+            </div>
+            <div>
+              <label class="field-lbl" for="workload">Workload Profile</label>
+              <select id="workload" onchange="tunePg()">
+                <option value="oltp" selected>OLTP / High-Write Web SaaS</option>
+                <option value="dw">Data Warehouse / Heavy Analytics</option>
+                <option value="mixed">Mixed OLTP + Reporting</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="storage">Storage Media</label>
+              <select id="storage" onchange="tunePg()">
+                <option value="nvme" selected>NVMe / gp3 SSD (High IOPS)</option>
+                <option value="ssd">Standard Cloud SSD</option>
+                <option value="hdd">Spinning HDD / Network NAS</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="maxConns">Target <code>max_connections</code></label>
+              <input type="number" id="maxConns" value="250" min="20" max="3000" step="10" oninput="tunePg()">
+            </div>
+            <div>
+              <label class="field-lbl" for="hotRowsM">Largest Hot Table Size (Million Rows)</label>
+              <input type="number" id="hotRowsM" value="85" min="0.1" max="5000" step="5" oninput="tunePg()">
+            </div>
+            <div>
+              <label class="field-lbl" for="writeTps">Peak UPDATE/DELETE Rate (rows/sec)</label>
+              <input type="number" id="writeTps" value="1200" min="10" max="200000" step="100" oninput="tunePg()">
+            </div>
+            <div>
+              <label class="field-lbl" for="pgBouncer">Connection Pooler (PgBouncer)</label>
+              <select id="pgBouncer" onchange="tunePg()">
+                <option value="yes" selected>Yes — Transaction Pooling Active</option>
+                <option value="no">No — Direct App Connections</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" onclick="downloadConf()">Download <code>postgresql.conf</code></button>
+            <button type="button" class="btn" onclick="downloadSql()">Download Autovacuum SQL (.sql)</button>
+            <button type="button" class="btn" onclick="copyConf()">Copy Config Snippet</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Memory Quota Map, Autovacuum Bloat Cadence &amp; Config</span>
+            <span id="bloatBadge" class="badge b-pass">BLOAT GUARDED</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">shared_buffers</div>
+              <div class="kpi-val" id="kpiShared">16 GB</div>
+              <div class="kpi-sub" id="kpiEffCache">eff_cache: 48 GB</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Safe work_mem</div>
+              <div class="kpi-val" id="kpiWorkMem" style="color:var(--sky);">32 MB</div>
+              <div class="kpi-sub" id="kpiPeakWork">Peak burst: 0 GB</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Hot Table Scale</div>
+              <div class="kpi-val" id="kpiScale" style="color:var(--emerald);">0.01</div>
+              <div class="kpi-sub" id="kpiTrigger">Triggers @ 850K dead</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Vacuum Cycle</div>
+              <div class="kpi-val" id="kpiCycle" style="color:var(--amber);">12 min</div>
+              <div class="kpi-sub" id="kpiWorkers">4 autovac workers</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="memSvg"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Parameter</th>
+                  <th>Recommended Value</th>
+                  <th>Engineering Rationale</th>
+                </tr>
+              </thead>
+              <tbody id="paramBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--gold-400);margin-bottom:6px;">Generated Production <code>postgresql.conf</code> + Per-Table Autovacuum SQL</div>
+          <pre class="code-box" id="confBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate Cron Maintenance Windows, DB Health Checks &amp; SLO Guardrails Offline?</h2>
+        <p>Pair this PostgreSQL tuner with <strong>LS-31 CronLint Pro ($89)</strong> and <strong>LS-68 PostgresRLSGuard Pro</strong> &mdash; or equip your full engineering org with every offline DevSecOps &amp; DBA CLI in the flagship <strong>LS-87 100-Seat Enterprise Master Vault ($599 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=postgres_vacuum_tuner_ls87#products" target="_blank" rel="noopener noreferrer">Unlock LS-87 100-Seat Vault ($599) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/3cI28t52Ldgv1Kjc5VfQI0u" target="_blank" rel="noopener noreferrer">Get LS-31 CronLint Pro ($89) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 171 of 172 &middot; Zero Backend &middot; 100% Offline (43&times;4 Matrix v43.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 172 Free Tools</a> &middot; <a href="./tool_172_cloud_egress_nat_gateway_cost_optimizer.html">Tool 172: Cloud Egress</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      oltp_saas: { ramGb: 64, vcpus: 16, workload: "oltp", storage: "nvme", maxConns: 250, hotRowsM: 85, writeTps: 1200, pgBouncer: "yes" },
+      analytics_bi: { ramGb: 128, vcpus: 32, workload: "dw", storage: "nvme", maxConns: 120, hotRowsM: 450, writeTps: 600, pgBouncer: "yes" },
+      oom_trap_small: { ramGb: 16, vcpus: 4, workload: "oltp", storage: "ssd", maxConns: 400, hotRowsM: 40, writeTps: 900, pgBouncer: "no" }
+    };
+
+    let lastPg = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function num(id) { return Math.max(0.1, parseFloat(document.getElementById(id).value) || 1); }
+
+    function tunePg() {
+      const ramGb = num("ramGb");
+      const vcpus = Math.max(1, Math.round(num("vcpus")));
+      const workload = document.getElementById("workload").value;
+      const storage = document.getElementById("storage").value;
+      const maxConns = Math.max(20, Math.round(num("maxConns")));
+      const hotRowsM = num("hotRowsM");
+      const writeTps = num("writeTps");
+      const hasPooler = document.getElementById("pgBouncer").value === "yes";
+
+      const sharedGb = Math.min(ramGb * 0.25, 64);
+      const effCacheGb = ramGb * 0.72;
+      const maintGb = Math.min(Math.max(0.25, ramGb * (workload === "dw" ? 0.10 : 0.06)), 4);
+      const workers = Math.min(8, Math.max(3, Math.floor(vcpus / 4) + 2));
+      const autovacMemGb = Math.min(maintGb, 1.5);
+      const connBaseGb = (maxConns * 9.5) / 1024; // ~9.5MB backend overhead per active conn
+      const availForWorkGb = Math.max(0.5, ramGb - sharedGb - (autovacMemGb * workers * 0.5) - connBaseGb - Math.max(2, ramGb * 0.12));
+      const opsMultiplier = workload === "dw" ? 2.5 : 2.0;
+      const rawWorkMb = Math.floor((availForWorkGb * 1024) / (maxConns * opsMultiplier));
+      const workMemMb = Math.max(4, Math.min(workload === "dw" ? 256 : 64, rawWorkMb));
+      const peakWorkGb = (maxConns * opsMultiplier * workMemMb) / 1024;
+      const totalPeakGb = sharedGb + connBaseGb + peakWorkGb + (autovacMemGb * Math.min(workers, 3));
+      const oomRatio = totalPeakGb / ramGb;
+
+      // Hot-table autovacuum scale factor
+      const hotRows = hotRowsM * 1e6;
+      const recScale = hotRowsM >= 100 ? 0.005 : hotRowsM >= 20 ? 0.01 : hotRowsM >= 5 ? 0.02 : 0.05;
+      const recThreshold = 1000;
+      const triggerDead = Math.round(recThreshold + hotRows * recScale);
+      const cycleMins = Math.max(1, Math.round((triggerDead / Math.max(1, writeTps)) / 60));
+      const defaultTriggerDead = Math.round(50 + hotRows * 0.20);
+
+      const randomPageCost = storage === "nvme" ? "1.1" : storage === "ssd" ? "1.3" : "4.0";
+      const effIoConc = storage === "nvme" ? 200 : storage === "ssd" ? 64 : 4;
+      const costLimit = storage === "nvme" ? 2000 : storage === "ssd" ? 1000 : 400;
+      const costDelay = storage === "nvme" ? "2ms" : "5ms";
+      const maxWalGb = workload === "oltp" ? Math.min(32, Math.max(4, Math.round(ramGb * 0.25))) : Math.min(64, Math.max(8, Math.round(ramGb * 0.4)));
+
+      document.getElementById("kpiShared").textContent = sharedGb.toFixed(sharedGb < 2 ? 1 : 0) + " GB";
+      document.getElementById("kpiEffCache").textContent = "eff_cache: " + effCacheGb.toFixed(0) + " GB";
+      document.getElementById("kpiWorkMem").textContent = workMemMb + " MB";
+      document.getElementById("kpiPeakWork").textContent = "Peak burst: " + peakWorkGb.toFixed(1) + " GB";
+      document.getElementById("kpiScale").textContent = recScale.toString();
+      document.getElementById("kpiTrigger").textContent = "Triggers @ " + (triggerDead / 1e6).toFixed(2) + "M dead";
+      document.getElementById("kpiCycle").textContent = cycleMins >= 60 ? (cycleMins / 60).toFixed(1) + " hr" : cycleMins + " min";
+      document.getElementById("kpiWorkers").textContent = workers + " autovac workers";
+
+      const ob = document.getElementById("oomBadge");
+      if (oomRatio > 0.92 || (!hasPooler && maxConns > 250)) {
+        ob.textContent = "OOM / CONN STORM RISK";
+        ob.className = "badge b-crit";
+      } else if (oomRatio > 0.78) {
+        ob.textContent = "TIGHT RAM HEADROOM";
+        ob.className = "badge b-med";
+      } else {
+        ob.textContent = "OOM HEADROOM SAFE";
+        ob.className = "badge b-pass";
+      }
+
+      const bb = document.getElementById("bloatBadge");
+      bb.textContent = "VS DEFAULT: " + Math.round(defaultTriggerDead / Math.max(1, triggerDead)) + "x FASTER VACUUM";
+      bb.className = "badge b-pass";
+
+      const params = [
+        ["shared_buffers", Math.round(sharedGb * 1024) + "MB", "25% RAM cap (<=64GB) leaving headroom for OS page cache"],
+        ["effective_cache_size", Math.round(effCacheGb * 1024) + "MB", "Guides planner toward index scans over sequential scans"],
+        ["work_mem", workMemMb + "MB", "Sized for " + maxConns + " connections × " + opsMultiplier + " sort/hash ops without OOM"],
+        ["maintenance_work_mem", Math.round(maintGb * 1024) + "MB", "Accelerates CREATE INDEX CONCURRENTLY and VACUUM"],
+        ["autovacuum_max_workers", String(workers), "Parallelizes dead-tuple cleanup across hot partitioned tables"],
+        ["autovacuum_vacuum_cost_limit", String(costLimit) + " (delay " + costDelay + ")", "Matches " + storage.toUpperCase() + " IOPS so vacuum never falls behind writes"],
+        ["random_page_cost / effective_io", randomPageCost + " / " + effIoConc, "Prevents planner from under-valuing B-tree index probes on SSD/NVMe"],
+        ["max_wal_size / checkpoint", maxWalGb + "GB / 0.9 target", "Spreads checkpoint I/O spikes and reduces full-page WAL writes"]
+      ];
+      document.getElementById("paramBody").innerHTML = params.map(r => `<tr><td class="mono" style="color:var(--gold-400);font-weight:700;">${r[0]}</td><td class="mono" style="color:var(--emerald);font-weight:700;">${r[1]}</td><td style="color:var(--text-secondary);">${r[2]}</td></tr>`).join("");
+
+      renderMemSvg(ramGb, sharedGb, connBaseGb, peakWorkGb, autovacMemGb * Math.min(workers, 3));
+
+      const confTxt = `# PostgreSQL Production Tuning (${ramGb}GB RAM / ${vcpus} vCPU / ${workload.toUpperCase()} / ${storage.toUpperCase()})
+shared_buffers = ${Math.round(sharedGb * 1024)}MB
+effective_cache_size = ${Math.round(effCacheGb * 1024)}MB
+work_mem = ${workMemMb}MB
+maintenance_work_mem = ${Math.round(maintGb * 1024)}MB
+max_connections = ${maxConns}  # ${hasPooler ? "Backed by PgBouncer transaction pool" : "WARNING: Add PgBouncer to cut backend RAM overhead"}
+wal_buffers = 16MB
+max_wal_size = ${maxWalGb}GB
+checkpoint_completion_target = 0.9
+random_page_cost = ${randomPageCost}
+effective_io_concurrency = ${effIoConc}
+autovacuum = on
+autovacuum_max_workers = ${workers}
+autovacuum_naptime = 15s
+autovacuum_vacuum_cost_delay = ${costDelay}
+autovacuum_vacuum_cost_limit = ${costLimit}
+autovacuum_vacuum_scale_factor = 0.05
+autovacuum_analyze_scale_factor = 0.02
+
+-- Per-table bloat & XID wraparound guard for ${hotRowsM}M-row hot table:
+ALTER TABLE public.hot_events SET (
+  autovacuum_vacuum_scale_factor = ${recScale},
+  autovacuum_vacuum_threshold = ${recThreshold},
+  autovacuum_analyze_scale_factor = ${(recScale / 2).toFixed(4)},
+  autovacuum_vacuum_cost_limit = ${costLimit},
+  fillfactor = 85
+);`;
+      document.getElementById("confBox").textContent = confTxt;
+      lastPg = { ramGb, vcpus, sharedGb, effCacheGb, workMemMb, maintGb, maxConns, recScale, confTxt };
+    }
+
+    function renderMemSvg(ramGb, sharedGb, connGb, workGb, vacGb) {
+      const used = sharedGb + connGb + workGb + vacGb;
+      const osFree = Math.max(0, ramGb - used);
+      const scaleMax = Math.max(ramGb, used);
+      const segs = [
+        { lbl: "shared_buffers", gb: sharedGb, col: "#60A5FA" },
+        { lbl: "Peak work_mem", gb: workGb, col: "#FBBF24" },
+        { lbl: "Conn Backends", gb: connGb, col: "#A78BFA" },
+        { lbl: "Autovacuum", gb: vacGb, col: "#FB923C" },
+        { lbl: "OS Page Cache / Headroom", gb: osFree, col: "#4ADE80" }
+      ];
+      let svg = `<svg viewBox="0 0 600 132" width="100%" height="132" xmlns="http://www.w3.org/2000/svg">`;
+      svg += `<text x="12" y="16" fill="#A6B0C2" font-size="10" font-family="ui-monospace,monospace">HOST RAM ALLOCATION MAP (${ramGb} GB TOTAL · PEAK ESTIMATE: ${used.toFixed(1)} GB)</text>`;
+      let curX = 12;
+      const barW = 576;
+      segs.forEach(s => {
+        const w = (s.gb / scaleMax) * barW;
+        if (w > 1) {
+          svg += `<rect x="${curX.toFixed(1)}" y="28" width="${w.toFixed(1)}" height="28" fill="${s.col}" opacity="0.9"/>`;
+          curX += w;
+        }
+      });
+      const capX = 12 + (ramGb / scaleMax) * barW;
+      svg += `<line x1="${capX.toFixed(1)}" y1="24" x2="${capX.toFixed(1)}" y2="62" stroke="#F87171" stroke-width="2" stroke-dasharray="3,2"/>`;
+      segs.forEach((s, i) => {
+        const colX = 12 + (i % 3) * 194;
+        const rowY = 82 + Math.floor(i / 3) * 20;
+        svg += `<rect x="${colX}" y="${rowY - 8}" width="9" height="9" rx="2" fill="${s.col}"/>`;
+        svg += `<text x="${colX + 14}" y="${rowY}" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">${s.lbl}: ${s.gb.toFixed(1)} GB</text>`;
+      });
+      svg += `<text x="12" y="122" fill="${used > ramGb * 0.92 ? '#F87171' : '#768298'}" font-size="9.2" font-family="ui-monospace,monospace">${used > ramGb * 0.92 ? 'WARNING: Peak memory approaches host RAM — lower max_connections or add PgBouncer!' : 'Healthy OS page-cache headroom preserves PostgreSQL double-buffering read speed.'}</text>`;
+      svg += `</svg>`;
+      document.getElementById("memSvg").innerHTML = svg;
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const p = PRESETS[key] || PRESETS.oltp_saas;
+      Object.keys(p).forEach(k => { const el = document.getElementById(k); if (el) el.value = p[k]; });
+      tunePg();
+    }
+
+    function downloadFile(name, content, type) {
+      const blob = new Blob([content], { type });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    function downloadConf() {
+      if (!lastPg) return;
+      downloadFile("postgresql_tuned.conf", lastPg.confTxt, "text/plain");
+      showToast("Downloaded postgresql_tuned.conf");
+    }
+
+    function downloadSql() {
+      if (!lastPg) return;
+      const sql = lastPg.confTxt.split("-- Per-table")[1] || "";
+      downloadFile("autovacuum_hot_table.sql", "-- Per-table" + sql, "text/sql");
+      showToast("Downloaded autovacuum_hot_table.sql");
+    }
+
+    function copyConf() {
+      if (!lastPg) return;
+      navigator.clipboard.writeText(lastPg.confTxt).then(() => showToast("Copied PostgreSQL tuning config"));
+    }
+
+    loadPreset("oltp_saas");
+  </script>
+</body>
+</html>

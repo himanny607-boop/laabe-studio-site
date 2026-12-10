@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline WebAuthn / Passkey Attestation &amp; ClientDataJSON Inspector — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline WebAuthn and Passkey FIDO2 inspector. Decode Base64URL clientDataJSON and CBOR attestationObject or authenticatorData locally: verify rpIdHash with pure-JS SHA-256, inspect UP/UV/BE/BS/AT/ED flags, signCount, AAGUID, COSE public key algorithms, origin compliance, and export Markdown/JSON reports.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline WebAuthn / Passkey Attestation &amp; ClientDataJSON Inspector — Laabe Studio">
+  <meta property="og:description" content="Zero-upload WebAuthn / FIDO2 Passkey CBOR attestationObject, authenticatorData, and clientDataJSON decoder with rpIdHash verification, UP/UV/BE/BS/AT/ED flag breakdown, AAGUID lookup, and COSE key inspection.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline WebAuthn Passkey Attestation and ClientDataJSON Inspector",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What do the WebAuthn authenticatorData BE and BS flags indicate for Passkeys?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "BE (Backup Eligibility, bit 3) shows whether the credential is eligible to sync across a user's devices, while BS (Backup State, bit 4) shows whether it is currently backed up in a credential provider cloud such as iCloud Keychain or Google Vault. Synced passkeys set BE=1 and BS=1 and typically keep signCount at 0."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why must Relying Parties validate rpIdHash, origin, and challenge entropy?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Verifying rpIdHash equals SHA-256(expectedRpId) and confirming clientDataJSON.origin uses HTTPS and matches your exact Relying Party origin prevents phishing relay attacks, while enforcing at least 16 bytes (128 bits) of random challenge entropy stops replay attacks."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Which COSE public key algorithms are recommended for modern FIDO2 Passkeys?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Prefer ES256 (COSE -7, P-256), EdDSA (COSE -8, Ed25519), or RS256 (COSE -257 with >=2048-bit modulus). Avoid deprecated SHA-1 algorithms such as RS1 (COSE -65535)."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.14fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    @media (max-width: 580px) { .form-grid { grid-template-columns: 1fr; } }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    input[type="text"], textarea {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.6px; padding: 8px 10px; outline: none;
+    }
+    textarea { min-height: 92px; resize: vertical; line-height: 1.48; word-break: break-all; }
+    input:focus, textarea:focus { border-color: var(--gold-500); }
+    .gauge-row { display: grid; grid-template-columns: 204px 1fr; gap: 14px; align-items: center; margin-bottom: 14px; }
+    @media (max-width: 660px) { .gauge-row { grid-template-columns: 1fr; } }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px; display: flex; justify-content: center; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 15px; font-weight: 800; color: var(--gold-400); margin-top: 2px; word-break: break-word; }
+    .kpi-sub { font-size: 10.6px; color: var(--text-secondary); margin-top: 2px; }
+    .flags-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 14px; }
+    @media (max-width: 660px) { .flags-grid { grid-template-columns: repeat(3, 1fr); } }
+    .flag-box {
+      background: #0B1017; border: 1px solid var(--border-subtle); border-radius: 9px;
+      padding: 8px 6px; text-align: center;
+    }
+    .flag-box.on { border-color: rgba(74, 222, 128, 0.45); background: rgba(74, 222, 128, 0.09); }
+    .flag-box.off { opacity: 0.65; }
+    .flag-code { font-family: var(--font-mono); font-size: 12.5px; font-weight: 800; color: var(--text-primary); }
+    .flag-box.on .flag-code { color: var(--emerald); }
+    .flag-bit { font-size: 9.5px; color: var(--text-muted); margin-top: 2px; }
+    .kv-list { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 12px; font-size: 11.6px; }
+    .kv-row { display: grid; grid-template-columns: 150px 1fr; gap: 8px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    .kv-row:last-child { border-bottom: none; }
+    .kv-k { color: var(--text-muted); font-family: var(--font-mono); font-size: 11px; }
+    .kv-v { color: var(--text-primary); font-family: var(--font-mono); word-break: break-all; }
+    .table-wrap { overflow-x: auto; max-height: 250px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.4px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-info { background: rgba(96, 165, 250, 0.18); color: var(--sky); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 72 Tools</a>
+        <a href="./tool_70_slsa_provenance_intoto_verifier.html">SLSA v1.0 Auditor</a>
+        <a href="./tool_71_graphql_schema_security_linter.html">GraphQL Linter</a>
+        <a href="./tool_72_sqlite_fts5_query_benchmark_planner.html">SQLite FTS5 Planner</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=webauthn_passkey_cbor_inspector#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-34 Enterprise Vault ($299) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 69 &middot; FIDO2 / Passkey Cryptography (v18.0)</span>
+        <span class="pill pill-privacy">Zero-Upload CBOR &amp; WebAuthn Binary Decoder</span>
+      </div>
+      <h1>Offline WebAuthn / Passkey Attestation &amp; ClientDataJSON Inspector</h1>
+      <p>Decode Base64URL <code>clientDataJSON</code> and CBOR <code>attestationObject</code> or raw <code>authenticatorData</code> 100% locally in your browser: compute pure-JS SHA-256 to verify <code>rpIdHash</code>, unpack <code>UP / UV / BE / BS / AT / ED</code> flags, <code>signCount</code>, <code>AAGUID</code> vendor identity, and COSE public key parameters, validate origin &amp; challenge entropy, and export Markdown/JSON audit reports.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Upload FIDO2 Sandbox:</strong> Debug live passkey ceremonies, hardware security keys, and RP verification bugs without leaking challenges or credentials to any server.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">100% CLIENT-SIDE CBOR</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">WebAuthn Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('synced_passkey_gold', this)">A+ Gold: Synced Passkey (ES256 P-256, UP+UV+BE+BS)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('assertion_no_uv', this)">Moderate: Assertion (webauthn.get, UV=0, signCount=42)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('critical_rs1_http', this)">Critical: HTTP Origin + Short Challenge + RP Mismatch + RS1</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Relying Party Expectations</span>
+            <span id="rpMatchBadge" style="font-family:var(--font-mono);font-size:11px;color:var(--gold-400);">RP CHECK</span>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="expectedRpInput">Expected RP ID (Hostname)</label>
+              <input type="text" id="expectedRpInput" value="auth.laabe-studio.example" oninput="runAudit()">
+            </div>
+            <div class="field">
+              <label for="expectedOriginInput">Expected Origin (HTTPS URL)</label>
+              <input type="text" id="expectedOriginInput" value="https://auth.laabe-studio.example" oninput="runAudit()">
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Base64URL WebAuthn Ceremony Payloads</span>
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">CBOR + UTF-8 JSON</span>
+          </div>
+          <div class="field">
+            <label for="clientDataInput">clientDataJSON (Base64URL or Raw JSON)</label>
+            <textarea id="clientDataInput" spellcheck="false" oninput="runAudit()"></textarea>
+          </div>
+          <div class="field">
+            <label for="authPayloadInput">attestationObject (CBOR) or raw authenticatorData (Base64URL / Hex)</label>
+            <textarea id="authPayloadInput" spellcheck="false" style="min-height:115px;" oninput="runAudit()"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="runAudit()">Decode &amp; Verify</button>
+            <button type="button" class="btn" onclick="copyReport()">Copy Report (.md)</button>
+            <button type="button" class="btn" onclick="downloadMarkdown()">Export .md</button>
+            <button type="button" class="btn" onclick="downloadJson()">Export .json</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. WebAuthn Security &amp; CBOR Breakdown Dashboard</span>
+            <span id="postureBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--gold-400);">INSPECTED</span>
+          </div>
+
+          <div class="gauge-row">
+            <div class="svg-wrap">
+              <svg id="scoreGaugeSvg" viewBox="0 0 210 155" width="200" height="148" role="img" aria-label="WebAuthn Compliance Score 0 to 100 SVG Gauge"></svg>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi">
+                <div class="kpi-lbl">Ceremony &amp; Format</div>
+                <div class="kpi-val" id="kpiCeremony">-</div>
+                <div class="kpi-sub" id="kpiFmtSub">fmt: -</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">COSE Public Key</div>
+                <div class="kpi-val" id="kpiCoseAlg">-</div>
+                <div class="kpi-sub" id="kpiCoseSub">kty / curve</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">RP ID Hash Match</div>
+                <div class="kpi-val" id="kpiRpMatch">-</div>
+                <div class="kpi-sub" id="kpiChallengeSub">Challenge: - bytes</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Sign Counter</div>
+                <div class="kpi-val" id="kpiSignCount">0</div>
+                <div class="kpi-sub" id="kpiAaguidSub">AAGUID: -</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Authenticator Flags Byte (<span id="flagsHexLbl" class="mono" style="color:var(--gold-400);">0x00</span>)</div>
+          <div class="flags-grid" id="flagsGrid"></div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Decoded Binary &amp; COSE Fields</div>
+          <div class="kv-list" id="decodedKvList"></div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Security &amp; Compliance Checks</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule</th>
+                  <th>Status</th>
+                  <th>Detail &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="checksBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate Identity, Supply-Chain &amp; DevSecOps Gates Locally</h2>
+        <p>Pair this offline WebAuthn / Passkey inspector with our <strong>LS-45</strong> &amp; <strong>LS-46</strong> local security automation toolkits, or unlock all zero-dependency Python CLIs inside <strong>LS-34 Enterprise Vault ($299)</strong> — plus weekly local-first security engineering playbooks on Substack.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=webauthn_passkey_cbor_inspector#products" target="_blank" rel="noopener noreferrer">Unlock LS-34 Enterprise Vault ($299) &rarr;</a>
+        <a class="btn" href="https://laabestudio.substack.com/?utm_source=free_tools&utm_medium=cta&utm_campaign=webauthn_passkey_cbor_inspector" target="_blank" rel="noopener noreferrer">Read Substack Dispatch</a>
+        <a class="btn" href="./index.html">Browse All 72 Tools</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 69: Offline WebAuthn / Passkey Attestation &amp; ClientDataJSON Inspector (18&times;4 Matrix v18.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 72 Free Tools</a> &middot; <a href="./tool_70_slsa_provenance_intoto_verifier.html">SLSA v1.0 Auditor</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const WEBAUTHN_SAMPLES = {
+      synced_passkey_gold: {
+        expectedRp: "auth.laabe-studio.example",
+        expectedOrigin: "https://auth.laabe-studio.example",
+        clientData: "eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIiwiY2hhbGxlbmdlIjoiQ2dzTURRNFBFQkVTRXhRVkZoY1lHUm9iSEIwZUh5QWhJaU1rSlNZbktDayIsIm9yaWdpbiI6Imh0dHBzOi8vYXV0aC5sYWFiZS1zdHVkaW8uZXhhbXBsZSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+        authPayload: "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YViYOftygTwG6J6HDcGH_QtAB4Wumys0mPTx6sHruR3S_qddAAAAAPv8MAcVTk7MjAtuAgVX170AFJ9KIcjnsEPRosT26AEjRWeJq83vpQECAyYgASFYIAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gIlggISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0-P0A"
+      },
+      assertion_no_uv: {
+        expectedRp: "app.laabe-studio.example",
+        expectedOrigin: "https://app.laabe-studio.example",
+        clientData: "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiTWpNME5UWTNPRGs2T3p3OVBqOUFRVUpEUkVWR1IwaEoiLCJvcmlnaW4iOiJodHRwczovL2FwcC5sYWFiZS1zdHVkaW8uZXhhbXBsZSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+        authPayload: "UmQAf6LCD3Rl_XUTVN861wpXbQrEPt0pt2xMBYqK67ABAAAAKg"
+      },
+      critical_rs1_http: {
+        expectedRp: "staging.laabe-studio.example",
+        expectedOrigin: "https://staging.laabe-studio.example",
+        clientData: "eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIiwiY2hhbGxlbmdlIjoiYzJodmNuUTRZbmsiLCJvcmlnaW4iOiJodHRwOi8vc3RhZ2luZy5sYWFiZS1zdHVkaW8uZXhhbXBsZSIsImNyb3NzT3JpZ2luIjp0cnVlfQ",
+        authPayload: "o2NmbXRmcGFja2VkZ2F0dFN0bXShY2FsZzn__mhhdXRoRGF0YVjO9Lqa20S_OMqB50HqPMOfBGQsWXEFMBQO9E6tcE_hg7pAAAAAAAAAAAAAAAAAAAAAAAAAAAAACN6tvu8BAgMEpAEDAzn__iBYgKurq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urIUMBAAE"
+      }
+    };
+
+    const KNOWN_AAGUIDS = {
+      "fbfc3007-154e-4ecc-8c0b-6e020557d7bd": "Apple iCloud Keychain",
+      "ea9b8d66-4d01-1d21-3ce4-b6b48cb575d4": "Google Passkey Manager",
+      "bada5566-a7aa-401f-bd96-45619a55120d": "1Password",
+      "d548826e-79b4-db40-a3d8-11116f7e8349": "Bitwarden",
+      "08987058-cadc-4b81-b6e1-30de50dcbe96": "Windows Hello",
+      "2fc0579f-8113-47ea-b116-bb5a8db9202a": "YubiKey 5 Series",
+      "00000000-0000-0000-0000-000000000000": "Zeroed / Anonymous (Privacy Attestation)"
+    };
+
+    const COSE_ALGS = {
+      "-7": { name: "ES256 (ECDSA w/ SHA-256)", strong: true },
+      "-8": { name: "EdDSA (Ed25519)", strong: true },
+      "-35": { name: "ES384 (ECDSA w/ SHA-384)", strong: true },
+      "-36": { name: "ES512 (ECDSA w/ SHA-512)", strong: true },
+      "-257": { name: "RS256 (RSASSA-PKCS1-v1_5 SHA-256)", strong: true },
+      "-37": { name: "PS256 (RSASSA-PSS SHA-256)", strong: true },
+      "-65535": { name: "RS1 (SHA-1 Deprecated)", strong: false }
+    };
+
+    const COSE_KTYS = { "1": "OKP", "2": "EC2", "3": "RSA" };
+    const COSE_CRVS = { "1": "P-256", "2": "P-384", "3": "P-521", "6": "Ed25519", "7": "Ed448" };
+
+    let lastReport = null;
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 2300);
+    }
+
+    function bytesToHex(bytes) {
+      let out = "";
+      for (let i = 0; i < bytes.length; i++) out += bytes[i].toString(16).padStart(2, "0");
+      return out;
+    }
+
+    function decodeBase64UrlToBytes(input) {
+      const cleaned = String(input || "").trim().replace(/\s+/g, "");
+      if (!cleaned) return new Uint8Array(0);
+      if (/^[0-9a-fA-F]+$/.test(cleaned) && cleaned.length % 2 === 0 && cleaned.length >= 74) {
+        const out = new Uint8Array(cleaned.length / 2);
+        for (let i = 0; i < out.length; i++) out[i] = parseInt(cleaned.slice(i * 2, i * 2 + 2), 16);
+        return out;
+      }
+      let b64 = cleaned.replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4 !== 0) b64 += "=";
+      const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+      const lookup = new Int16Array(256).fill(-1);
+      for (let i = 0; i < chars.length; i++) lookup[chars.charCodeAt(i)] = i;
+      const bytes = [];
+      for (let i = 0; i < b64.length; i += 4) {
+        const a = lookup[b64.charCodeAt(i)];
+        const b = lookup[b64.charCodeAt(i + 1)];
+        const c = b64[i + 2] === "=" ? -1 : lookup[b64.charCodeAt(i + 2)];
+        const d = b64[i + 3] === "=" ? -1 : lookup[b64.charCodeAt(i + 3)];
+        if (a < 0 || b < 0) throw new Error("Invalid Base64URL encoding");
+        bytes.push((a << 2) | (b >> 4));
+        if (c >= 0) bytes.push(((b & 15) << 4) | (c >> 2));
+        if (d >= 0) bytes.push(((c & 3) << 6) | d);
+      }
+      return new Uint8Array(bytes);
+    }
+
+    function utf8Decode(bytes) {
+      if (typeof TextDecoder !== "undefined") return new TextDecoder("utf-8").decode(bytes);
+      let s = "";
+      for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+      return decodeURIComponent(escape(s));
+    }
+
+    function utf8Encode(str) {
+      if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(str);
+      const raw = unescape(encodeURIComponent(str));
+      const out = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+      return out;
+    }
+
+    // Pure synchronous SHA-256 for zero-dependency rpIdHash verification
+    function sha256Hex(str) {
+      const K = [
+        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+        0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+        0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+        0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+        0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+      ];
+      const msg = utf8Encode(str);
+      const bitLen = msg.length * 8;
+      const padLen = ((msg.length + 9 + 63) & ~63);
+      const buf = new Uint8Array(padLen);
+      buf.set(msg);
+      buf[msg.length] = 0x80;
+      const view = new DataView(buf.buffer);
+      view.setUint32(padLen - 8, Math.floor(bitLen / 0x100000000), false);
+      view.setUint32(padLen - 4, bitLen >>> 0, false);
+
+      let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+      let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+      const w = new Int32Array(64);
+      const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+
+      for (let off = 0; off < padLen; off += 64) {
+        for (let i = 0; i < 16; i++) w[i] = view.getUint32(off + i * 4, false);
+        for (let i = 16; i < 64; i++) {
+          const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+          const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+          w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+        }
+        let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+        for (let i = 0; i < 64; i++) {
+          const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+          const ch = (e & f) ^ ((~e) & g);
+          const temp1 = (h + S1 + ch + K[i] + w[i]) | 0;
+          const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const temp2 = (S0 + maj) | 0;
+          h = g; g = f; f = e; e = (d + temp1) | 0;
+          d = c; c = b; b = a; a = (temp1 + temp2) | 0;
+        }
+        h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0;
+        h4 = (h4 + e) | 0; h5 = (h5 + f) | 0; h6 = (h6 + g) | 0; h7 = (h7 + h) | 0;
+      }
+      return [h0, h1, h2, h3, h4, h5, h6, h7].map(x => (x >>> 0).toString(16).padStart(8, "0")).join("");
+    }
+
+    // Minimal RFC 8949 CBOR decoder
+    function decodeCbor(bytes, startOffset) {
+      let pos = startOffset || 0;
+      function readUint(addl) {
+        if (addl < 24) return addl;
+        if (addl === 24) return bytes[pos++];
+        if (addl === 25) { const v = (bytes[pos] << 8) | bytes[pos + 1]; pos += 2; return v; }
+        if (addl === 26) {
+          const v = ((bytes[pos] * 16777216) + ((bytes[pos + 1] << 16) | (bytes[pos + 2] << 8) | bytes[pos + 3]));
+          pos += 4;
+          return v;
+        }
+        if (addl === 27) {
+          let v = 0;
+          for (let i = 0; i < 8; i++) v = v * 256 + bytes[pos++];
+          return v;
+        }
+        throw new Error("Unsupported CBOR additional info " + addl);
+      }
+      function readItem() {
+        if (pos >= bytes.length) throw new Error("Unexpected end of CBOR buffer");
+        const ib = bytes[pos++];
+        const major = ib >> 5;
+        const addl = ib & 31;
+        if (major === 0) return readUint(addl);
+        if (major === 1) return -1 - readUint(addl);
+        if (major === 2) {
+          const len = readUint(addl);
+          const slice = bytes.slice(pos, pos + len);
+          pos += len;
+          return slice;
+        }
+        if (major === 3) {
+          const len = readUint(addl);
+          const slice = bytes.slice(pos, pos + len);
+          pos += len;
+          return utf8Decode(slice);
+        }
+        if (major === 4) {
+          const len = readUint(addl);
+          const arr = [];
+          for (let i = 0; i < len; i++) arr.push(readItem());
+          return arr;
+        }
+        if (major === 5) {
+          const len = readUint(addl);
+          const map = {};
+          for (let i = 0; i < len; i++) {
+            const k = readItem();
+            const v = readItem();
+            map[String(k)] = v;
+          }
+          return map;
+        }
+        if (major === 6) {
+          readUint(addl);
+          return readItem();
+        }
+        if (major === 7) {
+          if (addl === 20) return false;
+          if (addl === 21) return true;
+          if (addl === 22) return null;
+          if (addl === 23) return undefined;
+          return readUint(addl);
+        }
+        throw new Error("Unknown CBOR major type");
+      }
+      const value = readItem();
+      return { value, bytesRead: pos - (startOffset || 0), nextOffset: pos };
+    }
+
+    function formatAaguid(bytes16) {
+      const h = bytesToHex(bytes16);
+      return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20, 32);
+    }
+
+    function parseAuthenticatorData(bytes) {
+      if (!bytes || bytes.length < 37) throw new Error("authenticatorData must be at least 37 bytes (got " + (bytes ? bytes.length : 0) + ")");
+      const rpIdHash = bytesToHex(bytes.slice(0, 32));
+      const flagsByte = bytes[32];
+      const flags = {
+        UP: Boolean(flagsByte & 0x01),
+        UV: Boolean(flagsByte & 0x04),
+        BE: Boolean(flagsByte & 0x08),
+        BS: Boolean(flagsByte & 0x10),
+        AT: Boolean(flagsByte & 0x40),
+        ED: Boolean(flagsByte & 0x80)
+      };
+      const signCount = ((bytes[33] * 16777216) + ((bytes[34] << 16) | (bytes[35] << 8) | bytes[36])) >>> 0;
+      const out = {
+        length: bytes.length,
+        rpIdHash,
+        flagsByte,
+        flagsHex: "0x" + flagsByte.toString(16).padStart(2, "0").toUpperCase(),
+        flags,
+        signCount,
+        aaguid: null,
+        aaguidVendor: null,
+        credentialIdHex: null,
+        credentialIdBytes: 0,
+        cose: null
+      };
+      let off = 37;
+      if (flags.AT && bytes.length >= 55) {
+        const aaguid = formatAaguid(bytes.slice(off, off + 16));
+        off += 16;
+        const credLen = (bytes[off] << 8) | bytes[off + 1];
+        off += 2;
+        const credBytes = bytes.slice(off, off + credLen);
+        off += credLen;
+        out.aaguid = aaguid;
+        out.aaguidVendor = KNOWN_AAGUIDS[aaguid] || "Unknown / Custom Authenticator";
+        out.credentialIdHex = bytesToHex(credBytes);
+        out.credentialIdBytes = credBytes.length;
+        if (off < bytes.length) {
+          const decoded = decodeCbor(bytes, off);
+          const ck = decoded.value || {};
+          const ktyCode = String(ck["1"] !== undefined ? ck["1"] : "");
+          const algCode = String(ck["3"] !== undefined ? ck["3"] : "");
+          const crvCode = ck["-1"] !== undefined && typeof ck["-1"] === "number" ? String(ck["-1"]) : null;
+          const rsaModBytes = (ktyCode === "3" && ck["-1"] instanceof Uint8Array) ? ck["-1"].length : 0;
+          const algMeta = COSE_ALGS[algCode] || { name: "COSE Alg " + (algCode || "unknown"), strong: false };
+          out.cose = {
+            kty: COSE_KTYS[ktyCode] || ("kty:" + ktyCode),
+            algCode: algCode ? parseInt(algCode, 10) : null,
+            algName: algMeta.name,
+            algStrong: algMeta.strong,
+            curve: crvCode ? (COSE_CRVS[crvCode] || ("crv:" + crvCode)) : (rsaModBytes ? (rsaModBytes * 8 + "-bit RSA") : "-"),
+            rsaBits: rsaModBytes * 8
+          };
+        }
+      }
+      return out;
+    }
+
+    function inspectWebAuthn(clientDataRaw, authPayloadRaw, expectedRp, expectedOrigin) {
+      const checks = [];
+      let score = 100;
+      const addCheck = (id, status, msg, penalty) => {
+        checks.push({ id, status, msg });
+        if (penalty) score -= penalty;
+      };
+
+      // 1. Parse clientDataJSON
+      let clientData = null;
+      let challengeBytes = 0;
+      const cdTrim = String(clientDataRaw || "").trim();
+      try {
+        if (cdTrim.startsWith("{")) {
+          clientData = JSON.parse(cdTrim);
+        } else {
+          clientData = JSON.parse(utf8Decode(decodeBase64UrlToBytes(cdTrim)));
+        }
+      } catch (e) {
+        addCheck("CDJ001", "crit", "Failed to decode clientDataJSON: " + e.message, 35);
+      }
+
+      if (clientData) {
+        const t = String(clientData.type || "");
+        if (t === "webauthn.create" || t === "webauthn.get") {
+          addCheck("CDJ001", "pass", "Valid WebAuthn ceremony type: " + t, 0);
+        } else {
+          addCheck("CDJ001", "crit", "Unexpected clientDataJSON.type (" + (t || "missing") + "). Expected webauthn.create or webauthn.get.", 20);
+        }
+
+        const origin = String(clientData.origin || "");
+        const isHttps = origin.startsWith("https://");
+        const isLocalhost = origin.startsWith("http://localhost") || origin.startsWith("http://127.0.0.1");
+        if (isHttps || isLocalhost) {
+          addCheck("CDJ002", "pass", "Origin uses secure context (" + origin + ").", 0);
+        } else {
+          addCheck("CDJ002", "crit", "Insecure non-HTTPS origin detected (" + (origin || "empty") + "). WebAuthn requires HTTPS.", 25);
+        }
+
+        const expOriginClean = String(expectedOrigin || "").trim().replace(/\/+$/, "");
+        const actualOriginClean = origin.replace(/\/+$/, "");
+        if (expOriginClean) {
+          if (actualOriginClean === expOriginClean) {
+            addCheck("CDJ003", "pass", "Origin strictly matches expected Relying Party origin.", 0);
+          } else {
+            addCheck("CDJ003", "crit", "Origin mismatch: got '" + actualOriginClean + "' vs expected '" + expOriginClean + "'.", 22);
+          }
+        }
+
+        try {
+          challengeBytes = decodeBase64UrlToBytes(clientData.challenge || "").length;
+        } catch (e) {
+          challengeBytes = 0;
+        }
+        if (challengeBytes >= 16) {
+          addCheck("CDJ004", "pass", "Challenge entropy is " + challengeBytes + " bytes (" + (challengeBytes * 8) + " bits >= 128-bit W3C minimum).", 0);
+        } else {
+          addCheck("CDJ004", "crit", "Weak challenge entropy (" + challengeBytes + " bytes). W3C WebAuthn mandates >= 16 random bytes (128 bits).", 20);
+        }
+
+        if (clientData.crossOrigin === true) {
+          addCheck("CDJ005", "warn", "crossOrigin=true detected (embedded iframe ceremony). Ensure Permissions-Policy publickey-credentials-* is strictly scoped.", 10);
+        } else {
+          addCheck("CDJ005", "pass", "Top-level origin ceremony (crossOrigin=false).", 0);
+        }
+      }
+
+      // 2. Parse attestationObject CBOR or raw authenticatorData
+      let payloadKind = "unknown";
+      let fmt = "-";
+      let authData = null;
+      try {
+        const rawBytes = decodeBase64UrlToBytes(authPayloadRaw);
+        if (rawBytes.length === 0) throw new Error("Empty payload");
+        let authBytes = rawBytes;
+        const firstMajor = rawBytes[0] >> 5;
+        if (firstMajor === 5) {
+          const obj = decodeCbor(rawBytes, 0).value;
+          if (obj && obj.authData instanceof Uint8Array) {
+            payloadKind = "attestationObject (CBOR)";
+            fmt = String(obj.fmt || "none");
+            authBytes = obj.authData;
+          }
+        }
+        if (payloadKind === "unknown") {
+          payloadKind = "authenticatorData (Raw)";
+          fmt = "raw-authData";
+        }
+        authData = parseAuthenticatorData(authBytes);
+      } catch (e) {
+        addCheck("AUTH001", "crit", "Failed to decode CBOR attestationObject / authenticatorData: " + e.message, 35);
+      }
+
+      let rpIdMatch = null;
+      let expectedRpHash = "";
+      if (authData) {
+        const cleanRp = String(expectedRp || "").trim().toLowerCase();
+        if (cleanRp) {
+          expectedRpHash = sha256Hex(cleanRp);
+          rpIdMatch = (authData.rpIdHash === expectedRpHash);
+          if (rpIdMatch) {
+            addCheck("AUTH001", "pass", "rpIdHash matches SHA-256('" + cleanRp + "') exactly.", 0);
+          } else {
+            addCheck("AUTH001", "crit", "rpIdHash MISMATCH against expected RP ID '" + cleanRp + "'. Potential phishing relay or wrong RP config.", 25);
+          }
+        }
+
+        if (authData.flags.UP) {
+          addCheck("AUTH002", "pass", "UP (User Present) flag is set (1).", 0);
+        } else {
+          addCheck("AUTH002", "crit", "UP (User Present) flag is 0. Relying Parties MUST reject ceremonies without user presence.", 22);
+        }
+
+        if (authData.flags.UV) {
+          addCheck("AUTH003", "pass", "UV (User Verified) flag is set (1) — biometric/PIN verification confirmed.", 0);
+        } else {
+          addCheck("AUTH003", "warn", "UV (User Verified) flag is 0. Passkey / passwordless login flows should require userVerification='required'.", 12);
+        }
+
+        if (authData.flags.BE && authData.flags.BS) {
+          addCheck("AUTH004", "info", "Synced Passkey detected (BE=1, BS=1). Expect signCount=0 on cloud-synced authenticators.", 0);
+        } else if (!authData.flags.BE && authData.flags.BS) {
+          addCheck("AUTH004", "crit", "Invalid flag state: BS=1 while BE=0 violates WebAuthn Level 3 spec.", 15);
+        } else {
+          addCheck("AUTH004", "info", "Device-bound credential (BE=0, BS=0). Verify monotonic signCount increments to detect cloning.", 0);
+        }
+
+        if (authData.cose) {
+          if (!authData.cose.algStrong) {
+            addCheck("COSE001", "crit", "Weak or deprecated COSE algorithm detected: " + authData.cose.algName + ". Migrate to ES256 (-7) or EdDSA (-8).", 22);
+          } else if (authData.cose.kty === "RSA" && authData.cose.rsaBits > 0 && authData.cose.rsaBits < 2048) {
+            addCheck("COSE001", "crit", "Weak RSA modulus length (" + authData.cose.rsaBits + "-bit). Enforce >= 2048-bit RSA or EC2 P-256.", 20);
+          } else {
+            addCheck("COSE001", "pass", "Strong COSE credential public key: " + authData.cose.algName + " (" + authData.cose.curve + ").", 0);
+          }
+        }
+      }
+
+      score = Math.max(0, Math.min(100, score));
+      const grade = score >= 90 ? "A+" : score >= 80 ? "A" : score >= 70 ? "B" : score >= 55 ? "C" : score >= 35 ? "D" : "F";
+      return {
+        score,
+        grade,
+        payloadKind,
+        fmt,
+        expectedRp,
+        expectedRpHash,
+        rpIdMatch,
+        challengeBytes,
+        clientData,
+        authData,
+        checks
+      };
+    }
+
+    function renderGauge(score, grade) {
+      const svg = document.getElementById("scoreGaugeSvg");
+      if (!svg) return;
+      const r = 64;
+      const circ = Math.PI * r;
+      const offset = circ * (1 - score / 100);
+      let strokeColor = "#4ADE80";
+      if (score < 55) strokeColor = "#F87171";
+      else if (score < 80) strokeColor = "#FBBF24";
+      svg.innerHTML =
+        "<path d='M 41 96 A 64 64 0 0 1 169 96' fill='none' stroke='rgba(255,255,255,0.1)' stroke-width='14' stroke-linecap='round'/>" +
+        "<path d='M 41 96 A 64 64 0 0 1 169 96' fill='none' stroke='" + strokeColor + "' stroke-width='14' stroke-linecap='round' stroke-dasharray='" + circ.toFixed(1) + "' stroke-dashoffset='" + offset.toFixed(1) + "'/>" +
+        "<text x='105' y='88' text-anchor='middle' fill='#F5F7FA' font-family='ui-monospace,monospace' font-size='29' font-weight='800'>" + score + "</text>" +
+        "<text x='105' y='110' text-anchor='middle' fill='" + strokeColor + "' font-family='sans-serif' font-size='12' font-weight='700'>GRADE " + escapeHtml(grade) + "</text>" +
+        "<text x='105' y='136' text-anchor='middle' fill='#768298' font-family='monospace' font-size='10.5'>WEBAUTHN AUDIT</text>";
+    }
+
+    function runAudit() {
+      const res = inspectWebAuthn(
+        document.getElementById("clientDataInput").value,
+        document.getElementById("authPayloadInput").value,
+        document.getElementById("expectedRpInput").value,
+        document.getElementById("expectedOriginInput").value
+      );
+      lastReport = res;
+      renderGauge(res.score, res.grade);
+
+      const pb = document.getElementById("postureBadge");
+      pb.textContent = res.score >= 90 ? "FIDO2 COMPLIANT A+" : res.score >= 70 ? "NEEDS UV / HARDENING" : "SECURITY FAILURE";
+      pb.style.color = res.score >= 90 ? "var(--emerald)" : res.score >= 70 ? "var(--amber)" : "var(--rose)";
+
+      const rpB = document.getElementById("rpMatchBadge");
+      rpB.textContent = res.rpIdMatch === true ? "RP HASH MATCH" : res.rpIdMatch === false ? "RP HASH MISMATCH" : "RP UNCHECKED";
+      rpB.style.color = res.rpIdMatch === true ? "var(--emerald)" : res.rpIdMatch === false ? "var(--rose)" : "var(--gold-400)";
+
+      document.getElementById("kpiCeremony").textContent = (res.clientData && res.clientData.type) ? res.clientData.type.replace("webauthn.", "").toUpperCase() : "INVALID";
+      document.getElementById("kpiFmtSub").textContent = "fmt: " + res.fmt + " (" + res.payloadKind + ")";
+
+      document.getElementById("kpiCoseAlg").textContent = (res.authData && res.authData.cose) ? ("COSE " + res.authData.cose.algCode) : "ASSERTION";
+      document.getElementById("kpiCoseSub").textContent = (res.authData && res.authData.cose) ? (res.authData.cose.kty + " / " + res.authData.cose.curve) : "No AT credential data";
+
+      const rpEl = document.getElementById("kpiRpMatch");
+      rpEl.textContent = res.rpIdMatch === true ? "VERIFIED" : res.rpIdMatch === false ? "MISMATCH" : "N/A";
+      rpEl.style.color = res.rpIdMatch === true ? "var(--emerald)" : res.rpIdMatch === false ? "var(--rose)" : "var(--text-secondary)";
+      document.getElementById("kpiChallengeSub").textContent = "Challenge: " + res.challengeBytes + " bytes (" + (res.challengeBytes * 8) + " bits)";
+
+      document.getElementById("kpiSignCount").textContent = res.authData ? String(res.authData.signCount) : "-";
+      document.getElementById("kpiAaguidSub").textContent = (res.authData && res.authData.aaguidVendor) ? res.authData.aaguidVendor : "Assertion (no AAGUID)";
+
+      document.getElementById("flagsHexLbl").textContent = res.authData ? res.authData.flagsHex : "0x00";
+      const flagDefs = [
+        ["UP", "Bit 0 · Present"],
+        ["UV", "Bit 2 · Verified"],
+        ["BE", "Bit 3 · Backup Elig"],
+        ["BS", "Bit 4 · Backed Up"],
+        ["AT", "Bit 6 · Attested"],
+        ["ED", "Bit 7 · Extensions"]
+      ];
+      document.getElementById("flagsGrid").innerHTML = flagDefs.map(fd => {
+        const on = Boolean(res.authData && res.authData.flags[fd[0]]);
+        return "<div class='flag-box " + (on ? "on" : "off") + "'><div class='flag-code'>" + fd[0] + ": " + (on ? "1" : "0") + "</div><div class='flag-bit'>" + fd[1] + "</div></div>";
+      }).join("");
+
+      const kvRows = [
+        ["clientData.type", res.clientData ? (res.clientData.type || "-") : "Parse error"],
+        ["clientData.origin", res.clientData ? (res.clientData.origin || "-") : "-"],
+        ["clientData.challenge", res.clientData ? (res.clientData.challenge || "-") : "-"],
+        ["authData.rpIdHash", res.authData ? res.authData.rpIdHash : "-"],
+        ["expected SHA-256", res.expectedRpHash || "-"],
+        ["AAGUID", (res.authData && res.authData.aaguid) ? (res.authData.aaguid + " (" + res.authData.aaguidVendor + ")") : "None (assertion or AT=0)"],
+        ["credentialId", (res.authData && res.authData.credentialIdHex) ? (res.authData.credentialIdHex + " (" + res.authData.credentialIdBytes + " bytes)") : "None"],
+        ["COSE Public Key", (res.authData && res.authData.cose) ? (res.authData.cose.algName + " | kty=" + res.authData.cose.kty + " | " + res.authData.cose.curve) : "None"]
+      ];
+      document.getElementById("decodedKvList").innerHTML = kvRows.map(r =>
+        "<div class='kv-row'><div class='kv-k'>" + escapeHtml(r[0]) + "</div><div class='kv-v'>" + escapeHtml(r[1]) + "</div></div>"
+      ).join("");
+
+      document.getElementById("checksBody").innerHTML = res.checks.map(c => {
+        const cls = c.status === "crit" ? "b-crit" : c.status === "warn" ? "b-warn" : c.status === "info" ? "b-info" : "b-pass";
+        return "<tr><td class='mono' style='font-weight:700;'>" + escapeHtml(c.id) + "</td><td><span class='badge " + cls + "'>" + escapeHtml(c.status) + "</span></td><td style='color:var(--text-secondary);'>" + escapeHtml(c.msg) + "</td></tr>";
+      }).join("");
+    }
+
+    function loadSample(key, btn) {
+      if (btn) {
+        document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+      }
+      const s = WEBAUTHN_SAMPLES[key];
+      if (!s) return;
+      document.getElementById("expectedRpInput").value = s.expectedRp;
+      document.getElementById("expectedOriginInput").value = s.expectedOrigin;
+      document.getElementById("clientDataInput").value = s.clientData;
+      document.getElementById("authPayloadInput").value = s.authPayload;
+      runAudit();
+    }
+
+    function buildMarkdownReport(res) {
+      const lines = [
+        "# Offline WebAuthn / Passkey Inspection Report",
+        "",
+        "- **Compliance Score**: " + res.score + "/100 (Grade " + res.grade + ")",
+        "- **Payload Type**: " + res.payloadKind + " (fmt: `" + res.fmt + "`)",
+        "- **RP ID Hash Match**: " + (res.rpIdMatch === true ? "VERIFIED" : res.rpIdMatch === false ? "MISMATCH" : "N/A"),
+        "- **Challenge Entropy**: " + res.challengeBytes + " bytes (" + (res.challengeBytes * 8) + " bits)",
+        "- **Flags**: " + (res.authData ? (res.authData.flagsHex + " UP=" + Number(res.authData.flags.UP) + " UV=" + Number(res.authData.flags.UV) + " BE=" + Number(res.authData.flags.BE) + " BS=" + Number(res.authData.flags.BS) + " AT=" + Number(res.authData.flags.AT) + " ED=" + Number(res.authData.flags.ED)) : "N/A"),
+        "- **SignCount**: " + (res.authData ? res.authData.signCount : "N/A"),
+        "- **AAGUID**: " + ((res.authData && res.authData.aaguid) ? (res.authData.aaguid + " (" + res.authData.aaguidVendor + ")") : "None"),
+        "- **COSE Algorithm**: " + ((res.authData && res.authData.cose) ? res.authData.cose.algName : "None"),
+        "",
+        "## Security Checks",
+        "| Rule | Status | Detail |",
+        "|---|---|---|"
+      ];
+      res.checks.forEach(c => {
+        lines.push("| `" + c.id + "` | **" + c.status.toUpperCase() + "** | " + c.msg + " |");
+      });
+      lines.push("", "---", "Generated offline by Laabe Studio Tool 69 (https://laabe-studio.pages.dev/tools/tool_69_webauthn_passkey_cbor_inspector.html)");
+      return lines.join("\n");
+    }
+
+    function copyText(text, label) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(label + " copied!"));
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(label + " copied!");
+      }
+    }
+
+    function copyReport() { if (lastReport) copyText(buildMarkdownReport(lastReport), "Markdown WebAuthn report"); }
+
+    function downloadBlob(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Downloaded " + filename);
+    }
+
+    function downloadMarkdown() { if (lastReport) downloadBlob(buildMarkdownReport(lastReport), "webauthn_passkey_audit.md", "text/markdown;charset=utf-8"); }
+    function downloadJson() { if (lastReport) downloadBlob(JSON.stringify(lastReport, null, 2), "webauthn_passkey_audit.json", "application/json;charset=utf-8"); }
+
+    if (typeof window !== "undefined" && typeof document !== "undefined") {
+      loadSample("synced_passkey_gold", null);
+    }
+  </script>
+</body>
+</html>

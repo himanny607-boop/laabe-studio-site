@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Stripe MoR, Gumroad, Etsy &amp; KDP Global Fee &amp; Target Net Reverse Pricing Calculator — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline reverse pricing calculator for Stripe Managed Payments (MoR), Stripe Direct, LemonSqueezy, Gumroad, Etsy, and Amazon KDP: enter your target net payout USD to reverse-solve required list price, global VAT impact, platform fee SVG breakdown, and promo discount break-even volume.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Stripe MoR, Gumroad, Etsy &amp; KDP Global Fee &amp; Target Net Reverse Pricing Calculator — Laabe Studio">
+  <meta property="og:description" content="Enter your desired net take-home USD and reverse-calculate exact list prices across Stripe MoR, Gumroad, Etsy, LemonSqueezy &amp; KDP with VAT and promo margin analysis.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Stripe MoR, Gumroad, Etsy and KDP Global Fee and Reverse Pricing Calculator",
+    "applicationCategory": "FinanceApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How does reverse pricing solve for my target net take-home payout?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Instead of guessing a list price and losing 12%-30% to platform commissions, fixed per-order fees, international card surcharges, VAT-inclusive tax drag, and refunds, reverse pricing algebraically solves P so that Net(P) equals your exact target USD payout."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What is the difference between Tax-Exclusive and VAT-Inclusive global pricing?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "In Tax-Exclusive pricing (standard for US SaaS and Merchant of Record checkouts), VAT/GST is added on top at checkout so your list price stays intact. In VAT-Inclusive pricing (common for EU/UK consumer listings), VAT is carved out of your sticker price first, requiring a higher list price to keep the same net margin."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why can a 30% promo coupon require far more than 30% extra sales to break even?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Fixed per-transaction fees ($0.30-$0.80), delivery fees, and unit COGS do not shrink when you discount the sticker price. Because your net profit per order drops faster than the headline discount percentage, you often need 1.45x to 1.8x more orders just to earn the same net dollars."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --violet: #C084FC;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.14), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(74, 222, 128, 0.08), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.1);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 900px; font-size: 15.2px; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; align-items: center; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-right: 4px; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 0.92fr 1.28fr; gap: 20px; margin-bottom: 22px; align-items: start; }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15.5px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; margin-bottom: 12px; }
+    @media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } }
+    .field label { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .field label span { color: var(--gold-400); font-family: var(--font-mono); text-transform: none; }
+    input[type="number"], select {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12.8px; padding: 8px 10px; outline: none;
+    }
+    input[type="number"]:focus, select:focus { border-color: var(--gold-500); }
+    input[type="range"] { width: 100%; accent-color: var(--gold-500); margin-top: 4px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 680px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 11px; }
+    .kpi-label { font-size: 10.2px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; margin-top: 2px; }
+    .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 14px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.2px; }
+    th, td { text-align: left; padding: 8px 7px; border-bottom: 1px solid var(--border-subtle); }
+    th { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    td.mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10.2px; font-weight: 700; font-family: var(--font-mono); }
+    .b-best { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-mid { background: rgba(251, 191, 36, 0.16); color: var(--amber); }
+    .b-high { background: rgba(248, 113, 113, 0.18); color: var(--rose); }
+    .alert-box {
+      padding: 11px 13px; border-radius: var(--radius-sm); font-size: 12.4px; margin-top: 10px;
+      border: 1px solid var(--border-gold); background: rgba(217, 167, 90, 0.08); color: var(--text-secondary);
+    }
+    .alert-box strong { color: var(--gold-400); }
+    .faq-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 18px 0; }
+    @media (max-width: 820px) { .faq-grid { grid-template-columns: 1fr; } }
+    .faq-item { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 15px; }
+    .faq-item h3 { font-size: 13.8px; color: var(--gold-400); margin-bottom: 6px; }
+    .faq-item p { font-size: 12.6px; color: var(--text-secondary); }
+    .cta-banner {
+      margin: 18px 0 40px; padding: 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.14), rgba(20, 26, 36, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-banner h2 { font-size: 20px; margin-bottom: 6px; color: var(--gold-400); }
+    .cta-banner p { font-size: 14px; color: var(--text-secondary); max-width: 720px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 24px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; padding: 10px 16px; border-radius: 10px;
+      background: #141A24; border: 1px solid var(--gold-500); color: var(--gold-400);
+      font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 90;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 56 Tools</a>
+        <a href="./tool_05_creator_platform_net_margin_calculator.html">Net Margin</a>
+        <a href="./tool_10_indie_saas_pricing_bundle_ltv_simulator.html">Pricing &amp; LTV</a>
+        <a href="./tool_03_epub3_kdp_royalty_delivery_calculator.html">KDP Royalty</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=stripe_mor_reverse_pricing#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">IndieOps CFO ($99) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 18 &middot; Global MoR &amp; Reverse Pricing</span>
+        <span class="pill pill-privacy">&#128274; 100% Browser-Offline &middot; Zero Telemetry &middot; Pure CFO Math</span>
+      </div>
+      <h1>Stripe MoR, Gumroad, Etsy &amp; KDP Global Fee &amp; Reverse Pricing Calculator</h1>
+      <p>Start with your <strong>exact target net profit per sale (USD)</strong> and reverse-solve the required list price across <strong>Stripe Direct</strong>, <strong>Stripe Managed Payments (MoR)</strong>, <strong>LemonSqueezy</strong>, <strong>Gumroad</strong>, <strong>Etsy</strong>, and <strong>Amazon KDP</strong> — complete with EU/UK VAT handling, inline SVG fee comparison, and promo discount break-even volume modeling.</p>
+      <div class="sample-strip">
+        <span class="sample-lbl">Pricing Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('toolkit49', this)">$49 Target Net · Pro Toolkit</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('anki15', this)">$12 Target Net · Digital Deck</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('kdp6', this)">$5.50 Target Net · KDP eBook</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('vault199', this)">$180 Target Net · Enterprise Vault</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title"><span>1. Target Net Payout &amp; Global Tax Assumptions</span></div>
+          <div class="form-grid">
+            <div class="field">
+              <label>Target Net Profit / Order ($) <span id="lblTarget">$49.00</span></label>
+              <input type="number" id="targetNet" value="49" min="1" max="5000" step="0.5" oninput="recalc()">
+            </div>
+            <div class="field">
+              <label>Unit COGS / Delivery ($)</label>
+              <input type="number" id="unitCogs" value="0" min="0" max="500" step="0.25" oninput="recalc()">
+            </div>
+            <div class="field">
+              <label>Global Avg VAT / GST (%) <span id="lblVat">15%</span></label>
+              <input type="number" id="vatPct" value="15" min="0" max="30" step="1" oninput="recalc()">
+            </div>
+            <div class="field">
+              <label>VAT Pricing Mode</label>
+              <select id="vatMode" onchange="recalc()">
+                <option value="exclusive" selected>Tax-Exclusive (Added at Checkout)</option>
+                <option value="inclusive">VAT-Inclusive (Carved from Price)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>International Card Share (%) <span id="lblIntl">45%</span></label>
+              <input type="number" id="intlShare" value="45" min="0" max="100" step="5" oninput="recalc()">
+            </div>
+            <div class="field">
+              <label>Refund / Dispute Rate (%) <span id="lblRefund">2.0%</span></label>
+              <input type="number" id="refundPct" value="2" min="0" max="20" step="0.5" oninput="recalc()">
+            </div>
+            <div class="field">
+              <label>KDP eBook File Size (MB)</label>
+              <input type="number" id="kdpMb" value="4.0" min="0.2" max="100" step="0.5" oninput="recalc()">
+            </div>
+            <div class="field">
+              <label>Monthly Target Orders</label>
+              <input type="number" id="monthlyOrders" value="80" min="1" max="50000" step="5" oninput="recalc()">
+            </div>
+          </div>
+          <div class="field" style="margin-bottom:12px;">
+            <label>Promo Margin Focus Platform</label>
+            <select id="promoPlatform" onchange="recalc()">
+              <option value="stripe_mor" selected>Stripe Managed Payments (MoR · 5.0% + $0.30)</option>
+              <option value="stripe_direct">Stripe Direct (2.9% + $0.30 + Intl)</option>
+              <option value="lemonsqueezy">LemonSqueezy / Paddle MoR (5.0% + $0.50)</option>
+              <option value="gumroad">Gumroad Direct (10% + $0.50 + 2.9% + $0.30)</option>
+              <option value="etsy">Etsy Marketplace (9.5% + $0.45)</option>
+              <option value="kdp">Amazon KDP (70% / 35%)</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" onclick="copyMarkdown()">Copy Pricing Matrix</button>
+            <button type="button" class="btn" onclick="exportCsv()">Export CSV</button>
+          </div>
+          <div id="cfoInsight" class="alert-box"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Reverse-Solved Sticker Prices &amp; Fee Breakdown (SVG)</span>
+            <span id="modeBadge" style="font-size:12px;font-family:var(--font-mono);color:var(--gold-400);">Tax-Exclusive</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-label">Lowest Sticker Price</div>
+              <div id="kpiLowestPrice" class="kpi-val" style="color:var(--emerald);">$0.00</div>
+              <div id="kpiLowestPlat" class="kpi-sub">--</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Stripe MoR Price</div>
+              <div id="kpiMorPrice" class="kpi-val" style="color:var(--gold-400);">$0.00</div>
+              <div id="kpiMorPsych" class="kpi-sub">Psych: $0.99</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Gumroad Markup vs MoR</div>
+              <div id="kpiGumDelta" class="kpi-val" style="color:var(--rose);">+$0.00</div>
+              <div id="kpiGumPct" class="kpi-sub">+0.0% higher price</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Monthly Target Net</div>
+              <div id="kpiMonthNet" class="kpi-val" style="color:var(--sky);">$0</div>
+              <div id="kpiAnnualNet" class="kpi-sub">$0 / year net</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap">
+            <svg id="feeSvg" viewBox="0 0 700 260" width="100%" role="img" aria-label="Reverse solved sticker price and fee breakdown chart"></svg>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>3. 6-Platform Reverse Pricing Schedule</span></div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Platform</th>
+                  <th>Exact List Price</th>
+                  <th>Psych (.99)</th>
+                  <th>Buyer Checkout</th>
+                  <th>Fees + Tax Drag</th>
+                  <th>Effective Take %</th>
+                </tr>
+              </thead>
+              <tbody id="platBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>4. Promo Discount Marginal Profit &amp; Break-Even Volume</span>
+            <span id="promoTitle" style="font-size:12px;color:var(--gold-400);font-family:var(--font-mono);">Stripe MoR</span>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Coupon Off</th>
+                  <th>Discounted Price</th>
+                  <th>Net / Order</th>
+                  <th>Net Drop %</th>
+                  <th>Break-Even Vol</th>
+                </tr>
+              </thead>
+              <tbody id="promoBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="faq-grid">
+      <div class="faq-item">
+        <h3>Why Merchant of Record Matters</h3>
+        <p>Stripe Managed Payments (MoR) and LemonSqueezy act as the legal reseller globally — collecting and remitting EU VAT, UK VAT, and US state sales tax automatically for ~2% above raw card rails.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Amazon KDP 70% Cliff</h3>
+        <p>KDP pays 70% minus <code>$0.15/MB</code> only between <strong>$2.99 and $9.99</strong>. Once your target net exceeds ~$6.39 (for a 4MB book), KDP drops to 35% and forces a steep list-price jump.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Protecting Margins During Launches</h3>
+        <p>Before issuing a 30%–40% launch code, inspect the Break-Even Volume column above. Bundling higher-tier products often beats deep single-SKU discounts on net profit.</p>
+      </div>
+    </section>
+
+    <section class="cta-banner">
+      <div>
+        <h2>Automate Multi-Platform Stripe, Gumroad &amp; Etsy CFO Accounting Locally</h2>
+        <p>Track true net profit, VAT liabilities, refund drag, and SKU margins in a local-first SQLite finance engine with <strong>LS-14 IndieOps CFO ($99)</strong> — or unlock all 20 zero-subscription developer &amp; studio toolkits in the <strong>LS-20 Enterprise Vault ($199)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=web_tool&utm_campaign=stripe_mor_reverse_pricing#products" target="_blank" rel="noopener noreferrer">Get LS-14 IndieOps CFO ($99) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=web_tool&utm_campaign=stripe_mor_enterprise_vault#products" target="_blank" rel="noopener noreferrer">Unlock LS-20 Enterprise Vault ($199)</a>
+        <a class="btn" href="./tool_05_creator_platform_net_margin_calculator.html">Open Net Margin Comparator &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; 100% browser-local global fee &amp; reverse pricing calculator.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 56 Free Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const PRESETS = {
+      toolkit49: { targetNet: 49, unitCogs: 0, vatPct: 15, vatMode: "exclusive", intlShare: 45, refundPct: 2, kdpMb: 4.0, monthlyOrders: 80 },
+      anki15:    { targetNet: 12, unitCogs: 0, vatPct: 19, vatMode: "inclusive", intlShare: 55, refundPct: 1.5, kdpMb: 2.5, monthlyOrders: 150 },
+      kdp6:      { targetNet: 5.5, unitCogs: 0, vatPct: 10, vatMode: "exclusive", intlShare: 35, refundPct: 1, kdpMb: 3.0, monthlyOrders: 240 },
+      vault199:  { targetNet: 180, unitCogs: 0, vatPct: 20, vatMode: "exclusive", intlShare: 60, refundPct: 2.5, kdpMb: 8.0, monthlyOrders: 35 }
+    };
+
+    let lastModel = null;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function psychPrice(p) {
+      if (p <= 1.99) return Number(Math.max(0.99, Math.ceil(p) - 0.01).toFixed(2));
+      return Number((Math.ceil(p) - 0.01).toFixed(2));
+    }
+
+    function solveLinearReversePrice(targetNet, unitCogs, pctRate, fixedFee, refundRate, vatRate, vatInclusive) {
+      // Net(P) = (1 - refundRate) * (P / vatDiv - unitCogs) - (pctRate * P + fixedFee)
+      // Wait: if vatInclusive, buyer pays P, net-of-VAT revenue is P / (1 + vatRate), payment fee applies to gross P.
+      // If tax-exclusive, buyer pays P * (1 + vatRate), seller revenue base is P, fee applies to P (or gross checkout on card rails approximated via P).
+      const vatDiv = vatInclusive ? (1 + vatRate) : 1;
+      const keepCoeff = (1 - refundRate) / vatDiv - pctRate;
+      if (keepCoeff <= 0.05) return null;
+      const rawPrice = (targetNet + (1 - refundRate) * unitCogs + fixedFee) / keepCoeff;
+      return Math.ceil(rawPrice * 100) / 100;
+    }
+
+    function computeNetAtPrice(listPrice, unitCogs, pctRate, fixedFee, refundRate, vatRate, vatInclusive, isKdp, kdpMb) {
+      if (isKdp) {
+        const vatDiv = vatInclusive ? (1 + vatRate) : 1;
+        const preTax = listPrice / vatDiv;
+        const in70 = preTax >= 2.99 && preTax <= 9.99;
+        const royaltyRate = in70 ? 0.70 : 0.35;
+        const delivery = in70 ? 0.15 * kdpMb : 0;
+        const grossRoyalty = preTax * royaltyRate - delivery;
+        return (1 - refundRate) * (grossRoyalty - unitCogs);
+      }
+      const vatDiv = vatInclusive ? (1 + vatRate) : 1;
+      const preTax = listPrice / vatDiv;
+      const fee = listPrice * pctRate + fixedFee;
+      return (1 - refundRate) * (preTax - unitCogs) - fee;
+    }
+
+    function calculateReversePricing(cfg) {
+      const targetNet = Math.max(0.5, Number(cfg.targetNet) || 49);
+      const unitCogs = Math.max(0, Number(cfg.unitCogs) || 0);
+      const vatRate = Math.max(0, Math.min(0.4, (Number(cfg.vatPct) || 0) / 100));
+      const vatInclusive = cfg.vatMode === "inclusive";
+      const intlShare = Math.max(0, Math.min(1, (Number(cfg.intlShare) || 0) / 100));
+      const refundRate = Math.max(0, Math.min(0.3, (Number(cfg.refundPct) || 0) / 100));
+      const kdpMb = Math.max(0.1, Number(cfg.kdpMb) || 4);
+      const monthlyOrders = Math.max(1, Number(cfg.monthlyOrders) || 80);
+
+      const defs = [
+        {
+          id: "stripe_direct",
+          name: "Stripe Direct",
+          badge: "Direct Rails",
+          pctRate: 0.029 + intlShare * 0.015,
+          fixedFee: 0.30,
+          isKdp: false
+        },
+        {
+          id: "stripe_mor",
+          name: "Stripe Managed (MoR)",
+          badge: "Global Tax MoR",
+          pctRate: 0.050,
+          fixedFee: 0.30,
+          isKdp: false
+        },
+        {
+          id: "lemonsqueezy",
+          name: "LemonSqueezy / Paddle",
+          badge: "Global Tax MoR",
+          pctRate: 0.050 + intlShare * 0.015,
+          fixedFee: 0.50,
+          isKdp: false
+        },
+        {
+          id: "etsy",
+          name: "Etsy Marketplace",
+          badge: "6.5% + 3% + $0.45",
+          pctRate: 0.065 + 0.030,
+          fixedFee: 0.45,
+          isKdp: false
+        },
+        {
+          id: "gumroad",
+          name: "Gumroad Direct",
+          badge: "10% + Card + MoR",
+          pctRate: 0.10 + 0.029,
+          fixedFee: 0.80,
+          isKdp: false
+        },
+        {
+          id: "kdp",
+          name: "Amazon KDP eBook",
+          badge: "70% / 35% Royalty",
+          pctRate: 0.30,
+          fixedFee: 0.15 * kdpMb,
+          isKdp: true
+        }
+      ];
+
+      const platforms = defs.map(d => {
+        let reqPrice = 0;
+        let kdpTier = "";
+        if (d.isKdp) {
+          const vatDiv = vatInclusive ? (1 + vatRate) : 1;
+          const deliv = 0.15 * kdpMb;
+          const preTax70 = (targetNet / (1 - refundRate) + unitCogs + deliv) / 0.70;
+          if (preTax70 <= 9.99) {
+            const p70 = Math.max(2.99, preTax70) * vatDiv;
+            reqPrice = Math.ceil(p70 * 100) / 100;
+            kdpTier = "70% Tier";
+          } else {
+            const preTax35 = (targetNet / (1 - refundRate) + unitCogs) / 0.35;
+            reqPrice = Math.ceil(preTax35 * vatDiv * 100) / 100;
+            kdpTier = "35% Tier (>$9.99)";
+          }
+        } else {
+          reqPrice = solveLinearReversePrice(targetNet, unitCogs, d.pctRate, d.fixedFee, refundRate, vatRate, vatInclusive) || 0;
+        }
+
+        const buyerCheckout = vatInclusive ? reqPrice : Number((reqPrice * (1 + vatRate)).toFixed(2));
+        const actualNet = computeNetAtPrice(reqPrice, unitCogs, d.pctRate, d.fixedFee, refundRate, vatRate, vatInclusive, d.isKdp, kdpMb);
+        const totalDrag = Math.max(0, reqPrice - actualNet - unitCogs);
+        const effectiveTakePct = reqPrice > 0 ? Number(((totalDrag / reqPrice) * 100).toFixed(1)) : 0;
+
+        return {
+          id: d.id,
+          name: d.name,
+          badge: kdpTier || d.badge,
+          pctRate: d.pctRate,
+          fixedFee: d.fixedFee,
+          isKdp: d.isKdp,
+          requiredPrice: Number(reqPrice.toFixed(2)),
+          psychPrice: psychPrice(reqPrice),
+          buyerCheckout: Number(buyerCheckout.toFixed(2)),
+          totalDrag: Number(totalDrag.toFixed(2)),
+          actualNet: Number(actualNet.toFixed(2)),
+          effectiveTakePct
+        };
+      });
+
+      const focusId = cfg.promoPlatform || "stripe_mor";
+      const focusPlat = platforms.find(p => p.id === focusId) || platforms[1];
+      const baseNet = focusPlat.actualNet;
+      const discounts = [0, 10, 20, 30, 40, 50].map(disc => {
+        const discPrice = Number((focusPlat.requiredPrice * (1 - disc / 100)).toFixed(2));
+        const net = computeNetAtPrice(discPrice, unitCogs, focusPlat.pctRate, focusPlat.fixedFee, refundRate, vatRate, vatInclusive, focusPlat.isKdp, kdpMb);
+        const dropPct = baseNet > 0 ? Number((((baseNet - net) / baseNet) * 100).toFixed(1)) : 0;
+        const breakEvenMult = net > 0.01 ? Number((baseNet / net).toFixed(2)) : Infinity;
+        return {
+          discountPct: disc,
+          discountedPrice: discPrice,
+          netPerOrder: Number(net.toFixed(2)),
+          netDropPct: dropPct,
+          breakEvenVolumeMultiplier: breakEvenMult
+        };
+      });
+
+      return {
+        targetNet,
+        monthlyNet: Number((targetNet * monthlyOrders).toFixed(2)),
+        annualNet: Number((targetNet * monthlyOrders * 12).toFixed(2)),
+        vatMode: vatInclusive ? "VAT-Inclusive" : "Tax-Exclusive",
+        platforms,
+        focusPlatform: focusPlat,
+        promoScenarios: discounts
+      };
+    }
+
+    function renderSvg(model) {
+      const svg = document.getElementById("feeSvg");
+      if (!svg) return;
+      const w = 700, h = 260, left = 165, right = 90, top = 26, rowH = 34;
+      const maxP = Math.max(10, ...model.platforms.map(p => p.requiredPrice));
+      const chartW = w - left - right;
+
+      let out = `<text x="${left}" y="15" fill="#F3CF8A" font-size="11" font-family="ui-monospace,monospace">Gold = Target Net ($${model.targetNet.toFixed(2)})</text>`;
+      out += `<text x="${left + 210}" y="15" fill="#60A5FA" font-size="11" font-family="ui-monospace,monospace">Blue = Platform Fee + Tax/Refund Drag</text>`;
+
+      model.platforms.forEach((p, i) => {
+        const y = top + i * rowH + 8;
+        const netW = Math.max(4, (Math.min(p.actualNet, p.requiredPrice) / maxP) * chartW);
+        const dragW = Math.max(2, (p.totalDrag / maxP) * chartW);
+        out += `<text x="${left - 10}" y="${y + 14}" text-anchor="end" fill="#E2E8F0" font-size="11.5" font-weight="600">${p.name}</text>`;
+        out += `<rect x="${left}" y="${y}" width="${netW.toFixed(1)}" height="20" rx="4" fill="#D9A75A"/>`;
+        out += `<rect x="${(left + netW).toFixed(1)}" y="${y}" width="${dragW.toFixed(1)}" height="20" rx="4" fill="#60A5FA" fill-opacity="0.82"/>`;
+        out += `<text x="${(left + netW + dragW + 8).toFixed(1)}" y="${y + 14}" fill="#F5F7FA" font-size="11.5" font-weight="700" font-family="ui-monospace,monospace">$${p.requiredPrice.toFixed(2)}</text>`;
+      });
+      svg.innerHTML = out;
+    }
+
+    function recalc() {
+      const cfg = {
+        targetNet: Number(document.getElementById("targetNet").value) || 49,
+        unitCogs: Number(document.getElementById("unitCogs").value) || 0,
+        vatPct: Number(document.getElementById("vatPct").value) || 0,
+        vatMode: document.getElementById("vatMode").value,
+        intlShare: Number(document.getElementById("intlShare").value) || 0,
+        refundPct: Number(document.getElementById("refundPct").value) || 0,
+        kdpMb: Number(document.getElementById("kdpMb").value) || 4,
+        monthlyOrders: Number(document.getElementById("monthlyOrders").value) || 80,
+        promoPlatform: document.getElementById("promoPlatform").value
+      };
+
+      document.getElementById("lblTarget").textContent = "$" + cfg.targetNet.toFixed(2);
+      document.getElementById("lblVat").textContent = cfg.vatPct + "%";
+      document.getElementById("lblIntl").textContent = cfg.intlShare + "%";
+      document.getElementById("lblRefund").textContent = cfg.refundPct.toFixed(1) + "%";
+
+      const m = calculateReversePricing(cfg);
+      lastModel = m;
+
+      const sorted = [...m.platforms].sort((a, b) => a.requiredPrice - b.requiredPrice);
+      const lowest = sorted[0];
+      const mor = m.platforms.find(p => p.id === "stripe_mor");
+      const gum = m.platforms.find(p => p.id === "gumroad");
+      const gumDelta = gum.requiredPrice - mor.requiredPrice;
+      const gumDeltaPct = mor.requiredPrice > 0 ? (gumDelta / mor.requiredPrice) * 100 : 0;
+
+      document.getElementById("modeBadge").textContent = `${m.vatMode} · ${cfg.vatPct}% VAT`;
+      document.getElementById("kpiLowestPrice").textContent = "$" + lowest.requiredPrice.toFixed(2);
+      document.getElementById("kpiLowestPlat").textContent = lowest.name;
+      document.getElementById("kpiMorPrice").textContent = "$" + mor.requiredPrice.toFixed(2);
+      document.getElementById("kpiMorPsych").textContent = `Psych: $${mor.psychPrice.toFixed(2)}`;
+      document.getElementById("kpiGumDelta").textContent = "+$" + gumDelta.toFixed(2);
+      document.getElementById("kpiGumPct").textContent = `+${gumDeltaPct.toFixed(1)}% vs Stripe MoR`;
+      document.getElementById("kpiMonthNet").textContent = "$" + Math.round(m.monthlyNet).toLocaleString();
+      document.getElementById("kpiAnnualNet").textContent = "$" + Math.round(m.annualNet).toLocaleString() + " / yr net";
+
+      document.getElementById("cfoInsight").innerHTML =
+        `<strong>CFO Signal:</strong> To net <strong>$${m.targetNet.toFixed(2)}</strong> per order, Stripe Managed Payments (MoR) requires a <strong>$${mor.requiredPrice.toFixed(2)}</strong> list price (recommend <strong>$${mor.psychPrice.toFixed(2)}</strong>), while Gumroad requires <strong>$${gum.requiredPrice.toFixed(2)}</strong> (+$${gumDelta.toFixed(2)} higher sticker price for identical profit).`;
+
+      renderSvg(m);
+
+      document.getElementById("platBody").innerHTML = m.platforms.map(p => {
+        const cls = p.effectiveTakePct <= 8 ? "b-best" : (p.effectiveTakePct <= 16 ? "b-mid" : "b-high");
+        return `<tr>
+          <td><strong>${p.name}</strong><div style="font-size:10.5px;color:var(--text-muted);">${p.badge}</div></td>
+          <td class="mono" style="color:var(--gold-400);font-weight:700;">$${p.requiredPrice.toFixed(2)}</td>
+          <td class="mono">$${p.psychPrice.toFixed(2)}</td>
+          <td class="mono">$${p.buyerCheckout.toFixed(2)}</td>
+          <td class="mono">$${p.totalDrag.toFixed(2)}</td>
+          <td><span class="badge ${cls}">${p.effectiveTakePct}%</span></td>
+        </tr>`;
+      }).join("");
+
+      document.getElementById("promoTitle").textContent = `${m.focusPlatform.name} (Base $${m.focusPlatform.requiredPrice.toFixed(2)})`;
+      document.getElementById("promoBody").innerHTML = m.promoScenarios.map(s => {
+        const multText = Number.isFinite(s.breakEvenVolumeMultiplier) ? `${s.breakEvenVolumeMultiplier.toFixed(2)}x orders` : "Loss / Unprofitable";
+        const cls = s.breakEvenVolumeMultiplier <= 1.25 ? "b-best" : (s.breakEvenVolumeMultiplier <= 1.65 ? "b-mid" : "b-high");
+        return `<tr>
+          <td class="mono">${s.discountPct}% OFF</td>
+          <td class="mono">$${s.discountedPrice.toFixed(2)}</td>
+          <td class="mono" style="color:${s.netPerOrder > 0 ? "var(--emerald)" : "var(--rose)"};">$${s.netPerOrder.toFixed(2)}</td>
+          <td class="mono">-${s.netDropPct}%</td>
+          <td><span class="badge ${cls}">${multText}</span></td>
+        </tr>`;
+      }).join("");
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const p = PRESETS[key];
+      if (!p) return;
+      document.getElementById("targetNet").value = p.targetNet;
+      document.getElementById("unitCogs").value = p.unitCogs;
+      document.getElementById("vatPct").value = p.vatPct;
+      document.getElementById("vatMode").value = p.vatMode;
+      document.getElementById("intlShare").value = p.intlShare;
+      document.getElementById("refundPct").value = p.refundPct;
+      document.getElementById("kdpMb").value = p.kdpMb;
+      document.getElementById("monthlyOrders").value = p.monthlyOrders;
+      recalc();
+    }
+
+    function copyMarkdown() {
+      if (!lastModel) return;
+      const lines = [
+        `### Reverse Pricing Matrix (Target Net: $${lastModel.targetNet.toFixed(2)} · ${lastModel.vatMode})`,
+        "| Platform | Required List Price | Psych (.99) | Buyer Checkout | Effective Take % |",
+        "| :--- | ---: | ---: | ---: | ---: |",
+        ...lastModel.platforms.map(p => `| ${p.name} | $${p.requiredPrice.toFixed(2)} | $${p.psychPrice.toFixed(2)} | $${p.buyerCheckout.toFixed(2)} | ${p.effectiveTakePct}% |`)
+      ];
+      navigator.clipboard.writeText(lines.join("\n")).then(() => showToast("Markdown pricing table copied!"));
+    }
+
+    function exportCsv() {
+      if (!lastModel) return;
+      const rows = [
+        ["Platform", "RequiredListPriceUSD", "PsychPriceUSD", "BuyerCheckoutUSD", "FeeAndTaxDragUSD", "EffectiveTakePct"],
+        ...lastModel.platforms.map(p => [p.name, p.requiredPrice, p.psychPrice, p.buyerCheckout, p.totalDrag, p.effectiveTakePct])
+      ];
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "laabe_reverse_pricing_matrix.csv";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast("Exported laabe_reverse_pricing_matrix.csv");
+    }
+
+    if (typeof document !== "undefined" && document.getElementById("targetNet")) {
+      recalc();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Glob Path Pattern &amp; JavaScript Regex Dual-Mode Tester — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline Glob path pattern (*, **, ?, {a,b}, !exclude) and JavaScript RegExp dual-mode batch tester. Live match highlighting, include/exclude rule coverage stats, compiled RegExp inspection, inline SVG breakdown bars, and JSON/.gitignore rule export.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Glob Path Pattern &amp; Regex Dual-Mode Matcher Tester — Laabe Studio">
+  <meta property="og:description" content="Test multi-line Glob include/exclude patterns and JavaScript regular expressions against batch file paths or API routes offline with real-time match highlighting and exportable rule manifests.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Glob Path Pattern and JavaScript Regex Dual-Mode Matcher Tester",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What Glob syntax operators are supported?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The offline Glob compiler supports single-segment wildcards (*), recursive globstars (**), single-character matches (?), brace expansion ({ts,tsx,css}), character classes ([a-z]), and leading negation rules (!pattern) evaluated in order."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How do negation (!exclude) rules interact with include patterns?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Rules are evaluated top-to-bottom like bundler and .gitignore configs. A matching positive rule marks a path MATCHED, and any subsequent matching !rule flips it to EXCLUDED."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I switch between Glob mode and JavaScript Regex mode on the same path list?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Toggle between Glob Mode and Regex Mode at any time to test batch paths, inspect the compiled RegExp equivalent, highlight matched substrings, and export JSON or .gitignore rule manifests."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.14), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.1);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; align-items: center; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-right: 4px; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 0.96fr 1.14fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15.5px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .mode-switch { display: inline-flex; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 999px; padding: 3px; gap: 4px; }
+    .mode-btn {
+      padding: 6px 14px; border-radius: 999px; border: none; background: transparent;
+      color: var(--text-secondary); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .mode-btn.active { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; }
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 10.6px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    input[type="text"], textarea {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12.2px; padding: 8px 10px; outline: none; color-scheme: dark;
+    }
+    textarea { resize: vertical; line-height: 1.5; }
+    .rules-area { min-height: 108px; }
+    .paths-area { min-height: 190px; }
+    input:focus, textarea:focus { border-color: var(--gold-500); }
+    .opts-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 12px; font-size: 12px; color: var(--text-secondary); }
+    .alert-bar {
+      padding: 9px 12px; border-radius: var(--radius-sm); font-size: 12px; font-family: var(--font-mono);
+      margin-bottom: 12px; display: none;
+    }
+    .alert-bar.show { display: block; }
+    .alert-err { background: rgba(248, 113, 113, 0.14); border: 1px solid rgba(248, 113, 113, 0.45); color: var(--rose); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 660px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); padding: 11px 12px;
+    }
+    .kpi-lbl { font-size: 10.2px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 20px; font-weight: 800; color: var(--gold-400); margin-top: 3px; }
+    .kpi-sub { font-size: 10.6px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 14px; }
+    .filter-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .tab-btn {
+      padding: 5px 11px; border-radius: 999px; font-size: 11.4px; font-weight: 600;
+      background: var(--bg-input); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer;
+    }
+    .tab-btn.active, .tab-btn:hover { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; max-height: 310px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.9px; font-family: var(--font-mono); }
+    th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border-subtle); }
+    th { font-size: 10.2px; color: var(--text-muted); text-transform: uppercase; background: #101620; position: sticky; top: 0; }
+    tr:last-child td { border-bottom: none; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .b-match { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-excl { background: rgba(248, 113, 113, 0.18); color: var(--rose); }
+    .b-miss { background: rgba(255, 255, 255, 0.06); color: var(--text-muted); }
+    .hl-seg { background: rgba(217, 167, 90, 0.25); color: #FDE6B1; border-bottom: 2px solid var(--gold-500); border-radius: 3px; padding: 0 2px; }
+    .code-out {
+      background: #090D14; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+      padding: 11px; font-family: var(--font-mono); font-size: 11.4px; color: #D8E2F2;
+      white-space: pre-wrap; word-break: break-word; max-height: 170px; overflow: auto;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-xs { padding: 5px 10px; font-size: 11.2px; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.14), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 680px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 56 Tools</a>
+        <a href="./tool_36_regex_named_groups_batch_redaction_tester.html">Regex Redaction</a>
+        <a href="./tool_37_dotenv_config_schema_diff_checker.html">.env Schema Diff</a>
+        <a href="./tool_39_http_cache_control_etag_header_builder.html">HTTP Cache Builder</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=glob_regex_path_matcher#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-21 ReleaseGate ($79) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 40 &middot; Build Packaging &amp; Path Matching QA</span>
+        <span class="pill pill-privacy">Glob (*, **, ?, {a,b}, !exclude) + JS Regex Dual-Mode</span>
+      </div>
+      <h1>Offline Glob Path Pattern &amp; JavaScript Regex Matcher Tester</h1>
+      <p>Validate multi-line <strong>Glob rules</strong> (<code>*</code>, <code>**</code>, <code>?</code>, <code>{a,b}</code>, <code>[abc]</code>, <code>!exclude</code>) or <strong>JavaScript Regular Expressions</strong> against batch file trees and API routes locally. Inspect compiled RegExp output, real-time highlighted matches, include/exclude counts, and export JSON or <code>.gitignore</code> rule sets.</p>
+      <div class="sample-strip">
+        <span class="sample-lbl">Rule Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('frontend_glob', this)">Frontend Build Globs</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('release_zip', this)">Release ZIP Packaging Gate</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('api_regex', this)">API Route Regex Mode</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('docs_site', this)">Docs &amp; Sitemap Filter</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Matcher Mode &amp; Rule Definition</span>
+            <div class="mode-switch">
+              <button type="button" class="mode-btn active" id="btnModeGlob" onclick="setMode('glob')">Glob Mode</button>
+              <button type="button" class="mode-btn" id="btnModeRegex" onclick="setMode('regex')">Regex Mode</button>
+            </div>
+          </div>
+
+          <div class="alert-bar alert-err" id="ruleErrBar"></div>
+
+          <div class="opts-row">
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+              <input id="optCaseInsensitive" type="checkbox" onchange="runMatcher()"> Case-insensitive (i)
+            </label>
+            <label id="dotFilesWrap" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+              <input id="optDotFiles" type="checkbox" checked onchange="runMatcher()"> Match dotfiles (.*)
+            </label>
+          </div>
+
+          <div class="field">
+            <label id="rulesLabel" for="rulesInput">Glob Rules (1 per line; prefix ! to exclude, # for comments)</label>
+            <textarea id="rulesInput" class="rules-area" spellcheck="false" oninput="runMatcher()"></textarea>
+          </div>
+
+          <div class="field" style="margin-bottom:0;">
+            <label for="pathsInput">Batch Candidate Paths / Routes (1 per line)</label>
+            <textarea id="pathsInput" class="paths-area" spellcheck="false" oninput="runMatcher()"></textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Compiled RegExp &amp; Rule Export</span>
+            <div style="display:flex;gap:7px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-xs btn-primary" onclick="copyCompiled()">Copy Compiled</button>
+              <button type="button" class="btn btn-xs" onclick="exportRulesJson()">Export JSON</button>
+              <button type="button" class="btn btn-xs" onclick="exportIgnoreFile()">Export .globrules</button>
+            </div>
+          </div>
+          <pre class="code-out" id="compiledPreview"></pre>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Live Match / Exclude Evaluation</span>
+            <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);" id="matchRateHint">0% matched</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">Total Paths</div>
+              <div class="kpi-val" id="kpiTotal">0</div>
+              <div class="kpi-sub" id="kpiRuleCount">0 active rules</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Matched</div>
+              <div class="kpi-val" id="kpiMatched" style="color:var(--emerald);">0</div>
+              <div class="kpi-sub">Included set</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Excluded</div>
+              <div class="kpi-val" id="kpiExcluded" style="color:var(--rose);">0</div>
+              <div class="kpi-sub">Blocked by !rule</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Unmatched</div>
+              <div class="kpi-val" id="kpiUnmatched" style="color:var(--text-secondary);">0</div>
+              <div class="kpi-sub">No rule hit</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap">
+            <svg id="matchSvg" viewBox="0 0 660 132" width="100%" height="132" role="img" aria-label="Matched, Excluded, and Unmatched Path Distribution Chart"></svg>
+          </div>
+
+          <div class="filter-tabs" id="pathTabs">
+            <button type="button" class="tab-btn active" onclick="setPathFilter('all', this)">All Paths</button>
+            <button type="button" class="tab-btn" onclick="setPathFilter('MATCHED', this)">Matched</button>
+            <button type="button" class="tab-btn" onclick="setPathFilter('EXCLUDED', this)">Excluded</button>
+            <button type="button" class="tab-btn" onclick="setPathFilter('UNMATCHED', this)">Unmatched</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Status</th>
+                  <th>Path (Highlighted Match)</th>
+                  <th>Deciding Rule / Groups</th>
+                </tr>
+              </thead>
+              <tbody id="pathsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Enforce Clean Packaging &amp; File Hygiene Before Every Release ZIP</h2>
+        <p>Automate your release gate with <strong>LS-21 ReleaseGate Pro ($79)</strong> (deterministic ZIP manifest auditor &amp; forbidden-artifact blocker), <strong>LS-27 SitePulse Pro ($89)</strong>, or unlock all 28+ local-first CLIs in <strong>LS-28 Agency Vault ($249 one-time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=glob_regex_path_matcher#products" target="_blank" rel="noopener noreferrer">Get LS-21 ReleaseGate ($79) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=glob_regex_path_matcher#products" target="_blank" rel="noopener noreferrer">Explore LS-28 Agency Vault ($249)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 40: Offline Glob Path Pattern &amp; Regex Dual-Mode Matcher Tester.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 56 Free Tools</a> &middot; <a href="./tool_36_regex_named_groups_batch_redaction_tester.html">Regex Redaction Sandbox</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast">Copied</div>
+
+  <script>
+    const PRESETS = {
+      frontend_glob: {
+        mode: "glob",
+        caseInsensitive: false,
+        dotFiles: true,
+        rules: [
+          "# Include TypeScript, React, and CSS sources",
+          "src/**/*.{ts,tsx,css}",
+          "# Exclude unit tests and generated snapshots",
+          "!src/**/*.test.{ts,tsx}",
+          "!src/**/__snapshots__/**",
+          "!dist/**"
+        ].join("\n"),
+        paths: [
+          "src/index.tsx",
+          "src/components/Navbar.tsx",
+          "src/components/Navbar.test.tsx",
+          "src/styles/theme.css",
+          "src/utils/format.ts",
+          "src/utils/format.test.ts",
+          "src/components/__snapshots__/Navbar.snap",
+          "dist/bundle.min.js",
+          "README.md",
+          "package.json"
+        ].join("\n")
+      },
+      release_zip: {
+        mode: "glob",
+        caseInsensitive: false,
+        dotFiles: true,
+        rules: [
+          "# Package deployable web tools and manifests",
+          "site/**/*.{html,xml,json,txt}",
+          "docs/*.md",
+          "# Exclude macOS metadata and Python cache artifacts",
+          "!**/.DS_Store",
+          "!**/__pycache__/**",
+          "!**/*.pyc"
+        ].join("\n"),
+        paths: [
+          "site/index.html",
+          "site/sitemap.xml",
+          "site/catalog.json",
+          "site/tools/tool_40_regex_glob_path_matcher_tester.html",
+          "site/tools/.DS_Store",
+          "site/__pycache__/sync.cpython-312.pyc",
+          "docs/README.md",
+          "docs/internal/draft.txt",
+          "scripts/build.py"
+        ].join("\n")
+      },
+      api_regex: {
+        mode: "regex",
+        caseInsensitive: false,
+        dotFiles: true,
+        rules: [
+          "^/api/v(?<ver>[12])/(?<res>orders|invoices|webhooks)(?:/(?<id>[0-9a-z-]+))?$",
+          "!^/api/v1/webhooks/debug$"
+        ].join("\n"),
+        paths: [
+          "/api/v1/orders",
+          "/api/v1/orders/ord-9482",
+          "/api/v2/invoices/inv-2026-01",
+          "/api/v1/webhooks/stripe",
+          "/api/v1/webhooks/debug",
+          "/api/v3/orders/100",
+          "/healthz",
+          "/tools/index.html"
+        ].join("\n")
+      },
+      docs_site: {
+        mode: "glob",
+        caseInsensitive: true,
+        dotFiles: false,
+        rules: [
+          "docs/**/*.md",
+          "site/tools/tool_??_*.html",
+          "!docs/**/drafts/**",
+          "!**/README.md"
+        ].join("\n"),
+        paths: [
+          "docs/getting-started.md",
+          "docs/guides/offline-audit.md",
+          "docs/guides/drafts/wip.md",
+          "docs/README.md",
+          "site/tools/tool_37_dotenv_config_schema_diff_checker.html",
+          "site/tools/tool_40_regex_glob_path_matcher_tester.html",
+          "site/tools/index.html",
+          ".github/workflows/ci.yml"
+        ].join("\n")
+      }
+    };
+
+    let currentMode = "glob";
+    let activePathFilter = "all";
+    let latestEval = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function escapeHtml(str) {
+      return String(str === undefined || str === null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function normalizeSlash(p) {
+      const bs = String.fromCharCode(92);
+      return String(p || "").trim().split(bs).join("/");
+    }
+
+    function expandBraces(pattern, limit) {
+      const cap = limit || 64;
+      const openIdx = pattern.indexOf("{");
+      if (openIdx === -1) return [pattern];
+
+      let depth = 0;
+      let closeIdx = -1;
+      for (let i = openIdx; i < pattern.length; i++) {
+        if (pattern[i] === "{") depth++;
+        else if (pattern[i] === "}") {
+          depth--;
+          if (depth === 0) { closeIdx = i; break; }
+        }
+      }
+      if (closeIdx === -1) return [pattern];
+
+      const prefix = pattern.slice(0, openIdx);
+      const body = pattern.slice(openIdx + 1, closeIdx);
+      const suffix = pattern.slice(closeIdx + 1);
+
+      const options = [];
+      let cur = "";
+      let innerDepth = 0;
+      for (let i = 0; i < body.length; i++) {
+        const ch = body[i];
+        if (ch === "{") innerDepth++;
+        else if (ch === "}") innerDepth--;
+        if (ch === "," && innerDepth === 0) {
+          options.push(cur);
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      options.push(cur);
+      if (options.length <= 1) return [pattern];
+
+      const results = [];
+      for (const opt of options) {
+        const expanded = expandBraces(prefix + opt + suffix, cap);
+        for (const item of expanded) {
+          if (results.length >= cap) return results;
+          results.push(item);
+        }
+      }
+      return results;
+    }
+
+    function singleGlobToRegexSource(glob, dotFiles) {
+      let out = "";
+      let i = 0;
+      while (i < glob.length) {
+        const ch = glob[i];
+        if (ch === "*") {
+          if (glob[i + 1] === "*") {
+            if (glob[i + 2] === "/") {
+              out += dotFiles ? "(?:.*/)?" : "(?:(?:[^./][^/]*/)*)";
+              i += 3;
+            } else {
+              out += dotFiles ? ".*" : "(?:[^./][^/]*(?:/[^./][^/]*)*)?";
+              i += 2;
+            }
+          } else {
+            out += dotFiles ? "[^/]*" : "(?:[^./][^/]*)?";
+            i += 1;
+          }
+        } else if (ch === "?") {
+          out += "[^/]";
+          i += 1;
+        } else if (ch === "[") {
+          const end = glob.indexOf("]", i + 1);
+          if (end !== -1) {
+            let cls = glob.slice(i + 1, end);
+            if (cls.startsWith("!")) cls = "^" + cls.slice(1);
+            out += "[" + cls + "]";
+            i = end + 1;
+          } else {
+            out += "\\[";
+            i += 1;
+          }
+        } else if ("^$+?.()|{}[]".indexOf(ch) !== -1) {
+          out += "\\" + ch;
+          i += 1;
+        } else {
+          out += ch;
+          i += 1;
+        }
+      }
+      return out;
+    }
+
+    function globToRegExp(globPattern, opts) {
+      const options = opts || {};
+      const dotFiles = options.dotFiles !== false;
+      const flags = options.caseInsensitive ? "i" : "";
+      const norm = normalizeSlash(globPattern);
+      const variants = expandBraces(norm, 64);
+      const parts = variants.map(v => singleGlobToRegexSource(v, dotFiles));
+      const source = parts.length === 1 ? "^" + parts[0] + "$" : "^(?:" + parts.join("|") + ")$";
+      return new RegExp(source, flags);
+    }
+
+    function evaluatePathRules(mode, rulesText, pathsText, options) {
+      const opts = options || {};
+      const flags = opts.caseInsensitive ? "i" : "";
+      const ruleLines = String(rulesText || "").split(/\r?\n/);
+      const compiledRules = [];
+      const errors = [];
+
+      ruleLines.forEach((rawLine, idx) => {
+        const line = rawLine.trim();
+        if (!line || line.startsWith("#")) return;
+        const negated = line.startsWith("!");
+        const pattern = negated ? line.slice(1).trim() : line;
+        if (!pattern) return;
+        try {
+          const regex = mode === "glob"
+            ? globToRegExp(pattern, { caseInsensitive: opts.caseInsensitive, dotFiles: opts.dotFiles })
+            : new RegExp(pattern, flags);
+          compiledRules.push({
+            id: compiledRules.length + 1,
+            line: idx + 1,
+            raw: line,
+            pattern,
+            negated,
+            regex,
+            source: regex.source,
+            hits: 0
+          });
+        } catch (err) {
+          errors.push("Line " + (idx + 1) + ": " + err.message);
+        }
+      });
+
+      const paths = String(pathsText || "")
+        .split(/\r?\n/)
+        .map(normalizeSlash)
+        .filter(Boolean);
+
+      const results = [];
+      let matchedCount = 0;
+      let excludedCount = 0;
+      let unmatchedCount = 0;
+
+      paths.forEach(pathStr => {
+        let status = "UNMATCHED";
+        let decidingRule = null;
+        let matchSpan = null;
+        let groups = null;
+
+        for (const r of compiledRules) {
+          const m = r.regex.exec(pathStr);
+          if (m) {
+            r.hits++;
+            if (r.negated) {
+              if (status === "MATCHED" || compiledRules.every(cr => cr.negated)) {
+                status = "EXCLUDED";
+                decidingRule = r.raw;
+                matchSpan = { start: m.index, end: m.index + m[0].length };
+                groups = m.groups ? { ...m.groups } : null;
+              }
+            } else {
+              status = "MATCHED";
+              decidingRule = r.raw;
+              matchSpan = { start: m.index, end: m.index + m[0].length };
+              groups = m.groups ? { ...m.groups } : null;
+            }
+          }
+        }
+
+        if (status === "MATCHED") matchedCount++;
+        else if (status === "EXCLUDED") excludedCount++;
+        else unmatchedCount++;
+
+        results.push({ path: pathStr, status, decidingRule, matchSpan, groups });
+      });
+
+      const total = paths.length;
+      const matchRatePct = total > 0 ? (matchedCount / total) * 100 : 0;
+
+      return {
+        mode,
+        errors,
+        compiledRules,
+        results,
+        summary: {
+          total,
+          matchedCount,
+          excludedCount,
+          unmatchedCount,
+          matchRatePct
+        }
+      };
+    }
+
+    function renderHighlightedPath(item) {
+      if (!item.matchSpan || item.matchSpan.end <= item.matchSpan.start) {
+        return escapeHtml(item.path);
+      }
+      const s = item.matchSpan.start;
+      const e = item.matchSpan.end;
+      return escapeHtml(item.path.slice(0, s)) +
+        '<span class="hl-seg">' + escapeHtml(item.path.slice(s, e)) + '</span>' +
+        escapeHtml(item.path.slice(e));
+    }
+
+    function renderMatchSvg(summary) {
+      const svg = document.getElementById("matchSvg");
+      if (!svg) return;
+      const total = Math.max(1, summary.total);
+      const barW = 632;
+      const segs = [
+        { label: "Matched", count: summary.matchedCount, color: "#4ADE80" },
+        { label: "Excluded", count: summary.excludedCount, color: "#F87171" },
+        { label: "Unmatched", count: summary.unmatchedCount, color: "#475569" }
+      ];
+
+      let x = 14;
+      let rects = "";
+      let legend = "";
+      segs.forEach((seg, i) => {
+        const w = (seg.count / total) * barW;
+        if (w > 0) {
+          rects += '<rect x="' + x.toFixed(1) + '" y="34" width="' + w.toFixed(1) + '" height="22" fill="' + seg.color + '"/>';
+          x += w;
+        }
+        const lx = 14 + i * 210;
+        legend += '<rect x="' + lx + '" y="76" width="11" height="11" rx="3" fill="' + seg.color + '"/>';
+        legend += '<text x="' + (lx + 17) + '" y="86" fill="#A6B0C2" font-size="11.4" font-family="ui-monospace, monospace">' + seg.label + ': ' + seg.count + ' (' + ((seg.count / total) * 100).toFixed(0) + '%)</text>';
+      });
+
+      svg.innerHTML =
+        '<text x="14" y="20" fill="#F5F7FA" font-size="11.6" font-weight="700" font-family="ui-monospace, monospace">Batch Path Coverage (' + summary.total + ' paths evaluated)</text>' +
+        '<rect x="14" y="34" width="' + barW + '" height="22" rx="5" fill="rgba(255,255,255,0.06)"/>' +
+        rects +
+        legend +
+        '<text x="14" y="114" fill="#768298" font-size="10.8" font-family="ui-monospace, monospace">Evaluation order: Top-to-bottom include rules followed by !exclude overrides.</text>';
+    }
+
+    function runMatcher() {
+      const rulesText = document.getElementById("rulesInput").value;
+      const pathsText = document.getElementById("pathsInput").value;
+      const caseInsensitive = document.getElementById("optCaseInsensitive").checked;
+      const dotFiles = document.getElementById("optDotFiles").checked;
+
+      const evalRes = evaluatePathRules(currentMode, rulesText, pathsText, { caseInsensitive, dotFiles });
+      latestEval = evalRes;
+
+      const errBar = document.getElementById("ruleErrBar");
+      if (evalRes.errors.length > 0) {
+        errBar.textContent = "Pattern Compile Error: " + evalRes.errors.join(" | ");
+        errBar.classList.add("show");
+      } else {
+        errBar.classList.remove("show");
+      }
+
+      const s = evalRes.summary;
+      document.getElementById("matchRateHint").textContent = s.matchRatePct.toFixed(1) + "% matched";
+      document.getElementById("kpiTotal").textContent = String(s.total);
+      document.getElementById("kpiRuleCount").textContent = evalRes.compiledRules.length + " active rule(s)";
+      document.getElementById("kpiMatched").textContent = String(s.matchedCount);
+      document.getElementById("kpiExcluded").textContent = String(s.excludedCount);
+      document.getElementById("kpiUnmatched").textContent = String(s.unmatchedCount);
+
+      renderMatchSvg(s);
+
+      const compiledLines = evalRes.compiledRules.map(r =>
+        (r.negated ? "[EXCLUDE] " : "[INCLUDE] ") + r.pattern + "\n  => /" + r.source + "/" + (caseInsensitive ? "i" : "") + "  (" + r.hits + " hits)"
+      );
+      document.getElementById("compiledPreview").textContent = compiledLines.length > 0
+        ? compiledLines.join("\n")
+        : "# Add at least one pattern rule above.";
+
+      renderPathsTable(evalRes.results);
+    }
+
+    function renderPathsTable(results) {
+      const filtered = results.filter(r => activePathFilter === "all" || r.status === activePathFilter);
+      const tbody = document.getElementById("pathsTableBody");
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" style="color:var(--text-muted);">No paths match this filter.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(item => {
+        const cls = item.status === "MATCHED" ? "b-match" : (item.status === "EXCLUDED" ? "b-excl" : "b-miss");
+        const groupInfo = item.groups && Object.keys(item.groups).length > 0
+          ? " | " + Object.keys(item.groups).map(k => k + "=" + item.groups[k]).join(", ")
+          : "";
+        return "<tr>" +
+          '<td><span class="badge ' + cls + '">' + item.status + "</span></td>" +
+          '<td style="color:var(--text-primary);">' + renderHighlightedPath(item) + "</td>" +
+          '<td style="color:var(--text-secondary);">' + escapeHtml((item.decidingRule || "—") + groupInfo) + "</td>" +
+          "</tr>";
+      }).join("");
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById("btnModeGlob").classList.toggle("active", mode === "glob");
+      document.getElementById("btnModeRegex").classList.toggle("active", mode === "regex");
+      document.getElementById("dotFilesWrap").style.display = mode === "glob" ? "inline-flex" : "none";
+      document.getElementById("rulesLabel").textContent = mode === "glob"
+        ? "Glob Rules (1 per line; prefix ! to exclude, # for comments)"
+        : "JavaScript Regex Rules (1 per line; prefix ! for exclude regex, supports (?<name>...))";
+      runMatcher();
+    }
+
+    function setPathFilter(filterName, btn) {
+      activePathFilter = filterName;
+      document.querySelectorAll("#pathTabs .tab-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      if (latestEval) renderPathsTable(latestEval.results);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("optCaseInsensitive").checked = p.caseInsensitive;
+      document.getElementById("optDotFiles").checked = p.dotFiles;
+      document.getElementById("rulesInput").value = p.rules;
+      document.getElementById("pathsInput").value = p.paths;
+      setMode(p.mode);
+    }
+
+    function copyCompiled() {
+      navigator.clipboard.writeText(document.getElementById("compiledPreview").textContent)
+        .then(() => showToast("Copied compiled RegExp list"));
+    }
+
+    function exportRulesJson() {
+      if (!latestEval) return;
+      const payload = {
+        mode: latestEval.mode,
+        summary: latestEval.summary,
+        rules: latestEval.compiledRules.map(r => ({
+          raw: r.raw,
+          negated: r.negated,
+          compiledRegex: r.source,
+          hits: r.hits
+        })),
+        matchedPaths: latestEval.results.filter(r => r.status === "MATCHED").map(r => r.path),
+        excludedPaths: latestEval.results.filter(r => r.status === "EXCLUDED").map(r => r.path)
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "laabe_glob_regex_ruleset.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported laabe_glob_regex_ruleset.json");
+    }
+
+    function exportIgnoreFile() {
+      const txt = document.getElementById("rulesInput").value;
+      const blob = new Blob([txt], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "laabe_path_rules.globrules";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported laabe_path_rules.globrules");
+    }
+
+    if (typeof document !== "undefined") {
+      loadPreset("frontend_glob");
+    }
+  </script>
+</body>
+</html>

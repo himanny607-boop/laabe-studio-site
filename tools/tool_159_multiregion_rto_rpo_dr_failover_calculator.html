@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Multi-Region DR RTO/RPO Failover Calculator &amp; Object Lock Evaluator — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline multi-region disaster recovery RTO/RPO SLA calculator, S3/GCS Object Lock immutable ransomware backup scorer, outage financial exposure modeler, and interactive SVG failover Gantt timeline.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Multi-Region DR RTO/RPO Failover Calculator &amp; Object Lock Evaluator — Laabe Studio">
+  <meta property="og:description" content="Model multi-region failover phases vs target RTO/RPO SLAs, score Object Lock ransomware immutability, estimate hourly outage losses, and export DR runbooks 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Multi-Region DR RTO RPO Failover Calculator and Object Lock Evaluator",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What is the difference between RTO and RPO in multi-region disaster recovery?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Recovery Time Objective (RTO) is the maximum tolerable downtime from outage detection through database promotion, DNS cutover, and service verification. Recovery Point Objective (RPO) is the maximum tolerable data loss window determined by snapshot intervals plus asynchronous cross-region replication lag."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why is Object Lock Compliance mode stronger than Governance mode against ransomware?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "In S3 Object Lock Governance mode, a compromised IAM administrator with s3:BypassGovernanceRetention can still shorten retention and delete backups. Compliance mode prevents even the AWS root user from overwriting or deleting locked objects until retention expires."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does my DR topology, SLA target, or hourly revenue loss leave my browser?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All RTO/RPO calculations, Object Lock scoring, SVG timeline rendering, and Markdown/JSON runbook exports execute 100% locally in browser memory."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.2), transparent 72%), radial-gradient(660px 440px at 86% 20%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1020px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus { border-color: var(--border-gold); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.4px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    th { background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.8px; padding: 10px; max-height: 165px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 164 Tools</a>
+        <a href="./tool_148_incident_response_severity_sla_runbook_builder.html">Tool 148: Incident Command</a>
+        <a href="./tool_160_cissp_domain_readiness_gap_analyzer.html">Tool 160 Milestone</a>
+        <a href="https://buy.stripe.com/14A4gBbr9gsHagP7PFfQI19" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-72 600-SKU Vault ($499) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 159 &middot; 41&times;4 Matrix (v41.0) &middot; Multi-Region DR &amp; Continuity</span>
+        <span class="pill pill-privacy">RTO / RPO SLA Math &middot; Object Lock Immutability &middot; SVG Failover Timeline</span>
+      </div>
+      <h1>Offline Multi-Region DR RTO/RPO Failover &amp; Object Lock Evaluator</h1>
+      <p>Verify whether your <strong>multi-region disaster recovery</strong> failover sequence meets contractual <strong>RTO &amp; RPO SLAs</strong>, score ransomware resilience across <strong>S3/GCS Object Lock</strong> immutability &amp; cross-account vault isolation, visualize phase bottlenecks in an <strong>SVG Failover Gantt Timeline</strong>, and export audit-ready DR runbooks 100% locally.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Continuity Architecture:</strong> Recovery timings, SLA penalties, backup vault posture, and hourly outage costs never leave browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">SVG FAILOVER GANTT &middot; OBJECT LOCK COMPLIANCE SCORE &middot; TERRAFORM + MD EXPORT</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">DR Architectures:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('warm_standby', this)">SaaS Warm Standby (Target RTO 30m / RPO 5m)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('active_active', this)">FinTech Tier-0 Active-Active (Target RTO 5m / RPO 1m)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('legacy_breach', this)">Legacy Backup &amp; Restore (RTO Breach + Ransomware Exposed)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Target SLAs, Failover Phase Timings &amp; Immutability</span>
+            <span id="slaBadge" class="badge b-pass">SLA COMPLIANT</span>
+          </div>
+
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="targetRto">Target SLA RTO (Minutes)</label>
+              <input type="number" id="targetRto" value="30" min="1" step="1" oninput="calcDr()">
+            </div>
+            <div>
+              <label class="field-lbl" for="targetRpo">Target SLA RPO (Minutes)</label>
+              <input type="number" id="targetRpo" value="5" min="0" step="0.5" oninput="calcDr()">
+            </div>
+            <div>
+              <label class="field-lbl" for="tDetect">1. Outage Detection &amp; Alert (Min)</label>
+              <input type="number" id="tDetect" value="3" min="0" step="0.5" oninput="calcDr()">
+            </div>
+            <div>
+              <label class="field-lbl" for="tDecide">2. Triage &amp; Failover Go/No-Go (Min)</label>
+              <input type="number" id="tDecide" value="5" min="0" step="0.5" oninput="calcDr()">
+            </div>
+            <div>
+              <label class="field-lbl" for="tDb">3. DB Replica Promote / Restore (Min)</label>
+              <input type="number" id="tDb" value="9" min="0" step="0.5" oninput="calcDr()">
+            </div>
+            <div>
+              <label class="field-lbl" for="tDns">4. DNS / Global LB Cutover TTL (Min)</label>
+              <input type="number" id="tDns" value="4" min="0" step="0.5" oninput="calcDr()">
+            </div>
+            <div>
+              <label class="field-lbl" for="tVerify">5. App Warmup &amp; Smoke Check (Min)</label>
+              <input type="number" id="tVerify" value="4" min="0" step="0.5" oninput="calcDr()">
+            </div>
+            <div>
+              <label class="field-lbl" for="repInterval">Backup / WAL Sync Interval (Min)</label>
+              <input type="number" id="repInterval" value="2" min="0" step="0.5" oninput="calcDr()">
+            </div>
+            <div>
+              <label class="field-lbl" for="repLag">Cross-Region Replication Lag (Min)</label>
+              <input type="number" id="repLag" value="1" min="0" step="0.2" oninput="calcDr()">
+            </div>
+            <div>
+              <label class="field-lbl" for="hourlyCost">Outage Revenue + SLA Cost ($/hr)</label>
+              <input type="number" id="hourlyCost" value="18000" min="0" step="500" oninput="calcDr()">
+            </div>
+            <div>
+              <label class="field-lbl" for="objLock">S3/GCS Object Lock Mode</label>
+              <select id="objLock" onchange="calcDr()">
+                <option value="compliance">COMPLIANCE Mode (WORM Strict)</option>
+                <option value="governance">GOVERNANCE Mode (Admin Bypassable)</option>
+                <option value="none">None (Mutable Backups)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="retentionDays">Object Lock Retention (Days)</label>
+              <input type="number" id="retentionDays" value="35" min="0" step="1" oninput="calcDr()">
+            </div>
+            <div>
+              <label class="field-lbl" for="crossAccount">Cross-Account Air-Gapped Vault?</label>
+              <select id="crossAccount" onchange="calcDr()">
+                <option value="yes">Yes — Isolated Backup Account + KMS</option>
+                <option value="no">No — Same Production Account</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="drillDays">Last Verified Restore Drill (Days Ago)</label>
+              <input type="number" id="drillDays" value="45" min="0" step="5" oninput="calcDr()">
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" onclick="downloadDrMd()">Export DR Runbook (.md)</button>
+            <button type="button" class="btn" onclick="downloadJson()">Export Audit JSON</button>
+            <button type="button" class="btn" onclick="copyBrief()">Copy Executive Summary</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Failover Timeline SVG, Object Lock Score &amp; Exposure</span>
+            <span id="immutBadge" class="badge b-pass">IMMUTABILITY: 95/100</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Actual RTO</div>
+              <div class="kpi-val" id="kpiRto">0m</div>
+              <div class="kpi-sub" id="kpiRtoSub">Target: 30m</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Actual RPO</div>
+              <div class="kpi-val" id="kpiRpo" style="color:var(--sky);">0m</div>
+              <div class="kpi-sub" id="kpiRpoSub">Target: 5m</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Immutability</div>
+              <div class="kpi-val" id="kpiImmut" style="color:var(--emerald);">0/100</div>
+              <div class="kpi-sub" id="kpiImmutSub">Ransomware grade</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Outage Exposure</div>
+              <div class="kpi-val" id="kpiLoss" style="color:var(--amber);">$0</div>
+              <div class="kpi-sub">Per failover event</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="ganttSvg"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>DR Control Dimension</th>
+                  <th>Measured</th>
+                  <th>Verdict</th>
+                  <th>Recommendation</th>
+                </tr>
+              </thead>
+              <tbody id="drTableBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--gold-400);margin-bottom:6px;">Terraform S3 Object Lock Compliance Vault Snippet</div>
+          <pre class="code-box" id="tfBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate Multi-Region DR Posture, Backup Vault &amp; Object Lock Compliance Audits?</h2>
+        <p>Pair this offline RTO/RPO failover calculator with <strong>LS-84 ResilientDR Pro (Multi-Region Backup &amp; Object Lock Compliance CLI)</strong> &mdash; or unlock all 78+ zero-dependency Python DevSecOps CLIs and 600+ commercial studio assets in the flagship <strong>LS-72 600-SKU 50-Seat Enterprise Master Vault ($499 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/14A4gBbr9gsHagP7PFfQI19" target="_blank" rel="noopener noreferrer">Unlock LS-72 600-SKU Vault ($499) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=multiregion_rto_rpo_dr_failover_calculator#products" target="_blank" rel="noopener noreferrer">Explore LS-84 &amp; Full Catalog &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 159 of 164 &middot; Zero Backend &middot; 100% Offline (41&times;4 Matrix v41.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 164 Free Tools</a> &middot; <a href="./tool_160_cissp_domain_readiness_gap_analyzer.html">Tool 160 Milestone</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      warm_standby: { targetRto: 30, targetRpo: 5, tDetect: 3, tDecide: 5, tDb: 9, tDns: 4, tVerify: 4, repInterval: 2, repLag: 1, hourlyCost: 18000, objLock: "compliance", retentionDays: 35, crossAccount: "yes", drillDays: 45 },
+      active_active: { targetRto: 5, targetRpo: 1, tDetect: 0.5, tDecide: 0.5, tDb: 1.5, tDns: 1, tVerify: 0.5, repInterval: 0.2, repLag: 0.3, hourlyCost: 95000, objLock: "compliance", retentionDays: 90, crossAccount: "yes", drillDays: 20 },
+      legacy_breach: { targetRto: 60, targetRpo: 15, tDetect: 12, tDecide: 18, tDb: 48, tDns: 15, tVerify: 12, repInterval: 60, repLag: 8, hourlyCost: 12000, objLock: "none", retentionDays: 0, crossAccount: "no", drillDays: 240 }
+    };
+
+    let lastCalc = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function val(id) { return Math.max(0, parseFloat(document.getElementById(id).value) || 0); }
+
+    function calcDr() {
+      const targetRto = Math.max(0.5, val("targetRto"));
+      const targetRpo = val("targetRpo");
+      const phases = [
+        { name: "Detect", mins: val("tDetect"), color: "#60A5FA" },
+        { name: "Triage/Go", mins: val("tDecide"), color: "#A78BFA" },
+        { name: "DB Promote", mins: val("tDb"), color: "#F3CF8A" },
+        { name: "DNS Cutover", mins: val("tDns"), color: "#FBBF24" },
+        { name: "Verify", mins: val("tVerify"), color: "#4ADE80" }
+      ];
+      const actualRto = phases.reduce((s, p) => s + p.mins, 0);
+      const repInterval = val("repInterval");
+      const repLag = val("repLag");
+      const actualRpo = repInterval + repLag;
+      const hourlyCost = val("hourlyCost");
+      const objLock = document.getElementById("objLock").value;
+      const retentionDays = val("retentionDays");
+      const crossAccount = document.getElementById("crossAccount").value;
+      const drillDays = val("drillDays");
+
+      const rtoPass = actualRto <= targetRto;
+      const rpoPass = actualRpo <= targetRpo;
+
+      // Immutability score 0..100
+      let immut = 0;
+      if (objLock === "compliance") immut += 45;
+      else if (objLock === "governance") immut += 22;
+      if (retentionDays >= 30) immut += 20;
+      else if (retentionDays >= 14) immut += 12;
+      else if (retentionDays >= 7) immut += 6;
+      if (crossAccount === "yes") immut += 20;
+      if (drillDays <= 90) immut += 15;
+      else if (drillDays <= 180) immut += 7;
+
+      const outageCost = Math.round((actualRto / 60) * hourlyCost);
+      const rtoMargin = targetRto - actualRto;
+
+      document.getElementById("kpiRto").textContent = actualRto.toFixed(1) + "m";
+      document.getElementById("kpiRto").style.color = rtoPass ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiRtoSub").textContent = rtoPass ? ("+" + rtoMargin.toFixed(1) + "m headroom") : ("BREACH by " + Math.abs(rtoMargin).toFixed(1) + "m");
+
+      document.getElementById("kpiRpo").textContent = actualRpo.toFixed(1) + "m";
+      document.getElementById("kpiRpo").style.color = rpoPass ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiRpoSub").textContent = "Target: " + targetRpo.toFixed(1) + "m";
+
+      document.getElementById("kpiImmut").textContent = immut + "/100";
+      document.getElementById("kpiImmut").style.color = immut >= 80 ? "var(--emerald)" : immut >= 55 ? "var(--amber)" : "var(--rose)";
+      document.getElementById("kpiImmutSub").textContent = objLock.toUpperCase() + " · " + retentionDays + "d lock";
+
+      document.getElementById("kpiLoss").textContent = "$" + outageCost.toLocaleString("en-US");
+
+      const slaBadge = document.getElementById("slaBadge");
+      if (rtoPass && rpoPass) {
+        slaBadge.textContent = "RTO + RPO SLA PASS";
+        slaBadge.className = "badge b-pass";
+      } else {
+        slaBadge.textContent = "SLA BREACH DETECTED";
+        slaBadge.className = "badge b-crit";
+      }
+
+      const immutBadge = document.getElementById("immutBadge");
+      immutBadge.textContent = "IMMUTABILITY: " + immut + "/100";
+      immutBadge.className = "badge " + (immut >= 80 ? "b-pass" : immut >= 55 ? "b-med" : "b-crit");
+
+      renderGanttSvg(phases, actualRto, targetRto);
+
+      const rows = [
+        { dim: "End-to-End Failover RTO", val: actualRto.toFixed(1) + " min vs " + targetRto + " min", cls: rtoPass ? "b-pass" : "b-crit", st: rtoPass ? "PASS" : "BREACH", rec: rtoPass ? "Meets contractual RTO with " + rtoMargin.toFixed(1) + "m buffer." : "Shorten DB restore/promote (use warm replica) and lower Route53/DNS TTL to 60s." },
+        { dim: "Worst-Case Data Loss RPO", val: actualRpo.toFixed(1) + " min vs " + targetRpo + " min", cls: rpoPass ? "b-pass" : "b-crit", st: rpoPass ? "PASS" : "BREACH", rec: rpoPass ? "Within acceptable RPO ceiling." : "Switch from periodic snapshots to continuous WAL/CDC cross-region replication." },
+        { dim: "Object Lock Ransomware Shield", val: objLock.toUpperCase() + " (" + retentionDays + "d)", cls: objLock === "compliance" && retentionDays >= 30 ? "b-pass" : objLock === "governance" ? "b-med" : "b-crit", st: objLock === "compliance" ? "STRONG" : objLock === "governance" ? "WARN" : "EXPOSED", rec: objLock === "compliance" ? "WORM Compliance lock blocks root/admin deletion." : "Enable Object Lock COMPLIANCE mode with >=30-day retention." },
+        { dim: "Cross-Account Air-Gap Isolation", val: crossAccount === "yes" ? "Isolated Vault Account" : "Same Prod Account", cls: crossAccount === "yes" ? "b-pass" : "b-crit", st: crossAccount === "yes" ? "ISOLATED" : "RISK", rec: crossAccount === "yes" ? "Blast radius contained if prod IAM is compromised." : "Replicate immutable backups to a separate AWS/GCP account with dedicated KMS key." },
+        { dim: "Verified Restore Drill Freshness", val: drillDays + " days ago", cls: drillDays <= 90 ? "b-pass" : drillDays <= 180 ? "b-med" : "b-crit", st: drillDays <= 90 ? "FRESH" : "STALE", rec: drillDays <= 90 ? "Quarterly restore verification cadence satisfied." : "Untested backups fail silently. Schedule automated quarterly chaos/restore drills." }
+      ];
+      document.getElementById("drTableBody").innerHTML = rows.map(r => `<tr>
+        <td><strong>${r.dim}</strong></td>
+        <td class="mono">${r.val}</td>
+        <td><span class="badge ${r.cls}">${r.st}</span></td>
+        <td style="color:var(--text-secondary);font-size:10.9px;">${r.rec}</td>
+      </tr>`).join("");
+
+      const tf = `resource "aws_s3_bucket_object_lock_configuration" "dr_immutable_vault" {
+  bucket = aws_s3_bucket.dr_backup_vault.id
+  rule {
+    default_retention {
+      mode = "COMPLIANCE"
+      days = ${Math.max(30, Math.round(retentionDays))}
+    }
+  }
+}
+# Target SLA: RTO <= ${targetRto}m (Measured ${actualRto.toFixed(1)}m) | RPO <= ${targetRpo}m (Measured ${actualRpo.toFixed(1)}m)`;
+      document.getElementById("tfBox").textContent = tf;
+
+      lastCalc = { targetRto, targetRpo, actualRto, actualRpo, rtoPass, rpoPass, immut, outageCost, phases, rows, tf };
+    }
+
+    function renderGanttSvg(phases, actualRto, targetRto) {
+      const maxAxis = Math.max(actualRto, targetRto, 1) * 1.15;
+      const leftPad = 94;
+      const plotW = 485;
+      let cursor = 0;
+      let svg = `<svg viewBox="0 0 610 176" width="100%" height="176" xmlns="http://www.w3.org/2000/svg">`;
+      svg += `<text x="12" y="16" fill="#A6B0C2" font-size="10" font-family="ui-monospace,monospace">FAILOVER EXECUTION TIMELINE (MINUTES) VS TARGET RTO DEADLINE</text>`;
+
+      phases.forEach((p, idx) => {
+        const y = 30 + idx * 25;
+        const x = leftPad + (cursor / maxAxis) * plotW;
+        const w = Math.max(4, (p.mins / maxAxis) * plotW);
+        svg += `<text x="12" y="${y + 13}" fill="#D9E1EE" font-size="10.5" font-family="ui-monospace,monospace">${p.name}</text>`;
+        svg += `<rect x="${leftPad}" y="${y + 2}" width="${plotW}" height="15" rx="4" fill="rgba(255,255,255,0.03)"/>`;
+        svg += `<rect x="${x.toFixed(1)}" y="${y + 2}" width="${w.toFixed(1)}" height="15" rx="4" fill="${p.color}" opacity="0.88"/>`;
+        svg += `<text x="${Math.min(595, x + w + 6).toFixed(1)}" y="${y + 13}" fill="#F5F7FA" font-size="9.8" font-family="ui-monospace,monospace">${p.mins.toFixed(1)}m</text>`;
+        cursor += p.mins;
+      });
+
+      const targetX = leftPad + (targetRto / maxAxis) * plotW;
+      svg += `<line x1="${targetX.toFixed(1)}" y1="24" x2="${targetX.toFixed(1)}" y2="158" stroke="#F87171" stroke-width="1.8" stroke-dasharray="4 3"/>`;
+      svg += `<text x="${Math.min(545, targetX + 4).toFixed(1)}" y="169" fill="#FECACA" font-size="9.8" font-family="ui-monospace,monospace" font-weight="700">Target RTO: ${targetRto}m</text>`;
+      svg += `<text x="${leftPad}" y="169" fill="#4ADE80" font-size="9.8" font-family="ui-monospace,monospace">Total Measured RTO: ${actualRto.toFixed(1)}m</text>`;
+      svg += `</svg>`;
+      document.getElementById("ganttSvg").innerHTML = svg;
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const p = PRESETS[key] || PRESETS.warm_standby;
+      Object.keys(p).forEach(k => {
+        const el = document.getElementById(k);
+        if (el) el.value = p[k];
+      });
+      calcDr();
+    }
+
+    function downloadFile(name, content, type) {
+      const blob = new Blob([content], { type });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    function downloadDrMd() {
+      if (!lastCalc) return;
+      const lines = [
+        "# Multi-Region DR RTO/RPO & Object Lock Evaluation Report",
+        "",
+        `- **Measured RTO**: ${lastCalc.actualRto.toFixed(1)} min (Target: ${lastCalc.targetRto} min — ${lastCalc.rtoPass ? "PASS" : "BREACH"})`,
+        `- **Measured RPO**: ${lastCalc.actualRpo.toFixed(1)} min (Target: ${lastCalc.targetRpo} min — ${lastCalc.rpoPass ? "PASS" : "BREACH"})`,
+        `- **Ransomware Immutability Score**: ${lastCalc.immut}/100`,
+        `- **Estimated Financial Exposure / Incident**: $${lastCalc.outageCost.toLocaleString("en-US")}`,
+        "",
+        "## Failover Phase Breakdown",
+        ...lastCalc.phases.map(p => `- **${p.name}**: ${p.mins.toFixed(1)} min`),
+        "",
+        "## Object Lock Terraform Baseline",
+        "```hcl",
+        lastCalc.tf,
+        "```"
+      ];
+      downloadFile("multiregion_dr_rto_rpo_runbook.md", lines.join("\n"), "text/markdown");
+      showToast("Exported multiregion_dr_rto_rpo_runbook.md");
+    }
+
+    function downloadJson() {
+      if (!lastCalc) return;
+      downloadFile("multiregion_dr_audit.json", JSON.stringify(lastCalc, null, 2), "application/json");
+      showToast("Exported multiregion_dr_audit.json");
+    }
+
+    function copyBrief() {
+      if (!lastCalc) return;
+      const txt = `DR Audit Summary: Actual RTO ${lastCalc.actualRto.toFixed(1)}m (Target ${lastCalc.targetRto}m) | Actual RPO ${lastCalc.actualRpo.toFixed(1)}m (Target ${lastCalc.targetRpo}m) | Immutability ${lastCalc.immut}/100 | Outage Exposure $${lastCalc.outageCost.toLocaleString("en-US")}`;
+      navigator.clipboard.writeText(txt).then(() => showToast("Copied executive DR summary"));
+    }
+
+    loadPreset("warm_standby", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

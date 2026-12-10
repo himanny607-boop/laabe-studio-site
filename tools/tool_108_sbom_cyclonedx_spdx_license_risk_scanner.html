@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline CycloneDX &amp; SPDX SBOM License Risk &amp; Dependency Graph Scanner — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline CycloneDX (v1.4-1.6) &amp; SPDX (v2.2-2.3) JSON SBOM license compliance scanner. Detect GPL, AGPL, and SSPL copyleft viral contagion chains, trace transitive dependency paths in an inline SVG risk graph, audit missing PURLs/hashes, and export THIRD-PARTY-NOTICES — Tool 108 of the 108-Tool 27x4 Matrix v27.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline CycloneDX &amp; SPDX SBOM License Risk &amp; Dependency Graph Scanner — Laabe Studio">
+  <meta property="og:description" content="Scan CycloneDX and SPDX JSON SBOMs offline for AGPL/GPL/SSPL copyleft contagion, visualize transitive dependency risk graphs in SVG, and generate THIRD-PARTY-NOTICES.txt.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline CycloneDX and SPDX SBOM License Risk and Dependency Graph Scanner",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why are AGPL-3.0, GPL-3.0, and SSPL-1.0 flagged as high commercial contagion risks in an SBOM?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Strong copyleft and network-copyleft licenses (AGPL, SSPL, GPL) can obligate proprietary SaaS or distributed software products to disclose source code under the same license if linked or bundled without a commercial exception."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can this scanner auto-detect both CycloneDX and SPDX JSON SBOMs offline?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. It automatically identifies bomFormat:'CycloneDX' (components + dependencies) and spdxVersion:'SPDX-2.x' (packages + relationships) and traces BFS dependency chains from the root application to every flagged license."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this SBOM scanner upload our proprietary dependency inventory?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All JSON parsing, SPDX license risk classification, BFS graph tracing, SVG rendering, and THIRD-PARTY-NOTICES generation run 100% locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 980px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.18fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .form-row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (max-width: 600px) { .form-row-2 { grid-template-columns: 1fr; } }
+    input[type="text"], input[type="number"], select, textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.3px; padding: 8px 10px; outline: none;
+    }
+    textarea { min-height: 220px; resize: vertical; line-height: 1.44; }
+    input:focus, select:focus, textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 240px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.44; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 13.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; word-break: break-all; }
+    .kpi-sub { font-size: 10.5px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 240px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.2px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); word-break: break-all; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-info { background: rgba(96, 165, 250, 0.18); color: var(--sky); }
+    .tab-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 108 Tools</a>
+        <a href="./tool_105_jwt_jwk_jwks_keyset_auditor.html">JWKS Keyset Auditor</a>
+        <a href="./tool_107_docker_compose_hardening_lint_analyzer.html">Docker Compose Linter</a>
+        <a href="./tool_100_laabe_100th_offline_security_posture_scorecard.html">100th Scorecard</a>
+        <a href="https://buy.stripe.com/cNicN77aT0tJcoX2vlfQI0S" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-55 SBOMDiff ($89) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 108 &middot; 27&times;4 Matrix (v27.0) &middot; SBOM CycloneDX / SPDX License Scanner</span>
+        <span class="pill pill-privacy">Transitive Copyleft Graph &middot; Zero-Cloud</span>
+      </div>
+      <h1>Offline CycloneDX &amp; SPDX SBOM License Risk &amp; Dependency Graph Scanner</h1>
+      <p>Audit <strong>CycloneDX (1.4&ndash;1.6)</strong> and <strong>SPDX (2.2&ndash;2.3)</strong> JSON Software Bills of Materials completely locally. Classify <strong>Strong Copyleft / Network Copyleft</strong> (<code>AGPL</code>, <code>GPL</code>, <code>SSPL</code>), <strong>Weak Copyleft</strong> (<code>LGPL</code>, <code>MPL</code>), <strong>Permissive</strong> (<code>MIT</code>, <code>Apache-2.0</code>, <code>BSD</code>), and <strong>Unknown / NOASSERTION</strong> packages, trace exact <strong>BFS transitive contagion chains</strong> in an inline <strong>SVG Dependency Risk Graph</strong> across <strong>10 rules (SBM001&ndash;SBM010)</strong>, and generate <code>THIRD-PARTY-NOTICES.txt</code>.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud M&amp;A &amp; Compliance Due Diligence:</strong> Scan proprietary product SBOMs offline in RAM — zero package names or versions leave your workstation.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">CYCLONEDX + SPDX 2.3 BFS ENGINE</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">SBOM Scenarios:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('cdx_contagion', this)">CRITICAL CycloneDX 1.5 with Transitive AGPL-3.0 &amp; GPL-3.0 Contagion</button>
+        <button type="button" class="chip-btn" onclick="loadSample('cdx_clean', this)">A+ Commercial-Clean CycloneDX (100% MIT / Apache-2.0 / BSD-3 + SHA-256)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('spdx_mixed', this)">HIGH SPDX 2.3 with SSPL-1.0 + NOASSERTION + LGPL-2.1</button>
+        <button type="button" class="chip-btn" onclick="loadSample('cdx_dual', this)">Dual-Licensed (MIT OR GPL-2.0) + Weak Copyleft MPL-2.0 Review</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. CycloneDX or SPDX JSON SBOM Input</span>
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--sky);">Auto-Detect Format</span>
+          </div>
+          <div class="field">
+            <label for="sbomInput">Paste CycloneDX JSON or SPDX 2.x JSON Document</label>
+            <textarea id="sbomInput" spellcheck="false" style="min-height:330px;" oninput="runSbomScan()"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-primary" onclick="runSbomScan()">Scan SBOM &amp; Graph</button>
+            <button type="button" class="btn" onclick="copyNotices()">Copy THIRD-PARTY-NOTICES</button>
+            <button type="button" class="btn" onclick="downloadMd()">Export .md Audit</button>
+            <button type="button" class="btn" onclick="downloadJson()">Export .json</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Dependency Risk Graph, License Breakdown &amp; 10-Rule Audit</span>
+            <span id="gradeBadge" class="badge b-crit">COPYLEFT RISK</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">SBOM Format &amp; Components</div>
+              <div class="kpi-val" id="kpiFmt">-</div>
+              <div class="kpi-sub" id="kpiFmtSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Strong Copyleft / Viral</div>
+              <div class="kpi-val" id="kpiStrong">-</div>
+              <div class="kpi-sub" id="kpiStrongSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Weak / Unknown Licenses</div>
+              <div class="kpi-val" id="kpiWeak">-</div>
+              <div class="kpi-sub" id="kpiWeakSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Compliance Score</div>
+              <div class="kpi-val" id="kpiScore">-</div>
+              <div class="kpi-sub" id="kpiScoreSub">-</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="sbomSvgWrap"></div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Component License Risk &amp; Transitive Path Inventory</div>
+          <div class="table-wrap" style="max-height:170px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Package / Version</th>
+                  <th>License</th>
+                  <th>Tier</th>
+                  <th>Contagion Path from Root</th>
+                </tr>
+              </thead>
+              <tbody id="compBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">10-Rule SBOM Supply-Chain &amp; Legal Audit (SBM001&ndash;SBM010)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:74px;">Rule</th>
+                  <th style="width:76px;">Status</th>
+                  <th>Compliance Finding</th>
+                </tr>
+              </thead>
+              <tbody id="rulesBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Auto-Generated THIRD-PARTY-NOTICES.txt Attribution Bundle</div>
+          <pre class="code-box" id="noticesBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate Release-to-Release SBOM Diffs, Copyleft Gates &amp; NTIA Minimum Elements in CI</h2>
+        <p>Pair this offline CycloneDX/SPDX license risk scanner with <strong>LS-55 SBOMDiff Pro ($89)</strong> for zero-dependency Python SBOM regression diffs and CI build gates, or unlock all 60+ AppSec toolkits in the <strong>LS-57 500-SKU Enterprise Master Vault ($399)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/cNicN77aT0tJcoX2vlfQI0S" target="_blank" rel="noopener noreferrer">Direct Checkout LS-55 ($89) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/5kQ8wRan50tJex5c5VfQI0U" target="_blank" rel="noopener noreferrer">Unlock LS-57 Vault ($399) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 108: Offline CycloneDX / SPDX SBOM License Risk Scanner (27&times;4 Matrix v27.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 108 Free Tools</a> &middot; <a href="./tool_107_docker_compose_hardening_lint_analyzer.html">Tool 107: Docker Compose Linter</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    function escHtml(s) {
+      return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    const SAMPLES = {
+      cdx_contagion: JSON.stringify({
+        bomFormat: "CycloneDX",
+        specVersion: "1.5",
+        metadata: { component: { "bom-ref": "app-root", name: "laabe-saas-billing", version: "3.2.0" } },
+        components: [
+          { "bom-ref": "pkg-http", name: "fast-http-router", version: "2.4.1", purl: "pkg:npm/fast-http-router@2.4.1", licenses: [{ license: { id: "MIT" } }], hashes: [{ alg: "SHA-256", content: "ab12cd34" }] },
+          { "bom-ref": "pkg-pdf", name: "invoice-pdf-bridge", version: "1.8.0", purl: "pkg:npm/invoice-pdf-bridge@1.8.0", licenses: [{ license: { id: "Apache-2.0" } }], hashes: [{ alg: "SHA-256", content: "ef56ab78" }] },
+          { "bom-ref": "pkg-agpl", name: "ghost-render-engine", version: "5.1.2", purl: "pkg:npm/ghost-render-engine@5.1.2", licenses: [{ license: { id: "AGPL-3.0-only" } }] },
+          { "bom-ref": "pkg-gpl", name: "font-shaper-native", version: "0.9.4", licenses: [{ license: { id: "GPL-3.0-or-later" } }] },
+          { "bom-ref": "pkg-lgpl", name: "csv-locale-pack", version: "3.0.1", purl: "pkg:npm/csv-locale-pack@3.0.1", licenses: [{ license: { id: "LGPL-2.1-only" } }], hashes: [{ alg: "SHA-256", content: "99aa11bb" }] }
+        ],
+        dependencies: [
+          { ref: "app-root", dependsOn: ["pkg-http", "pkg-pdf", "pkg-lgpl"] },
+          { ref: "pkg-pdf", dependsOn: ["pkg-agpl", "pkg-gpl"] }
+        ]
+      }, null, 2),
+      cdx_clean: JSON.stringify({
+        bomFormat: "CycloneDX",
+        specVersion: "1.6",
+        metadata: { component: { "bom-ref": "app-root", name: "laabe-edge-cli", version: "4.0.0" } },
+        components: [
+          { "bom-ref": "c1", name: "serde-json-core", version: "1.0.128", purl: "pkg:cargo/serde-json-core@1.0.128", licenses: [{ license: { id: "MIT" } }], hashes: [{ alg: "SHA-256", content: "11223344" }] },
+          { "bom-ref": "c2", name: "ring-crypto-util", version: "0.17.8", purl: "pkg:cargo/ring-crypto-util@0.17.8", licenses: [{ license: { id: "ISC" } }], hashes: [{ alg: "SHA-256", content: "22334455" }] },
+          { "bom-ref": "c3", name: "tokio-lite", version: "1.40.0", purl: "pkg:cargo/tokio-lite@1.40.0", licenses: [{ license: { id: "Apache-2.0" } }], hashes: [{ alg: "SHA-256", content: "33445566" }] },
+          { "bom-ref": "c4", name: "zstd-bindings", version: "0.13.2", purl: "pkg:cargo/zstd-bindings@0.13.2", licenses: [{ license: { id: "BSD-3-Clause" } }], hashes: [{ alg: "SHA-256", content: "44556677" }] }
+        ],
+        dependencies: [
+          { ref: "app-root", dependsOn: ["c1", "c2", "c3"] },
+          { ref: "c3", dependsOn: ["c4"] }
+        ]
+      }, null, 2),
+      spdx_mixed: JSON.stringify({
+        spdxVersion: "SPDX-2.3",
+        SPDXID: "SPDXRef-DOCUMENT",
+        name: "analytics-platform-sbom",
+        packages: [
+          { SPDXID: "SPDXRef-App", name: "analytics-api", versionInfo: "2.1.0", licenseConcluded: "MIT" },
+          { SPDXID: "SPDXRef-DocDB", name: "docstore-driver", versionInfo: "6.5.0", licenseConcluded: "SSPL-1.0", externalRefs: [{ referenceType: "purl", referenceLocator: "pkg:pypi/docstore-driver@6.5.0" }] },
+          { SPDXID: "SPDXRef-Legacy", name: "internal-xml-helper", versionInfo: "0.4.2", licenseConcluded: "NOASSERTION" },
+          { SPDXID: "SPDXRef-Img", name: "codec-lgpl", versionInfo: "1.9.1", licenseConcluded: "LGPL-3.0-only", externalRefs: [{ referenceType: "purl", referenceLocator: "pkg:pypi/codec-lgpl@1.9.1" }] }
+        ],
+        relationships: [
+          { spdxElementId: "SPDXRef-DOCUMENT", relationshipType: "DESCRIBES", relatedSpdxElement: "SPDXRef-App" },
+          { spdxElementId: "SPDXRef-App", relationshipType: "DEPENDS_ON", relatedSpdxElement: "SPDXRef-DocDB" },
+          { spdxElementId: "SPDXRef-App", relationshipType: "DEPENDS_ON", relatedSpdxElement: "SPDXRef-Img" },
+          { spdxElementId: "SPDXRef-DocDB", relationshipType: "DEPENDS_ON", relatedSpdxElement: "SPDXRef-Legacy" }
+        ]
+      }, null, 2),
+      cdx_dual: JSON.stringify({
+        bomFormat: "CycloneDX",
+        specVersion: "1.5",
+        metadata: { component: { "bom-ref": "app-root", name: "web-studio", version: "1.2.0" } },
+        components: [
+          { "bom-ref": "d1", name: "dual-parser", version: "3.1.0", purl: "pkg:npm/dual-parser@3.1.0", licenses: [{ expression: "(MIT OR GPL-2.0-only)" }], hashes: [{ alg: "SHA-256", content: "a1b2c3d4" }] },
+          { "bom-ref": "d2", name: "ca-roots-bundle", version: "2026.1", purl: "pkg:npm/ca-roots-bundle@2026.1", licenses: [{ license: { id: "MPL-2.0" } }], hashes: [{ alg: "SHA-256", content: "e5f6a7b8" }] }
+        ],
+        dependencies: [
+          { ref: "app-root", dependsOn: ["d1", "d2"] }
+        ]
+      }, null, 2)
+    };
+
+    function classifyLicense(expr) {
+      const s = (expr || "").trim();
+      if (!s || /^(NOASSERTION|NONE|UNKNOWN)$/i.test(s)) return { tier: "UNKNOWN", risk: "WARN" };
+      // Check permissive OR bypass (e.g. MIT OR GPL-2.0 -> can elect MIT)
+      if (/\bOR\b/i.test(s) && /\b(MIT|Apache-2\.0|BSD-2-Clause|BSD-3-Clause|ISC|0BSD)\b/i.test(s)) {
+        return { tier: "DUAL-PERMISSIVE", risk: "PASS" };
+      }
+      if (/\b(AGPL|SSPL|GPL-2|GPL-3|GPLv|EUPL|OSL-3|CPAL)/i.test(s) && !/\bLGPL/i.test(s)) {
+        return { tier: "STRONG-COPYLEFT", risk: "CRIT" };
+      }
+      if (/\b(LGPL|MPL-2|EPL-2|CDDL|CPL)/i.test(s)) {
+        return { tier: "WEAK-COPYLEFT", risk: "WARN" };
+      }
+      if (/\b(MIT|Apache-2\.0|BSD|ISC|0BSD|Unlicense|Zlib|CC0-1\.0|BSL-1\.0)\b/i.test(s)) {
+        return { tier: "PERMISSIVE", risk: "PASS" };
+      }
+      return { tier: "CUSTOM/REVIEW", risk: "WARN" };
+    }
+
+    function parseSbom(obj) {
+      if (obj.bomFormat === "CycloneDX" || Array.isArray(obj.components)) {
+        const rootRef = (obj.metadata && obj.metadata.component && (obj.metadata.component["bom-ref"] || obj.metadata.component.name)) || "root";
+        const rootName = (obj.metadata && obj.metadata.component && obj.metadata.component.name) || "Application Root";
+        const comps = (obj.components || []).map((c, idx) => {
+          const licList = (c.licenses || []).map(l => (l.license && (l.license.id || l.license.name)) || l.expression || "").filter(Boolean);
+          const lic = licList.join(" AND ") || "UNKNOWN";
+          return {
+            id: c["bom-ref"] || c.purl || ("comp-" + idx),
+            name: c.name || "unnamed",
+            version: c.version || "?",
+            purl: c.purl || "",
+            hasHash: Array.isArray(c.hashes) && c.hashes.length > 0,
+            license: lic,
+            ...classifyLicense(lic)
+          };
+        });
+        const edges = {};
+        (obj.dependencies || []).forEach(d => { edges[d.ref] = d.dependsOn || []; });
+        return { format: "CycloneDX " + (obj.specVersion || ""), rootRef, rootName, comps, edges };
+      }
+      if (obj.spdxVersion || Array.isArray(obj.packages)) {
+        let rootRef = "SPDXRef-DOCUMENT";
+        const descRel = (obj.relationships || []).find(r => r.relationshipType === "DESCRIBES");
+        if (descRel) rootRef = descRel.relatedSpdxElement;
+        const pkgs = obj.packages || [];
+        const rootPkg = pkgs.find(p => p.SPDXID === rootRef);
+        const rootName = rootPkg ? rootPkg.name : (obj.name || "SPDX Root");
+        const comps = pkgs.filter(p => p.SPDXID !== rootRef).map((p, idx) => {
+          const lic = p.licenseConcluded || p.licenseDeclared || "NOASSERTION";
+          const purlRef = (p.externalRefs || []).find(e => e.referenceType === "purl");
+          return {
+            id: p.SPDXID || ("pkg-" + idx),
+            name: p.name || "unnamed",
+            version: p.versionInfo || "?",
+            purl: purlRef ? purlRef.referenceLocator : "",
+            hasHash: Array.isArray(p.checksums) && p.checksums.length > 0,
+            license: lic,
+            ...classifyLicense(lic)
+          };
+        });
+        const edges = {};
+        (obj.relationships || []).forEach(r => {
+          if (r.relationshipType === "DEPENDS_ON") {
+            edges[r.spdxElementId] = edges[r.spdxElementId] || [];
+            edges[r.spdxElementId].push(r.relatedSpdxElement);
+          }
+        });
+        return { format: obj.spdxVersion || "SPDX-2.3", rootRef, rootName, comps, edges };
+      }
+      throw new Error("Unrecognized SBOM JSON (expected CycloneDX or SPDX 2.x)");
+    }
+
+    function computePaths(rootRef, rootName, comps, edges) {
+      const nameMap = { [rootRef]: rootName };
+      comps.forEach(c => { nameMap[c.id] = c.name; });
+      const paths = { [rootRef]: [rootName] };
+      const queue = [rootRef];
+      while (queue.length > 0) {
+        const cur = queue.shift();
+        const nexts = edges[cur] || [];
+        for (const nxt of nexts) {
+          if (!paths[nxt]) {
+            paths[nxt] = [...paths[cur], nameMap[nxt] || nxt];
+            queue.push(nxt);
+          }
+        }
+      }
+      return paths;
+    }
+
+    function renderSbomSvg(sbom, paths) {
+      const comps = sbom.comps.slice(0, 8);
+      const h = Math.max(138, comps.length * 36 + 34);
+      let svg = '<svg viewBox="0 0 650 ' + h + '" width="100%" height="' + h + '" xmlns="http://www.w3.org/2000/svg">';
+      svg += '<rect x="0" y="0" width="650" height="' + h + '" rx="8" fill="#0B1017"/>';
+      const midY = Math.round(h / 2);
+      svg += '<rect x="14" y="' + (midY - 22) + '" width="146" height="44" rx="8" fill="#141A24" stroke="#D9A75A" stroke-width="1.5"/>';
+      svg += '<text x="24" y="' + (midY - 4) + '" fill="#F3CF8A" font-family="monospace" font-size="9">ROOT APPLICATION</text>';
+      svg += '<text x="24" y="' + (midY + 12) + '" fill="#F5F7FA" font-family="monospace" font-size="10.5" font-weight="700">' + escHtml(sbom.rootName.slice(0,17)) + '</text>';
+
+      comps.forEach((c, idx) => {
+        const y = 16 + idx * 36;
+        const col = c.risk === "CRIT" ? "#F87171" : c.risk === "WARN" ? "#FBBF24" : "#4ADE80";
+        const depth = paths[c.id] ? (paths[c.id].length - 1) : 1;
+        const x = depth > 1 ? 375 : 225;
+        svg += '<path d="M160 ' + midY + ' C 195 ' + midY + ', 195 ' + (y+13) + ', ' + x + ' ' + (y+13) + '" fill="none" stroke="' + col + '" stroke-width="' + (c.risk === "CRIT" ? "2" : "1.2") + '" stroke-opacity="0.75"/>';
+        svg += '<rect x="' + x + '" y="' + y + '" width="260" height="26" rx="6" fill="#141A24" stroke="' + col + '"/>';
+        svg += '<text x="' + (x+8) + '" y="' + (y+17) + '" fill="#F5F7FA" font-family="monospace" font-size="10">' + escHtml(c.name.slice(0,18)) + '</text>';
+        svg += '<text x="' + (x+252) + '" y="' + (y+17) + '" text-anchor="end" fill="' + col + '" font-family="monospace" font-size="9.5" font-weight="700">' + escHtml(c.license.slice(0,15)) + '</text>';
+      });
+      svg += "</svg>";
+      return svg;
+    }
+
+    let lastScan = null;
+
+    function runSbomScan() {
+      const raw = document.getElementById("sbomInput").value || "";
+      let sbom;
+      try {
+        sbom = parseSbom(JSON.parse(raw));
+      } catch (e) {
+        document.getElementById("gradeBadge").className = "badge b-crit";
+        document.getElementById("gradeBadge").textContent = "PARSE ERROR";
+        document.getElementById("compBody").innerHTML = '<tr><td colspan="4" style="color:var(--rose);">' + escHtml(e.message) + '</td></tr>';
+        return;
+      }
+
+      const paths = computePaths(sbom.rootRef, sbom.rootName, sbom.comps, sbom.edges);
+      const strong = sbom.comps.filter(c => c.tier === "STRONG-COPYLEFT");
+      const weak = sbom.comps.filter(c => c.tier === "WEAK-COPYLEFT");
+      const unknown = sbom.comps.filter(c => c.tier === "UNKNOWN" || c.tier === "CUSTOM/REVIEW");
+      const noPurl = sbom.comps.filter(c => !c.purl);
+      const noHash = sbom.comps.filter(c => !c.hasHash);
+      const hasGraph = Object.keys(sbom.edges).length > 0;
+      const networkViral = strong.filter(c => /AGPL|SSPL/i.test(c.license));
+
+      const rules = [
+        { id: "SBM001", status: networkViral.length ? "CRIT" : "PASS", msg: networkViral.length ? ("Network-copyleft SaaS contagion detected (AGPL/SSPL): " + networkViral.map(c => c.name + " [" + c.license + "]").join(", ")) : "Zero AGPL / SSPL network-copyleft packages" },
+        { id: "SBM002", status: strong.length ? "CRIT" : "PASS", msg: strong.length ? (strong.length + " strong copyleft component(s) require legal counsel or replacement: " + strong.map(c => c.name).join(", ")) : "Zero strong copyleft (GPL/AGPL/SSPL) licenses" },
+        { id: "SBM003", status: weak.length ? "WARN" : "PASS", msg: weak.length ? (weak.length + " weak copyleft (LGPL/MPL) package(s) — verify dynamic linking & notice obligations") : "No weak copyleft components requiring linking separation" },
+        { id: "SBM004", status: unknown.length ? "WARN" : "PASS", msg: unknown.length ? (unknown.length + " component(s) have UNKNOWN / NOASSERTION license — resolve before release") : "100% of components declare explicit SPDX licenses" },
+        { id: "SBM005", status: noPurl.length ? "WARN" : "PASS", msg: noPurl.length ? (noPurl.length + " component(s) missing Package URL (purl) — weakens CVE correlation") : "100% PURL coverage across all components" },
+        { id: "SBM006", status: noHash.length ? "WARN" : "PASS", msg: noHash.length ? (noHash.length + " component(s) missing SHA-256 cryptographic hashes (NTIA/EO 14028 gap)") : "Cryptographic hashes recorded for every component" },
+        { id: "SBM007", status: hasGraph ? "PASS" : "WARN", msg: hasGraph ? ("Dependency graph verified (" + Object.keys(sbom.edges).length + " parent nodes mapped)") : "No dependency/relationship graph included in SBOM" },
+        { id: "SBM008", status: sbom.comps.some(c => !c.version || c.version === "?") ? "WARN" : "PASS", msg: "Component version completeness check completed" },
+        { id: "SBM009", status: sbom.comps.length > 0 ? "PASS" : "CRIT", msg: "SBOM format " + sbom.format + " contains " + sbom.comps.length + " inventoried dependencies" },
+        { id: "SBM010", status: "PASS", msg: "THIRD-PARTY-NOTICES.txt attribution bundle synthesized offline" }
+      ];
+
+      const crits = rules.filter(r => r.status === "CRIT").length;
+      const warns = rules.filter(r => r.status === "WARN").length;
+      const score = Math.max(0, 100 - crits * 25 - warns * 7);
+      const grade = crits === 0 && warns === 0 ? "A+" : crits === 0 && score >= 85 ? "A" : crits === 0 ? "B" : score >= 50 ? "C" : "F";
+
+      const gb = document.getElementById("gradeBadge");
+      gb.className = "badge " + (crits > 0 ? "b-crit" : warns > 0 ? "b-warn" : "b-pass");
+      gb.textContent = "GRADE " + grade + " (" + score + "/100)";
+
+      document.getElementById("kpiFmt").textContent = sbom.format + " · " + sbom.comps.length + " Pkgs";
+      document.getElementById("kpiFmtSub").textContent = "Root: " + sbom.rootName;
+      document.getElementById("kpiStrong").textContent = strong.length + " Viral Risk";
+      document.getElementById("kpiStrongSub").textContent = networkViral.length ? (networkViral.length + " AGPL/SSPL SaaS trigger!") : "Zero strong copyleft";
+      document.getElementById("kpiWeak").textContent = weak.length + " Weak / " + unknown.length + " Unk";
+      document.getElementById("kpiWeakSub").textContent = noPurl.length + " missing PURL";
+      document.getElementById("kpiScore").textContent = score + " / 100";
+      document.getElementById("kpiScoreSub").textContent = "Grade " + grade + " Commercial Readiness";
+
+      document.getElementById("sbomSvgWrap").innerHTML = renderSbomSvg(sbom, paths);
+      document.getElementById("compBody").innerHTML = sbom.comps.map(c => (
+        "<tr><td class=\"mono\"><strong>" + escHtml(c.name) + "</strong>@" + escHtml(c.version) + "</td>" +
+        "<td class=\"mono\">" + escHtml(c.license) + "</td>" +
+        "<td><span class=\"badge " + (c.risk === "CRIT" ? "b-crit" : c.risk === "WARN" ? "b-warn" : "b-pass") + "\">" + c.tier + "</span></td>" +
+        "<td class=\"mono\" style=\"font-size:10px;\">" + escHtml((paths[c.id] || [sbom.rootName, c.name]).join(" -> ")) + "</td></tr>"
+      )).join("");
+
+      document.getElementById("rulesBody").innerHTML = rules.map(r => (
+        "<tr><td class=\"mono\">" + r.id + "</td><td><span class=\"badge " + (r.status === "CRIT" ? "b-crit" : r.status === "WARN" ? "b-warn" : "b-pass") + "\">" + r.status + "</span></td><td>" + escHtml(r.msg) + "</td></tr>"
+      )).join("");
+
+      const notices = [
+        "THIRD-PARTY SOFTWARE NOTICES AND INFORMATION",
+        "Product: " + sbom.rootName + " (SBOM Format: " + sbom.format + ")",
+        "============================================================",
+        ...sbom.comps.map(c => "- " + c.name + " " + c.version + " | License: " + c.license + (c.purl ? (" | " + c.purl) : ""))
+      ].join("\n");
+      document.getElementById("noticesBox").textContent = notices;
+      lastScan = { tool: "tool_108_sbom_cyclonedx_spdx_license_risk_scanner", format: sbom.format, root: sbom.rootName, grade, score, strongCopyleftCount: strong.length, components: sbom.comps, rules };
+    }
+
+    function loadSample(k, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("sbomInput").value = SAMPLES[k] || SAMPLES.cdx_contagion;
+      runSbomScan();
+    }
+
+    function copyNotices() {
+      navigator.clipboard.writeText(document.getElementById("noticesBox").textContent).then(() => showToast("Copied THIRD-PARTY-NOTICES.txt"));
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadJson() {
+      if (!lastScan) return;
+      downloadFile("sbom_license_risk_audit.json", JSON.stringify(lastScan, null, 2), "application/json");
+      showToast("Exported sbom_license_risk_audit.json");
+    }
+
+    function downloadMd() {
+      if (!lastScan) return;
+      const md = [
+        "# SBOM CycloneDX / SPDX License Risk Report",
+        "- Format: `" + lastScan.format + "` | Root: `" + lastScan.root + "`",
+        "- Grade: **" + lastScan.grade + "** (" + lastScan.score + "/100)",
+        "- Strong Copyleft Packages: " + lastScan.strongCopyleftCount,
+        "",
+        "## Rules (SBM001-SBM010)",
+        ...lastScan.rules.map(r => "- [" + r.status + "] **" + r.id + "** - " + r.msg)
+      ].join("\n");
+      downloadFile("sbom_license_risk_audit.md", md, "text/markdown");
+      showToast("Exported sbom_license_risk_audit.md");
+    }
+
+    loadSample("cdx_contagion", document.querySelector(".sample-strip .chip-btn.active"));
+  </script>
+</body>
+</html>

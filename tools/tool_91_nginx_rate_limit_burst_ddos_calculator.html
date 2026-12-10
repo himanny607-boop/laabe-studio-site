@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline Nginx Rate Limit (limit_req_zone), Burst &amp; DDoS Capacity Calculator — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline Nginx limit_req_zone, burst, nodelay/delay, shared-memory slab capacity, and anti-DDoS leaky-bucket traffic simulator plus config auditor across 12 production rules (NRL001-NRL012) — Tool 91 of the 92-Tool 23x4 Matrix v23.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Nginx Rate Limit, Burst &amp; DDoS Capacity Calculator — Laabe Studio">
+  <meta property="og:description" content="Simulate Nginx leaky-bucket burst/nodelay/delay dynamics offline, size limit_req_zone shared memory against IP floods, and audit anti-DDoS configs across 12 rules.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Nginx Rate Limit, Burst and DDoS Capacity Calculator",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How many IP addresses fit inside a 10m Nginx limit_req_zone shared memory zone?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "On 64-bit Linux, Nginx stores roughly 16,000 IP state entries per megabyte when keyed by $binary_remote_addr (128 bytes per rbtree node + slab overhead), so a 10m zone holds about 160,000 active IPs before LRU eviction begins."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What is the difference between burst with nodelay vs burst with delay=N in Nginx?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Without nodelay, burst requests are artificially queued and dripped out at the base rate (adding tail latency and holding worker connections open). With nodelay, up to burst requests are forwarded immediately while still occupying leaky-bucket slots until drained. Using delay=N forwards the first N burst requests immediately and smooths the remainder."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this Nginx rate limit calculator send my nginx.conf to any external server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All leaky-bucket traffic simulations, slab memory calculations, config directive parsing, and Kubernetes Ingress snippet generation run 100% locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.18fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .form-row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (max-width: 600px) { .form-row-2 { grid-template-columns: 1fr; } }
+    input[type="text"], input[type="number"], select, textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.3px; padding: 8px 10px; outline: none;
+    }
+    textarea { min-height: 175px; resize: vertical; line-height: 1.44; }
+    input:focus, select:focus, textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 235px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.44; }
+    .gauge-row { display: grid; grid-template-columns: 204px 1fr; gap: 14px; align-items: center; margin-bottom: 14px; }
+    @media (max-width: 660px) { .gauge-row { grid-template-columns: 1fr; } }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px; display: flex; justify-content: center; }
+    .chart-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 14px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.6px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 215px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.2px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); word-break: break-all; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-info { background: rgba(96, 165, 250, 0.18); color: var(--sky); }
+    .tab-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 92 Tools</a>
+        <a href="./tool_89_jwk_rfc7638_thumbprint_keyset_auditor.html">JWK Thumbprint</a>
+        <a href="./tool_90_terraform_state_drift_hygiene_auditor.html">Terraform State Auditor</a>
+        <a href="./tool_92_mcp_tool_json_schema_contract_auditor.html">MCP Schema Auditor</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=nginx_rate_limit_burst_ddos_calculator#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-42 HeaderShield Pro ($99) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 91 &middot; 23&times;4 Matrix (v23.0) &middot; Nginx limit_req_zone &amp; Anti-DDoS Lab</span>
+        <span class="pill pill-privacy">Leaky-Bucket Simulator &middot; Slab RAM Math &middot; 100% Offline</span>
+      </div>
+      <h1>Offline Nginx Rate Limit (<code>limit_req_zone</code>), Burst &amp; DDoS Capacity Calculator</h1>
+      <p>Model exact <strong>Nginx <code>ngx_http_limit_req_module</code> leaky-bucket math</strong> offline: calculate <code>limit_req_zone</code> shared-memory slab capacity (IPs/MB), simulate <strong><code>burst</code> + <code>nodelay</code> vs <code>delay=N</code></strong> tail latency &amp; 429 drop rates during traffic spikes, audit existing <code>nginx.conf</code> blocks across <strong>12 anti-DDoS rules (NRL001&ndash;NRL012)</strong>, and generate production Nginx &amp; Kubernetes Ingress configs.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Edge Engineering Lab:</strong> Test DDoS spike absorption, slab memory sizing, and reverse-proxy rate-limiting directives locally with zero external API calls.</span>
+        <span id="nrlBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">LEAKY-BUCKET SIMULATOR READY</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Nginx Profiles:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('hardened_api_gateway', this)">A+ Production API Gateway (20r/s + burst=40 delay=15)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('ddos_503_meltdown', this)">CRITICAL 503 Meltdown (1m Zone + burst=0 + dry_run)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('auth_bruteforce_shield', this)">Strict Auth / OTP Brute-Force Shield (10r/m + nodelay)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('spa_burst_starvation', this)">Cloudflare Origin Missing Real-IP + Queued Burst Latency</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Leaky-Bucket Rate &amp; Traffic Spike Parameters</span>
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--sky);">100ms-Tick Deterministic Sim</span>
+          </div>
+          <div class="form-row-2">
+            <div class="field">
+              <label for="rateNum">Sustained Rate Limit (Number)</label>
+              <input type="number" id="rateNum" value="20" min="1" max="50000" oninput="runAudit()">
+            </div>
+            <div class="field">
+              <label for="rateUnit">Rate Unit</label>
+              <select id="rateUnit" onchange="runAudit()">
+                <option value="r/s">r/s (Requests per second)</option>
+                <option value="r/m">r/m (Requests per minute)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="burstVal">Burst Queue Size (burst=)</label>
+              <input type="number" id="burstVal" value="40" min="0" max="10000" oninput="runAudit()">
+            </div>
+            <div class="field">
+              <label for="delayMode">Burst Delay Mode</label>
+              <select id="delayMode" onchange="runAudit()">
+                <option value="delay_n">delay=N (Hybrid Immediate + Smoothed)</option>
+                <option value="nodelay">nodelay (Zero Queue Latency)</option>
+                <option value="strict_queue">No nodelay (Strict Pacing Queue)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="delayN">Hybrid delay=N Threshold</label>
+              <input type="number" id="delayN" value="15" min="1" max="10000" oninput="runAudit()">
+            </div>
+            <div class="field">
+              <label for="zoneMb">Shared-Memory Zone Size (MB)</label>
+              <input type="number" id="zoneMb" value="20" min="1" max="4096" oninput="runAudit()">
+            </div>
+            <div class="field">
+              <label for="uniqueIps">Peak Unique Active / Flood IPs</label>
+              <input type="number" id="uniqueIps" value="180000" min="100" max="50000000" oninput="runAudit()">
+            </div>
+            <div class="field">
+              <label for="spikeRps">Per-IP Traffic Spike (Req/sec for 6s)</label>
+              <input type="number" id="spikeRps" value="35" min="1" max="5000" oninput="runAudit()">
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Existing Nginx Rate-Limit Config to Audit</span>
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">http {} / server {} directives</span>
+          </div>
+          <div class="field">
+            <label for="nginxInput">Paste Your Nginx limit_req / limit_conn Directives</label>
+            <textarea id="nginxInput" spellcheck="false" oninput="runAudit()"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+            <button type="button" class="btn btn-primary" onclick="copyGeneratedConfig()">Copy Hardened Config</button>
+            <button type="button" class="btn" onclick="downloadJsonReport()">Export Audit .json</button>
+            <button type="button" class="btn" onclick="downloadMdReport()">Export Report .md</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Leaky-Bucket Spike Simulation &amp; Anti-DDoS Audit</span>
+            <span id="postureBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">GRADE A+</span>
+          </div>
+
+          <div class="gauge-row">
+            <div class="svg-wrap">
+              <svg id="scoreGaugeSvg" viewBox="0 0 210 155" width="200" height="148" role="img" aria-label="Nginx Rate Limit Score Gauge"></svg>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi">
+                <div class="kpi-lbl">Zone Slab Capacity</div>
+                <div class="kpi-val" id="kpiZoneCap">320,000 IPs</div>
+                <div class="kpi-sub" id="kpiZoneSub">20m @ 16k IPs/MB</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">6s Spike Absorption</div>
+                <div class="kpi-val" id="kpiSpike" style="color:var(--sky);">160 OK / 50 429</div>
+                <div class="kpi-sub" id="kpiSpikeSub">76.2% served, 23.8% shed</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Max Queued Tail Latency</div>
+                <div class="kpi-val" id="kpiLatency">1,250 ms</div>
+                <div class="kpi-sub" id="kpiLatencySub">Drain interval: 50.0 ms/req</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Recommended Zone Size</div>
+                <div class="kpi-val" id="kpiRecZone" style="color:var(--emerald);">20m</div>
+                <div class="kpi-sub" id="kpiRecZoneSub">1.5x headroom for flood IPs</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">6-Second Burst Absorption Profile (Green: Immediate &middot; Amber: Delayed &middot; Rose: 429 Rejected)</div>
+          <div class="chart-wrap">
+            <svg id="simChartSvg" viewBox="0 0 540 132" width="100%" height="132" role="img" aria-label="Nginx Leaky Bucket Simulation Chart"></svg>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Nginx Anti-DDoS &amp; Rate-Limiting Audit Rules (NRL001&ndash;NRL012)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule</th>
+                  <th>Status</th>
+                  <th>Directive Diagnostic &amp; Hardening Advice</th>
+                </tr>
+              </thead>
+              <tbody id="checksBody"></tbody>
+            </table>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:8px;">
+            <span style="font-size:12px;font-weight:700;color:var(--text-primary);">Generated Production Anti-DDoS Configuration</span>
+            <div class="tab-row">
+              <button type="button" class="chip-btn active" id="tabNginx" onclick="setConfigTab('nginx', this)">Nginx conf</button>
+              <button type="button" class="chip-btn" id="tabK8s" onclick="setConfigTab('k8s', this)">K8s Ingress</button>
+              <button type="button" class="chip-btn" id="tabCaddy" onclick="setConfigTab('openresty', this)">Multi-Tier Zone</button>
+            </div>
+          </div>
+          <pre class="code-box" id="configBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Lock Down HTTP Security Headers, CSP &amp; Edge Rate Limits in CI/CD</h2>
+        <p>Pair this offline Nginx anti-DDoS calculator with <strong>LS-42 HeaderShield Pro ($99)</strong> for automated HTTP security header, HSTS &amp; CSP auditing, or unlock all 50+ DevOps/AppSec toolkits inside the <strong>LS-57 500-SKU Enterprise Vault</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/00w5kF3YH7Wb4Wv6LBfQI0F" target="_blank" rel="noopener noreferrer">Direct Checkout LS-42 ($99) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=nginx_rate_limit_burst_ddos_calculator#products" target="_blank" rel="noopener noreferrer">Explore LS-42 &amp; LS-57 Vault &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 91: Offline Nginx Rate Limit, Burst &amp; DDoS Capacity Calculator (23&times;4 Matrix v23.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 92 Free Tools</a> &middot; <a href="./tool_92_mcp_tool_json_schema_contract_auditor.html">Tool 92: MCP Schema Auditor</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NRL_SAMPLES = {
+      hardened_api_gateway: {
+        rateNum: 20, rateUnit: "r/s", burstVal: 40, delayMode: "delay_n", delayN: 15,
+        zoneMb: 20, uniqueIps: 180000, spikeRps: 35,
+        conf: [
+          "geo $limit_bypass {",
+          "    default 1;",
+          "    10.0.0.0/8 0;",
+          "}",
+          "map $limit_bypass $rate_key {",
+          "    0 \"\";",
+          "    1 $binary_remote_addr;",
+          "}",
+          "set_real_ip_from 173.245.48.0/20;",
+          "real_ip_header CF-Connecting-IP;",
+          "limit_req_zone $rate_key zone=api_edge:20m rate=20r/s;",
+          "limit_req_zone $rate_key zone=auth_strict:10m rate=10r/m;",
+          "limit_conn_zone $binary_remote_addr zone=conn_per_ip:10m;",
+          "limit_req_status 429;",
+          "limit_conn_status 429;",
+          "limit_req_log_level warn;",
+          "client_body_timeout 10s;",
+          "client_header_timeout 10s;",
+          "location /api/v1/accounts/ {",
+          "    limit_req zone=api_edge burst=40 delay=15;",
+          "    limit_conn conn_per_ip 25;",
+          "}",
+          "location /auth/login {",
+          "    limit_req zone=auth_strict burst=5 nodelay;",
+          "}"
+        ].join("\n")
+      },
+      ddos_503_meltdown: {
+        rateNum: 5, rateUnit: "r/s", burstVal: 0, delayMode: "strict_queue", delayN: 1,
+        zoneMb: 1, uniqueIps: 250000, spikeRps: 45,
+        conf: [
+          "limit_req_zone $remote_addr zone=tiny_zone:1m rate=5r/s;",
+          "limit_req_dry_run on;",
+          "location /api/v1/checkout {",
+          "    limit_req zone=tiny_zone;",
+          "}"
+        ].join("\n")
+      },
+      auth_bruteforce_shield: {
+        rateNum: 10, rateUnit: "r/m", burstVal: 5, delayMode: "nodelay", delayN: 5,
+        zoneMb: 10, uniqueIps: 40000, spikeRps: 4,
+        conf: [
+          "limit_req_zone $binary_remote_addr zone=auth_otp:10m rate=10r/m;",
+          "limit_conn_zone $binary_remote_addr zone=auth_conn:5m;",
+          "limit_req_status 429;",
+          "limit_req_log_level notice;",
+          "client_body_timeout 8s;",
+          "client_header_timeout 8s;",
+          "location /auth/otp {",
+          "    limit_req zone=auth_otp burst=5 nodelay;",
+          "    limit_conn auth_conn 8;",
+          "    add_header Retry-After 6 always;",
+          "}"
+        ].join("\n")
+      },
+      spa_burst_starvation: {
+        rateNum: 10, rateUnit: "r/s", burstVal: 50, delayMode: "strict_queue", delayN: 10,
+        zoneMb: 8, uniqueIps: 150000, spikeRps: 25,
+        conf: [
+          "# Behind Cloudflare proxy but missing set_real_ip_from!",
+          "limit_req_zone $binary_remote_addr zone=spa_origin:8m rate=10r/s;",
+          "limit_req_status 429;",
+          "location /api/v1/catalog {",
+          "    limit_req zone=spa_origin burst=50;",
+          "}"
+        ].join("\n")
+      }
+    };
+
+    let currentConfigTab = "nginx";
+    let lastAudit = null;
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2400);
+    }
+
+    function renderGauge(score, grade, color) {
+      const svg = document.getElementById("scoreGaugeSvg");
+      const r = 64, cx = 105, cy = 96;
+      const startAngle = Math.PI;
+      const sweep = Math.PI * (score / 100);
+      const ax = cx + r * Math.cos(startAngle - sweep);
+      const ay = cy - r * Math.sin(startAngle - sweep);
+      const largeArc = sweep > Math.PI ? 1 : 0;
+      svg.innerHTML = [
+        '<path d="M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + '" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="14" stroke-linecap="round"/>',
+        score > 0 ? '<path d="M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 ' + largeArc + ' 1 ' + ax.toFixed(1) + ' ' + ay.toFixed(1) + '" fill="none" stroke="' + color + '" stroke-width="14" stroke-linecap="round"/>' : "",
+        '<text x="' + cx + '" y="86" text-anchor="middle" fill="' + color + '" font-size="28" font-weight="800" font-family="ui-monospace,monospace">' + score + '</text>',
+        '<text x="' + cx + '" y="106" text-anchor="middle" fill="#A6B0C2" font-size="11" font-weight="700">GRADE ' + escapeHtml(grade) + '</text>',
+        '<text x="' + cx + '" y="132" text-anchor="middle" fill="#768298" font-size="10">Anti-DDoS Config Score</text>'
+      ].join("");
+    }
+
+    function simulateLeakyBucket(rps, burst, delayMode, delayN, spikeRps, durationSec) {
+      const ticksPerSec = 10;
+      const totalTicks = durationSec * ticksPerSec;
+      const drainPerTick = rps / ticksPerSec;
+      const arrivalsPerTick = spikeRps / ticksPerSec;
+      let excess = 0;
+      let fractionalArrivals = 0;
+      let totalImmediate = 0;
+      let totalDelayed = 0;
+      let totalRejected = 0;
+      let maxExcess = 0;
+      let maxDelayMs = 0;
+      const perSecond = [];
+
+      for (let sec = 0; sec < durationSec; sec++) {
+        let sImm = 0, sDel = 0, sRej = 0;
+        for (let t = 0; t < ticksPerSec; t++) {
+          excess = Math.max(0, excess - drainPerTick);
+          fractionalArrivals += arrivalsPerTick;
+          const arrivals = Math.floor(fractionalArrivals + 1e-9);
+          fractionalArrivals -= arrivals;
+          for (let i = 0; i < arrivals; i++) {
+            if (excess + 1 <= burst + 1e-9) {
+              excess += 1;
+              if (excess > maxExcess) maxExcess = excess;
+              if (delayMode === "nodelay") {
+                sImm++; totalImmediate++;
+              } else if (delayMode === "delay_n") {
+                if (excess <= delayN) {
+                  sImm++; totalImmediate++;
+                } else {
+                  sDel++; totalDelayed++;
+                  const waitMs = ((excess - delayN) / rps) * 1000;
+                  if (waitMs > maxDelayMs) maxDelayMs = waitMs;
+                }
+              } else {
+                if (excess <= 1) {
+                  sImm++; totalImmediate++;
+                } else {
+                  sDel++; totalDelayed++;
+                  const waitMs = ((excess - 1) / rps) * 1000;
+                  if (waitMs > maxDelayMs) maxDelayMs = waitMs;
+                }
+              }
+            } else {
+              sRej++; totalRejected++;
+            }
+          }
+        }
+        perSecond.push({ sec: sec + 1, immediate: sImm, delayed: sDel, rejected: sRej });
+      }
+      const total = totalImmediate + totalDelayed + totalRejected;
+      return {
+        total,
+        immediate: totalImmediate,
+        delayed: totalDelayed,
+        rejected: totalRejected,
+        maxExcess: Math.round(maxExcess * 10) / 10,
+        maxDelayMs: Math.round(maxDelayMs),
+        perSecond
+      };
+    }
+
+    function renderSimChart(sim) {
+      const svg = document.getElementById("simChartSvg");
+      const maxBar = Math.max(1, ...sim.perSecond.map(p => p.immediate + p.delayed + p.rejected));
+      const chartH = 88;
+      const baseY = 104;
+      const slotW = 78;
+      const startX = 36;
+      const parts = [
+        '<line x1="28" y1="' + baseY + '" x2="520" y2="' + baseY + '" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>'
+      ];
+      sim.perSecond.forEach((p, idx) => {
+        const x = startX + idx * slotW;
+        const w = 44;
+        const hImm = (p.immediate / maxBar) * chartH;
+        const hDel = (p.delayed / maxBar) * chartH;
+        const hRej = (p.rejected / maxBar) * chartH;
+        let y = baseY;
+        if (hImm > 0) {
+          y -= hImm;
+          parts.push('<rect x="' + x + '" y="' + y.toFixed(1) + '" width="' + w + '" height="' + hImm.toFixed(1) + '" fill="#4ADE80" rx="2"/>');
+        }
+        if (hDel > 0) {
+          y -= hDel;
+          parts.push('<rect x="' + x + '" y="' + y.toFixed(1) + '" width="' + w + '" height="' + hDel.toFixed(1) + '" fill="#FBBF24" rx="2"/>');
+        }
+        if (hRej > 0) {
+          y -= hRej;
+          parts.push('<rect x="' + x + '" y="' + y.toFixed(1) + '" width="' + w + '" height="' + hRej.toFixed(1) + '" fill="#F87171" rx="2"/>');
+        }
+        parts.push('<text x="' + (x + w / 2) + '" y="' + (baseY + 14) + '" text-anchor="middle" fill="#A6B0C2" font-size="10" font-family="ui-monospace,monospace">t=' + p.sec + 's</text>');
+        parts.push('<text x="' + (x + w / 2) + '" y="' + Math.max(12, y - 4).toFixed(1) + '" text-anchor="middle" fill="#D9E6F7" font-size="9.5" font-family="ui-monospace,monospace">' + (p.immediate + p.delayed) + '/' + p.rejected + '</text>');
+      });
+      svg.innerHTML = parts.join("");
+    }
+
+    function buildGeneratedConfigs(p) {
+      const rateSpec = p.rateNum + p.rateUnit;
+      const burstFlag = p.delayMode === "nodelay" ? " nodelay" : p.delayMode === "delay_n" ? (" delay=" + Math.min(p.delayN, Math.max(1, p.burstVal))) : "";
+      const burstPart = p.burstVal > 0 ? (" burst=" + p.burstVal + burstFlag) : " burst=10 nodelay";
+
+      const nginx = [
+        "# Generated by Laabe Studio Tool 91 (Nginx Rate Limit & Anti-DDoS Calculator)",
+        "geo $rate_bypass {",
+        "    default 1;",
+        "    10.0.0.0/8 0;",
+        "}",
+        "map $rate_bypass $rate_limit_key {",
+        "    0 \"\";",
+        "    1 $binary_remote_addr;",
+        "}",
+        "",
+        "# 1m holds ~16,000 IPs; " + p.recZoneMb + "m covers " + (p.recZoneMb * 16000).toLocaleString() + " concurrent flood IPs",
+        "limit_req_zone $rate_limit_key zone=api_edge:" + p.recZoneMb + "m rate=" + rateSpec + ";",
+        "limit_conn_zone $binary_remote_addr zone=conn_per_ip:" + Math.max(10, Math.ceil(p.recZoneMb / 2)) + "m;",
+        "limit_req_status 429;",
+        "limit_conn_status 429;",
+        "limit_req_log_level warn;",
+        "client_body_timeout 10s;",
+        "client_header_timeout 10s;",
+        "",
+        "location /api/v1/ {",
+        "    limit_req zone=api_edge" + burstPart + ";",
+        "    limit_conn conn_per_ip 25;",
+        "    add_header Retry-After 1 always;",
+        "}"
+      ].join("\n");
+
+      const k8s = [
+        "# Kubernetes NGINX Ingress Controller Annotations",
+        "metadata:",
+        "  annotations:",
+        "    nginx.ingress.kubernetes.io/limit-rps: \"" + Math.max(1, Math.round(p.rps)) + "\"",
+        "    nginx.ingress.kubernetes.io/limit-burst-multiplier: \"" + Math.max(1, Math.round(p.burstVal / Math.max(1, p.rps))) + "\"",
+        "    nginx.ingress.kubernetes.io/limit-connections: \"25\"",
+        "    nginx.ingress.kubernetes.io/limit-req-status-code: \"429\"",
+        "    nginx.ingress.kubernetes.io/limit-conn-status-code: \"429\""
+      ].join("\n");
+
+      const openresty = [
+        "# Multi-Tier Defense-in-Depth Zones (Global + Auth + Search)",
+        "limit_req_zone $binary_remote_addr zone=tier_global:" + p.recZoneMb + "m rate=" + rateSpec + ";",
+        "limit_req_zone $binary_remote_addr zone=tier_auth:10m rate=10r/m;",
+        "limit_req_zone $binary_remote_addr zone=tier_search:10m rate=5r/s;",
+        "limit_req_status 429;",
+        "limit_req_log_level warn;",
+        "",
+        "location /auth/ {",
+        "    limit_req zone=tier_auth burst=5 nodelay;",
+        "    limit_req zone=tier_global" + burstPart + ";",
+        "}"
+      ].join("\n");
+
+      return { nginx, k8s, openresty };
+    }
+
+    function runAudit() {
+      const rateNum = Math.max(1, parseFloat(document.getElementById("rateNum").value) || 1);
+      const rateUnit = document.getElementById("rateUnit").value;
+      const rps = rateUnit === "r/m" ? (rateNum / 60) : rateNum;
+      const burstVal = Math.max(0, parseInt(document.getElementById("burstVal").value, 10) || 0);
+      const delayMode = document.getElementById("delayMode").value;
+      const delayN = Math.max(1, parseInt(document.getElementById("delayN").value, 10) || 1);
+      const zoneMb = Math.max(1, parseInt(document.getElementById("zoneMb").value, 10) || 1);
+      const uniqueIps = Math.max(100, parseInt(document.getElementById("uniqueIps").value, 10) || 100);
+      const spikeRps = Math.max(1, parseFloat(document.getElementById("spikeRps").value) || 1);
+      const conf = document.getElementById("nginxInput").value || "";
+
+      const ipsPerMb = 16000;
+      const zoneCapacityIps = zoneMb * ipsPerMb;
+      const recZoneMb = Math.max(10, Math.ceil((uniqueIps * 1.5) / ipsPerMb));
+      const drainMs = Math.round((1000 / rps) * 10) / 10;
+
+      const sim = simulateLeakyBucket(rps, burstVal, delayMode, delayN, spikeRps, 6);
+      renderSimChart(sim);
+
+      const checks = [];
+      const addCheck = (id, sev, pass, msg) => checks.push({ id, status: pass ? "PASS" : sev, msg });
+
+      const zoneMatches = Array.from(conf.matchAll(/limit_req_zone\s+(\S+)\s+zone=([^:\s]+):(\d+)([mMkK])\s+rate=(\d+)(r\/[sm])/g));
+      let confZoneMb = zoneMb;
+      let usesBinaryIp = /\$binary_remote_addr/.test(conf);
+      let usesRawRemoteAddr = /limit_req_zone\s+\$remote_addr\b/.test(conf);
+      if (zoneMatches.length > 0) {
+        const z = zoneMatches[0];
+        const sz = parseInt(z[3], 10);
+        confZoneMb = z[4].toLowerCase() === "k" ? (sz / 1024) : sz;
+      }
+
+      const memSufficient = zoneCapacityIps >= uniqueIps && confZoneMb >= Math.ceil(uniqueIps / ipsPerMb);
+      addCheck("NRL001", confZoneMb < 5 ? "CRITICAL" : "WARN", memSufficient,
+        memSufficient ? ("Shared memory zone (" + zoneMb + "m = ~" + zoneCapacityIps.toLocaleString() + " IPs) safely absorbs " + uniqueIps.toLocaleString() + " unique IPs.") :
+        ("Under-provisioned limit_req_zone (" + confZoneMb + "m holds ~" + Math.round(confZoneMb * ipsPerMb).toLocaleString() + " IPs vs " + uniqueIps.toLocaleString() + " expected); raise to " + recZoneMb + "m."));
+
+      const has429 = /limit_req_status\s+429\s*;/.test(conf);
+      addCheck("NRL002", "CRITICAL", has429,
+        has429 ? "limit_req_status 429 explicitly separates rate throttling from 503 origin outages." :
+        "Missing limit_req_status 429! Default Nginx 503 triggers upstream retries and corrupts 5xx SLO error budgets.");
+
+      const hasBurstDirective = /limit_req\s+[^;]*\bburst=(\d+)/.test(conf);
+      const hasNodelayOrDelay = /limit_req\s+[^;]*\b(nodelay|delay=\d+)/.test(conf);
+      const burstHealthy = burstVal > 0 && hasBurstDirective && (delayMode !== "strict_queue" || sim.maxDelayMs <= 1500) && hasNodelayOrDelay;
+      addCheck("NRL003", burstVal === 0 ? "CRITICAL" : "WARN", burstHealthy,
+        burstVal === 0 ? "burst=0 immediately drops parallel HTTP/2 browser subrequests with 429/503; set burst >= 2x rate with nodelay or delay=N." :
+        !hasNodelayOrDelay ? ("Burst without nodelay/delay=N queues requests up to " + sim.maxDelayMs + "ms, exhausting Nginx worker_connections!") :
+        ("Burst sizing (burst=" + burstVal + ", mode=" + delayMode + ", max queue wait=" + sim.maxDelayMs + "ms) balances UX and protection."));
+
+      const hasRealIp = /set_real_ip_from\s+/.test(conf) && /real_ip_header\s+/.test(conf);
+      const mentionsProxy = /cloudflare|cf-connecting-ip|x-forwarded-for|proxy/i.test(conf);
+      addCheck("NRL004", usesRawRemoteAddr ? "WARN" : (mentionsProxy && !hasRealIp ? "CRITICAL" : "WARN"),
+        usesBinaryIp && !usesRawRemoteAddr && (!mentionsProxy || hasRealIp),
+        usesRawRemoteAddr ? "Using $remote_addr wastes ~40% shared memory vs $binary_remote_addr (fixed 4B IPv4 / 16B IPv6)." :
+        (mentionsProxy && !hasRealIp) ? "CRITICAL: Behind CDN/Proxy without set_real_ip_from + real_ip_header — all clients share the proxy edge IP and self-DDoS!" :
+        "$binary_remote_addr key & real-IP extraction verified.");
+
+      const hasLimitConn = /limit_conn_zone\s+/.test(conf) && /limit_conn\s+/.test(conf);
+      addCheck("NRL005", "WARN", hasLimitConn,
+        hasLimitConn ? "Companion limit_conn_zone + limit_conn protects workers against Slowloris & HTTP/2 connection floods." :
+        "Missing limit_conn_zone / limit_conn; add per-IP concurrent connection caps alongside limit_req.");
+
+      const tieredCount = zoneMatches.length;
+      addCheck("NRL006", "INFO", tieredCount >= 2 || /auth|login|otp/i.test(conf),
+        tieredCount >= 2 ? ("Multi-tier rate zones configured (" + tieredCount + " limit_req_zone definitions).") :
+        "Consider separate stricter limit_req_zone for /auth/ or /checkout endpoints vs general API traffic.");
+
+      const hasGeoMap = /\bgeo\s+\$/.test(conf) && /\bmap\s+\$/.test(conf);
+      addCheck("NRL007", "INFO", hasGeoMap,
+        hasGeoMap ? "Clean geo + map empty-key bypass pattern avoids Nginx 'if is evil' pitfalls for internal allowlists." :
+        "Use geo + map returning \"\" for trusted internal CIDRs/healthchecks so limit_req cleanly skips them.");
+
+      const hasLogLevel = /limit_req_log_level\s+(warn|notice|info)\s*;/.test(conf);
+      addCheck("NRL008", "WARN", hasLogLevel,
+        hasLogLevel ? "limit_req_log_level tuned (warn/notice) to prevent error.log disk I/O exhaustion under DDoS." :
+        "Set limit_req_log_level warn; (default error floods error.log during volumetric attacks).");
+
+      const hasSlowTimeouts = /client_body_timeout\s+\d+s/.test(conf) && /client_header_timeout\s+\d+s/.test(conf);
+      addCheck("NRL009", "WARN", hasSlowTimeouts,
+        hasSlowTimeouts ? "Short client_body_timeout & client_header_timeout mitigate slow-read/slow-post attacks." :
+        "Configure client_body_timeout 10s; and client_header_timeout 10s; to drop slowloris headers quickly.");
+
+      const dryRunOn = /limit_req_dry_run\s+on\s*;/.test(conf);
+      addCheck("NRL010", "CRITICAL", !dryRunOn,
+        dryRunOn ? "CRITICAL: limit_req_dry_run on; is active — Nginx is logging only and NOT blocking DDoS traffic!" :
+        "Enforcement active (limit_req_dry_run is off).");
+
+      const latencySafe = sim.maxDelayMs <= 2000;
+      addCheck("NRL011", "WARN", latencySafe,
+        latencySafe ? ("Simulated peak queue latency (" + sim.maxDelayMs + "ms) stays below 2000ms worker-connection threshold.") :
+        ("Simulated peak queue latency reaches " + sim.maxDelayMs + "ms! Switch to nodelay or add delay=N to protect worker_connections."));
+
+      const configs = buildGeneratedConfigs({ rateNum, rateUnit, rps, burstVal, delayMode, delayN, recZoneMb });
+      addCheck("NRL012", "INFO", true, "Synthesized copy-ready Nginx conf, K8s Ingress annotations & multi-tier zone templates.");
+
+      let score = 100;
+      checks.forEach(c => {
+        if (c.status === "CRITICAL") score -= 22;
+        else if (c.status === "WARN") score -= 8;
+        else if (c.status === "INFO") score -= 1;
+      });
+      score = Math.max(0, Math.min(100, score));
+      const grade = score >= 95 ? "A+" : score >= 85 ? "A" : score >= 70 ? "B" : score >= 50 ? "C" : "F";
+      const color = score >= 85 ? "#4ADE80" : score >= 65 ? "#FBBF24" : "#F87171";
+
+      renderGauge(score, grade, color);
+      const pb = document.getElementById("postureBadge");
+      pb.textContent = "GRADE " + grade + " (" + score + "/100)";
+      pb.style.color = color;
+
+      document.getElementById("kpiZoneCap").textContent = zoneCapacityIps.toLocaleString() + " IPs";
+      document.getElementById("kpiZoneCap").style.color = memSufficient ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiZoneSub").textContent = zoneMb + "m @ 16k IPs/MB (need " + uniqueIps.toLocaleString() + ")";
+
+      const served = sim.immediate + sim.delayed;
+      const pctServed = sim.total > 0 ? Math.round((served / sim.total) * 1000) / 10 : 100;
+      document.getElementById("kpiSpike").textContent = served + " OK / " + sim.rejected + " 429";
+      document.getElementById("kpiSpikeSub").textContent = pctServed + "% served (" + sim.delayed + " delayed)";
+
+      document.getElementById("kpiLatency").textContent = sim.maxDelayMs.toLocaleString() + " ms";
+      document.getElementById("kpiLatency").style.color = latencySafe ? "var(--gold-400)" : "var(--rose)";
+      document.getElementById("kpiLatencySub").textContent = "Drain interval: " + drainMs + " ms/req";
+
+      document.getElementById("kpiRecZone").textContent = recZoneMb + "m";
+      document.getElementById("kpiRecZoneSub").textContent = "1.5x headroom (~" + (recZoneMb * ipsPerMb).toLocaleString() + " IPs)";
+
+      document.getElementById("checksBody").innerHTML = checks.map(c => {
+        const cls = c.status === "PASS" ? "b-pass" : c.status === "CRITICAL" ? "b-crit" : c.status === "WARN" ? "b-warn" : "b-info";
+        return '<tr><td class="mono"><strong>' + escapeHtml(c.id) + '</strong></td><td><span class="badge ' + cls + '">' + escapeHtml(c.status) + '</span></td><td>' + escapeHtml(c.msg) + '</td></tr>';
+      }).join("");
+
+      document.getElementById("configBox").textContent = configs[currentConfigTab] || configs.nginx;
+
+      lastAudit = {
+        tool: "Tool 91: Offline Nginx Rate Limit, Burst & DDoS Capacity Calculator (v23.0)",
+        inputs: { rateNum, rateUnit, rps, burstVal, delayMode, delayN, zoneMb, uniqueIps, spikeRps },
+        zoneCapacityIps,
+        recommendedZoneMb: recZoneMb,
+        simulation: sim,
+        score,
+        grade,
+        checks,
+        configs
+      };
+    }
+
+    function setConfigTab(tab, btn) {
+      currentConfigTab = tab;
+      ["tabNginx", "tabK8s", "tabCaddy"].forEach(id => document.getElementById(id).classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      if (lastAudit && lastAudit.configs) {
+        document.getElementById("configBox").textContent = lastAudit.configs[tab] || "";
+      }
+    }
+
+    function loadSample(key, btn) {
+      const s = NRL_SAMPLES[key];
+      if (!s) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("rateNum").value = String(s.rateNum);
+      document.getElementById("rateUnit").value = s.rateUnit;
+      document.getElementById("burstVal").value = String(s.burstVal);
+      document.getElementById("delayMode").value = s.delayMode;
+      document.getElementById("delayN").value = String(s.delayN);
+      document.getElementById("zoneMb").value = String(s.zoneMb);
+      document.getElementById("uniqueIps").value = String(s.uniqueIps);
+      document.getElementById("spikeRps").value = String(s.spikeRps);
+      document.getElementById("nginxInput").value = s.conf;
+      runAudit();
+    }
+
+    function copyGeneratedConfig() {
+      if (!lastAudit || !lastAudit.configs) return;
+      navigator.clipboard.writeText(lastAudit.configs[currentConfigTab]).then(() => showToast("Copied " + currentConfigTab + " Nginx rate-limit config"));
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadJsonReport() {
+      if (!lastAudit) return;
+      downloadFile("nginx_rate_limit_ddos_audit.json", JSON.stringify(lastAudit, null, 2), "application/json");
+      showToast("Exported nginx_rate_limit_ddos_audit.json");
+    }
+
+    function downloadMdReport() {
+      if (!lastAudit) return;
+      const md = [
+        "# Nginx Rate Limit, Burst & Anti-DDoS Audit Report",
+        "- Rate: " + lastAudit.inputs.rateNum + lastAudit.inputs.rateUnit + " (burst=" + lastAudit.inputs.burstVal + ", mode=" + lastAudit.inputs.delayMode + ")",
+        "- Zone Slab Capacity: " + lastAudit.zoneCapacityIps.toLocaleString() + " IPs (Recommended: " + lastAudit.recommendedZoneMb + "m)",
+        "- 6s Spike Result: " + (lastAudit.simulation.immediate + lastAudit.simulation.delayed) + " served / " + lastAudit.simulation.rejected + " rejected (429), max queue wait " + lastAudit.simulation.maxDelayMs + "ms",
+        "- Score: " + lastAudit.score + "/100 (Grade " + lastAudit.grade + ")",
+        "",
+        "## Rules (NRL001-NRL012)",
+        ...(lastAudit.checks || []).map(c => "- [" + c.status + "] **" + c.id + "** - " + c.msg),
+        "",
+        "## Recommended Nginx Configuration",
+        "```nginx",
+        lastAudit.configs.nginx,
+        "```"
+      ].join("\n");
+      downloadFile("nginx_rate_limit_ddos_audit.md", md, "text/markdown");
+      showToast("Exported nginx_rate_limit_ddos_audit.md");
+    }
+
+    loadSample("hardened_api_gateway", document.querySelector(".sample-strip .chip-btn.active"));
+  </script>
+</body>
+</html>

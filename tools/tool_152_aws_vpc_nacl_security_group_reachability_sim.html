@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline AWS VPC NACL &amp; Security Group Reachability &amp; Rule Conflict Simulator — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline AWS VPC Security Group + Stateless Network ACL (NACL) reachability simulator: perform true IPv4 CIDR bitmask evaluation, catch ephemeral return-traffic traps, shadowed NACL rules, and 0.0.0.0/0 port exposures with SVG path diagrams.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline AWS VPC NACL &amp; Security Group Reachability &amp; Rule Conflict Simulator — Laabe Studio">
+  <meta property="og:description" content="Simulate AWS VPC stateful Security Groups and stateless NACLs offline with exact CIDR matching, return-port verification, rule-shadowing checks, and SVG flow visualization.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline AWS VPC NACL and Security Group Reachability and Rule Conflict Simulator",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why do AWS VPC connections fail even when NACL inbound and Security Group allow the port?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Network ACLs are stateless. Even if NACL Inbound allows TCP 443 and the stateful Security Group allows return packets automatically, NACL Outbound must also explicitly allow ephemeral return ports (typically 1024-65535) back to the client CIDR or packets will drop."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How are NACL rule conflicts and shadowing evaluated?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "AWS evaluates Network ACL rules strictly in ascending rule number order and stops at the first match. If a lower-numbered broad rule (such as Rule 100 matching 0.0.0.0/0 ports 0-65535) precedes a higher-numbered specific DENY rule (Rule 200), the later rule is shadowed and unreachable."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this AWS VPC reachability simulator send my private CIDR ranges to any server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All IPv4 CIDR bitmask calculations, NACL rule-order evaluations, Security Group checks, and SVG path diagrams run 100% locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.18), transparent 72%), radial-gradient(660px 440px at 86% 20%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.15); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1000px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.96fr 1.04fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 680px) { .form-grid { grid-template-columns: 1fr 1fr; } }
+    .field-lbl { display: block; font-size: 10.6px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="text"], input[type="number"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 11.6px; padding: 7px 9px; outline: none; }
+    input:focus, select:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 155px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.2px; line-height: 1.44; padding: 10px; resize: vertical; outline: none; margin-bottom: 12px; }
+    textarea:focus { border-color: var(--border-gold); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 16.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 245px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    .err-box { display: none; margin-bottom: 10px; padding: 9px 12px; border-radius: 8px; background: rgba(248, 113, 113, 0.14); border: 1px solid rgba(248, 113, 113, 0.45); color: #FECACA; font-size: 12px; font-family: var(--font-mono); }
+    .err-box.show { display: block; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 156 Tools</a>
+        <a href="./tool_153_linux_iptables_nftables_firewall_rule_auditor.html">Tool 153: iptables/nftables</a>
+        <a href="./tool_143_spiffe_cilium_zerotrust_egress_auditor.html">Tool 143: Cilium Zero-Trust</a>
+        <a href="https://buy.stripe.com/eVq8wReDl1xNex50ndfQI0Q" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-53 NetPolGuard ($89) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 152 &middot; 39&times;4 Matrix (v39.0) &middot; AWS VPC Network Reachability</span>
+        <span class="pill pill-privacy">Stateful SG + Stateless NACL &middot; IPv4 CIDR Bitmask Engine</span>
+      </div>
+      <h1>Offline AWS VPC NACL &amp; Security Group Reachability &amp; Rule Conflict Simulator</h1>
+      <p>Trace packets across <strong>AWS Stateless Network ACLs (Inbound &amp; Ephemeral Outbound)</strong> and <strong>Stateful Security Groups</strong> completely offline: execute exact <strong>IPv4 CIDR bitmask matching</strong>, detect classic <strong>stateless return-traffic drops</strong>, flag shadowed NACL rule numbers and exposed <code>0.0.0.0/0</code> admin/DB ports, and inspect live SVG hop diagrams.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Upload VPC Topology Simulator:</strong> Private RFC 1918 subnets, NACL tables, and Security Group rules stay 100% local.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">BITWISE IPV4 CIDR &middot; STATELESS RETURN CHECK &middot; SHADOWING DETECTOR</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">VPC Scenarios:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('ephemeral_trap', this)">Classic Bug: Inbound OK, Stateless NACL Drops Ephemeral Return</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('shadowed_deny', this)">Shadowed NACL DENY + Public 0.0.0.0/0 SSH/Postgres Exposure</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('clean_https', this)">Hardened Private App Tier (Allowed 443 + Clean Return)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Test Packet Probe</span>
+            <span class="mono" style="font-size:11px;color:var(--sky);">Inbound + Return Ephemeral</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="srcIp">Client Source IP</label>
+              <input type="text" id="srcIp" value="203.0.113.45" oninput="simulate()">
+            </div>
+            <div>
+              <label class="field-lbl" for="dstPort">Dest Port</label>
+              <input type="number" id="dstPort" value="443" min="1" max="65535" oninput="simulate()">
+            </div>
+            <div>
+              <label class="field-lbl" for="ephPort">Client Ephemeral Port</label>
+              <input type="number" id="ephPort" value="51240" min="1024" max="65535" oninput="simulate()">
+            </div>
+            <div>
+              <label class="field-lbl" for="proto">Protocol</label>
+              <select id="proto" onchange="simulate()">
+                <option value="tcp">TCP</option>
+                <option value="udp">UDP</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card-title"><span>2. Stateless Network ACL Rules (JSON)</span><span class="mono" style="font-size:10.5px;color:var(--text-muted);">First rule number match wins</span></div>
+          <textarea id="naclInput" spellcheck="false" oninput="simulate()"></textarea>
+
+          <div class="card-title"><span>3. Stateful Security Group Inbound Rules (JSON)</span><span class="mono" style="font-size:10.5px;color:var(--text-muted);">Allow-only · auto return</span></div>
+          <textarea id="sgInput" spellcheck="false" oninput="simulate()" style="min-height:115px;"></textarea>
+          <div id="errBox" class="err-box"></div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" onclick="downloadReport()">Export VPC Trace (.md)</button>
+            <button type="button" class="btn" onclick="copySummary()">Copy Reachability Brief</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>4. End-to-End Reachability Trace &amp; Conflict Audit</span>
+            <span id="reachBadge" class="badge b-crit">BLOCKED</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">NACL Inbound</div>
+              <div class="kpi-val" id="kpiNaclIn">-</div>
+              <div class="kpi-sub" id="kpiNaclInSub">Rule #</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">SG Stateful</div>
+              <div class="kpi-val" id="kpiSg">-</div>
+              <div class="kpi-sub">Inbound + Return</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">NACL Outbound</div>
+              <div class="kpi-val" id="kpiNaclOut">-</div>
+              <div class="kpi-sub" id="kpiNaclOutSub">Ephemeral return</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Audit Warnings</div>
+              <div class="kpi-val" id="kpiWarn">0</div>
+              <div class="kpi-sub">Shadowing / 0.0.0.0/0</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="pathSvg"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:74px;">Check</th>
+                  <th style="width:82px;">Severity</th>
+                  <th>Conflict, Shadowing &amp; Exposure Finding</th>
+                </tr>
+              </thead>
+              <tbody id="auditBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate Zero-Trust NetworkPolicy &amp; Cloud Segmentation Audits in CI/CD?</h2>
+        <p>Pair this offline AWS VPC NACL &amp; Security Group simulator with <strong>LS-53 NetPolGuard Pro ($89)</strong> for automated zero-trust network segmentation checks &mdash; or unlock all 78+ offline CLIs and 600+ commercial studio assets in the flagship <strong>LS-72 600-SKU 50-Seat Enterprise Master Vault ($499)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/eVq8wReDl1xNex50ndfQI0Q" target="_blank" rel="noopener noreferrer">Direct Checkout LS-53 ($89) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/14A4gBbr9gsHagP7PFfQI19" target="_blank" rel="noopener noreferrer">Unlock LS-72 600-SKU Vault ($499) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 152 of 156 &middot; Zero Backend &middot; 100% Offline (39&times;4 Matrix v39.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 156 Free Tools</a> &middot; <a href="./tool_153_linux_iptables_nftables_firewall_rule_auditor.html">Tool 153: iptables/nftables Auditor</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      ephemeral_trap: {
+        srcIp: "203.0.113.45", dstPort: 443, ephPort: 51240, proto: "tcp",
+        nacl: {
+          inbound: [
+            { rule: 100, action: "ALLOW", proto: "tcp", cidr: "0.0.0.0/0", from: 443, to: 443 }
+          ],
+          outbound: [
+            { rule: 100, action: "ALLOW", proto: "tcp", cidr: "0.0.0.0/0", from: 443, to: 443 },
+            { rule: 200, action: "DENY", proto: "tcp", cidr: "0.0.0.0/0", from: 1024, to: 65535 }
+          ]
+        },
+        sg: [
+          { proto: "tcp", cidr: "0.0.0.0/0", from: 443, to: 443, desc: "Public HTTPS ALB" }
+        ]
+      },
+      shadowed_deny: {
+        srcIp: "198.51.100.77", dstPort: 5432, ephPort: 49200, proto: "tcp",
+        nacl: {
+          inbound: [
+            { rule: 100, action: "ALLOW", proto: "all", cidr: "0.0.0.0/0", from: 0, to: 65535 },
+            { rule: 150, action: "DENY", proto: "tcp", cidr: "198.51.100.0/24", from: 5432, to: 5432 }
+          ],
+          outbound: [
+            { rule: 100, action: "ALLOW", proto: "all", cidr: "0.0.0.0/0", from: 0, to: 65535 }
+          ]
+        },
+        sg: [
+          { proto: "tcp", cidr: "0.0.0.0/0", from: 22, to: 22, desc: "Public SSH" },
+          { proto: "tcp", cidr: "0.0.0.0/0", from: 5432, to: 5432, desc: "Public PostgreSQL" }
+        ]
+      },
+      clean_https: {
+        srcIp: "10.20.4.18", dstPort: 443, ephPort: 54321, proto: "tcp",
+        nacl: {
+          inbound: [
+            { rule: 100, action: "ALLOW", proto: "tcp", cidr: "10.20.0.0/16", from: 443, to: 443 }
+          ],
+          outbound: [
+            { rule: 100, action: "ALLOW", proto: "tcp", cidr: "10.20.0.0/16", from: 1024, to: 65535 }
+          ]
+        },
+        sg: [
+          { proto: "tcp", cidr: "10.20.0.0/16", from: 443, to: 443, desc: "Internal VPC Mesh HTTPS" }
+        ]
+      }
+    };
+
+    const SENSITIVE_PORTS = [
+      { port: 22, name: "SSH" }, { port: 3389, name: "RDP" }, { port: 3306, name: "MySQL" },
+      { port: 5432, name: "PostgreSQL" }, { port: 6379, name: "Redis" }, { port: 27017, name: "MongoDB" }
+    ];
+
+    let lastSim = null;
+
+    function escHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function ipToInt(ip) {
+      const parts = String(ip).trim().split(".");
+      if (parts.length !== 4) return null;
+      let acc = 0;
+      for (let i = 0; i < 4; i++) {
+        const n = Number(parts[i]);
+        if (!Number.isInteger(n) || n < 0 || n > 255) return null;
+        acc = (acc * 256) + n;
+      }
+      return acc >>> 0;
+    }
+
+    function cidrContains(cidr, ip) {
+      const ipInt = ipToInt(ip);
+      if (ipInt === null) return false;
+      const [base, prefixStr] = String(cidr).split("/");
+      const baseInt = ipToInt(base);
+      const prefix = prefixStr === undefined ? 32 : Number(prefixStr);
+      if (baseInt === null || !Number.isInteger(prefix) || prefix < 0 || prefix > 32) return false;
+      if (prefix === 0) return true;
+      const mask = (0xFFFFFFFF << (32 - prefix)) >>> 0;
+      return ((ipInt & mask) >>> 0) === ((baseInt & mask) >>> 0);
+    }
+
+    function cidrPrefix(cidr) {
+      const parts = String(cidr).split("/");
+      return parts.length === 2 ? Number(parts[1]) : 32;
+    }
+
+    function ruleMatches(rule, ip, port, proto) {
+      const rp = String(rule.proto || "all").toLowerCase();
+      if (rp !== "all" && rp !== proto) return false;
+      if (!cidrContains(rule.cidr || "0.0.0.0/0", ip)) return false;
+      const f = Number(rule.from ?? 0), t = Number(rule.to ?? 65535);
+      return port >= f && port <= t;
+    }
+
+    function evalNacl(rules, ip, port, proto) {
+      const sorted = rules.slice().sort((a, b) => Number(a.rule) - Number(b.rule));
+      for (const r of sorted) {
+        if (ruleMatches(r, ip, port, proto)) {
+          return { action: String(r.action).toUpperCase(), ruleNum: r.rule, detail: "Matched Rule #" + r.rule + " (" + r.cidr + " " + r.from + "-" + r.to + ")" };
+        }
+      }
+      return { action: "DENY", ruleNum: "*", detail: "Implicit Default Rule * DENY" };
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const p = PRESETS[key];
+      document.getElementById("srcIp").value = p.srcIp;
+      document.getElementById("dstPort").value = p.dstPort;
+      document.getElementById("ephPort").value = p.ephPort;
+      document.getElementById("proto").value = p.proto;
+      document.getElementById("naclInput").value = JSON.stringify(p.nacl, null, 2);
+      document.getElementById("sgInput").value = JSON.stringify(p.sg, null, 2);
+      simulate();
+    }
+
+    function simulate() {
+      const errBox = document.getElementById("errBox");
+      errBox.classList.remove("show");
+      const srcIp = document.getElementById("srcIp").value.trim();
+      const dstPort = Number(document.getElementById("dstPort").value);
+      const ephPort = Number(document.getElementById("ephPort").value);
+      const proto = document.getElementById("proto").value;
+
+      if (ipToInt(srcIp) === null) {
+        errBox.textContent = "Invalid IPv4 Source IP: " + srcIp;
+        errBox.classList.add("show");
+        return;
+      }
+
+      let nacl, sg;
+      try {
+        nacl = JSON.parse(document.getElementById("naclInput").value);
+        sg = JSON.parse(document.getElementById("sgInput").value);
+        if (!Array.isArray(nacl.inbound) || !Array.isArray(nacl.outbound) || !Array.isArray(sg)) {
+          throw new Error("Expected nacl.{inbound,outbound}[] and sg[] arrays.");
+        }
+      } catch (e) {
+        errBox.textContent = "JSON error: " + e.message;
+        errBox.classList.add("show");
+        return;
+      }
+
+      const naclIn = evalNacl(nacl.inbound, srcIp, dstPort, proto);
+      const sgMatch = sg.find(r => ruleMatches(r, srcIp, dstPort, proto));
+      const sgAllow = Boolean(sgMatch);
+      const naclOut = evalNacl(nacl.outbound, srcIp, ephPort, proto);
+      const reachable = naclIn.action === "ALLOW" && sgAllow && naclOut.action === "ALLOW";
+
+      const warnings = [];
+      if (naclIn.action === "ALLOW" && sgAllow && naclOut.action !== "ALLOW") {
+        warnings.push({ id: "VPC001", sev: "CRITICAL", msg: "Stateless NACL Return-Traffic Trap: Inbound & SG allow port " + dstPort + ", but NACL Outbound blocks ephemeral return port " + ephPort + " (" + naclOut.detail + ")." });
+      }
+      ["inbound", "outbound"].forEach(dir => {
+        const sorted = nacl[dir].slice().sort((a, b) => Number(a.rule) - Number(b.rule));
+        for (let i = 0; i < sorted.length; i++) {
+          for (let j = i + 1; j < sorted.length; j++) {
+            const a = sorted[i], b = sorted[j];
+            const broadProto = a.proto === "all" || a.proto === b.proto;
+            const broadPort = Number(a.from) <= Number(b.from) && Number(a.to) >= Number(b.to);
+            const broadCidr = cidrPrefix(a.cidr) <= cidrPrefix(b.cidr) && cidrContains(a.cidr, String(b.cidr).split("/")[0]);
+            if (broadProto && broadPort && broadCidr) {
+              warnings.push({ id: "VPC002", sev: "CRITICAL", msg: "Shadowed NACL " + dir + " Rule #" + b.rule + " (" + b.action + " " + b.cidr + ":" + b.from + "-" + b.to + ") is completely shadowed by earlier Rule #" + a.rule + " (" + a.action + ")." });
+            }
+          }
+        }
+      });
+      sg.forEach(r => {
+        if (r.cidr === "0.0.0.0/0") {
+          SENSITIVE_PORTS.forEach(sp => {
+            if (sp.port >= Number(r.from) && sp.port <= Number(r.to)) {
+              warnings.push({ id: "VPC003", sev: "CRITICAL", msg: "Security Group exposes sensitive " + sp.name + " (port " + sp.port + ") to 0.0.0.0/0 (" + (r.desc || "unnamed rule") + ")." });
+            }
+          });
+        }
+      });
+
+      document.getElementById("kpiNaclIn").textContent = naclIn.action;
+      document.getElementById("kpiNaclIn").style.color = naclIn.action === "ALLOW" ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiNaclInSub").textContent = "Rule #" + naclIn.ruleNum;
+      document.getElementById("kpiSg").textContent = sgAllow ? "ALLOW" : "DENY";
+      document.getElementById("kpiSg").style.color = sgAllow ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiNaclOut").textContent = naclOut.action;
+      document.getElementById("kpiNaclOut").style.color = naclOut.action === "ALLOW" ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiNaclOutSub").textContent = "Rule #" + naclOut.ruleNum + " (:" + ephPort + ")";
+      document.getElementById("kpiWarn").textContent = String(warnings.length);
+      document.getElementById("kpiWarn").style.color = warnings.length > 0 ? "var(--rose)" : "var(--emerald)";
+
+      const badge = document.getElementById("reachBadge");
+      badge.className = "badge " + (reachable ? "b-pass" : "b-crit");
+      badge.textContent = reachable ? "REACHABLE · END-TO-END ALLOW" : "BLOCKED · PACKET DROPPED";
+
+      renderPathSvg(srcIp, dstPort, ephPort, naclIn.action === "ALLOW", sgAllow, naclOut.action === "ALLOW");
+
+      document.getElementById("auditBody").innerHTML = warnings.length === 0
+        ? '<tr><td colspan="3" style="text-align:center;color:var(--emerald);padding:14px;">Zero NACL shadowing conflicts or 0.0.0.0/0 sensitive exposures detected.</td></tr>'
+        : warnings.map(w => '<tr><td class="mono" style="font-weight:700;color:var(--gold-400);">' + w.id + '</td><td><span class="badge b-crit">' + w.sev + '</span></td><td>' + escHtml(w.msg) + '</td></tr>').join("");
+
+      lastSim = { srcIp, dstPort, ephPort, proto, reachable, naclIn, sgAllow, naclOut, warnings };
+    }
+
+    function renderPathSvg(srcIp, dstPort, ephPort, inOk, sgOk, outOk) {
+      const W = 620, H = 152;
+      const c1 = inOk ? "#4ADE80" : "#F87171";
+      const c2 = (inOk && sgOk) ? "#4ADE80" : (!inOk ? "#475569" : "#F87171");
+      const c3 = (inOk && sgOk && outOk) ? "#4ADE80" : (!(inOk && sgOk) ? "#475569" : "#F87171");
+      let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;font-family:ui-monospace,monospace;">';
+      svg += '<text x="12" y="18" fill="#A6B0C2" font-size="10.8" font-weight="700">VPC PACKET FLOW: ' + escHtml(srcIp) + ' &rarr; :' + dstPort + ' (RETURN :' + ephPort + ')</text>';
+      const boxes = [
+        { x: 16, lbl: "CLIENT", sub: srcIp, col: "#60A5FA" },
+        { x: 168, lbl: "NACL INBOUND", sub: inOk ? "ALLOW" : "DENY", col: c1 },
+        { x: 320, lbl: "SECURITY GRP", sub: sgOk ? "ALLOW (Stateful)" : "IMPLICIT DENY", col: c2 },
+        { x: 472, lbl: "NACL RETURN", sub: outOk ? "ALLOW :" + ephPort : "DROP :" + ephPort, col: c3 }
+      ];
+      boxes.forEach((b, i) => {
+        svg += '<rect x="' + b.x + '" y="46" width="130" height="58" rx="9" fill="#141A24" stroke="' + b.col + '" stroke-width="1.8"/>';
+        svg += '<text x="' + (b.x + 65) + '" y="70" text-anchor="middle" fill="#F5F7FA" font-size="10.5" font-weight="700">' + b.lbl + '</text>';
+        svg += '<text x="' + (b.x + 65) + '" y="89" text-anchor="middle" fill="' + b.col + '" font-size="9.8" font-weight="700">' + escHtml(b.sub) + '</text>';
+        if (i < boxes.length - 1) {
+          svg += '<line x1="' + (b.x + 130) + '" y1="75" x2="' + (boxes[i + 1].x) + '" y2="75" stroke="' + boxes[i + 1].col + '" stroke-width="2"/>';
+        }
+      });
+      svg += '<text x="16" y="134" fill="#768298" font-size="9.6">Stateful Security Group auto-permits return traffic; Stateless NACL requires explicit Outbound allow on ephemeral ports (1024-65535).</text>';
+      svg += '</svg>';
+      document.getElementById("pathSvg").innerHTML = svg;
+    }
+
+    function copySummary() {
+      if (!lastSim) return;
+      const txt = "[AWS VPC Trace] " + lastSim.srcIp + " -> :" + lastSim.dstPort + " (" + lastSim.proto.toUpperCase() + ") => " +
+        (lastSim.reachable ? "REACHABLE" : "BLOCKED") + " | NACL-In: " + lastSim.naclIn.action + " | SG: " + (lastSim.sgAllow ? "ALLOW" : "DENY") +
+        " | NACL-Out(:" + lastSim.ephPort + "): " + lastSim.naclOut.action + " | Warnings: " + lastSim.warnings.length;
+      navigator.clipboard.writeText(txt).then(() => showToast("VPC trace summary copied!"));
+    }
+
+    function downloadReport() {
+      if (!lastSim) return;
+      const lines = [
+        "# AWS VPC NACL & Security Group Reachability Report",
+        "",
+        "- **Probe**: `" + lastSim.srcIp + "` -> `" + lastSim.proto.toUpperCase() + "/" + lastSim.dstPort + "` (Return Ephemeral `:" + lastSim.ephPort + "`)",
+        "- **End-to-End Verdict**: `" + (lastSim.reachable ? "REACHABLE" : "BLOCKED") + "`",
+        "- **NACL Inbound**: `" + lastSim.naclIn.action + "` (" + lastSim.naclIn.detail + ")",
+        "- **Security Group (Stateful)**: `" + (lastSim.sgAllow ? "ALLOW" : "DENY") + "`",
+        "- **NACL Outbound Return**: `" + lastSim.naclOut.action + "` (" + lastSim.naclOut.detail + ")",
+        "",
+        "## Conflict & Exposure Findings",
+        ...(lastSim.warnings.length ? lastSim.warnings.map(w => "- **[" + w.id + " / " + w.sev + "]** " + w.msg) : ["- None detected."])
+      ];
+      const blob = new Blob([lines.join("\n") + "\n"], { type: "text/markdown;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "aws-vpc-reachability-trace.md";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast("Exported aws-vpc-reachability-trace.md");
+    }
+
+    loadPreset("ephemeral_trap");
+  </script>
+</body>
+</html>

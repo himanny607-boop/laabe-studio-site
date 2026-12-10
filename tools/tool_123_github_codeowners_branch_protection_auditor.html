@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline GitHub CODEOWNERS Coverage, Shadowing &amp; Branch Protection Auditor — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline GitHub CODEOWNERS syntax coverage, last-match-wins wildcard shadowing detector, and Branch Protection compliance simulator. Catch shadowed security paths, orphaned workflows, single-person bus-factor risks, and weak branch rules across 12 checks (OWN001–OWN012) — Tool 123 of the 124-Tool 31x4 Matrix v31.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline GitHub CODEOWNERS &amp; Branch Protection Compliance Simulator — Laabe Studio">
+  <meta property="og:description" content="Simulate GitHub CODEOWNERS last-match-wins precedence, detect wildcard shadowing and orphaned paths, and audit branch protection controls 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline GitHub CODEOWNERS and Branch Protection Compliance Auditor",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How does GitHub CODEOWNERS rule precedence work?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "GitHub evaluates CODEOWNERS top-to-bottom using last-match-wins precedence. Placing a global wildcard '* @org/devs' at the bottom silently shadows earlier rules like '/.github/workflows/ @org/secops'."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why must .github/CODEOWNERS itself be owned by the security or platform team?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "If CODEOWNERS is unowned or owned by general developers, a pull request can modify CODEOWNERS to remove security reviewers from sensitive directories without triggering a security team approval."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this CODEOWNERS simulator send our repository file paths or team handles to any server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All glob precedence simulation, shadowing analysis, branch protection compliance scoring, and GitHub Ruleset JSON generation execute 100% offline in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 980px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.18fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .bp-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 10px; }
+    @media (max-width: 600px) { .bp-grid { grid-template-columns: 1fr; } }
+    .chk-box {
+      display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 8px;
+      background: var(--bg-elevated); border: 1px solid var(--border-subtle); font-size: 11px; color: var(--text-secondary); cursor: pointer;
+    }
+    input[type="text"], textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.3px; padding: 8px 10px; outline: none;
+    }
+    textarea { min-height: 128px; resize: vertical; line-height: 1.44; }
+    input:focus, textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 205px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.44; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 13.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; word-break: break-all; }
+    .kpi-sub { font-size: 10.5px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 215px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.2px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); word-break: break-all; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 124 Tools</a>
+        <a href="./tool_110_github_actions_workflow_supply_chain_auditor.html">Actions Auditor</a>
+        <a href="./tool_117_saml_oidc_federation_trust_auditor.html">SAML/OIDC Auditor</a>
+        <a href="./tool_124_iso27001_soc2_evidence_readiness_mapper.html">SOC 2 / ISO Mapper</a>
+        <a href="https://buy.stripe.com/fZu8wR2UD3FV2On3zpfQI12" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-65 ActionsGuard ($99) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 123 &middot; 31&times;4 Matrix (v31.0) &middot; GitHub CODEOWNERS &amp; Branch Protection Auditor</span>
+        <span class="pill pill-privacy">Last-Match-Wins Engine &middot; Zero-Cloud</span>
+      </div>
+      <h1>Offline GitHub <code>CODEOWNERS</code> Coverage, Shadowing &amp; Branch Protection Simulator</h1>
+      <p>Simulate exact GitHub <strong>last-match-wins</strong> <code>CODEOWNERS</code> precedence across your repository tree offline (<strong>OWN001&ndash;OWN012</strong>): catch <strong>wildcard shadowing bugs</strong> (e.g., <code>* @org/devs</code> overriding <code>/.github/workflows/ @org/secops</code>), orphaned files, single-person bus-factor bottlenecks, unprotected CI/IaC directories, and weak SOC 2 branch protection toggles.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Repo Governance:</strong> Test private repository trees, team handles, and SOC 2 change-control gates locally in browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">SHADOWING DETECTOR + RULESET JSON GEN</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Governance Scenarios:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('shadowed_security', this)">CRITICAL Wildcard '*' Shadowing Security &amp; Workflows Rules</button>
+        <button type="button" class="chip-btn" onclick="loadSample('orphan_weak_bp', this)">HIGH Orphaned IaC/Migrations + Missing Branch Protection Gates</button>
+        <button type="button" class="chip-btn" onclick="loadSample('bus_factor_solo', this)">WARN Solo Individual Handles (Bus Factor = 1) + Invalid Syntax</button>
+        <button type="button" class="chip-btn" onclick="loadSample('soc2_zero_trust', this)">A+ SOC 2 Compliant CODEOWNERS + Hardened Branch Protection</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. CODEOWNERS Rules, Repo Paths &amp; Branch Protection</span>
+            <span id="ruleCountTag" style="font-family:var(--font-mono);font-size:11px;color:var(--sky);">Precedence Engine</span>
+          </div>
+
+          <div class="field">
+            <label>GitHub Branch Protection / Ruleset Settings (main)</label>
+            <div class="bp-grid">
+              <label class="chk-box"><input type="checkbox" id="bpPr" onchange="runOwnAudit()"> Require PR Reviews (&ge;2)</label>
+              <label class="chk-box"><input type="checkbox" id="bpCodeowners" onchange="runOwnAudit()"> Require CODEOWNERS Review</label>
+              <label class="chk-box"><input type="checkbox" id="bpDismiss" onchange="runOwnAudit()"> Dismiss Stale Approvals</label>
+              <label class="chk-box"><input type="checkbox" id="bpSigned" onchange="runOwnAudit()"> Require Signed Commits</label>
+              <label class="chk-box"><input type="checkbox" id="bpChecks" onchange="runOwnAudit()"> Require CI Status Checks</label>
+              <label class="chk-box"><input type="checkbox" id="bpAdmin" onchange="runOwnAudit()"> Enforce on Administrators</label>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="probePath">Interactive Path Probe (Test Exact Winning Rule)</label>
+            <input type="text" id="probePath" value=".github/workflows/deploy-prod.yml" oninput="runOwnAudit()">
+          </div>
+
+          <div class="field">
+            <label for="codeownersInput">.github/CODEOWNERS File</label>
+            <textarea id="codeownersInput" spellcheck="false" oninput="runOwnAudit()"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="repoFilesInput">Repository File Paths (one per line)</label>
+            <textarea id="repoFilesInput" spellcheck="false" style="min-height:110px;" oninput="runOwnAudit()"></textarea>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-primary" onclick="runOwnAudit()">Simulate Precedence</button>
+            <button type="button" class="btn" onclick="copyRuleset()">Copy Hardened Ruleset JSON</button>
+            <button type="button" class="btn" onclick="downloadMd()">Export .md</button>
+            <button type="button" class="btn" onclick="downloadJson()">Export .json</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Precedence Coverage &amp; 12-Rule Governance Audit</span>
+            <span id="verdictBadge" class="badge b-crit">SHADOWING DETECTED</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">Path Ownership Coverage</div>
+              <div class="kpi-val" id="kpiCov">-</div>
+              <div class="kpi-sub" id="kpiCovSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Probe Winning Owner(s)</div>
+              <div class="kpi-val" id="kpiProbe">-</div>
+              <div class="kpi-sub" id="kpiProbeSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Shadowed Rules / Orphan Paths</div>
+              <div class="kpi-val" id="kpiShadow">-</div>
+              <div class="kpi-sub" id="kpiShadowSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Change-Control Score</div>
+              <div class="kpi-val" id="kpiScore">-</div>
+              <div class="kpi-sub" id="kpiScoreSub">-</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="ownSvgWrap"></div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">12-Rule CODEOWNERS &amp; Branch Protection Audit (OWN001&ndash;OWN012)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:78px;">Rule</th>
+                  <th style="width:76px;">Status</th>
+                  <th>Governance Finding &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="rulesBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Auto-Generated SOC 2 GitHub Ruleset JSON + Ordered CODEOWNERS</div>
+          <pre class="code-box" id="rulesetBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Lock Down GitHub Workflows, CODEOWNERS &amp; CI Supply Chains Automatically</h2>
+        <p>Pair this offline CODEOWNERS simulator with <strong>LS-65 GitHubActionsGuard Pro ($99)</strong> for automated CI workflow &amp; governance linting, or unlock all 60+ offline DevSecOps CLIs inside the <strong>LS-57 500-SKU Enterprise Master Vault ($399)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/fZu8wR2UD3FV2On3zpfQI12" target="_blank" rel="noopener noreferrer">Direct Checkout LS-65 ($99) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/5kQ8wRan50tJex5c5VfQI0U" target="_blank" rel="noopener noreferrer">Unlock LS-57 Vault ($399) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 123: Offline GitHub CODEOWNERS &amp; Branch Protection Auditor (31&times;4 Matrix v31.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 124 Free Tools</a> &middot; <a href="./tool_122_redis_acl_conf_hardening_auditor.html">Tool 122: Redis ACL Auditor</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    function escHtml(s) {
+      return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+    }
+
+    const DEFAULT_TREE = [
+      ".github/CODEOWNERS",
+      ".github/workflows/deploy-prod.yml",
+      "infra/terraform/iam.tf",
+      "migrations/20261209_rls_policies.sql",
+      "security/auth_policy.rego",
+      "src/api/checkout.ts",
+      "src/web/dashboard.tsx",
+      "README.md"
+    ].join("\n");
+
+    const SAMPLES = {
+      shadowed_security: {
+        bp: [true, true, false, false, true, false],
+        probe: ".github/workflows/deploy-prod.yml",
+        owners: [
+          "# BUG: Specific security rules placed ABOVE global wildcard '*'!",
+          "/.github/workflows/ @acme/secops",
+          "/infra/terraform/ @acme/cloud-security",
+          "/security/ @acme/appsec",
+          "* @acme/frontend-devs"
+        ].join("\n"),
+        files: DEFAULT_TREE
+      },
+      orphan_weak_bp: {
+        bp: [false, false, false, false, false, false],
+        probe: "infra/terraform/iam.tf",
+        owners: [
+          "/src/web/ @acme/web-team",
+          "README.md @acme/docs-team"
+        ].join("\n"),
+        files: DEFAULT_TREE
+      },
+      bus_factor_solo: {
+        bp: [true, true, true, false, true, true],
+        probe: "migrations/20261209_rls_policies.sql",
+        owners: [
+          "* @alice",
+          "/.github/CODEOWNERS @bob",
+          "/.github/workflows/ @alice",
+          "/infra/ @bob",
+          "/migrations/ invalid-owner-no-at"
+        ].join("\n"),
+        files: DEFAULT_TREE
+      },
+      soc2_zero_trust: {
+        bp: [true, true, true, true, true, true],
+        probe: ".github/workflows/deploy-prod.yml",
+        owners: [
+          "# Global default first (lowest precedence)",
+          "* @acme/engineering-core",
+          "/src/api/ @acme/backend-team",
+          "/migrations/ @acme/dba-reviewers @acme/secops",
+          "/infra/ @acme/platform-infra @acme/secops",
+          "/security/ @acme/appsec @acme/secops",
+          "/.github/workflows/ @acme/secops @acme/platform-infra",
+          "/.github/CODEOWNERS @acme/secops @acme/engineering-leads"
+        ].join("\n"),
+        files: DEFAULT_TREE
+      }
+    };
+
+    let lastReport = null;
+
+    function loadSample(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const s = SAMPLES[key];
+      const ids = ["bpPr", "bpCodeowners", "bpDismiss", "bpSigned", "bpChecks", "bpAdmin"];
+      ids.forEach((id, i) => { document.getElementById(id).checked = s.bp[i]; });
+      document.getElementById("probePath").value = s.probe;
+      document.getElementById("codeownersInput").value = s.owners;
+      document.getElementById("repoFilesInput").value = s.files;
+      runOwnAudit();
+    }
+
+    function matchCodeownersPattern(pattern, filePath) {
+      const cleanPath = filePath.replace(/^\/+/, "");
+      let pat = pattern.trim();
+      if (pat === "*") return true;
+      const anchored = pat.startsWith("/");
+      if (anchored) pat = pat.slice(1);
+      const isDir = pat.endsWith("/");
+      let rxStr = pat.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
+      rxStr = rxStr.replace(/\\\*\\\*/g, ".*").replace(/\\\*/g, "[^/]*");
+      if (isDir) {
+        return new RegExp((anchored ? "^" : "(^|/)") + rxStr).test(cleanPath);
+      }
+      if (anchored || pat.includes("/")) {
+        return new RegExp("^" + rxStr + "($|/)").test(cleanPath);
+      }
+      return new RegExp("(^|/)" + rxStr + "$").test(cleanPath);
+    }
+
+    function isValidOwner(tok) {
+      return /^@[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)?$/.test(tok) || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(tok);
+    }
+
+    function runOwnAudit() {
+      const rawRules = (document.getElementById("codeownersInput").value || "").split(/\r?\n/);
+      const files = (document.getElementById("repoFilesInput").value || "").split(/\r?\n/).map(f => f.trim()).filter(Boolean);
+      const probe = (document.getElementById("probePath").value || "").trim();
+
+      const bp = {
+        pr: document.getElementById("bpPr").checked,
+        codeowners: document.getElementById("bpCodeowners").checked,
+        dismiss: document.getElementById("bpDismiss").checked,
+        signed: document.getElementById("bpSigned").checked,
+        checks: document.getElementById("bpChecks").checked,
+        admin: document.getElementById("bpAdmin").checked
+      };
+      const bpScore = Object.values(bp).filter(Boolean).length;
+
+      const parsedRules = [];
+      const syntaxErrors = [];
+      let soloHandleCount = 0;
+      let teamHandleCount = 0;
+
+      rawRules.forEach((line, idx) => {
+        const stripped = line.replace(/\s+#.*$/, "").trim();
+        if (!stripped || stripped.startsWith("#")) return;
+        const parts = stripped.split(/\s+/);
+        const pattern = parts[0];
+        const owners = parts.slice(1);
+        if (!owners.length) {
+          syntaxErrors.push("Line " + (idx + 1) + ": pattern '" + pattern + "' has no owners");
+        } else {
+          owners.forEach(o => {
+            if (!isValidOwner(o)) syntaxErrors.push("Line " + (idx + 1) + ": invalid owner '" + o + "'");
+            else if (o.startsWith("@") && o.includes("/")) teamHandleCount++;
+            else soloHandleCount++;
+          });
+        }
+        parsedRules.push({ lineNo: idx + 1, pattern, owners, winCount: 0, matchCount: 0 });
+      });
+
+      document.getElementById("ruleCountTag").textContent = parsedRules.length + " active rule(s) · " + files.length + " repo path(s)";
+
+      let coveredCount = 0;
+      const orphans = [];
+      const shadowedSecurityPaths = [];
+      let codeownersSelfOwned = false;
+      let workflowsProtected = false;
+      let infraProtected = false;
+
+      function resolvePath(path) {
+        let winner = null;
+        let allMatched = [];
+        parsedRules.forEach(r => {
+          if (matchCodeownersPattern(r.pattern, path)) {
+            r.matchCount++;
+            allMatched.push(r);
+            winner = r;
+          }
+        });
+        if (winner) winner.winCount++;
+        return { winner, allMatched };
+      }
+
+      files.forEach(fp => {
+        const res = resolvePath(fp);
+        if (res.winner && res.winner.owners.length) {
+          coveredCount++;
+          const ownersStr = res.winner.owners.join(" ");
+          if (/CODEOWNERS/i.test(fp) && /sec|lead|platform|admin/i.test(ownersStr)) codeownersSelfOwned = true;
+          if (/\.github\/workflows\//i.test(fp) && /sec|platform|infra|devops/i.test(ownersStr)) workflowsProtected = true;
+          if (/(infra|terraform|migrations)/i.test(fp) && /sec|infra|platform|dba/i.test(ownersStr)) infraProtected = true;
+          if (res.allMatched.length > 1 && res.winner.pattern === "*" && res.allMatched[0].pattern !== "*") {
+            shadowedSecurityPaths.push(fp + " (line " + res.allMatched[0].lineNo + " shadowed by '*' on line " + res.winner.lineNo + ")");
+          }
+        } else {
+          orphans.push(fp);
+        }
+      });
+
+      const shadowedRules = parsedRules.filter((r, i) => {
+        if (r.pattern === "*") return false;
+        return parsedRules.slice(i + 1).some(later => later.pattern === "*" || later.pattern === r.pattern);
+      });
+
+      const probeRes = resolvePath(probe);
+      const covPct = files.length ? Math.round((coveredCount / files.length) * 100) : 0;
+
+      const rules = [
+        { id: "OWN001", sev: shadowedRules.length ? "CRIT" : "PASS", msg: shadowedRules.length ? ("WILDCARD SHADOWING BUG: " + shadowedRules.length + " specific rule(s) overridden by a later '*' or duplicate pattern! Move '*' to Line 1.") : "No wildcard shadowing or unreachable CODEOWNERS rules detected." },
+        { id: "OWN002", sev: orphans.length ? "CRIT" : "PASS", msg: orphans.length ? (orphans.length + " unowned orphan file(s) bypass CODEOWNERS approval: " + orphans.slice(0, 3).join(", ")) : "100% of repository paths match at least one CODEOWNERS rule." },
+        { id: "OWN003", sev: syntaxErrors.length ? "CRIT" : "PASS", msg: syntaxErrors.length ? ("CODEOWNERS syntax error(s) — GitHub silently ignores invalid lines: " + syntaxErrors.join("; ")) : "All CODEOWNERS lines pass owner handle & syntax validation." },
+        { id: "OWN004", sev: bp.codeowners ? "PASS" : "CRIT", msg: bp.codeowners ? "Branch Protection enforces mandatory CODEOWNERS approval." : "Branch Protection 'Require review from Code Owners' is DISABLED — CODEOWNERS is advisory only!" },
+        { id: "OWN005", sev: codeownersSelfOwned ? "PASS" : "CRIT", msg: codeownersSelfOwned ? ".github/CODEOWNERS itself is protected by security/leadership reviewers." : ".github/CODEOWNERS is not explicitly protected by a security/lead team (self-modification bypass risk)." },
+        { id: "OWN006", sev: workflowsProtected ? "PASS" : "CRIT", msg: workflowsProtected ? ".github/workflows/ CI pipelines require secops/platform team review." : ".github/workflows/ lacks dedicated secops/platform ownership (CI supply-chain hijack risk)." },
+        { id: "OWN007", sev: infraProtected ? "PASS" : "WARN", msg: infraProtected ? "Infrastructure / IaC / DB migration paths carry dedicated platform/security ownership." : "Infrastructure/Terraform/migration paths lack dedicated platform/security owners." },
+        { id: "OWN008", sev: (soloHandleCount > 0 && teamHandleCount === 0) ? "WARN" : "PASS", msg: (soloHandleCount > 0 && teamHandleCount === 0) ? ("Bus-factor risk: all " + soloHandleCount + " owner(s) are solo individuals instead of @org/team handles.") : ("Uses resilient @org/team handles (" + teamHandleCount + " team assignments).") },
+        { id: "OWN009", sev: bp.pr ? "PASS" : "CRIT", msg: bp.pr ? "Pull Request review gate (>=2 approvals) enabled on main branch." : "Pull Request review requirement disabled — direct pushes to main possible!" },
+        { id: "OWN010", sev: bp.dismiss ? "PASS" : "WARN", msg: bp.dismiss ? "Stale PR approvals are automatically dismissed on new commits." : "Dismiss stale pull request approvals is OFF (post-approval commit tampering risk)." },
+        { id: "OWN011", sev: bp.admin ? "PASS" : "WARN", msg: bp.admin ? "Branch protection rules enforced even on repository administrators (SOC 2 CC8.1)." : "Administrators can bypass branch protection rules without audit override." },
+        { id: "OWN012", sev: (bp.signed && bp.checks) ? "PASS" : "WARN", msg: (bp.signed && bp.checks) ? "Signed commits and required CI status checks are both enforced." : "Enable both Required CI Status Checks and Signed Commits for SLSA/SOC 2 assurance." }
+      ];
+
+      const crit = rules.filter(r => r.sev === "CRIT").length;
+      const warn = rules.filter(r => r.sev === "WARN").length;
+      const pass = rules.filter(r => r.sev === "PASS").length;
+      const score = Math.max(0, 100 - crit * 16 - warn * 5);
+      const grade = score >= 92 && crit === 0 ? "A+" : score >= 80 && crit === 0 ? "A" : score >= 65 ? "B" : score >= 45 ? "C" : "F";
+
+      document.getElementById("kpiCov").textContent = covPct + "% (" + coveredCount + "/" + files.length + ")";
+      document.getElementById("kpiCovSub").textContent = orphans.length ? (orphans.length + " orphan path(s)") : "Zero orphan paths";
+      document.getElementById("kpiProbe").textContent = (probeRes.winner && probeRes.winner.owners.length) ? probeRes.winner.owners.join(" ") : "UNOWNED!";
+      document.getElementById("kpiProbeSub").textContent = probeRes.winner ? ("Matched Line " + probeRes.winner.lineNo + " (" + probeRes.winner.pattern + ")") : "No rule matched probe path";
+      document.getElementById("kpiShadow").textContent = shadowedRules.length + " Shadowed / " + orphans.length + " Orphan";
+      document.getElementById("kpiShadowSub").textContent = bpScore + "/6 Branch Protection gates on";
+      document.getElementById("kpiScore").textContent = score + " / 100 (" + grade + ")";
+      document.getElementById("kpiScoreSub").textContent = pass + " of 12 governance checks passing";
+
+      const badge = document.getElementById("verdictBadge");
+      badge.className = "badge " + (crit > 0 ? "b-crit" : warn > 0 ? "b-warn" : "b-pass");
+      badge.textContent = shadowedRules.length ? "SHADOWING BUG!" : crit > 0 ? ("CRITICAL (" + grade + ")") : ("SOC 2 READY (" + grade + ")");
+
+      document.getElementById("rulesBody").innerHTML = rules.map(r => {
+        const cls = r.sev === "CRIT" ? "b-crit" : r.sev === "WARN" ? "b-warn" : "b-pass";
+        return "<tr><td class='mono' style='color:var(--gold-400);font-weight:700;'>" + escHtml(r.id) + "</td><td><span class='badge " + cls + "'>" + escHtml(r.sev) + "</span></td><td>" + escHtml(r.msg) + "</td></tr>";
+      }).join("");
+
+      const rulesetJson = JSON.stringify({
+        name: "soc2-main-branch-protection",
+        target: "branch",
+        enforcement: "active",
+        conditions: { ref_name: { include: ["refs/heads/main"] } },
+        rules: [
+          { type: "deletion" },
+          { type: "non_fast_forward" },
+          { type: "required_signatures" },
+          {
+            type: "pull_request",
+            parameters: {
+              required_approving_review_count: 2,
+              dismiss_stale_reviews_on_push: true,
+              require_code_owner_review: true,
+              require_last_push_approval: true
+            }
+          }
+        ]
+      }, null, 2);
+      document.getElementById("rulesetBox").textContent = rulesetJson;
+
+      renderOwnSvg(covPct, shadowedRules.length, orphans.length, bpScore, score, grade);
+
+      lastReport = {
+        tool: "Laabe Studio Tool 123 - Offline GitHub CODEOWNERS & Branch Protection Auditor",
+        covPct, shadowedRulesCount: shadowedRules.length, orphanCount: orphans.length,
+        bpScore, probe, score, grade, rules
+      };
+    }
+
+    function renderOwnSvg(covPct, shadowed, orphans, bpScore, score, grade) {
+      const bars = [
+        { lbl: "Path Coverage", pct: covPct, txt: covPct + "%", col: covPct === 100 ? "#4ADE80" : "#F87171" },
+        { lbl: "Branch Gates", pct: Math.round((bpScore / 6) * 100), txt: bpScore + "/6 On", col: bpScore === 6 ? "#4ADE80" : bpScore >= 4 ? "#FBBF24" : "#F87171" },
+        { lbl: "Shadow Integrity", pct: shadowed === 0 ? 100 : 15, txt: shadowed === 0 ? "0 Shadowed" : (shadowed + " Shadowed!"), col: shadowed === 0 ? "#4ADE80" : "#F87171" },
+        { lbl: "Overall Posture", pct: score, txt: score + "/100 (" + grade + ")", col: score >= 85 ? "#4ADE80" : score >= 60 ? "#FBBF24" : "#F87171" }
+      ];
+      const w = 640, h = 152;
+      let parts = [];
+      parts.push('<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="152" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="CODEOWNERS Coverage and Branch Protection Metrics">');
+      parts.push('<rect x="0" y="0" width="' + w + '" height="' + h + '" rx="10" fill="#0B1017"/>');
+      parts.push('<text x="16" y="22" fill="#F3CF8A" font-size="11.5" font-weight="700" font-family="ui-monospace,monospace">CODEOWNERS PRECEDENCE &amp; BRANCH PROTECTION POSTURE</text>');
+      parts.push('<text x="' + (w - 16) + '" y="22" text-anchor="end" fill="' + (score >= 85 ? "#4ADE80" : "#F87171") + '" font-size="11.5" font-weight="800" font-family="ui-monospace,monospace">ORPHANS ' + orphans + ' · SHADOWS ' + shadowed + '</text>');
+      bars.forEach((b, i) => {
+        const y = 40 + i * 26;
+        const bw = Math.max(8, Math.round((b.pct / 100) * 380));
+        parts.push('<text x="16" y="' + (y + 14) + '" fill="#A6B0C2" font-size="10.4" font-family="ui-monospace,monospace">' + escHtml(b.lbl) + '</text>');
+        parts.push('<rect x="148" y="' + (y + 3) + '" width="380" height="14" rx="7" fill="#141C2B"/>');
+        parts.push('<rect x="148" y="' + (y + 3) + '" width="' + bw + '" height="14" rx="7" fill="' + b.col + '"/>');
+        parts.push('<text x="540" y="' + (y + 14) + '" fill="' + b.col + '" font-size="10.2" font-weight="700" font-family="ui-monospace,monospace">' + escHtml(b.txt) + '</text>');
+      });
+      parts.push('</svg>');
+      document.getElementById("ownSvgWrap").innerHTML = parts.join("");
+    }
+
+    function copyRuleset() {
+      const txt = document.getElementById("rulesetBox").textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => showToast("GitHub Ruleset JSON copied"));
+      else showToast("Clipboard unavailable");
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+      showToast("Exported " + name);
+    }
+
+    function downloadMd() {
+      if (!lastReport) return;
+      const lines = [
+        "# GitHub CODEOWNERS & Branch Protection Compliance Audit",
+        "",
+        "- **Coverage:** " + lastReport.covPct + "%",
+        "- **Shadowed Rules:** " + lastReport.shadowedRulesCount,
+        "- **Score:** " + lastReport.score + "/100 (" + lastReport.grade + ")",
+        "",
+        "## 12-Rule Findings",
+        ...lastReport.rules.map(r => "- **[" + r.sev + "] " + r.id + "**: " + r.msg)
+      ];
+      downloadFile("codeowners-branch-protection-audit.md", lines.join("\n"), "text/markdown");
+    }
+
+    function downloadJson() {
+      if (!lastReport) return;
+      downloadFile("codeowners-branch-protection-audit.json", JSON.stringify(lastReport, null, 2), "application/json");
+    }
+
+    loadSample("shadowed_security", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Cron Expression Humanizer, Multi-Job Overlap Simulator &amp; 24h Load Heatmap — Laabe Studio</title>
+  <meta name="description" content="100% offline 5-field POSIX Cron expression translator, next 20 run timestamps calculator (Local/UTC), multi-job concurrency overlap conflict detector, and 24-hour SVG load heatmap visualizer by Laabe Studio.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Cron Expression Humanizer, Overlap Detector &amp; 24h Load Heatmap — Laabe Studio">
+  <meta property="og:description" content="Translate 5-field Cron expressions into plain English, calculate the next 20 runs, detect multi-job crontab concurrency collisions, visualize 24-hour load heatmaps in SVG, and auto-stagger conflicting jobs offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Cron Expression Humanizer, Multi-Job Overlap Simulator and 24h Load Heatmap",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How does multi-job Cron overlap detection work?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The simulator expands every active 5-field Cron job across all 1,440 minutes of a 24-hour reference day, adds each job's estimated runtime duration in minutes, and identifies exact minute windows where two or more jobs run concurrently."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Which 5-field POSIX Cron syntax features are supported?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Supports standard minute, hour, day-of-month, month, and day-of-week fields including wildcards (*), steps (*/15), ranges (1-5), stepped ranges (0-30/10), comma lists, named months (JAN-DEC), named weekdays (SUN-SAT, 0 and 7 for Sunday), and aliases (@hourly, @daily, @weekly, @monthly)."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why should production cron jobs avoid running at minute 00?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Scheduling multiple backups, ETL syncs, and billing jobs at 00:00 or top-of-the-hour causes thundering-herd CPU, I/O, and database lock spikes. Staggering minute offsets distributes concurrency evenly across the 24-hour window."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.14), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.08), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.1);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; align-items: center; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-right: 4px; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 0.96fr 1.14fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15.5px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 10.6px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    input[type="text"], input[type="date"], select, textarea {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12.4px; padding: 8px 10px; outline: none; color-scheme: dark;
+    }
+    textarea { min-height: 170px; resize: vertical; line-height: 1.55; }
+    input:focus, select:focus, textarea:focus { border-color: var(--gold-500); }
+    .form-row { display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 10px; }
+    @media (max-width: 580px) { .form-row { grid-template-columns: 1fr; } }
+    .human-box {
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.1), rgba(11, 16, 23, 0.95));
+      border: 1px solid var(--border-gold); border-radius: var(--radius-sm);
+      padding: 12px 14px; margin-bottom: 12px;
+    }
+    .human-label { font-size: 10.2px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gold-400); font-weight: 700; margin-bottom: 4px; }
+    .human-text { font-size: 14.2px; font-weight: 650; color: var(--text-primary); }
+    .alert-err {
+      background: rgba(248, 113, 113, 0.14); border: 1px solid rgba(248, 113, 113, 0.45);
+      color: var(--rose); padding: 9px 12px; border-radius: var(--radius-sm);
+      font-family: var(--font-mono); font-size: 12px; margin-bottom: 12px; display: none;
+    }
+    .alert-err.show { display: block; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 660px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); padding: 11px 12px;
+    }
+    .kpi-lbl { font-size: 10.2px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 19px; font-weight: 800; color: var(--gold-400); margin-top: 3px; }
+    .kpi-sub { font-size: 10.6px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 14px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; max-height: 270px; margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.8px; font-family: var(--font-mono); }
+    th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border-subtle); }
+    th { font-size: 10.2px; color: var(--text-muted); text-transform: uppercase; background: #101620; position: sticky; top: 0; }
+    tr:last-child td { border-bottom: none; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .b-ok { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-warn { background: rgba(251, 191, 36, 0.18); color: var(--amber); }
+    .b-err { background: rgba(248, 113, 113, 0.2); color: var(--rose); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-xs { padding: 5px 10px; font-size: 11.2px; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.14), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 680px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 56 Tools</a>
+        <a href="./tool_13_cron_expression_builder_next_runs_visualizer.html">Cron Builder</a>
+        <a href="./tool_38_jsonl_log_latency_percentile_analyzer.html">JSONL Log Analyzer</a>
+        <a href="./tool_42_markdown_frontmatter_link_heading_auditor.html">Markdown Auditor</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=cron_overlap_simulator#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-31 CronLint Pro ($89) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 41 &middot; SRE &amp; Crontab Concurrency QA</span>
+        <span class="pill pill-privacy">5-Field Cron Humanizer + Multi-Job Overlap Heatmap</span>
+      </div>
+      <h1>Cron Expression Humanizer, Overlap Simulator &amp; 24h Heatmap</h1>
+      <p>Translate any 5-field POSIX Cron expression into plain English, calculate the exact <strong>next 20 execution timestamps</strong> (UTC or Local), simulate a full <strong>multi-job crontab fleet</strong> across 1,440 minutes to catch concurrency collisions, inspect the <strong>24-hour SVG load heatmap</strong>, and auto-stagger conflicting jobs — 100% locally in your browser.</p>
+      <div class="sample-strip">
+        <span class="sample-lbl">Fleet Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadFleetPreset('midnight_storm', this)">Midnight Backup Storm (Collisions)</button>
+        <button type="button" class="chip-btn" onclick="loadFleetPreset('local_ai_etl', this)">Local Ollama &amp; SQLite Pipeline</button>
+        <button type="button" class="chip-btn" onclick="loadFleetPreset('high_freq_ops', this)">High-Frequency SRE Monitors</button>
+        <button type="button" class="chip-btn" onclick="loadFleetPreset('clean_staggered', this)">Staggered Zero-Conflict Fleet</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Single 5-Field Cron Inspector &amp; Next 20 Runs</span>
+            <select id="tzMode" onchange="runAll()" style="width:auto;padding:4px 10px;font-size:11.5px;">
+              <option value="utc">UTC Timezone</option>
+              <option value="local">Local Browser Time</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="singleCronInput">5-Field Cron Expression (min hr dom mon dow)</label>
+              <input id="singleCronInput" type="text" value="*/15 8-18 * * 1-5" oninput="runAll()" spellcheck="false">
+            </div>
+            <div class="field">
+              <label for="refDateInput">24h Simulation Date</label>
+              <input id="refDateInput" type="date" value="2026-12-09" onchange="runAll()">
+            </div>
+          </div>
+          <div class="sample-strip" style="margin:0 0 12px;">
+            <button type="button" class="chip-btn" onclick="setSingleExpr('*/15 8-18 * * 1-5')">Workday /15m</button>
+            <button type="button" class="chip-btn" onclick="setSingleExpr('0 2 * * *')">Daily 02:00</button>
+            <button type="button" class="chip-btn" onclick="setSingleExpr('30 4 * * 0')">Sun 04:30</button>
+            <button type="button" class="chip-btn" onclick="setSingleExpr('5,35 * * * *')">Twice/Hr</button>
+            <button type="button" class="chip-btn" onclick="setSingleExpr('@hourly')">@hourly</button>
+          </div>
+          <div class="alert-err" id="singleCronErr"></div>
+          <div class="human-box">
+            <div class="human-label">Natural-Language Translation</div>
+            <div class="human-text" id="humanReadableOut">—</div>
+          </div>
+          <div class="table-wrap" style="max-height:220px;margin-bottom:0;">
+            <table>
+              <thead>
+                <tr><th>#</th><th>Execution Timestamp</th><th>Weekday</th><th>Interval</th></tr>
+              </thead>
+              <tbody id="nextRunsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Multi-Job Crontab Fleet (Overlap Input)</span>
+            <div style="display:flex;gap:7px;">
+              <button type="button" class="btn btn-xs btn-primary" onclick="autoStaggerFleet()">Auto-Stagger Minute Offsets</button>
+              <button type="button" class="btn btn-xs" onclick="copyCrontab()">Copy Crontab</button>
+            </div>
+          </div>
+          <div class="field" style="margin-bottom:6px;">
+            <label for="fleetInput">Format: <code>&lt;5-field cron&gt; | &lt;job_name&gt; | &lt;duration_min&gt;</code> (lines starting with # are comments)</label>
+            <textarea id="fleetInput" oninput="runAll()" spellcheck="false"></textarea>
+          </div>
+          <div style="font-size:11.6px;color:var(--text-muted);">
+            Tip: Duration defaults to <code>5</code> minutes if omitted. Standard <code>* * * * * cmd</code> lines are also supported.
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Concurrency Conflict &amp; 24-Hour Load Heatmap</span>
+            <div style="display:flex;gap:7px;">
+              <button type="button" class="btn btn-xs" onclick="exportAuditJson()">Export JSON</button>
+              <button type="button" class="btn btn-xs" onclick="exportCronFile()">Download .cron</button>
+            </div>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">Active Jobs</div>
+              <div class="kpi-val" id="kpiJobs" style="color:var(--sky);">0</div>
+              <div class="kpi-sub" id="kpiInvalidSub">0 invalid lines</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Daily Triggers</div>
+              <div class="kpi-val" id="kpiTriggers">0</div>
+              <div class="kpi-sub">Total runs in 24h</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Peak Concurrency</div>
+              <div class="kpi-val" id="kpiPeak" style="color:var(--amber);">0</div>
+              <div class="kpi-sub" id="kpiPeakTime">at —</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Overlap Windows</div>
+              <div class="kpi-val" id="kpiOverlaps" style="color:var(--rose);">0</div>
+              <div class="kpi-sub" id="kpiOverlapMins">0 conflicting mins</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap">
+            <svg id="heatmapSvg" viewBox="0 0 680 198" width="100%" height="198" role="img" aria-label="24-Hour Cron Concurrency Load Heatmap"></svg>
+          </div>
+
+          <div class="card-title" style="margin-bottom:8px;">
+            <span>4. Detected Concurrency Overlap Windows</span>
+            <span style="font-size:11.5px;color:var(--text-muted);" id="overlapStatusNote">—</span>
+          </div>
+          <div class="table-wrap" style="max-height:200px;">
+            <table>
+              <thead>
+                <tr><th>Window (24h)</th><th>Peak Jobs</th><th>Severity</th><th>Colliding Jobs</th></tr>
+              </thead>
+              <tbody id="overlapTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="card-title" style="margin-bottom:8px;">
+            <span>5. Fleet Job Schedule Breakdown</span>
+          </div>
+          <div class="table-wrap" style="max-height:200px;margin-bottom:0;">
+            <table>
+              <thead>
+                <tr><th>Job</th><th>Cron</th><th>Dur</th><th>24h Runs</th><th>Human Schedule</th></tr>
+              </thead>
+              <tbody id="fleetTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Lint Entire Crontab, Systemd &amp; CI Schedules Automatically in CI/CD</h2>
+        <p>Upgrade from single-browser checks to <strong>LS-31 CronLint Pro ($89)</strong> — a zero-dependency offline Python CLI that audits multi-host crontabs, detects concurrency storms, validates SLO jitter budgets, and outputs SARIF/JSON gates before deploy. Pair with <strong>LS-16 CronWatch ($89)</strong> for live heartbeat monitoring.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=cron_overlap_simulator#products" target="_blank" rel="noopener noreferrer">Get LS-31 CronLint Pro ($89) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=cron_overlap_simulator#products" target="_blank" rel="noopener noreferrer">Explore LS-16 CronWatch ($89)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 41: Cron Expression Humanizer, Overlap Simulator &amp; 24h Heatmap.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 56 Free Tools</a> &middot; <a href="./tool_42_markdown_frontmatter_link_heading_auditor.html">Markdown Auditor</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast">Copied</div>
+
+  <script>
+    const MONTH_NAMES = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const DOW_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const MONTH_MAP = { JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12 };
+    const DOW_MAP = { SUN: 0, MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6 };
+    const CRON_ALIASES = {
+      "@yearly": "0 0 1 1 *",
+      "@annually": "0 0 1 1 *",
+      "@monthly": "0 0 1 * *",
+      "@weekly": "0 0 * * 0",
+      "@daily": "0 0 * * *",
+      "@midnight": "0 0 * * *",
+      "@hourly": "0 * * * *"
+    };
+
+    const FLEET_PRESETS = {
+      midnight_storm: {
+        single: "0 0 * * *",
+        fleet: [
+          "# Production Midnight Backup & Billing Storm (deliberate overlap demo)",
+          "0 0 * * * | pg_full_backup | 25",
+          "0 0 * * * | stripe_ledger_reconcile | 18",
+          "0 0 * * * | search_index_rebuild | 30",
+          "0 2 * * * | s3_cold_archive | 20",
+          "0 2 * * * | analytics_daily_rollup | 15",
+          "*/30 * * * * | webhook_dlq_replay | 6",
+          "0 */4 * * * | cache_warm_sitemap | 12"
+        ].join("\n")
+      },
+      local_ai_etl: {
+        single: "*/15 8-18 * * 1-5",
+        fleet: [
+          "# Local Ollama RAG & SQLite Maintenance Pipeline",
+          "0 1 * * * | sqlite_wal_checkpoint | 10",
+          "5 1 * * * | ollama_embed_delta | 22",
+          "0 */2 * * * | doc_vault_reindex | 14",
+          "10 */2 * * * | rss_digest_fetch | 8",
+          "*/15 8-18 * * * | inbox_triage_agent | 4"
+        ].join("\n")
+      },
+      high_freq_ops: {
+        single: "*/5 * * * *",
+        fleet: [
+          "# High-Frequency SRE Probes & Log Shippers",
+          "*/5 * * * * | edge_tls_probe | 2",
+          "*/10 * * * * | jsonl_p99_rollup | 4",
+          "*/15 * * * * | disk_quota_guard | 3",
+          "0 * * * * | hourly_metrics_flush | 8",
+          "0 */6 * * * | backup_checksum_verify | 15"
+        ].join("\n")
+      },
+      clean_staggered: {
+        single: "7 3 * * *",
+        fleet: [
+          "# Well-Staggered Zero-Collision Production Schedule",
+          "7 1 * * * | pg_full_backup | 18",
+          "35 1 * * * | stripe_ledger_reconcile | 12",
+          "12 3 * * * | search_index_rebuild | 20",
+          "43 4 * * * | analytics_daily_rollup | 10",
+          "19 */4 * * * | cache_warm_sitemap | 7"
+        ].join("\n")
+      }
+    };
+
+    let latestReport = null;
+
+    function pad2(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      if (typeof document === "undefined") return;
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function normalizeTokenNames(fieldStr, mapObj) {
+      if (!mapObj) return fieldStr;
+      let out = fieldStr.toUpperCase();
+      Object.keys(mapObj).forEach(k => {
+        out = out.split(k).join(String(mapObj[k]));
+      });
+      return out;
+    }
+
+    function parseCronField(rawField, minVal, maxVal, isDow) {
+      const cleaned = normalizeTokenNames(String(rawField || "").trim(), isDow ? DOW_MAP : (maxVal === 12 ? MONTH_MAP : null));
+      if (!cleaned) throw new Error("Empty field");
+      const set = new Set();
+      const parts = cleaned.split(",");
+      for (const part of parts) {
+        if (!part) throw new Error("Empty list token in '" + rawField + "'");
+        const stepPieces = part.split("/");
+        if (stepPieces.length > 2) throw new Error("Invalid step syntax '" + part + "'");
+        const rangePart = stepPieces[0];
+        const step = stepPieces.length === 2 ? Number(stepPieces[1]) : 1;
+        if (!Number.isInteger(step) || step <= 0) throw new Error("Invalid step '" + stepPieces[1] + "'");
+
+        let start = minVal;
+        let end = maxVal;
+        if (rangePart === "*") {
+          start = minVal;
+          end = maxVal;
+        } else if (rangePart.includes("-")) {
+          const bounds = rangePart.split("-");
+          if (bounds.length !== 2) throw new Error("Invalid range '" + rangePart + "'");
+          start = Number(bounds[0]);
+          end = Number(bounds[1]);
+          if (!Number.isInteger(start) || !Number.isInteger(end)) throw new Error("Non-numeric range '" + rangePart + "'");
+          if (isDow && start === 7) start = 0;
+          if (isDow && end === 7) end = 7;
+          if (start < minVal || end > (isDow ? 7 : maxVal) || start > end) {
+            throw new Error("Range out of bounds '" + rangePart + "'");
+          }
+        } else {
+          const single = Number(rangePart);
+          if (!Number.isInteger(single)) throw new Error("Non-numeric value '" + rangePart + "'");
+          const maxAllowed = isDow ? 7 : maxVal;
+          if (single < minVal || single > maxAllowed) throw new Error("Value out of bounds '" + rangePart + "'");
+          start = single;
+          end = stepPieces.length === 2 ? maxVal : single;
+        }
+
+        for (let v = start; v <= end; v += step) {
+          set.add(isDow && v === 7 ? 0 : v);
+        }
+      }
+      return Array.from(set).sort((a, b) => a - b);
+    }
+
+    function parseCronExpression(expr) {
+      let trimmed = String(expr || "").trim();
+      if (!trimmed) throw new Error("Cron expression is empty.");
+      const alias = CRON_ALIASES[trimmed.toLowerCase()];
+      if (alias) trimmed = alias;
+      const fields = trimmed.split(/\s+/);
+      if (fields.length !== 5) {
+        throw new Error("Expected 5 space-separated fields (min hr dom mon dow), got " + fields.length + ".");
+      }
+      const minutes = parseCronField(fields[0], 0, 59, false);
+      const hours = parseCronField(fields[1], 0, 23, false);
+      const doms = parseCronField(fields[2], 1, 31, false);
+      const months = parseCronField(fields[3], 1, 12, false);
+      const dows = parseCronField(fields[4], 0, 6, true);
+      return {
+        raw: expr.trim(),
+        normalized: fields.join(" "),
+        fields,
+        minutes,
+        hours,
+        doms,
+        months,
+        dows,
+        domWildcard: fields[2] === "*",
+        dowWildcard: fields[4] === "*",
+        minuteSet: new Set(minutes),
+        hourSet: new Set(hours),
+        domSet: new Set(doms),
+        monthSet: new Set(months),
+        dowSet: new Set(dows)
+      };
+    }
+
+    function cronMatchesDate(parsed, dt, useUtc) {
+      const m = useUtc ? dt.getUTCMinutes() : dt.getMinutes();
+      const h = useUtc ? dt.getUTCHours() : dt.getHours();
+      const dom = useUtc ? dt.getUTCDate() : dt.getDate();
+      const mon = (useUtc ? dt.getUTCMonth() : dt.getMonth()) + 1;
+      const dow = useUtc ? dt.getUTCDay() : dt.getDay();
+
+      if (!parsed.minuteSet.has(m) || !parsed.hourSet.has(h) || !parsed.monthSet.has(mon)) {
+        return false;
+      }
+      if (parsed.domWildcard && parsed.dowWildcard) return true;
+      if (parsed.domWildcard) return parsed.dowSet.has(dow);
+      if (parsed.dowWildcard) return parsed.domSet.has(dom);
+      // POSIX OR semantics when both DOM and DOW are restricted
+      return parsed.domSet.has(dom) || parsed.dowSet.has(dow);
+    }
+
+    function humanizeCronExpression(expr) {
+      const p = parseCronExpression(expr);
+      const [minF, hrF, domF, monF, dowF] = p.fields;
+      const parts = [];
+
+      if (minF === "*" && hrF === "*") {
+        parts.push("Every minute");
+      } else if (minF.startsWith("*/") && hrF === "*") {
+        parts.push("Every " + minF.slice(2) + " minutes");
+      } else if (minF.startsWith("*/") && hrF !== "*") {
+        parts.push("Every " + minF.slice(2) + " minutes during hour(s) " + hrF);
+      } else if (hrF === "*") {
+        parts.push("At minute " + p.minutes.map(pad2).join(", ") + " past every hour");
+      } else if (hrF.startsWith("*/")) {
+        parts.push("At minute " + p.minutes.map(pad2).join(", ") + " past every " + hrF.slice(2) + " hours");
+      } else if (p.minutes.length === 1 && p.hours.length === 1) {
+        parts.push("At " + pad2(p.hours[0]) + ":" + pad2(p.minutes[0]));
+      } else if (p.minutes.length === 1) {
+        parts.push("At minute " + pad2(p.minutes[0]) + " past hour(s) " + p.hours.map(pad2).join(", "));
+      } else {
+        parts.push("At minute(s) " + minF + " during hour(s) " + hrF);
+      }
+
+      if (domF !== "*") {
+        parts.push("on day-of-month " + domF);
+      }
+      if (monF !== "*") {
+        const mLabel = p.months.map(m => MONTH_NAMES[m] || m).join(", ");
+        parts.push("in " + mLabel);
+      }
+      if (dowF !== "*") {
+        if (p.dows.join(",") === "1,2,3,4,5") {
+          parts.push("Monday through Friday");
+        } else if (p.dows.join(",") === "0,6") {
+          parts.push("on weekends (Sat & Sun)");
+        } else {
+          parts.push("on " + p.dows.map(d => DOW_NAMES[d]).join(", "));
+        }
+      } else if (domF === "*" && monF === "*") {
+        parts.push("every day");
+      }
+
+      return parts.join(", ") + ".";
+    }
+
+    function computeNextCronRuns(expr, startDate, count, useUtc) {
+      const parsed = parseCronExpression(expr);
+      const runs = [];
+      const limit = Math.max(1, Math.min(50, count || 20));
+      const cursor = new Date(startDate.getTime());
+      cursor.setSeconds(0, 0);
+      cursor.setTime(cursor.getTime() + 60000);
+
+      const maxSteps = 527040; // ~1 full leap year in minutes
+      for (let i = 0; i < maxSteps && runs.length < limit; i++) {
+        const mon = (useUtc ? cursor.getUTCMonth() : cursor.getMonth()) + 1;
+        if (!parsed.monthSet.has(mon)) {
+          if (useUtc) {
+            cursor.setUTCMonth(cursor.getUTCMonth() + 1, 1);
+            cursor.setUTCHours(0, 0, 0, 0);
+          } else {
+            cursor.setMonth(cursor.getMonth() + 1, 1);
+            cursor.setHours(0, 0, 0, 0);
+          }
+          continue;
+        }
+        const dom = useUtc ? cursor.getUTCDate() : cursor.getDate();
+        const dow = useUtc ? cursor.getUTCDay() : cursor.getDay();
+        const dayOk = (parsed.domWildcard && parsed.dowWildcard) ||
+          (parsed.domWildcard && parsed.dowSet.has(dow)) ||
+          (parsed.dowWildcard && parsed.domSet.has(dom)) ||
+          (!parsed.domWildcard && !parsed.dowWildcard && (parsed.domSet.has(dom) || parsed.dowSet.has(dow)));
+        if (!dayOk) {
+          if (useUtc) {
+            cursor.setUTCDate(cursor.getUTCDate() + 1);
+            cursor.setUTCHours(0, 0, 0, 0);
+          } else {
+            cursor.setDate(cursor.getDate() + 1);
+            cursor.setHours(0, 0, 0, 0);
+          }
+          continue;
+        }
+        const hr = useUtc ? cursor.getUTCHours() : cursor.getHours();
+        if (!parsed.hourSet.has(hr)) {
+          if (useUtc) {
+            cursor.setUTCHours(cursor.getUTCHours() + 1, 0, 0, 0);
+          } else {
+            cursor.setHours(cursor.getHours() + 1, 0, 0, 0);
+          }
+          continue;
+        }
+        if (cronMatchesDate(parsed, cursor, useUtc)) {
+          runs.push(new Date(cursor.getTime()));
+        }
+        cursor.setTime(cursor.getTime() + 60000);
+      }
+      return runs;
+    }
+
+    function parseFleetLines(text) {
+      const jobs = [];
+      const errors = [];
+      const lines = String(text || "").split(/\r?\n/);
+      lines.forEach((rawLine, idx) => {
+        const line = rawLine.trim();
+        if (!line || line.startsWith("#")) return;
+        let expr = "";
+        let name = "";
+        let durationMin = 5;
+
+        if (line.includes("|")) {
+          const segs = line.split("|").map(s => s.trim());
+          expr = segs[0] || "";
+          name = segs[1] || ("job_" + (idx + 1));
+          const durParsed = segs[2] ? Number(segs[2]) : 5;
+          durationMin = (Number.isFinite(durParsed) && durParsed >= 1) ? Math.min(240, Math.round(durParsed)) : 5;
+        } else {
+          const tokens = line.split(/\s+/);
+          if (tokens[0].startsWith("@") && tokens.length >= 2) {
+            expr = tokens[0];
+            name = tokens.slice(1).join(" ");
+          } else if (tokens.length >= 6) {
+            expr = tokens.slice(0, 5).join(" ");
+            name = tokens.slice(5).join(" ");
+          } else {
+            errors.push({ line: idx + 1, raw: line, error: "Invalid crontab row format" });
+            return;
+          }
+        }
+        try {
+          const parsed = parseCronExpression(expr);
+          jobs.push({
+            line: idx + 1,
+            name,
+            expr: parsed.normalized,
+            durationMin,
+            parsed,
+            human: humanizeCronExpression(parsed.normalized)
+          });
+        } catch (err) {
+          errors.push({ line: idx + 1, raw: line, error: err.message });
+        }
+      });
+      return { jobs, errors };
+    }
+
+    function simulate24hOverlaps(fleetText, refDateStr) {
+      const { jobs, errors } = parseFleetLines(fleetText);
+      const dateParts = String(refDateStr || "2026-12-09").split("-").map(Number);
+      const baseYear = dateParts[0] || 2026;
+      const baseMonth = (dateParts[1] || 12) - 1;
+      const baseDay = dateParts[2] || 9;
+
+      const minuteActive = Array.from({ length: 1440 }, () => []);
+      const hourStarts = new Array(24).fill(0);
+      const hourPeakConcurrency = new Array(24).fill(0);
+      const quarterBuckets = new Array(96).fill(0); // 24h x 4 (15-min slots)
+
+      let totalTriggers = 0;
+      const jobSummaries = [];
+
+      jobs.forEach(job => {
+        let runsToday = 0;
+        for (let minuteOfDay = 0; minuteOfDay < 1440; minuteOfDay++) {
+          const hr = Math.floor(minuteOfDay / 60);
+          const mn = minuteOfDay % 60;
+          const dt = new Date(Date.UTC(baseYear, baseMonth, baseDay, hr, mn, 0));
+          if (cronMatchesDate(job.parsed, dt, true)) {
+            runsToday++;
+            totalTriggers++;
+            hourStarts[hr]++;
+            for (let d = 0; d < job.durationMin; d++) {
+              const slot = minuteOfDay + d;
+              if (slot < 1440) {
+                minuteActive[slot].push(job.name);
+              }
+            }
+          }
+        }
+        jobSummaries.push({
+          name: job.name,
+          expr: job.expr,
+          durationMin: job.durationMin,
+          runsToday,
+          human: job.human
+        });
+      });
+
+      let peakConcurrency = 0;
+      let peakMinute = 0;
+      let overlappingMinutes = 0;
+      const overlapWindows = [];
+      let activeWin = null;
+
+      for (let m = 0; m < 1440; m++) {
+        const list = minuteActive[m];
+        const cnt = list.length;
+        const hr = Math.floor(m / 60);
+        const q = Math.floor(m / 15);
+        if (cnt > hourPeakConcurrency[hr]) hourPeakConcurrency[hr] = cnt;
+        if (cnt > quarterBuckets[q]) quarterBuckets[q] = cnt;
+        if (cnt > peakConcurrency) {
+          peakConcurrency = cnt;
+          peakMinute = m;
+        }
+        if (cnt >= 2) {
+          overlappingMinutes++;
+          const uniqueJobs = Array.from(new Set(list));
+          if (!activeWin) {
+            activeWin = { startMin: m, endMin: m, peak: cnt, jobs: new Set(uniqueJobs) };
+          } else {
+            activeWin.endMin = m;
+            if (cnt > activeWin.peak) activeWin.peak = cnt;
+            uniqueJobs.forEach(j => activeWin.jobs.add(j));
+          }
+        } else if (activeWin) {
+          overlapWindows.push({
+            startMin: activeWin.startMin,
+            endMin: activeWin.endMin,
+            durationMin: activeWin.endMin - activeWin.startMin + 1,
+            peak: activeWin.peak,
+            jobs: Array.from(activeWin.jobs)
+          });
+          activeWin = null;
+        }
+      }
+      if (activeWin) {
+        overlapWindows.push({
+          startMin: activeWin.startMin,
+          endMin: activeWin.endMin,
+          durationMin: activeWin.endMin - activeWin.startMin + 1,
+          peak: activeWin.peak,
+          jobs: Array.from(activeWin.jobs)
+        });
+      }
+
+      return {
+        date: baseYear + "-" + pad2(baseMonth + 1) + "-" + pad2(baseDay),
+        activeJobs: jobs.length,
+        invalidLines: errors.length,
+        errors,
+        totalTriggers,
+        peakConcurrency,
+        peakTime: pad2(Math.floor(peakMinute / 60)) + ":" + pad2(peakMinute % 60),
+        overlappingMinutes,
+        overlapWindows,
+        hourStarts,
+        hourPeakConcurrency,
+        quarterBuckets,
+        jobSummaries
+      };
+    }
+
+    function staggerCrontabText(fleetText) {
+      const lines = String(fleetText || "").split(/\r?\n/);
+      let offsetCursor = 3;
+      return lines.map(rawLine => {
+        const line = rawLine.trim();
+        if (!line || line.startsWith("#")) return rawLine;
+        if (!line.includes("|")) return rawLine;
+        const segs = line.split("|").map(s => s.trim());
+        const exprTokens = (segs[0] || "").split(/\s+/);
+        if (exprTokens.length !== 5) return rawLine;
+        if (exprTokens[0] === "0") {
+          exprTokens[0] = String(offsetCursor % 55);
+          offsetCursor += 17;
+          segs[0] = exprTokens.join(" ");
+          return segs.join(" | ");
+        }
+        return rawLine;
+      }).join("\n");
+    }
+
+    function formatMinRange(startMin, endMin) {
+      const s = pad2(Math.floor(startMin / 60)) + ":" + pad2(startMin % 60);
+      const eMin = endMin + 1;
+      const e = pad2(Math.floor(eMin / 60)) + ":" + pad2(eMin % 60);
+      return s + "–" + e;
+    }
+
+    function formatDurationDelta(ms) {
+      const mins = Math.round(ms / 60000);
+      if (mins < 60) return "+" + mins + "m";
+      const hrs = Math.floor(mins / 60);
+      const rem = mins % 60;
+      if (hrs < 24) return "+" + hrs + "h" + (rem ? " " + rem + "m" : "");
+      const days = Math.floor(hrs / 24);
+      const remH = hrs % 24;
+      return "+" + days + "d" + (remH ? " " + remH + "h" : "");
+    }
+
+    function renderHeatmapSvg(sim) {
+      const svg = document.getElementById("heatmapSvg");
+      const cellW = 24;
+      const cellH = 22;
+      const startX = 56;
+      const startY = 30;
+      const rowLabels = [":00", ":15", ":30", ":45"];
+
+      let markup = '<text x="12" y="17" fill="#A6B0C2" font-size="11" font-family="ui-monospace, monospace" font-weight="700">24-HOUR CONCURRENCY LOAD HEATMAP (15-MIN BUCKETS · UTC)</text>';
+      markup += '<text x="470" y="17" fill="#768298" font-size="10.2" font-family="ui-monospace, monospace">0=Idle · 1=Clean · 2+=Overlap</text>';
+
+      for (let q = 0; q < 4; q++) {
+        markup += '<text x="12" y="' + (startY + q * (cellH + 4) + 15) + '" fill="#768298" font-size="10.2" font-family="ui-monospace, monospace">' + rowLabels[q] + '</text>';
+      }
+
+      for (let hr = 0; hr < 24; hr++) {
+        const x = startX + hr * (cellW + 2);
+        for (let q = 0; q < 4; q++) {
+          const val = sim.quarterBuckets[hr * 4 + q] || 0;
+          const y = startY + q * (cellH + 4);
+          let fill = "#121822";
+          let stroke = "rgba(255,255,255,0.06)";
+          let txtColor = "#4B5568";
+          if (val === 1) {
+            fill = "rgba(74, 222, 128, 0.28)";
+            stroke = "rgba(74, 222, 128, 0.55)";
+            txtColor = "#4ADE80";
+          } else if (val === 2) {
+            fill = "rgba(251, 191, 36, 0.34)";
+            stroke = "rgba(251, 191, 36, 0.7)";
+            txtColor = "#FBBF24";
+          } else if (val >= 3) {
+            fill = "rgba(248, 113, 113, 0.44)";
+            stroke = "rgba(248, 113, 113, 0.85)";
+            txtColor = "#FEE2E2";
+          }
+          markup += '<rect x="' + x + '" y="' + y + '" width="' + cellW + '" height="' + cellH + '" rx="4" fill="' + fill + '" stroke="' + stroke + '"/>';
+          if (val > 0) {
+            markup += '<text x="' + (x + cellW / 2) + '" y="' + (y + 14.5) + '" text-anchor="middle" fill="' + txtColor + '" font-size="10.5" font-weight="700" font-family="ui-monospace, monospace">' + val + '</text>';
+          }
+        }
+        markup += '<text x="' + (x + cellW / 2) + '" y="' + (startY + 4 * (cellH + 4) + 14) + '" text-anchor="middle" fill="#A6B0C2" font-size="9.5" font-family="ui-monospace, monospace">' + pad2(hr) + '</text>';
+      }
+
+      const legendY = 172;
+      markup += '<rect x="56" y="' + legendY + '" width="12" height="12" rx="3" fill="#121822" stroke="rgba(255,255,255,0.12)"/>' +
+        '<text x="73" y="' + (legendY + 10) + '" fill="#768298" font-size="10.4" font-family="ui-monospace, monospace">Idle (0)</text>' +
+        '<rect x="148" y="' + legendY + '" width="12" height="12" rx="3" fill="rgba(74,222,128,0.28)" stroke="rgba(74,222,128,0.55)"/>' +
+        '<text x="165" y="' + (legendY + 10) + '" fill="#A6B0C2" font-size="10.4" font-family="ui-monospace, monospace">Single Job (1)</text>' +
+        '<rect x="282" y="' + legendY + '" width="12" height="12" rx="3" fill="rgba(251,191,36,0.34)" stroke="rgba(251,191,36,0.7)"/>' +
+        '<text x="299" y="' + (legendY + 10) + '" fill="#A6B0C2" font-size="10.4" font-family="ui-monospace, monospace">Warning Overlap (2)</text>' +
+        '<rect x="448" y="' + legendY + '" width="12" height="12" rx="3" fill="rgba(248,113,113,0.44)" stroke="rgba(248,113,113,0.85)"/>' +
+        '<text x="465" y="' + (legendY + 10) + '" fill="#A6B0C2" font-size="10.4" font-family="ui-monospace, monospace">Storm Collision (3+)</text>';
+
+      svg.innerHTML = markup;
+    }
+
+    function runAll() {
+      const expr = document.getElementById("singleCronInput").value;
+      const useUtc = document.getElementById("tzMode").value === "utc";
+      const refDate = document.getElementById("refDateInput").value || "2026-12-09";
+      const errBox = document.getElementById("singleCronErr");
+      const humanEl = document.getElementById("humanReadableOut");
+      const runsBody = document.getElementById("nextRunsBody");
+
+      let singleSummary = null;
+      try {
+        const human = humanizeCronExpression(expr);
+        const start = new Date();
+        const runs = computeNextCronRuns(expr, start, 20, useUtc);
+        errBox.classList.remove("show");
+        humanEl.textContent = human;
+        singleSummary = { expr, human, timezone: useUtc ? "UTC" : "Local", nextRuns: runs.map(d => d.toISOString()) };
+        runsBody.innerHTML = runs.map((dt, idx) => {
+          const ts = useUtc
+            ? (dt.getUTCFullYear() + "-" + pad2(dt.getUTCMonth() + 1) + "-" + pad2(dt.getUTCDate()) + " " + pad2(dt.getUTCHours()) + ":" + pad2(dt.getUTCMinutes()) + " UTC")
+            : (dt.getFullYear() + "-" + pad2(dt.getMonth() + 1) + "-" + pad2(dt.getDate()) + " " + pad2(dt.getHours()) + ":" + pad2(dt.getMinutes()));
+          const dow = DOW_NAMES[useUtc ? dt.getUTCDay() : dt.getDay()];
+          const delta = idx === 0 ? "next" : formatDurationDelta(dt.getTime() - runs[idx - 1].getTime());
+          return "<tr><td>" + (idx + 1) + "</td><td style='color:var(--text-primary);'>" + escapeHtml(ts) + "</td><td>" + dow + "</td><td style='color:var(--gold-400);'>" + delta + "</td></tr>";
+        }).join("");
+      } catch (err) {
+        errBox.textContent = "Cron syntax error: " + err.message;
+        errBox.classList.add("show");
+        humanEl.textContent = "Fix syntax error above to translate expression.";
+        runsBody.innerHTML = '<tr><td colspan="4" style="color:var(--rose);">Unable to compute next runs.</td></tr>';
+      }
+
+      const sim = simulate24hOverlaps(document.getElementById("fleetInput").value, refDate);
+      latestReport = { single: singleSummary, fleetSimulation: sim };
+
+      document.getElementById("kpiJobs").textContent = String(sim.activeJobs);
+      document.getElementById("kpiInvalidSub").textContent = sim.invalidLines + " invalid line(s)";
+      document.getElementById("kpiTriggers").textContent = String(sim.totalTriggers);
+      document.getElementById("kpiPeak").textContent = sim.peakConcurrency + "x";
+      document.getElementById("kpiPeak").style.color = sim.peakConcurrency >= 3 ? "var(--rose)" : (sim.peakConcurrency === 2 ? "var(--amber)" : "var(--emerald)");
+      document.getElementById("kpiPeakTime").textContent = sim.peakConcurrency > 0 ? ("at " + sim.peakTime + " UTC") : "idle";
+      document.getElementById("kpiOverlaps").textContent = String(sim.overlapWindows.length);
+      document.getElementById("kpiOverlaps").style.color = sim.overlapWindows.length === 0 ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiOverlapMins").textContent = sim.overlappingMinutes + " conflicting min(s)";
+
+      renderHeatmapSvg(sim);
+
+      const noteEl = document.getElementById("overlapStatusNote");
+      const overlapBody = document.getElementById("overlapTableBody");
+      if (sim.overlapWindows.length === 0) {
+        noteEl.textContent = "PASS · Zero concurrency overlaps detected";
+        noteEl.style.color = "var(--emerald)";
+        overlapBody.innerHTML = '<tr><td colspan="4" style="color:var(--emerald);">Clean schedule: no two jobs overlap during the 24-hour window.</td></tr>';
+      } else {
+        noteEl.textContent = sim.overlapWindows.length + " conflict window(s) — click Auto-Stagger to mitigate";
+        noteEl.style.color = "var(--rose)";
+        overlapBody.innerHTML = sim.overlapWindows.slice(0, 40).map(w => {
+          const sev = w.peak >= 3 ? "CRITICAL" : "WARN";
+          const cls = w.peak >= 3 ? "b-err" : "b-warn";
+          return "<tr>" +
+            "<td style='color:var(--text-primary);'>" + formatMinRange(w.startMin, w.endMin) + " (" + w.durationMin + "m)</td>" +
+            "<td>" + w.peak + " jobs</td>" +
+            '<td><span class="badge ' + cls + '">' + sev + "</span></td>" +
+            "<td style='color:var(--text-secondary);'>" + escapeHtml(w.jobs.join(", ")) + "</td>" +
+            "</tr>";
+        }).join("");
+      }
+
+      const fleetBody = document.getElementById("fleetTableBody");
+      if (sim.jobSummaries.length === 0) {
+        fleetBody.innerHTML = '<tr><td colspan="5" style="color:var(--text-muted);">Add at least one valid cron job above.</td></tr>';
+      } else {
+        fleetBody.innerHTML = sim.jobSummaries.map(j =>
+          "<tr>" +
+          "<td style='color:var(--gold-400);'>" + escapeHtml(j.name) + "</td>" +
+          "<td>" + escapeHtml(j.expr) + "</td>" +
+          "<td>" + j.durationMin + "m</td>" +
+          "<td>" + j.runsToday + "</td>" +
+          "<td style='color:var(--text-secondary);'>" + escapeHtml(j.human) + "</td>" +
+          "</tr>"
+        ).join("");
+      }
+    }
+
+    function setSingleExpr(expr) {
+      document.getElementById("singleCronInput").value = expr;
+      runAll();
+    }
+
+    function loadFleetPreset(key, btn) {
+      const p = FLEET_PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".hero .sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("singleCronInput").value = p.single;
+      document.getElementById("fleetInput").value = p.fleet;
+      runAll();
+    }
+
+    function autoStaggerFleet() {
+      const area = document.getElementById("fleetInput");
+      area.value = staggerCrontabText(area.value);
+      runAll();
+      showToast("Staggered top-of-hour minute offsets");
+    }
+
+    function copyCrontab() {
+      navigator.clipboard.writeText(document.getElementById("fleetInput").value)
+        .then(() => showToast("Copied crontab schedule"));
+    }
+
+    function exportAuditJson() {
+      if (!latestReport) return;
+      const blob = new Blob([JSON.stringify(latestReport, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "laabe_cron_overlap_audit.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported laabe_cron_overlap_audit.json");
+    }
+
+    function exportCronFile() {
+      const lines = document.getElementById("fleetInput").value.split(/\r?\n/).map(line => {
+        const t = line.trim();
+        if (!t || t.startsWith("#")) return line;
+        if (t.includes("|")) {
+          const p = t.split("|").map(s => s.trim());
+          return p[0] + " " + (p[1] || "job") + " # est " + (p[2] || "5") + "m";
+        }
+        return line;
+      }).join("\n");
+      const blob = new Blob([lines + "\n"], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "laabe_staggered.cron";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported laabe_staggered.cron");
+    }
+
+    if (typeof document !== "undefined") {
+      loadFleetPreset("midnight_storm");
+    }
+  </script>
+</body>
+</html>

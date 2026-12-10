@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Kubernetes ValidatingWebhook, Kyverno &amp; OPA Gatekeeper Admission Policy Auditor — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline Kubernetes admission controller security auditor for ValidatingWebhookConfiguration, Kyverno ClusterPolicy, and OPA Gatekeeper Constraints: catch fail-open bypasses, kube-system bootstrap deadlocks, UPDATE gaps, and export hardened YAML.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Kubernetes ValidatingWebhook, Kyverno &amp; OPA Gatekeeper Admission Policy Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit Kubernetes ValidatingWebhook, Kyverno, and OPA Gatekeeper policies 100% locally across 14 bypass and cluster-deadlock rules with an SVG pipeline map and 1-click YAML patch.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Kubernetes ValidatingWebhook Kyverno and OPA Gatekeeper Admission Policy Auditor",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How can a Kubernetes ValidatingWebhook or Kyverno policy cause a cluster deadlock?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "If a webhook sets failurePolicy: Fail without excluding kube-system and its own controller namespace (such as kyverno or gatekeeper-system) via namespaceSelector, a control-plane or node restart can prevent the webhook pods themselves from being scheduled, locking the entire Kubernetes cluster."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why is checking only CREATE operations a common admission bypass?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Policies that inspect only CREATE miss kubectl patch/UPDATE mutations and pods/ephemeralcontainers debug injections. Enforcing rules across CREATE and UPDATE with matchPolicy: Equivalent closes API-version and mutation bypasses."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are my Kubernetes admission manifests uploaded anywhere?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All YAML parsing, 14-rule bypass/deadlock analysis, SVG admission flow rendering, and hardened patch generation execute 100% locally in browser memory."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1020px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    textarea { width: 100%; min-height: 360px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    textarea:focus { border-color: var(--border-gold); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 18px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 290px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 195px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 164 Tools</a>
+        <a href="./tool_128_kubernetes_pod_security_standards_auditor.html">Tool 128: K8s PSS</a>
+        <a href="./tool_160_cissp_domain_readiness_gap_analyzer.html">Tool 160 Milestone</a>
+        <a href="https://buy.stripe.com/14A4gBbr9gsHagP7PFfQI19" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-72 600-SKU Vault ($499) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 157 &middot; 41&times;4 Matrix (v41.0) &middot; K8s Admission Security</span>
+        <span class="pill pill-privacy">14 Bypass &amp; Deadlock Rules &middot; Kyverno / Gatekeeper / Webhook</span>
+      </div>
+      <h1>Offline Kubernetes ValidatingWebhook, Kyverno &amp; OPA Gatekeeper Policy Auditor</h1>
+      <p>Audit Kubernetes <strong><code>ValidatingWebhookConfiguration</code></strong>, <strong>Kyverno <code>ClusterPolicy</code></strong>, and <strong>OPA Gatekeeper <code>Constraint</code></strong> YAML manifests 100% locally across <strong>14 admission bypass &amp; deadlock controls</strong> (<code>KAD001&ndash;KAD014</code>): catch fail-open <code>failurePolicy: Ignore</code>, missing <code>kube-system</code> bootstrap exclusions, <code>CREATE</code>-only gaps, <code>Audit</code>/<code>dryrun</code> drift, and synthesize hardened YAML.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Cluster Policy Privacy:</strong> Internal cluster namespaces, webhook endpoints, and OPA/Kyverno policies stay 100% in local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">AUTO-DETECT WEBHOOK / KYVERNO / GATEKEEPER &middot; SVG PIPELINE MAP &middot; 1-CLICK PATCH</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Policy Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('deadlock_webhook', this)">ValidatingWebhook (Deadlock + Fail-Open + CREATE-Only)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('kyverno_bypass', this)">Kyverno ClusterPolicy (Audit Mode + Overbroad Exclude)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('gatekeeper_dryrun', this)">OPA Gatekeeper Constraint (dryrun + Missing Ephemeral Guard)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('hardened_policy', this)">Zero-Trust Hardened Kyverno + Safe Webhook Baseline</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Paste Kubernetes Admission YAML</span>
+            <span id="kindBadge" class="mono" style="font-size:11px;color:var(--sky);">Detected: ValidatingWebhookConfiguration</span>
+          </div>
+          <textarea id="yamlInput" spellcheck="false" oninput="runAudit()"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadReportMd()">Export Audit Report (.md)</button>
+            <button type="button" class="btn" onclick="downloadHardenedYaml()">Download Hardened YAML</button>
+            <button type="button" class="btn" onclick="copyPatch()">Copy Hardened Patch</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Admission Bypass &amp; Deadlock Assessment</span>
+            <span id="gradeBadge" class="badge b-crit">GRADE F · 0/100</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Policy Score</div>
+              <div class="kpi-val" id="kpiScore">0/100</div>
+              <div class="kpi-sub" id="kpiGradeSub">Grade F</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Deadlock Risk</div>
+              <div class="kpi-val" id="kpiDeadlock" style="color:var(--rose);">HIGH</div>
+              <div class="kpi-sub" id="kpiDeadlockSub">kube-system check</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Bypass Vectors</div>
+              <div class="kpi-val" id="kpiBypass" style="color:var(--amber);">0</div>
+              <div class="kpi-sub">Fail-open / scope gaps</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Controls Passed</div>
+              <div class="kpi-val" id="kpiPassed" style="color:var(--emerald);">0/14</div>
+              <div class="kpi-sub">KAD001–KAD014</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="pipelineSvg"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:68px;">Rule</th>
+                  <th style="width:76px;">Severity</th>
+                  <th>Finding &amp; Hardening Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="findingsBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--gold-400);margin-bottom:6px;">Synthesized Hardened Admission Control Patch (YAML)</div>
+          <pre class="code-box" id="patchBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate Kubernetes Admission, Kyverno &amp; OPA Policy Gates in CI/CD?</h2>
+        <p>Pair this offline Kubernetes admission auditor with <strong>LS-82 AdmissionGuard Pro (Kyverno / Gatekeeper / Webhook Zero-Dep CLI)</strong> &mdash; or unlock every offline DevSecOps Python CLI and all 600+ commercial studio assets in the flagship <strong>LS-72 600-SKU 50-Seat Enterprise Master Vault ($499 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/14A4gBbr9gsHagP7PFfQI19" target="_blank" rel="noopener noreferrer">Unlock LS-72 600-SKU Vault ($499) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=kyverno_gatekeeper_admission_policy_auditor#products" target="_blank" rel="noopener noreferrer">Explore LS-82 &amp; Full Catalog &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 157 of 164 &middot; Zero Backend &middot; 100% Offline (41&times;4 Matrix v41.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 164 Free Tools</a> &middot; <a href="./tool_160_cissp_domain_readiness_gap_analyzer.html">Tool 160 Milestone</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      deadlock_webhook: `apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: prod-pod-guard-webhook
+webhooks:
+  - name: pod-guard.security.svc
+    admissionReviewVersions: ["v1beta1"]
+    sideEffects: Unknown
+    failurePolicy: Fail
+    matchPolicy: Exact
+    timeoutSeconds: 25
+    clientConfig:
+      url: http://pod-guard.security.svc:8080/validate
+    rules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["pods"]
+        scope: "*"`,
+      kyverno_bypass: `apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: disallow-privileged-containers
+  annotations:
+    pod-policies.kyverno.io/autogen-controllers: none
+spec:
+  validationFailureAction: Audit
+  failurePolicy: Ignore
+  background: false
+  rules:
+    - name: check-privileged
+      match:
+        any:
+          - resources:
+              kinds: ["Pod"]
+              operations: ["CREATE"]
+      exclude:
+        any:
+          - subjects:
+              - kind: Group
+                name: system:authenticated
+      validate:
+        message: "Privileged mode is disallowed"
+        pattern:
+          spec:
+            containers:
+              - securityContext:
+                  privileged: false`,
+      gatekeeper_dryrun: `apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sPSPPrivilegedContainer
+metadata:
+  name: psp-privileged-container
+spec:
+  enforcementAction: dryrun
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+    excludedNamespaces: ["default", "kube-public"]`,
+      hardened_policy: `apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: hardened-admission-guard
+webhooks:
+  - name: guard.policy-system.svc
+    admissionReviewVersions: ["v1"]
+    sideEffects: None
+    failurePolicy: Fail
+    matchPolicy: Equivalent
+    timeoutSeconds: 5
+    reinvocationPolicy: IfNeeded
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: ["kube-system", "kyverno", "gatekeeper-system"]
+    clientConfig:
+      service:
+        name: policy-guard-svc
+        namespace: policy-system
+        path: /validate
+      caBundle: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0t
+    rules:
+      - apiGroups: ["", "apps", "batch"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods", "pods/ephemeralcontainers", "deployments", "daemonsets", "statefulsets", "cronjobs"]
+        scope: "Namespaced"
+---
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: require-non-privileged-hardened
+spec:
+  validationFailureAction: Enforce
+  failurePolicy: Fail
+  background: true
+  rules:
+    - name: deny-privileged
+      match:
+        any:
+          - resources:
+              kinds: ["Pod", "Deployment", "DaemonSet", "StatefulSet", "CronJob"]
+              operations: ["CREATE", "UPDATE"]
+      validate:
+        message: "Privileged containers are strictly blocked."
+        pattern:
+          spec:
+            containers:
+              - =(securityContext):
+                  =(privileged): "false"`
+    };
+
+    let lastAudit = null;
+
+    function escHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function detectKind(raw) {
+      const kinds = [];
+      if (/kind[:]\s*ValidatingWebhookConfiguration/i.test(raw)) kinds.push("ValidatingWebhookConfiguration");
+      if (/kind[:]\s*MutatingWebhookConfiguration/i.test(raw)) kinds.push("MutatingWebhookConfiguration");
+      if (/kyverno\.io|kind[:]\s*(Cluster)?Policy\b/i.test(raw)) kinds.push("Kyverno Policy");
+      if (/gatekeeper\.sh|ConstraintTemplate/i.test(raw)) kinds.push("OPA Gatekeeper");
+      return kinds.length ? kinds.join(" + ") : "Generic K8s Admission YAML";
+    }
+
+    function runAudit() {
+      const raw = document.getElementById("yamlInput").value || "";
+      const lower = raw.toLowerCase();
+      const kindStr = detectKind(raw);
+      document.getElementById("kindBadge").textContent = "Detected: " + kindStr;
+
+      const isWebhook = /validatingwebhookconfiguration|mutatingwebhookconfiguration|webhooks:/i.test(raw);
+      const isKyverno = /kyverno\.io|validationfailureaction/i.test(raw);
+      const isGatekeeper = /gatekeeper\.sh|enforcementaction/i.test(raw);
+
+      const findings = [];
+      let deadlockHits = 0;
+      let bypassHits = 0;
+
+      const add = (id, sev, passed, title, detail, category) => {
+        findings.push({ id, sev, passed, title, detail, category });
+        if (!passed && category === "deadlock") deadlockHits++;
+        if (!passed && category === "bypass") bypassHits++;
+      };
+
+      // KAD001: failurePolicy Ignore
+      const failIgnore = /failurePolicy[:]\s*Ignore/i.test(raw);
+      add("KAD001", "CRITICAL", !failIgnore,
+        "Fail-Open failurePolicy: Ignore",
+        failIgnore ? "Webhook/policy silently admits non-compliant workloads whenever the admission pod times out or crashes. Set failurePolicy: Fail for security-critical controls." : "No fail-open failurePolicy: Ignore detected.",
+        "bypass");
+
+      // KAD002: kube-system & controller namespace exclusion (Deadlock)
+      const hasKubeSysExcl = /kube-system/i.test(raw) && /(NotIn|excludedNamespaces|exclude)/i.test(raw);
+      const hasFailPolicy = /failurePolicy[:]\s*Fail/i.test(raw) || isWebhook;
+      const deadlockRisk = hasFailPolicy && !hasKubeSysExcl;
+      add("KAD002", "CRITICAL", !deadlockRisk,
+        "Cluster Bootstrap Deadlock (Missing kube-system Exclusion)",
+        deadlockRisk ? "Missing namespaceSelector NotIn ['kube-system', 'kyverno', 'gatekeeper-system']. On node/control-plane restart, the webhook blocks its own pods from scheduling." : "Control-plane namespace exclusion protects against cluster bootstrap deadlocks.",
+        "deadlock");
+
+      // KAD003: timeoutSeconds > 10 with Fail
+      const timeoutMatch = raw.match(/timeoutSeconds[:]\s*(\d+)/i);
+      const timeoutVal = timeoutMatch ? parseInt(timeoutMatch[1], 10) : (isWebhook ? 10 : 5);
+      const badTimeout = isWebhook && timeoutVal > 10;
+      add("KAD003", "HIGH", !badTimeout,
+        "Excessive Webhook timeoutSeconds (" + timeoutVal + "s)",
+        badTimeout ? "timeoutSeconds=" + timeoutVal + "s can cascade kube-apiserver request queue saturation. Keep webhook timeoutSeconds between 3 and 5 seconds." : "Webhook timeout (" + timeoutVal + "s) is within safe latency bounds.",
+        "deadlock");
+
+      // KAD004: Kyverno Audit mode instead of Enforce
+      const kyvernoAudit = isKyverno && /validationFailureAction[:]\s*audit\b/i.test(raw);
+      add("KAD004", "HIGH", !kyvernoAudit,
+        "Kyverno Non-Blocking Audit Mode",
+        kyvernoAudit ? "validationFailureAction is set to Audit; non-compliant pods are still admitted. Switch to validationFailureAction: Enforce in production." : "No non-enforcing Kyverno Audit mode conflict detected.",
+        "bypass");
+
+      // KAD005: CREATE-only operations (missing UPDATE)
+      const hasCreateOnly = /operations[:]\s*\[?\s*["']?CREATE["']?\s*\]?/i.test(raw) && !/UPDATE/i.test(raw);
+      add("KAD005", "HIGH", !hasCreateOnly,
+        "CREATE-Only Admission Scope (UPDATE Mutation Bypass)",
+        hasCreateOnly ? "Policy checks CREATE only. Attackers or drift controllers can mutate resources via UPDATE/PATCH after creation. Include both CREATE and UPDATE." : "Operations scope covers mutation paths or does not restrict to CREATE-only.",
+        "bypass");
+
+      // KAD006: Missing pods/ephemeralcontainers or autogen disabled
+      const autogenDisabled = /autogen-controllers[:]\s*["']?none["']?/i.test(raw);
+      const hasPodsOnly = /resources[:]\s*\[[^\]]*["']?pods["']?[^\]]*\]/i.test(raw) && !/ephemeralcontainers/i.test(raw);
+      const subresGap = autogenDisabled || hasPodsOnly;
+      add("KAD006", "HIGH", !subresGap,
+        "Ephemeral Container / Controller Autogen Blind Spot",
+        subresGap ? "Missing pods/ephemeralcontainers or Kyverno autogen-controllers is set to none. Attackers can attach privileged debug containers via kubectl debug." : "Workload controllers / ephemeral subresources are properly considered.",
+        "bypass");
+
+      // KAD007: matchPolicy Exact
+      const exactMatch = /matchPolicy[:]\s*Exact/i.test(raw);
+      add("KAD007", "MEDIUM", !exactMatch,
+        "matchPolicy: Exact API Version Bypass",
+        exactMatch ? "matchPolicy: Exact only matches listed apiVersions. Use matchPolicy: Equivalent so alternate API versions cannot slip past validation." : "Equivalent match policy enforced or not downgraded to Exact.",
+        "bypass");
+
+      // KAD008: sideEffects Unknown or Some
+      const badSideEffects = /sideEffects[:]\s*(Unknown|Some)\b/i.test(raw);
+      add("KAD008", "MEDIUM", !badSideEffects,
+        "Unsafe sideEffects Declaration",
+        badSideEffects ? "sideEffects: Unknown/Some breaks kubectl apply --dry-run=server and GitOps diff checks. Set sideEffects: None for validating webhooks." : "sideEffects declaration is dry-run compatible.",
+        "deadlock");
+
+      // KAD009: Overbroad exclusions
+      const overbroadExcl = /(system:authenticated|excludedNamespaces:[^\n]*default|subjects:[\s\S]{0,120}\*)/i.test(raw);
+      add("KAD009", "HIGH", !overbroadExcl,
+        "Over-Broad Exclusion Scope (Bypass Trap)",
+        overbroadExcl ? "Exclusion matches system:authenticated, wildcard subjects, or the 'default' workload namespace, effectively disabling enforcement for tenant workloads." : "No dangerous wildcard or default-namespace exclusions found.",
+        "bypass");
+
+      // KAD010: admissionReviewVersions missing v1
+      const badReviewVer = isWebhook && !/admissionReviewVersions:[^\n]*v1["'\s,\]]/i.test(raw);
+      add("KAD010", "MEDIUM", !badReviewVer,
+        "Deprecated admissionReviewVersions (Missing v1)",
+        badReviewVer ? "admissionReviewVersions lacks 'v1' (v1beta1 was removed in Kubernetes 1.22+). Specify admissionReviewVersions: ['v1']." : "admissionReviewVersions supports v1.",
+        "deadlock");
+
+      // KAD011: Gatekeeper dryrun or warn
+      const gkNonEnforce = isGatekeeper && /enforcementAction[:]\s*(dryrun|warn)\b/i.test(raw);
+      add("KAD011", "HIGH", !gkNonEnforce,
+        "OPA Gatekeeper Non-Blocking enforcementAction",
+        gkNonEnforce ? "Gatekeeper constraint uses dryrun/warn instead of deny. Violations are logged but never blocked at admission time." : "Gatekeeper enforcement is not downgraded to dryrun/warn.",
+        "bypass");
+
+      // KAD012: Kyverno background: false
+      const kyvernoNoBg = isKyverno && /background[:]\s*false/i.test(raw);
+      add("KAD012", "MEDIUM", !kyvernoNoBg,
+        "Kyverno Background Audit Scan Disabled",
+        kyvernoNoBg ? "background: false hides pre-existing non-compliant workloads from PolicyReports. Set background: true for continuous drift visibility." : "Background reporting is active or not disabled.",
+        "bypass");
+
+      // KAD013: Cleartext HTTP webhook URL or missing caBundle
+      const cleartextUrl = /url[:]\s*["']?http[:][/][/]/i.test(raw);
+      const missingCa = isWebhook && !/caBundle[:]\s*[A-Za-z0-9+/=]{12,}/i.test(raw);
+      const tlsFail = cleartextUrl || missingCa;
+      add("KAD013", "HIGH", !tlsFail,
+        "Cleartext Webhook Transport or Missing caBundle",
+        tlsFail ? "Webhook uses insecure http:// endpoint or lacks a valid base64 caBundle. Admission traffic must use HTTPS with verified TLS trust." : "Webhook TLS caBundle / HTTPS configuration validated.",
+        "bypass");
+
+      // KAD014: Wildcard scope "*"
+      const wildcardScope = /scope[:]\s*["']?\*["']?/i.test(raw);
+      add("KAD014", "MEDIUM", !wildcardScope,
+        "Unbounded Cluster+Namespaced Wildcard Scope",
+        wildcardScope ? "scope: '*' intercepts cluster-scoped resources (Nodes, PVs, CSRs) alongside namespaced pods, increasing latency and blast radius. Prefer scope: Namespaced." : "Resource scope is appropriately bounded.",
+        "deadlock");
+
+      const weights = { CRITICAL: 18, HIGH: 10, MEDIUM: 5 };
+      let penalty = 0;
+      let passedCount = 0;
+      findings.forEach(f => {
+        if (f.passed) passedCount++;
+        else penalty += (weights[f.sev] || 5);
+      });
+      const score = Math.max(0, 100 - penalty);
+      const grade = score >= 90 ? "A" : score >= 78 ? "B" : score >= 62 ? "C" : score >= 45 ? "D" : "F";
+
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiGradeSub").textContent = "Grade " + grade;
+      document.getElementById("kpiPassed").textContent = passedCount + "/" + findings.length;
+      document.getElementById("kpiBypass").textContent = String(bypassHits);
+      document.getElementById("kpiDeadlock").textContent = deadlockHits >= 2 ? "CRITICAL" : deadlockHits === 1 ? "ELEVATED" : "LOW";
+      document.getElementById("kpiDeadlock").style.color = deadlockHits >= 2 ? "var(--rose)" : deadlockHits === 1 ? "var(--amber)" : "var(--emerald)";
+      document.getElementById("kpiDeadlockSub").textContent = deadlockHits + " deadlock flag(s)";
+
+      const gBadge = document.getElementById("gradeBadge");
+      gBadge.textContent = "GRADE " + grade + " · " + score + "/100";
+      gBadge.className = "badge " + (score >= 85 ? "b-pass" : score >= 62 ? "b-med" : score >= 45 ? "b-high" : "b-crit");
+
+      // Sort failed first
+      const sevRank = { CRITICAL: 0, HIGH: 1, MEDIUM: 2 };
+      const sorted = [...findings].sort((a, b) => {
+        if (a.passed !== b.passed) return a.passed ? 1 : -1;
+        return (sevRank[a.sev] || 3) - (sevRank[b.sev] || 3);
+      });
+
+      document.getElementById("findingsBody").innerHTML = sorted.map(f => {
+        const cls = f.passed ? "b-pass" : (f.sev === "CRITICAL" ? "b-crit" : f.sev === "HIGH" ? "b-high" : "b-med");
+        const lbl = f.passed ? "PASS" : f.sev;
+        return `<tr>
+          <td class="mono" style="color:var(--gold-400);font-weight:700;">${f.id}</td>
+          <td><span class="badge ${cls}">${lbl}</span></td>
+          <td><strong>${escHtml(f.title)}</strong><div style="color:var(--text-secondary);font-size:10.8px;margin-top:2px;">${escHtml(f.detail)}</div></td>
+        </tr>`;
+      }).join("");
+
+      renderPipelineSvg(deadlockHits, bypassHits, score);
+
+      const patchYaml = `apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: laabe-hardened-admission-guard
+webhooks:
+  - name: guard.policy-system.svc
+    admissionReviewVersions: ["v1"]
+    sideEffects: None
+    failurePolicy: Fail
+    matchPolicy: Equivalent
+    timeoutSeconds: 5
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: ["kube-system", "kyverno", "gatekeeper-system", "kube-node-lease"]
+    clientConfig:
+      service:
+        name: policy-guard-svc
+        namespace: policy-system
+        path: /validate
+      caBundle: "<BASE64_CA_CERT_BUNDLE>"
+    rules:
+      - apiGroups: ["", "apps", "batch"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods", "pods/ephemeralcontainers", "deployments", "daemonsets", "statefulsets", "cronjobs"]
+        scope: "Namespaced"`;
+      document.getElementById("patchBox").textContent = patchYaml;
+
+      lastAudit = { kindStr, score, grade, deadlockHits, bypassHits, passedCount, findings, patchYaml };
+    }
+
+    function renderPipelineSvg(deadlockHits, bypassHits, score) {
+      const stages = [
+        { x: 14, w: 112, title: "API Server", sub: "AuthN / RBAC", col: "#60A5FA" },
+        { x: 152, w: 122, title: "Mutating", sub: "SideEffects: None", col: deadlockHits > 0 ? "#FBBF24" : "#4ADE80" },
+        { x: 300, w: 144, title: "Validating / OPA", sub: bypassHits > 0 ? bypassHits + " Bypass Gap(s)" : "Enforce + Equiv", col: bypassHits > 0 ? "#F87171" : "#4ADE80" },
+        { x: 470, w: 124, title: "etcd Persist", sub: deadlockHits > 0 ? "Deadlock Risk!" : "Safe Bootstrap", col: deadlockHits > 0 ? "#F87171" : "#4ADE80" }
+      ];
+      let svg = `<svg viewBox="0 0 610 104" width="100%" height="104" xmlns="http://www.w3.org/2000/svg">`;
+      svg += `<text x="14" y="16" fill="#A6B0C2" font-size="10" font-family="ui-monospace,monospace">KUBERNETES ADMISSION CONTROL PIPELINE · SCORE ${score}/100</text>`;
+      stages.forEach((st, idx) => {
+        svg += `<rect x="${st.x}" y="28" width="${st.w}" height="58" rx="9" fill="#11161F" stroke="${st.col}" stroke-width="1.6"/>`;
+        svg += `<text x="${st.x + st.w/2}" y="52" text-anchor="middle" fill="#F5F7FA" font-size="11.5" font-weight="700">${st.title}</text>`;
+        svg += `<text x="${st.x + st.w/2}" y="70" text-anchor="middle" fill="${st.col}" font-size="9.8" font-family="ui-monospace,monospace">${st.sub}</text>`;
+        if (idx < stages.length - 1) {
+          const x1 = st.x + st.w + 3;
+          const x2 = stages[idx + 1].x - 5;
+          svg += `<line x1="${x1}" y1="57" x2="${x2}" y2="57" stroke="#D9A75A" stroke-width="1.8"/>`;
+          svg += `<polygon points="${x2},53 ${x2+5},57 ${x2},61" fill="#D9A75A"/>`;
+        }
+      });
+      svg += `</svg>`;
+      document.getElementById("pipelineSvg").innerHTML = svg;
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("yamlInput").value = PRESETS[key] || PRESETS.deadlock_webhook;
+      runAudit();
+    }
+
+    function downloadFile(name, content, type) {
+      const blob = new Blob([content], { type });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    function downloadReportMd() {
+      if (!lastAudit) return;
+      const lines = [
+        "# Kubernetes Admission Policy Security Audit Report",
+        "",
+        `- **Policy Kind**: ${lastAudit.kindStr}`,
+        `- **Score**: ${lastAudit.score}/100 (Grade ${lastAudit.grade})`,
+        `- **Deadlock Flags**: ${lastAudit.deadlockHits} | **Bypass Vectors**: ${lastAudit.bypassHits}`,
+        "",
+        "## Rule Findings (KAD001–KAD014)",
+        "| Rule | Status | Title | Details |",
+        "|---|---|---|---|",
+        ...lastAudit.findings.map(f => `| ${f.id} | ${f.passed ? "PASS" : f.sev} | ${f.title} | ${f.detail} |`),
+        "",
+        "## Hardened YAML Baseline",
+        "```yaml",
+        lastAudit.patchYaml,
+        "```"
+      ];
+      downloadFile("k8s_admission_policy_audit.md", lines.join("\n"), "text/markdown");
+      showToast("Exported k8s_admission_policy_audit.md");
+    }
+
+    function downloadHardenedYaml() {
+      if (!lastAudit) return;
+      downloadFile("hardened_validating_webhook.yaml", lastAudit.patchYaml + "\n", "text/yaml");
+      showToast("Downloaded hardened_validating_webhook.yaml");
+    }
+
+    function copyPatch() {
+      if (!lastAudit) return;
+      navigator.clipboard.writeText(lastAudit.patchYaml).then(() => showToast("Copied hardened YAML patch"));
+    }
+
+    loadPreset("deadlock_webhook", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

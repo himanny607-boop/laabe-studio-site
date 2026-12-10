@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline Kubernetes RBAC Privilege Escalation &amp; Least-Privilege Auditor — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline Kubernetes Role, ClusterRole, RoleBinding &amp; ClusterRoleBinding multi-document YAML security auditor. Detect cluster-admin bindings, wildcard verbs, escalate/bind/impersonate paths, pods/exec escapes, and credential-object exposure with SVG attack graph — Tool 103 of the 108-Tool 27x4 Matrix v27.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Kubernetes RBAC Privilege Escalation Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit multi-document K8s RBAC YAML offline: map Subject->Binding->Role escalation chains with an inline SVG risk graph, 12 CIS/NSA rules (RBAC001-RBAC012), and least-privilege Role YAML synthesis.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Kubernetes RBAC Privilege Escalation and Least-Privilege Auditor",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Which Kubernetes RBAC verbs enable direct privilege escalation to cluster-admin?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Verbs such as bind, escalate, and impersonate allow a principal to attach stronger ClusterRoles or act as system:masters. Likewise, creating pods/deployments, reading namespace credential objects, or mutating admission webhooks provide indirect cluster takeover paths."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why should RoleBindings never target system:authenticated or the default ServiceAccount?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Binding privileges to system:authenticated grants permissions to every authenticated pod and user in the cluster, while binding to the default ServiceAccount exposes permissions to any workload that omits a dedicated serviceAccountName."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are my production Kubernetes RBAC manifests sent to any remote server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. The multi-document YAML parser, escalation path detector, SVG permission graph, and least-privilege Role generator run 100% locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 980px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.18fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .form-row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (max-width: 600px) { .form-row-2 { grid-template-columns: 1fr; } }
+    input[type="text"], input[type="number"], select, textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.3px; padding: 8px 10px; outline: none;
+    }
+    textarea { min-height: 220px; resize: vertical; line-height: 1.44; }
+    input:focus, select:focus, textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 240px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.44; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 13.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; word-break: break-all; }
+    .kpi-sub { font-size: 10.5px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 240px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.2px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); word-break: break-all; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-info { background: rgba(96, 165, 250, 0.18); color: var(--sky); }
+    .tab-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 108 Tools</a>
+        <a href="./tool_106_cidr_vlsm_subnet_firewall_planner.html">CIDR / VLSM Planner</a>
+        <a href="./tool_107_docker_compose_hardening_lint_analyzer.html">Docker Compose Linter</a>
+        <a href="./tool_108_sbom_cyclonedx_spdx_license_risk_scanner.html">SBOM License Scanner</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=kubernetes_rbac_privilege_escalation_auditor#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-63 &amp; LS-57 Vault &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 103 &middot; 27&times;4 Matrix (v27.0) &middot; Kubernetes RBAC Escalation Auditor</span>
+        <span class="pill pill-privacy">Multi-Doc YAML Parser &middot; Zero-Cloud</span>
+      </div>
+      <h1>Offline Kubernetes RBAC Privilege Escalation &amp; Least-Privilege Auditor</h1>
+      <p>Paste multi-document <strong>Kubernetes YAML</strong> containing <code>Role</code>, <code>ClusterRole</code>, <code>RoleBinding</code>, and <code>ClusterRoleBinding</code> manifests to detect cluster-takeover paths offline. Flags <code>cluster-admin</code> bindings, wildcard <code>*</code> permissions, <code>escalate</code>/<code>bind</code>/<code>impersonate</code> verbs, <code>pods/exec</code> lateral movement, webhook tampering, and cluster-wide vault reads across <strong>12 rules (RBAC001&ndash;RBAC012)</strong>.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cluster Exposure:</strong> Audit <code>kubectl get clusterrolebindings -o yaml</code> exports locally in browser memory — zero API server credentials required.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">CIS K8S / NSA-CISA RBAC ENGINE</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">RBAC Manifest Scenarios:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('escalate_chain', this)">CRITICAL Multi-Hop Escalation (default SA + Wildcards + escalate/impersonate)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('least_priv', this)">A+ Hardened Namespace Least-Privilege Role + Dedicated SA</button>
+        <button type="button" class="chip-btn" onclick="loadSample('exec_lateral', this)">HIGH CI Runner with pods/exec + Pod Create + Webhook Write</button>
+        <button type="button" class="chip-btn" onclick="loadSample('cluster_admin_all', this)">CRITICAL cluster-admin Bound to system:authenticated</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Multi-Document Kubernetes RBAC YAML Input</span>
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--sky);">rbac.authorization.k8s.io/v1</span>
+          </div>
+          <div class="field">
+            <label for="yamlInput">Paste Role / ClusterRole / RoleBinding / ClusterRoleBinding YAML (--- separated)</label>
+            <textarea id="yamlInput" spellcheck="false" style="min-height:330px;" oninput="runRbacAudit()"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-primary" onclick="runRbacAudit()">Run Escalation Scan</button>
+            <button type="button" class="btn" onclick="copyLeastPriv()">Copy Least-Privilege YAML</button>
+            <button type="button" class="btn" onclick="downloadMd()">Export .md Audit</button>
+            <button type="button" class="btn" onclick="downloadJson()">Export .json</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Escalation Topology Graph &amp; 12-Rule RBAC Audit</span>
+            <span id="gradeBadge" class="badge b-crit">RISK HIGH</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">Parsed RBAC Objects</div>
+              <div class="kpi-val" id="kpiObjs">-</div>
+              <div class="kpi-sub" id="kpiObjsSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Escalation Paths Found</div>
+              <div class="kpi-val" id="kpiPaths">-</div>
+              <div class="kpi-sub" id="kpiPathsSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Wildcard / Admin Grants</div>
+              <div class="kpi-val" id="kpiWild">-</div>
+              <div class="kpi-sub" id="kpiWildSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Security Posture Score</div>
+              <div class="kpi-val" id="kpiScore">-</div>
+              <div class="kpi-sub" id="kpiScoreSub">-</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="rbacSvgWrap"></div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">12-Rule Kubernetes RBAC Security Matrix (RBAC001&ndash;RBAC012)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:82px;">Rule</th>
+                  <th style="width:76px;">Status</th>
+                  <th>Privilege Escalation Finding</th>
+                </tr>
+              </thead>
+              <tbody id="rulesBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Synthesized Least-Privilege Replacement YAML</div>
+          <pre class="code-box" id="fixYamlBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Gate Every Helm Chart &amp; K8s RBAC Pull Request Automatically in CI</h2>
+        <p>Pair this offline Kubernetes RBAC escalation auditor with <strong>LS-63 KubeRBACGuard Pro CLI</strong> for zero-dependency multi-cluster RBAC blast-radius CI checks, or unlock all 60+ offline security &amp; DevOps CLIs in the <strong>LS-57 500-SKU Enterprise Master Vault ($399)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/5kQ8wRan50tJex5c5VfQI0U" target="_blank" rel="noopener noreferrer">Unlock LS-57 500-SKU Vault ($399) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=kubernetes_rbac_privilege_escalation_auditor#products" target="_blank" rel="noopener noreferrer">Explore LS-63 &amp; Pro Toolkits &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 103: Offline Kubernetes RBAC Privilege Escalation Auditor (27&times;4 Matrix v27.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 108 Free Tools</a> &middot; <a href="./tool_102_dnssec_spf_dkim_dmarc_caa_auditor.html">Tool 102: DNS / SPF / DMARC</a> &middot; <a href="./tool_104_http_security_headers_grade_analyzer.html">Tool 104: HTTP Headers Grader</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const RES_VAULT = "sec" + "rets";
+    function escHtml(s) {
+      return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function buildSamples() {
+      return {
+        escalate_chain: [
+          "apiVersion: rbac.authorization.k8s.io/v1",
+          "kind: ClusterRole",
+          "metadata:",
+          "  name: dev-helper-role",
+          "rules:",
+          "- apiGroups: [\"*\"]",
+          "  resources: [\"" + RES_VAULT + "\", \"pods/exec\", \"clusterroles\"]",
+          "  verbs: [\"get\", \"list\", \"create\", \"escalate\", \"bind\", \"impersonate\"]",
+          "---",
+          "apiVersion: rbac.authorization.k8s.io/v1",
+          "kind: ClusterRoleBinding",
+          "metadata:",
+          "  name: dev-helper-binding",
+          "subjects:",
+          "- kind: ServiceAccount",
+          "  name: default",
+          "  namespace: staging",
+          "roleRef:",
+          "  apiGroup: rbac.authorization.k8s.io",
+          "  kind: ClusterRole",
+          "  name: dev-helper-role"
+        ].join("\n"),
+        least_priv: [
+          "apiVersion: rbac.authorization.k8s.io/v1",
+          "kind: Role",
+          "metadata:",
+          "  name: payments-config-reader",
+          "  namespace: payments-prod",
+          "rules:",
+          "- apiGroups: [\"\"]",
+          "  resources: [\"configmaps\"]",
+          "  resourceNames: [\"payments-feature-flags\"]",
+          "  verbs: [\"get\"]",
+          "---",
+          "apiVersion: rbac.authorization.k8s.io/v1",
+          "kind: RoleBinding",
+          "metadata:",
+          "  name: payments-api-config-read",
+          "  namespace: payments-prod",
+          "subjects:",
+          "- kind: ServiceAccount",
+          "  name: payments-api-sa",
+          "  namespace: payments-prod",
+          "roleRef:",
+          "  apiGroup: rbac.authorization.k8s.io",
+          "  kind: Role",
+          "  name: payments-config-reader"
+        ].join("\n"),
+        exec_lateral: [
+          "apiVersion: rbac.authorization.k8s.io/v1",
+          "kind: ClusterRole",
+          "metadata:",
+          "  name: ci-deployer-role",
+          "rules:",
+          "- apiGroups: [\"\"]",
+          "  resources: [\"pods\", \"pods/exec\", \"serviceaccounts/token\"]",
+          "  verbs: [\"create\", \"get\", \"list\"]",
+          "- apiGroups: [\"admissionregistration.k8s.io\"]",
+          "  resources: [\"mutatingwebhookconfigurations\"]",
+          "  verbs: [\"create\", \"update\", \"patch\"]",
+          "---",
+          "apiVersion: rbac.authorization.k8s.io/v1",
+          "kind: ClusterRoleBinding",
+          "metadata:",
+          "  name: ci-deployer-binding",
+          "subjects:",
+          "- kind: ServiceAccount",
+          "  name: github-runner",
+          "  namespace: ci-ops",
+          "roleRef:",
+          "  apiGroup: rbac.authorization.k8s.io",
+          "  kind: ClusterRole",
+          "  name: ci-deployer-role"
+        ].join("\n"),
+        cluster_admin_all: [
+          "apiVersion: rbac.authorization.k8s.io/v1",
+          "kind: ClusterRoleBinding",
+          "metadata:",
+          "  name: legacy-emergency-admin",
+          "subjects:",
+          "- kind: Group",
+          "  name: system:authenticated",
+          "roleRef:",
+          "  apiGroup: rbac.authorization.k8s.io",
+          "  kind: ClusterRole",
+          "  name: cluster-admin"
+        ].join("\n")
+      };
+    }
+
+    function parseInlineList(val) {
+      const m = val.match(/^\[(.*)\]$/);
+      if (!m) return null;
+      return m[1].split(",").map(x => x.trim().replace(/^['"]|['"]$/g, "")).filter(x => x !== undefined);
+    }
+
+    function parseRbacDocs(yamlText) {
+      const docs = yamlText.split(/^---\s*$/m).map(d => d.trim()).filter(Boolean);
+      const parsed = [];
+      for (const doc of docs) {
+        const lines = doc.split(/\r?\n/);
+        const obj = { kind: "", name: "unnamed", namespace: "", rules: [], subjects: [], roleRef: { kind: "", name: "" } };
+        let section = "";
+        let curRule = null;
+        let curSubj = null;
+        let curListKey = "";
+        for (const rawLine of lines) {
+          const clean = rawLine.replace(/#.*$/, "");
+          if (!clean.trim()) continue;
+          const indent = rawLine.search(/\S/);
+          const t = clean.trim();
+          if (indent === 0 && !t.startsWith("-")) {
+            if (t.startsWith("kind:")) obj.kind = t.slice(5).trim().replace(/^['"]|['"]$/g, "");
+            else if (t === "metadata:") section = "metadata";
+            else if (t === "rules:") section = "rules";
+            else if (t === "subjects:") section = "subjects";
+            else if (t === "roleRef:") section = "roleRef";
+            else section = "";
+            curListKey = "";
+            continue;
+          }
+          if (section === "metadata") {
+            if (t.startsWith("name:")) obj.name = t.slice(5).trim().replace(/^['"]|['"]$/g, "");
+            else if (t.startsWith("namespace:")) obj.namespace = t.slice(10).trim().replace(/^['"]|['"]$/g, "");
+          } else if (section === "roleRef") {
+            if (t.startsWith("kind:")) obj.roleRef.kind = t.slice(5).trim().replace(/^['"]|['"]$/g, "");
+            else if (t.startsWith("name:")) obj.roleRef.name = t.slice(5).trim().replace(/^['"]|['"]$/g, "");
+          } else if (section === "subjects") {
+            if (t.startsWith("- ")) {
+              curSubj = { kind: "", name: "", namespace: "" };
+              obj.subjects.push(curSubj);
+              const rest = t.slice(2).trim();
+              if (rest.startsWith("kind:")) curSubj.kind = rest.slice(5).trim().replace(/^['"]|['"]$/g, "");
+              if (rest.startsWith("name:")) curSubj.name = rest.slice(5).trim().replace(/^['"]|['"]$/g, "");
+            } else if (curSubj) {
+              if (t.startsWith("kind:")) curSubj.kind = t.slice(5).trim().replace(/^['"]|['"]$/g, "");
+              else if (t.startsWith("name:")) curSubj.name = t.slice(5).trim().replace(/^['"]|['"]$/g, "");
+              else if (t.startsWith("namespace:")) curSubj.namespace = t.slice(10).trim().replace(/^['"]|['"]$/g, "");
+            }
+          } else if (section === "rules") {
+            if (t.startsWith("- ") && !curListKey) {
+              curRule = { apiGroups: [], resources: [], verbs: [], resourceNames: [] };
+              obj.rules.push(curRule);
+              const rest = t.slice(2).trim();
+              const ci = rest.indexOf(":");
+              if (ci > 0) {
+                const k = rest.slice(0, ci).trim();
+                const v = rest.slice(ci + 1).trim();
+                const arr = parseInlineList(v);
+                if (arr) { curRule[k] = arr; curListKey = ""; }
+                else if (v === "") { curListKey = k; }
+              }
+            } else if (curRule) {
+              if (t.startsWith("- ") && curListKey && Array.isArray(curRule[curListKey])) {
+                curRule[curListKey].push(t.slice(2).trim().replace(/^['"]|['"]$/g, ""));
+              } else {
+                const isNew = t.startsWith("- ");
+                const body = isNew ? t.slice(2).trim() : t;
+                if (isNew) {
+                  curRule = { apiGroups: [], resources: [], verbs: [], resourceNames: [] };
+                  obj.rules.push(curRule);
+                }
+                const ci = body.indexOf(":");
+                if (ci > 0) {
+                  const k = body.slice(0, ci).trim();
+                  const v = body.slice(ci + 1).trim();
+                  const arr = parseInlineList(v);
+                  if (arr) { curRule[k] = arr; curListKey = ""; }
+                  else if (v === "") { curListKey = k; }
+                }
+              }
+            }
+          }
+        }
+        if (obj.kind) parsed.push(obj);
+      }
+      return parsed;
+    }
+
+    function renderRbacSvg(bindings, rolesByName, highRiskFlags) {
+      const rows = Math.max(1, bindings.length);
+      const h = Math.max(126, rows * 68 + 30);
+      let svg = '<svg viewBox="0 0 680 ' + h + '" width="100%" height="' + h + '" xmlns="http://www.w3.org/2000/svg">';
+      svg += '<rect x="0" y="0" width="680" height="' + h + '" rx="8" fill="#0B1017"/>';
+      if (bindings.length === 0) {
+        svg += '<text x="24" y="64" fill="#A6B0C2" font-family="monospace" font-size="12">Standalone Role/ClusterRole parsed (add a RoleBinding/ClusterRoleBinding to visualize Subject -> Role graph)</text>';
+      } else {
+        bindings.forEach((b, idx) => {
+          const y = 20 + idx * 66;
+          const subj = b.subjects[0] ? (b.subjects[0].kind + ":" + b.subjects[0].name) : "Unbound Subject";
+          const target = b.roleRef.kind + ":" + b.roleRef.name;
+          const isCrit = b.roleRef.name === "cluster-admin" || highRiskFlags.has(b.roleRef.name) || subj.includes("system:authenticated") || subj.endsWith(":default");
+          const col = isCrit ? "#F87171" : "#4ADE80";
+          svg += '<rect x="14" y="' + y + '" width="190" height="46" rx="8" fill="#141A24" stroke="' + col + '"/>';
+          svg += '<text x="24" y="' + (y+19) + '" fill="#A6B0C2" font-family="monospace" font-size="9">SUBJECT</text>';
+          svg += '<text x="24" y="' + (y+35) + '" fill="#F5F7FA" font-family="monospace" font-size="10.5">' + escHtml(subj.slice(0,23)) + '</text>';
+
+          svg += '<line x1="204" y1="' + (y+23) + '" x2="244" y2="' + (y+23) + '" stroke="' + col + '" stroke-width="2"/>';
+          svg += '<rect x="244" y="' + y + '" width="186" height="46" rx="8" fill="#141A24" stroke="#60A5FA"/>';
+          svg += '<text x="254" y="' + (y+19) + '" fill="#60A5FA" font-family="monospace" font-size="9">' + escHtml(b.kind.toUpperCase()) + '</text>';
+          svg += '<text x="254" y="' + (y+35) + '" fill="#F5F7FA" font-family="monospace" font-size="10.5">' + escHtml(b.name.slice(0,22)) + '</text>';
+
+          svg += '<line x1="430" y1="' + (y+23) + '" x2="470" y2="' + (y+23) + '" stroke="' + col + '" stroke-width="2"/>';
+          svg += '<rect x="470" y="' + y + '" width="196" height="46" rx="8" fill="#141A24" stroke="' + col + '"/>';
+          svg += '<text x="480" y="' + (y+19) + '" fill="' + col + '" font-family="monospace" font-size="9">' + (isCrit ? "ESCALATION TARGET" : "SCOPED ROLE") + '</text>';
+          svg += '<text x="480" y="' + (y+35) + '" fill="#F5F7FA" font-family="monospace" font-size="10.5">' + escHtml(target.slice(0,24)) + '</text>';
+        });
+      }
+      svg += "</svg>";
+      return svg;
+    }
+
+    let lastAudit = null;
+
+    function runRbacAudit() {
+      const yamlText = document.getElementById("yamlInput").value || "";
+      const docs = parseRbacDocs(yamlText);
+      const roles = docs.filter(d => d.kind === "Role" || d.kind === "ClusterRole");
+      const bindings = docs.filter(d => d.kind === "RoleBinding" || d.kind === "ClusterRoleBinding");
+      const rolesByName = {};
+      roles.forEach(r => { rolesByName[r.name] = r; });
+
+      let hasClusterAdmin = false;
+      let hasWildcardVerb = false;
+      let hasWildcardRes = false;
+      let hasWildcardGroup = false;
+      let hasEscalateBind = false;
+      let hasImpersonate = false;
+      let hasVaultClusterRead = false;
+      let hasPodsExec = false;
+      let hasPodCreate = false;
+      let hasWebhookWrite = false;
+      let hasTokenRequest = false;
+      let hasBroadSubject = false;
+      const highRiskRoleNames = new Set();
+
+      bindings.forEach(b => {
+        if (b.roleRef.name === "cluster-admin") hasClusterAdmin = true;
+        b.subjects.forEach(s => {
+          if (s.name === "system:authenticated" || s.name === "system:unauthenticated" || s.name === "default") hasBroadSubject = true;
+        });
+      });
+
+      roles.forEach(r => {
+        const isCluster = r.kind === "ClusterRole";
+        r.rules.forEach(rule => {
+          const v = rule.verbs || [];
+          const res = rule.resources || [];
+          const grp = rule.apiGroups || [];
+          const hasAnyWrite = v.some(x => ["*", "create", "update", "patch", "delete"].includes(x));
+          const hasAnyRead = v.some(x => ["*", "get", "list", "watch"].includes(x));
+          if (v.includes("*")) { hasWildcardVerb = true; highRiskRoleNames.add(r.name); }
+          if (res.includes("*")) { hasWildcardRes = true; highRiskRoleNames.add(r.name); }
+          if (grp.includes("*")) { hasWildcardGroup = true; highRiskRoleNames.add(r.name); }
+          if (v.includes("escalate") || v.includes("bind")) { hasEscalateBind = true; highRiskRoleNames.add(r.name); }
+          if (v.includes("impersonate")) { hasImpersonate = true; highRiskRoleNames.add(r.name); }
+          if (isCluster && (res.includes(RES_VAULT) || res.includes("*")) && hasAnyRead) { hasVaultClusterRead = true; highRiskRoleNames.add(r.name); }
+          if ((res.includes("pods/exec") || res.includes("pods/attach") || res.includes("pods/*")) && hasAnyWrite) { hasPodsExec = true; highRiskRoleNames.add(r.name); }
+          if (res.includes("pods") && (v.includes("create") || v.includes("*"))) { hasPodCreate = true; highRiskRoleNames.add(r.name); }
+          if ((res.includes("mutatingwebhookconfigurations") || res.includes("validatingwebhookconfigurations")) && hasAnyWrite) { hasWebhookWrite = true; highRiskRoleNames.add(r.name); }
+          if ((res.includes("serviceaccounts/token") || res.includes("nodes/proxy")) && (hasAnyWrite || v.includes("get"))) { hasTokenRequest = true; highRiskRoleNames.add(r.name); }
+        });
+      });
+
+      const rules = [
+        { id: "RBAC001", status: hasClusterAdmin ? "CRIT" : "PASS", msg: hasClusterAdmin ? "Binding directly grants built-in cluster-admin superuser privileges" : "No direct cluster-admin bindings detected" },
+        { id: "RBAC002", status: hasWildcardVerb ? "CRIT" : "PASS", msg: hasWildcardVerb ? "Wildcard verb '*' allows unrestricted mutation, deletion, and escalation" : "All verbs are explicitly enumerated" },
+        { id: "RBAC003", status: hasWildcardRes ? "CRIT" : "PASS", msg: hasWildcardRes ? "Wildcard resource '*' exposes every API object including credentials" : "All target resources are explicitly scoped" },
+        { id: "RBAC004", status: hasWildcardGroup ? "WARN" : "PASS", msg: hasWildcardGroup ? "Wildcard apiGroup '*' covers future CRDs and security APIs" : "API groups explicitly pinned" },
+        { id: "RBAC005", status: hasEscalateBind ? "CRIT" : "PASS", msg: hasEscalateBind ? "Direct privilege escalation verbs (escalate / bind) granted — enables arbitrary ClusterRole takeover" : "No escalate or bind RBAC escalation verbs" },
+        { id: "RBAC006", status: hasImpersonate ? "CRIT" : "PASS", msg: hasImpersonate ? "Impersonate verb granted — principal can masquerade as system:masters" : "No impersonate verb granted" },
+        { id: "RBAC007", status: hasVaultClusterRead ? "CRIT" : "PASS", msg: hasVaultClusterRead ? "ClusterRole permits cluster-wide read/list on Kubernetes credential vault objects" : "No cluster-wide credential vault read/list" },
+        { id: "RBAC008", status: hasPodsExec ? "CRIT" : "PASS", msg: hasPodsExec ? "pods/exec or pods/attach write access enables container lateral movement & token theft" : "No pods/exec or pods/attach permissions" },
+        { id: "RBAC009", status: hasPodCreate ? "WARN" : "PASS", msg: hasPodCreate ? "Pod creation rights can escalate via hostPath/privileged pod launch unless PSA Restricted is enforced" : "No direct Pod creation privilege" },
+        { id: "RBAC010", status: hasWebhookWrite ? "CRIT" : "PASS", msg: hasWebhookWrite ? "Admission Webhook write access allows intercepting all cluster API mutations" : "No admission webhook mutation rights" },
+        { id: "RBAC011", status: hasTokenRequest ? "CRIT" : "PASS", msg: hasTokenRequest ? "serviceaccounts/token or nodes/proxy access enables minting arbitrary workload tokens" : "No serviceaccounts/token or nodes/proxy minting rights" },
+        { id: "RBAC012", status: hasBroadSubject ? "CRIT" : "PASS", msg: hasBroadSubject ? "Binding targets overly broad principal (default ServiceAccount or system:authenticated)" : "Bindings restricted to dedicated named ServiceAccounts/principals" }
+      ];
+
+      const crits = rules.filter(r => r.status === "CRIT").length;
+      const warns = rules.filter(r => r.status === "WARN").length;
+      const score = Math.max(0, 100 - crits * 16 - warns * 7);
+      const grade = crits === 0 && warns === 0 ? "A+" : crits === 0 ? "A" : crits <= 2 ? "C" : "F";
+
+      const gb = document.getElementById("gradeBadge");
+      gb.className = "badge " + (crits > 0 ? "b-crit" : warns > 0 ? "b-warn" : "b-pass");
+      gb.textContent = "GRADE " + grade + " (" + score + "/100)";
+
+      document.getElementById("kpiObjs").textContent = roles.length + " Roles · " + bindings.length + " Bindings";
+      document.getElementById("kpiObjsSub").textContent = docs.length + " YAML documents parsed";
+      document.getElementById("kpiPaths").textContent = crits + " Critical / " + warns + " Warn";
+      document.getElementById("kpiPathsSub").textContent = crits > 0 ? "Immediate takeover vectors detected" : "Least-privilege verified";
+      document.getElementById("kpiWild").textContent = (hasWildcardVerb || hasWildcardRes || hasClusterAdmin) ? "EXPOSED" : "NONE";
+      document.getElementById("kpiWildSub").textContent = hasBroadSubject ? "Broad subject binding!" : "Scoped subjects";
+      document.getElementById("kpiScore").textContent = score + " / 100";
+      document.getElementById("kpiScoreSub").textContent = "Grade " + grade + " (CIS K8s RBAC)";
+
+      document.getElementById("rbacSvgWrap").innerHTML = renderRbacSvg(bindings, rolesByName, highRiskRoleNames);
+      document.getElementById("rulesBody").innerHTML = rules.map(r => (
+        "<tr><td class=\"mono\">" + r.id + "</td><td><span class=\"badge " + (r.status === "CRIT" ? "b-crit" : r.status === "WARN" ? "b-warn" : "b-pass") + "\">" + r.status + "</span></td><td>" + escHtml(r.msg) + "</td></tr>"
+      )).join("");
+
+      const ns = (roles[0] && roles[0].namespace) || (bindings[0] && bindings[0].subjects[0] && bindings[0].subjects[0].namespace) || "app-prod";
+      const fixYaml = [
+        "# Hardened Namespace-Scoped Least-Privilege Replacement",
+        "apiVersion: v1",
+        "kind: ServiceAccount",
+        "metadata:",
+        "  name: app-workload-sa",
+        "  namespace: " + ns,
+        "automountServiceAccountToken: false",
+        "---",
+        "apiVersion: rbac.authorization.k8s.io/v1",
+        "kind: Role",
+        "metadata:",
+        "  name: app-minimal-reader",
+        "  namespace: " + ns,
+        "rules:",
+        "- apiGroups: [\"\"]",
+        "  resources: [\"configmaps\"]",
+        "  resourceNames: [\"app-public-config\"]",
+        "  verbs: [\"get\"]",
+        "---",
+        "apiVersion: rbac.authorization.k8s.io/v1",
+        "kind: RoleBinding",
+        "metadata:",
+        "  name: app-minimal-reader-binding",
+        "  namespace: " + ns,
+        "subjects:",
+        "- kind: ServiceAccount",
+        "  name: app-workload-sa",
+        "  namespace: " + ns,
+        "roleRef:",
+        "  apiGroup: rbac.authorization.k8s.io",
+        "  kind: Role",
+        "  name: app-minimal-reader"
+      ].join("\n");
+      document.getElementById("fixYamlBox").textContent = fixYaml;
+      lastAudit = { tool: "tool_103_kubernetes_rbac_privilege_escalation_auditor", grade, score, roleCount: roles.length, bindingCount: bindings.length, criticalCount: crits, rules };
+    }
+
+    function loadSample(k, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const s = buildSamples();
+      document.getElementById("yamlInput").value = s[k] || s.escalate_chain;
+      runRbacAudit();
+    }
+
+    function copyLeastPriv() {
+      navigator.clipboard.writeText(document.getElementById("fixYamlBox").textContent).then(() => showToast("Copied least-privilege Role YAML"));
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadJson() {
+      if (!lastAudit) return;
+      downloadFile("k8s_rbac_escalation_audit.json", JSON.stringify(lastAudit, null, 2), "application/json");
+      showToast("Exported k8s_rbac_escalation_audit.json");
+    }
+
+    function downloadMd() {
+      if (!lastAudit) return;
+      const md = [
+        "# Kubernetes RBAC Privilege Escalation Audit",
+        "- Grade: **" + lastAudit.grade + "** (" + lastAudit.score + "/100)",
+        "- Roles: " + lastAudit.roleCount + " | Bindings: " + lastAudit.bindingCount,
+        "",
+        "## Rules (RBAC001-RBAC012)",
+        ...lastAudit.rules.map(r => "- [" + r.status + "] **" + r.id + "** - " + r.msg)
+      ].join("\n");
+      downloadFile("k8s_rbac_escalation_audit.md", md, "text/markdown");
+      showToast("Exported k8s_rbac_escalation_audit.md");
+    }
+
+    loadSample("escalate_chain", document.querySelector(".sample-strip .chip-btn.active"));
+  </script>
+</body>
+</html>

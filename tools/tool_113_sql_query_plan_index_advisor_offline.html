@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline SQL EXPLAIN / EXPLAIN ANALYZE Slow-Query Bottleneck &amp; Composite Index Advisor — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline SQL EXPLAIN and EXPLAIN ANALYZE profiler for PostgreSQL, MySQL, and SQLite. Visualize per-operator execution cost and actual-time bottlenecks in an inline SVG waterfall chart, detect full table scans, disk spills, 10x row-estimation drift, non-SARGable filters, and synthesize ESR composite CREATE INDEX DDL — Tool 113 of the 116-Tool 29x4 Matrix v29.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline SQL EXPLAIN Slow-Query Bottleneck &amp; Composite Index Advisor — Laabe Studio">
+  <meta property="og:description" content="Diagnose PostgreSQL, MySQL, and SQLite EXPLAIN ANALYZE plans offline with an SVG cost waterfall, 10 slow-query rules (SQLP001–SQLP010), and ESR composite index recommendations.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline SQL EXPLAIN and EXPLAIN ANALYZE Slow-Query Bottleneck and Composite Index Advisor",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How does the Equality-Sort-Range (ESR) rule order columns in a composite SQL index?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Put exact equality predicates (WHERE tenant_id = ? AND status = ?) first, followed by ORDER BY sort columns or range bounds (created_at >= ?), and finally add projected columns in INCLUDE (...) for Index Only Scans."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Which SQL engines are supported by this offline EXPLAIN analyzer?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "It auto-detects PostgreSQL EXPLAIN (ANALYZE, BUFFERS), MySQL tabular or tree EXPLAIN output, and SQLite EXPLAIN QUERY PLAN plans directly in the browser."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this SQL query plan advisor upload proprietary schemas or production queries?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All plan parsing, bottleneck calculation, SVG waterfall rendering, and CREATE INDEX DDL generation run 100% locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 980px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.18fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.3px; padding: 8px 10px; outline: none;
+    }
+    textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.44; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 13.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; word-break: break-all; }
+    .kpi-sub { font-size: 10.5px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 225px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.2px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); word-break: break-all; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 116 Tools</a>
+        <a href="./tool_49_sqlite_explain_query_plan_visualizer.html">SQLite Plan Lab</a>
+        <a href="./tool_88_sqlite_wal_pragma_tuning_calculator.html">SQLite WAL Tuner</a>
+        <a href="./tool_46_sql_query_formatter_explainer_linter.html">SQL Risk Linter</a>
+        <a href="https://buy.stripe.com/3cI28t52Ldgv1Kjc5VfQI0u" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-31 Ops Suite ($89) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 113 &middot; 29&times;4 Matrix (v29.0) &middot; SQL EXPLAIN Bottleneck &amp; Index Advisor</span>
+        <span class="pill pill-privacy">PostgreSQL + MySQL + SQLite &middot; SVG Cost Waterfall</span>
+      </div>
+      <h1>Offline SQL <code>EXPLAIN</code> / <code>EXPLAIN ANALYZE</code> Bottleneck &amp; Composite Index Advisor</h1>
+      <p>Diagnose slow SQL execution plans offline across <strong>PostgreSQL</strong>, <strong>MySQL</strong>, and <strong>SQLite</strong>. Render an inline <strong>SVG Cost &amp; Actual-Time Waterfall</strong>, pinpoint <strong>Seq Scans</strong>, <strong>external disk sorts</strong>, <strong>&gt;10&times; row-estimation drift</strong>, <strong>high filter discard ratios</strong>, <strong>nested-loop amplification</strong>, and <strong>non-SARGable predicates</strong> across <strong>10 rules (SQLP001&ndash;SQLP010)</strong>, and generate <strong>ESR composite <code>CREATE INDEX</code> DDL</strong>.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Database Performance Tuning:</strong> Paste production <code>EXPLAIN ANALYZE</code> outputs and SQL queries locally — zero table names, row counts, or schemas leave your browser.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">ESR COMPOSITE INDEX + SVG WATERFALL</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Query Plan Scenarios:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('pg_slow', this)">CRITICAL PostgreSQL Seq Scan + External Disk Sort + 80x Drift</button>
+        <button type="button" class="chip-btn" onclick="loadSample('mysql_filesort', this)">HIGH MySQL type=ALL + Using filesort; Using temporary</button>
+        <button type="button" class="chip-btn" onclick="loadSample('pg_fast', this)">A+ PostgreSQL Covering Index Only Scan (0.42ms)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('sqlite_scan', this)">HIGH SQLite SCAN Table + USE TEMP B-TREE FOR ORDER BY</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. SQL Query &amp; EXPLAIN / EXPLAIN ANALYZE Plan</span>
+            <span id="engineBadge" style="font-family:var(--font-mono);font-size:11px;color:var(--sky);">Auto-Detect Engine</span>
+          </div>
+          <div class="field">
+            <label for="sqlInput">SQL Statement (Optional — Enables ESR Composite Index Derivation)</label>
+            <textarea id="sqlInput" spellcheck="false" style="min-height:110px;" oninput="runSqlPlan()"></textarea>
+          </div>
+          <div class="field">
+            <label for="planInput">EXPLAIN / EXPLAIN ANALYZE Output (PostgreSQL / MySQL / SQLite)</label>
+            <textarea id="planInput" spellcheck="false" style="min-height:230px;" oninput="runSqlPlan()"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-primary" onclick="runSqlPlan()">Diagnose Plan &amp; Indexes</button>
+            <button type="button" class="btn" onclick="copyDdl()">Copy Index DDL</button>
+            <button type="button" class="btn" onclick="downloadMd()">Export .md Report</button>
+            <button type="button" class="btn" onclick="downloadJson()">Export .json</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. SVG Cost Waterfall, 10-Rule Bottleneck Audit &amp; ESR Index DDL</span>
+            <span id="gradeBadge" class="badge b-crit">SLOW QUERY</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">Engine &amp; Plan Nodes</div>
+              <div class="kpi-val" id="kpiEng">-</div>
+              <div class="kpi-sub" id="kpiEngSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Hottest Bottleneck</div>
+              <div class="kpi-val" id="kpiHot">-</div>
+              <div class="kpi-sub" id="kpiHotSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Row Estimate Drift / Discard</div>
+              <div class="kpi-val" id="kpiDrift">-</div>
+              <div class="kpi-sub" id="kpiDriftSub">-</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Plan Efficiency Score</div>
+              <div class="kpi-val" id="kpiScore">-</div>
+              <div class="kpi-sub" id="kpiScoreSub">-</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="planSvgWrap"></div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">10-Rule SQL Plan &amp; Index Bottleneck Audit (SQLP001&ndash;SQLP010)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:80px;">Rule</th>
+                  <th style="width:76px;">Status</th>
+                  <th>Performance Finding &amp; Fix</th>
+                </tr>
+              </thead>
+              <tbody id="rulesBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Recommended ESR Composite Index &amp; Query Tuning DDL</div>
+          <pre class="code-box" id="ddlBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate Production SLO Guardrails, Scheduled Maintenance &amp; Database Hygiene</h2>
+        <p>Pair this offline SQL query plan &amp; composite index advisor with <strong>LS-31 CronLint &amp; SLO Auditor Pro ($89)</strong> for deterministic schedule &amp; maintenance-window enforcement, or unlock all 60+ zero-dependency engineering CLIs (including SQLite/SQL/DevOps suites) in the <strong>LS-57 500-SKU Enterprise Master Vault ($399)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/3cI28t52Ldgv1Kjc5VfQI0u" target="_blank" rel="noopener noreferrer">Direct Checkout LS-31 ($89) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/5kQ8wRan50tJex5c5VfQI0U" target="_blank" rel="noopener noreferrer">Unlock LS-57 Vault ($399) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 113: Offline SQL EXPLAIN Query Plan &amp; Composite Index Advisor (29&times;4 Matrix v29.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 116 Free Tools</a> &middot; <a href="./tool_112_nginx_reverse_proxy_security_hardener.html">Tool 112: Nginx Hardener</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    function escHtml(s) {
+      return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+    }
+
+    const SAMPLES = {
+      pg_slow: {
+        sql: [
+          "SELECT * FROM orders",
+          "WHERE tenant_id = 42 AND status = 'paid'",
+          "  AND LOWER(customer_email) LIKE '%@acme.example'",
+          "  AND created_at >= '2026-01-01'",
+          "ORDER BY created_at DESC",
+          "LIMIT 50 OFFSET 5000;"
+        ].join("\n"),
+        plan: [
+          "Limit  (cost=98420.11..98420.24 rows=50 width=212) (actual time=1842.10..1842.45 rows=50 loops=1)",
+          "  ->  Sort  (cost=98395.11..98610.50 rows=86156 width=212) (actual time=1810.30..1841.90 rows=5050 loops=1)",
+          "        Sort Key: created_at DESC",
+          "        Sort Method: external merge  Disk: 28416kB",
+          "        ->  Nested Loop  (cost=0.00..78410.00 rows=1000 width=212) (actual time=12.40..1420.10 rows=84200 loops=1)",
+          "              ->  Seq Scan on orders  (cost=0.00..62150.00 rows=1000 width=212) (actual time=0.08..1120.55 rows=84200 loops=1)",
+          "                    Filter: ((tenant_id = 42) AND (status = 'paid') AND (created_at >= '2026-01-01'))",
+          "                    Rows Removed by Filter: 1415800",
+          "                    Buffers: shared hit=1204 read=38410",
+          "Execution Time: 1844.82 ms"
+        ].join("\n")
+      },
+      mysql_filesort: {
+        sql: "SELECT id, total_cents, created_at FROM invoices WHERE org_id = 109 AND state = 'open' ORDER BY created_at DESC LIMIT 100;",
+        plan: [
+          "| id | select_type | table    | type | possible_keys | key  | rows   | filtered | Extra                                        |",
+          "|  1 | SIMPLE      | invoices | ALL  | NULL          | NULL | 482900 |     5.00 | Using where; Using temporary; Using filesort |"
+        ].join("\n")
+      },
+      pg_fast: {
+        sql: "SELECT id, amount_cents, created_at FROM orders WHERE tenant_id = 42 AND status = 'paid' AND created_at >= '2026-11-01' ORDER BY created_at DESC LIMIT 25;",
+        plan: [
+          "Limit  (cost=0.43..14.85 rows=25 width=24) (actual time=0.04..0.38 rows=25 loops=1)",
+          "  ->  Index Only Scan using idx_orders_tenant_status_created on orders  (cost=0.43..218.20 rows=380 width=24) (actual time=0.03..0.35 rows=25 loops=1)",
+          "        Index Cond: ((tenant_id = 42) AND (status = 'paid') AND (created_at >= '2026-11-01'))",
+          "        Heap Fetches: 0",
+          "        Buffers: shared hit=18 read=0",
+          "Execution Time: 0.42 ms"
+        ].join("\n")
+      },
+      sqlite_scan: {
+        sql: "SELECT id, title, updated_at FROM documents WHERE workspace_id = 7 AND archived = 0 ORDER BY updated_at DESC LIMIT 30;",
+        plan: [
+          "QUERY PLAN",
+          "|--SCAN documents",
+          "`--USE TEMP B-TREE FOR ORDER BY"
+        ].join("\n")
+      }
+    };
+
+    let lastReport = null;
+
+    function loadSample(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const s = SAMPLES[key] || { sql: "", plan: "" };
+      document.getElementById("sqlInput").value = s.sql;
+      document.getElementById("planInput").value = s.plan;
+      runSqlPlan();
+    }
+
+    function detectEngine(plan) {
+      if (/\(cost=[\d.]+\.\.[\d.]+/i.test(plan) || /Execution Time:/i.test(plan)) return "PostgreSQL";
+      if (/select_type|possible_keys|Using filesort|\|\s*\d+\s*\|\s*SIMPLE/i.test(plan)) return "MySQL";
+      if (/QUERY PLAN|SCAN\s+\w+|SEARCH\s+\w+|USE TEMP B-TREE/i.test(plan)) return "SQLite";
+      return "Generic SQL";
+    }
+
+    function parsePlanNodes(plan, engine) {
+      const nodes = [];
+      const lines = plan.split(/\r?\n/);
+      if (engine === "PostgreSQL") {
+        lines.forEach(ln => {
+          const opM = /^\s*(?:->\s*)?([A-Za-z][A-Za-z0-9 _-]+?)\s+\(cost=([\d.]+)\.\.([\d.]+)\s+rows=(\d+)/.exec(ln);
+          if (opM) {
+            const actM = /\(actual time=([\d.]+)\.\.([\d.]+)\s+rows=(\d+)\s+loops=(\d+)\)/.exec(ln);
+            const opName = opM[1].trim();
+            const costHi = parseFloat(opM[3]);
+            const estRows = parseInt(opM[4], 10);
+            const actMs = actM ? parseFloat(actM[2]) * parseInt(actM[4], 10) : null;
+            const actRows = actM ? parseInt(actM[3], 10) : null;
+            const loops = actM ? parseInt(actM[4], 10) : 1;
+            const risk = /Seq Scan/i.test(opName) ? "CRIT" : (/Sort|Nested Loop|Bitmap Heap/i.test(opName) ? "WARN" : "PASS");
+            nodes.push({ op: opName, cost: costHi, estRows, actMs, actRows, loops, risk });
+          }
+        });
+      } else if (engine === "MySQL") {
+        lines.forEach(ln => {
+          if (/^\|\s*\d+\s*\|/.test(ln)) {
+            const cols = ln.split("|").map(c => c.trim()).filter(Boolean);
+            const tbl = cols[2] || "table";
+            const typ = cols[3] || "ALL";
+            const rows = parseInt(cols[6] || "0", 10) || 0;
+            const extra = cols[8] || "";
+            nodes.push({
+              op: typ + " scan on " + tbl,
+              cost: rows,
+              estRows: rows,
+              actMs: null,
+              actRows: rows,
+              loops: 1,
+              risk: typ === "ALL" ? "CRIT" : (/filesort|temporary/i.test(extra) ? "WARN" : "PASS")
+            });
+            if (/Using temporary/i.test(extra)) nodes.push({ op: "Using temporary table", cost: Math.round(rows * 0.4), estRows: rows, actMs: null, actRows: null, loops: 1, risk: "WARN" });
+            if (/Using filesort/i.test(extra)) nodes.push({ op: "Using filesort", cost: Math.round(rows * 0.6), estRows: rows, actMs: null, actRows: null, loops: 1, risk: "CRIT" });
+          }
+        });
+      } else if (engine === "SQLite") {
+        lines.forEach(ln => {
+          const clean = ln.replace(/^[\s|`-]+/, "").trim();
+          if (/^(SCAN|SEARCH|USE TEMP B-TREE|MATERIALIZE|CO-ROUTINE)/i.test(clean)) {
+            const isCrit = /^SCAN\b|TEMP B-TREE/i.test(clean);
+            nodes.push({ op: clean, cost: isCrit ? 80 : 15, estRows: 0, actMs: null, actRows: null, loops: 1, risk: isCrit ? "CRIT" : "PASS" });
+          }
+        });
+      }
+      return nodes;
+    }
+
+    function deriveEsrIndex(sql, engine) {
+      const tblM = /\bFROM\s+([`"\[]?[a-zA-Z0-9_.]+[`"\]]?)/i.exec(sql);
+      const tbl = tblM ? tblM[1].replace(/[`"\[\]]/g, "") : "target_table";
+      const eqCols = [];
+      const rangeCols = [];
+      const sortCols = [];
+
+      const whereM = /\bWHERE\s+([\s\S]+?)(?:\bGROUP\s+BY|\bORDER\s+BY|\bLIMIT|;|$)/i.exec(sql);
+      if (whereM) {
+        const wClause = whereM[1];
+        const eqRe = /\b([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*(?!NULL\b)/gi;
+        let m;
+        while ((m = eqRe.exec(wClause)) !== null) {
+          const c = m[1];
+          if (!/^(AND|OR|NOT|LOWER|UPPER|DATE|YEAR)$/i.test(c) && !eqCols.includes(c)) eqCols.push(c);
+        }
+        const rngRe = /\b([a-zA-Z_][a-zA-Z0-9_]*)\s*(?:>=|<=|>|<|\bBETWEEN\b)/gi;
+        while ((m = rngRe.exec(wClause)) !== null) {
+          const c = m[1];
+          if (!eqCols.includes(c) && !rangeCols.includes(c)) rangeCols.push(c);
+        }
+      }
+      const ordM = /\bORDER\s+BY\s+([^;]+?)(?:\bLIMIT|\bOFFSET|;|$)/i.exec(sql);
+      if (ordM) {
+        ordM[1].split(",").forEach(part => {
+          const cm = /^\s*([a-zA-Z_][a-zA-Z0-9_]*)(?:\s+(ASC|DESC))?/i.exec(part);
+          if (cm) {
+            const col = cm[1];
+            const dir = (cm[2] || "ASC").toUpperCase();
+            if (!eqCols.includes(col)) sortCols.push({ col, dir });
+          }
+        });
+      }
+
+      const orderedCols = [];
+      eqCols.forEach(c => orderedCols.push(c));
+      sortCols.forEach(s => {
+        if (!orderedCols.some(x => x.split(" ")[0] === s.col)) {
+          orderedCols.push(s.dir === "DESC" ? (s.col + " DESC") : s.col);
+        }
+      });
+      rangeCols.forEach(c => {
+        if (!orderedCols.some(x => x.split(" ")[0] === c)) orderedCols.push(c);
+      });
+
+      const cols = orderedCols.length ? orderedCols : ["tenant_id", "status", "created_at DESC"];
+      const idxName = "idx_" + tbl.replace(/\W+/g, "_") + "_" + cols.map(c => c.split(" ")[0]).slice(0, 3).join("_");
+      const conc = engine === "PostgreSQL" ? "CONCURRENTLY " : "";
+      const selM = /\bSELECT\s+([\s\S]+?)\s+\bFROM\b/i.exec(sql);
+      let includeClause = "";
+      if (engine === "PostgreSQL" && selM && !/\*/.test(selM[1])) {
+        const proj = selM[1].split(",").map(x => x.trim().split(/\s+/).pop().replace(/[`"]/g, "")).filter(c => /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(c) && !cols.some(k => k.split(" ")[0] === c));
+        if (proj.length && proj.length <= 4) includeClause = "\n  INCLUDE (" + proj.join(", ") + ")";
+      }
+      const lines = [
+        "-- Auto-Derived ESR (Equality -> Sort -> Range) Composite Index (" + engine + ")",
+        "CREATE INDEX " + conc + idxName,
+        "  ON " + tbl + " (" + cols.join(", ") + ")" + includeClause + ";",
+        "",
+        engine === "PostgreSQL" ? ("ANALYZE " + tbl + "; -- Refresh planner histograms after index creation") : (engine === "MySQL" ? ("ANALYZE TABLE " + tbl + ";") : ("ANALYZE " + tbl + ";"))
+      ];
+      if (/\bOFFSET\s+\d{3,}/i.test(sql)) {
+        lines.push("-- Keyset pagination tip: Replace large OFFSET with WHERE (created_at, id) < (?, ?) LIMIT 50;");
+      }
+      if (/LOWER\s*\(|UPPER\s*\(|YEAR\s*\(/i.test(sql)) {
+        lines.push("-- SARGable rewrite tip: Use expression index ON " + tbl + " (LOWER(col)) or citext/range bounds.");
+      }
+      return lines.join("\n");
+    }
+
+    function runSqlPlan() {
+      const sql = document.getElementById("sqlInput").value || "";
+      const plan = document.getElementById("planInput").value || "";
+      const engine = detectEngine(plan);
+      const nodes = parsePlanNodes(plan, engine);
+      document.getElementById("engineBadge").textContent = "Detected: " + engine + " (" + nodes.length + " nodes)";
+
+      const rules = [];
+      const hasSeqScan = /\bSeq Scan\b|\|\s*ALL\s*\||\bSCAN\s+\w+/i.test(plan);
+      if (hasSeqScan) {
+        rules.push({ id: "SQLP001", sev: "CRIT", msg: "Full table scan detected (Seq Scan / type=ALL / SCAN). Add the ESR composite index below to switch to Index Scan." });
+      } else {
+        rules.push({ id: "SQLP001", sev: "PASS", msg: "No full table scan operators detected in execution plan." });
+      }
+
+      // SQLP002: Row estimation drift
+      let maxDrift = 1;
+      nodes.forEach(n => {
+        if (n.estRows > 0 && n.actRows !== null) {
+          const ratio = Math.max(n.actRows / n.estRows, n.estRows / Math.max(1, n.actRows));
+          if (ratio > maxDrift) maxDrift = ratio;
+        }
+      });
+      if (maxDrift >= 10) {
+        rules.push({ id: "SQLP002", sev: "CRIT", msg: "Severe planner row-estimation drift (" + maxDrift.toFixed(1) + "x mismatch between estimated and actual rows). Run ANALYZE / CREATE STATISTICS." });
+      } else if (maxDrift >= 3) {
+        rules.push({ id: "SQLP002", sev: "WARN", msg: "Moderate cardinality drift (" + maxDrift.toFixed(1) + "x). Consider refreshing table statistics." });
+      } else {
+        rules.push({ id: "SQLP002", sev: "PASS", msg: "Planner cardinality estimates align cleanly with actual row counts." });
+      }
+
+      // SQLP003: Rows removed by filter
+      const remM = /Rows Removed by Filter:[ \t]*(\d+)/i.exec(plan);
+      const remRows = remM ? parseInt(remM[1], 10) : 0;
+      if (remRows >= 10000) {
+        rules.push({ id: "SQLP003", sev: "CRIT", msg: "Massive filter waste: " + remRows.toLocaleString() + " rows read and discarded by Filter. Push predicates into a selective B-Tree index." });
+      } else if (remRows >= 1000) {
+        rules.push({ id: "SQLP003", sev: "WARN", msg: remRows.toLocaleString() + " rows discarded by post-scan filter." });
+      } else {
+        rules.push({ id: "SQLP003", sev: "PASS", msg: "Low or zero post-scan row discard overhead." });
+      }
+
+      // SQLP004: Disk spill / filesort / temp B-tree
+      const diskSort = /external merge\s+Disk|Using filesort|Using temporary|USE TEMP B-TREE/i.test(plan);
+      if (diskSort) {
+        rules.push({ id: "SQLP004", sev: "CRIT", msg: "Expensive sort/temp spill detected (external merge Disk / filesort / TEMP B-TREE). Align ORDER BY columns inside the composite index." });
+      } else {
+        rules.push({ id: "SQLP004", sev: "PASS", msg: "No disk-spilling sorts or temporary B-trees detected." });
+      }
+
+      // SQLP005: Nested Loop amplification
+      const highLoop = nodes.some(n => n.loops >= 100);
+      const hasNlLarge = /Nested Loop/i.test(plan) && nodes.some(n => /Nested Loop/i.test(n.op) && (n.actRows || n.estRows) >= 10000);
+      if (highLoop || hasNlLarge) {
+        rules.push({ id: "SQLP005", sev: "WARN", msg: "High-cardinality Nested Loop join detected — verify join key indexes or allow Hash Join for large sets." });
+      } else {
+        rules.push({ id: "SQLP005", sev: "PASS", msg: "No excessive Nested Loop amplification detected." });
+      }
+
+      // SQLP006: Non-SARGable predicates in SQL
+      const nonSarg = /WHERE[\s\S]*(LOWER\s*\(|UPPER\s*\(|YEAR\s*\(|DATE\s*\(|LIKE\s+'%)/i.test(sql);
+      if (nonSarg) {
+        rules.push({ id: "SQLP006", sev: "CRIT", msg: "Non-SARGable WHERE predicate detected (function-wrapped column or leading '%...' LIKE), preventing standard B-Tree index usage." });
+      } else {
+        rules.push({ id: "SQLP006", sev: "PASS", msg: "WHERE predicates are SARGable and index-friendly." });
+      }
+
+      // SQLP007: Covering Index Only Scan check
+      const isIndexOnly = /Index Only Scan|Using index\b|COVERING INDEX/i.test(plan);
+      if (isIndexOnly) {
+        rules.push({ id: "SQLP007", sev: "PASS", msg: "Covering Index Only Scan achieved — minimal or zero heap table fetches." });
+      } else if (nodes.length > 0) {
+        rules.push({ id: "SQLP007", sev: "WARN", msg: "Plan performs heap/table fetches; consider PostgreSQL INCLUDE (...) covering columns for hot read paths." });
+      } else {
+        rules.push({ id: "SQLP007", sev: "PASS", msg: "Paste a query plan to evaluate covering index eligibility." });
+      }
+
+      // SQLP008: SELECT * or deep OFFSET
+      const hasStar = /\bSELECT\s+\*/i.test(sql);
+      const deepOffset = /\bOFFSET\s+(\d+)/i.exec(sql);
+      if (hasStar || (deepOffset && parseInt(deepOffset[1], 10) >= 500)) {
+        rules.push({ id: "SQLP008", sev: "WARN", msg: "Query anti-pattern: " + [hasStar ? "SELECT * blocks Index Only Scans" : "", (deepOffset && parseInt(deepOffset[1], 10) >= 500) ? ("deep OFFSET " + deepOffset[1] + " scans & discards pages") : ""].filter(Boolean).join("; ") + "." });
+      } else {
+        rules.push({ id: "SQLP008", sev: "PASS", msg: "Explicit column projection and safe pagination detected." });
+      }
+
+      // SQLP009: Cross Join / Cartesian check
+      if (/CROSS JOIN|Cartesian/i.test(sql + "\n" + plan)) {
+        rules.push({ id: "SQLP009", sev: "CRIT", msg: "Cartesian / CROSS JOIN detected — verify join predicates to prevent quadratic row explosion." });
+      } else {
+        rules.push({ id: "SQLP009", sev: "PASS", msg: "No accidental Cartesian / CROSS JOIN detected." });
+      }
+
+      // SQLP010: Buffer cache hit ratio
+      const bufM = /shared hit=(\d+)\s+read=(\d+)/i.exec(plan);
+      if (bufM) {
+        const hit = parseInt(bufM[1], 10), rd = parseInt(bufM[2], 10);
+        const ratio = (hit + rd) > 0 ? (hit / (hit + rd)) * 100 : 100;
+        if (ratio < 80) {
+          rules.push({ id: "SQLP010", sev: "WARN", msg: "Low shared buffer cache hit ratio (" + ratio.toFixed(1) + "%: hit=" + hit + ", disk read=" + rd + "). Index reduction will slash disk I/O." });
+        } else {
+          rules.push({ id: "SQLP010", sev: "PASS", msg: "Healthy buffer cache hit ratio (" + ratio.toFixed(1) + "%)." });
+        }
+      } else {
+        rules.push({ id: "SQLP010", sev: "PASS", msg: "Run EXPLAIN (ANALYZE, BUFFERS) to inspect shared buffer cache hit ratio." });
+      }
+
+      const critCount = rules.filter(r => r.sev === "CRIT").length;
+      const warnCount = rules.filter(r => r.sev === "WARN").length;
+      const passCount = rules.filter(r => r.sev === "PASS").length;
+      const score = Math.max(0, 100 - critCount * 18 - warnCount * 7);
+      const grade = score >= 92 && critCount === 0 ? "A+" : score >= 80 && critCount === 0 ? "A" : score >= 65 ? "B" : score >= 45 ? "C" : "F";
+
+      const hottest = nodes.slice().sort((a, b) => (b.actMs || b.cost) - (a.actMs || a.cost))[0];
+
+      document.getElementById("kpiEng").textContent = engine;
+      document.getElementById("kpiEngSub").textContent = nodes.length + " operator node(s) parsed";
+      document.getElementById("kpiHot").textContent = hottest ? hottest.op.slice(0, 26) : "N/A";
+      document.getElementById("kpiHotSub").textContent = hottest ? (hottest.actMs !== null ? (hottest.actMs.toFixed(2) + " ms actual") : ("cost " + hottest.cost.toLocaleString())) : "-";
+      document.getElementById("kpiDrift").textContent = maxDrift >= 2 ? (maxDrift.toFixed(1) + "x Drift") : "Aligned (1.0x)";
+      document.getElementById("kpiDriftSub").textContent = remRows ? (remRows.toLocaleString() + " filtered rows wasted") : "Minimal filter waste";
+      document.getElementById("kpiScore").textContent = score + " / 100 (" + grade + ")";
+      document.getElementById("kpiScoreSub").textContent = passCount + " of 10 rules passing";
+
+      const badge = document.getElementById("gradeBadge");
+      badge.className = "badge " + (critCount > 0 ? "b-crit" : warnCount > 0 ? "b-warn" : "b-pass");
+      badge.textContent = critCount > 0 ? ("BOTTLENECK (" + grade + ")") : warnCount > 0 ? ("TUNABLE (" + grade + ")") : "OPTIMAL (" + grade + ")";
+
+      document.getElementById("rulesBody").innerHTML = rules.map(r => {
+        const cls = r.sev === "CRIT" ? "b-crit" : r.sev === "WARN" ? "b-warn" : "b-pass";
+        return "<tr><td class='mono' style='color:var(--gold-400);font-weight:700;'>" + escHtml(r.id) + "</td><td><span class='badge " + cls + "'>" + escHtml(r.sev) + "</span></td><td>" + escHtml(r.msg) + "</td></tr>";
+      }).join("");
+
+      const ddl = deriveEsrIndex(sql, engine);
+      document.getElementById("ddlBox").textContent = ddl;
+      renderWaterfallSvg(nodes, score, grade);
+
+      lastReport = {
+        tool: "Laabe Studio Tool 113 - Offline SQL EXPLAIN Query Plan & Index Advisor",
+        engine, score, grade, critical: critCount, warnings: warnCount,
+        nodes, rules, recommendedDdl: ddl
+      };
+    }
+
+    function renderWaterfallSvg(nodes, score, grade) {
+      const list = nodes.slice(0, 6);
+      const w = 640, h = Math.max(120, 44 + list.length * 26);
+      const maxVal = Math.max(1, ...list.map(n => n.actMs !== null ? n.actMs : n.cost));
+      let parts = [];
+      parts.push('<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="' + h + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SQL Execution Plan Cost Waterfall">');
+      parts.push('<rect x="0" y="0" width="' + w + '" height="' + h + '" rx="10" fill="#0B1017"/>');
+      parts.push('<text x="16" y="22" fill="#F3CF8A" font-size="11.5" font-weight="700" font-family="ui-monospace,monospace">EXECUTION PLAN COST / ACTUAL-TIME WATERFALL</text>');
+      const tc = score >= 88 ? "#4ADE80" : score >= 60 ? "#FBBF24" : "#F87171";
+      parts.push('<text x="' + (w - 16) + '" y="22" text-anchor="end" fill="' + tc + '" font-size="11.5" font-weight="800" font-family="ui-monospace,monospace">GRADE ' + grade + ' (' + score + '/100)</text>');
+
+      if (!list.length) {
+        parts.push('<text x="320" y="74" text-anchor="middle" fill="#768298" font-size="12" font-family="sans-serif">Paste PostgreSQL, MySQL, or SQLite EXPLAIN output to render waterfall</text>');
+      } else {
+        list.forEach((n, idx) => {
+          const y = 38 + idx * 25;
+          const val = n.actMs !== null ? n.actMs : n.cost;
+          const pct = Math.max(5, Math.round((val / maxVal) * 100));
+          const col = n.risk === "CRIT" ? "#F87171" : n.risk === "WARN" ? "#FBBF24" : "#4ADE80";
+          const lbl = n.op.length > 28 ? (n.op.slice(0, 27) + "…") : n.op;
+          const unit = n.actMs !== null ? (n.actMs.toFixed(1) + " ms") : ("cost " + Math.round(n.cost));
+          parts.push('<text x="16" y="' + (y + 13) + '" fill="#D9E6F7" font-size="10.6" font-family="ui-monospace,monospace">' + escHtml(lbl) + '</text>');
+          parts.push('<rect x="235" y="' + (y + 2) + '" width="295" height="14" rx="5" fill="#131B28" stroke="rgba(255,255,255,0.08)"/>');
+          parts.push('<rect x="235" y="' + (y + 2) + '" width="' + Math.round(295 * pct / 100) + '" height="14" rx="5" fill="' + col + '" fill-opacity="0.88"/>');
+          parts.push('<text x="538" y="' + (y + 13) + '" fill="' + col + '" font-size="10.2" font-weight="700" font-family="ui-monospace,monospace">' + escHtml(unit) + '</text>');
+        });
+      }
+      parts.push('</svg>');
+      document.getElementById("planSvgWrap").innerHTML = parts.join("");
+    }
+
+    function copyDdl() {
+      const txt = document.getElementById("ddlBox").textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => showToast("Composite Index DDL copied"));
+      else showToast("Clipboard unavailable");
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+      showToast("Exported " + name);
+    }
+
+    function downloadMd() {
+      if (!lastReport) return;
+      const lines = [
+        "# SQL EXPLAIN Bottleneck & Composite Index Audit",
+        "",
+        "- **Engine:** " + lastReport.engine,
+        "- **Score:** " + lastReport.score + "/100 (" + lastReport.grade + ")",
+        "",
+        "## 10-Rule Findings",
+        ...lastReport.rules.map(r => "- **[" + r.sev + "] " + r.id + "**: " + r.msg),
+        "",
+        "## Recommended DDL",
+        "```sql",
+        lastReport.recommendedDdl,
+        "```"
+      ];
+      downloadFile("sql-explain-index-audit.md", lines.join("\n"), "text/markdown");
+    }
+
+    function downloadJson() {
+      if (!lastReport) return;
+      downloadFile("sql-explain-index-audit.json", JSON.stringify(lastReport, null, 2), "application/json");
+    }
+
+    loadSample("pg_slow", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

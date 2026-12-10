@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline HashiCorp Vault ACL HCL Least-Privilege &amp; PKI Role 14-Rule Auditor — Laabe Studio</title>
+  <meta name="description" content="100% offline HashiCorp Vault ACL HCL policy wildcard/sudo/sys/* auditor and PKI role TTL/domain constraint checker across 14 zero-trust rules with interactive SVG Path Authorization Tree.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline HashiCorp Vault ACL HCL &amp; PKI Role 14-Rule Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit Vault HCL policies for root wildcards, sudo abuse, KVv2 data/metadata separation, and PKI role TTL/domain guardrails 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline HashiCorp Vault ACL HCL Least-Privilege and PKI Role 14-Rule Auditor",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why is the sudo capability dangerous in HashiCorp Vault HCL policies?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The sudo capability grants access to root-protected Vault endpoints such as sys/policies/acl, sys/audit, and sys/auth, allowing a compromised workload token to escalate to full cluster control."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is the recommended max_ttl for Vault PKI internal workload certificates?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Short-lived workload certificates of 24h to 72h eliminate CRL bloat and minimize blast radius if a container key is compromised, paired with allow_any_name = false and strict allowed_domains."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this Vault HCL and PKI auditor send policy text to any server?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All 14 HCL/PKI policy checks, SVG authorization trees, and exports run 100% locally in your browser."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 340px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 11.6px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 268 Tools</a>
+        <a href="./tool_261_clickhouse_vector_security_config_auditor.html">Tool 261: ClickHouse + Vector</a>
+        <a href="./tool_263_elasticsearch_opensearch_cluster_rbac_auditor.html">Tool 263: Elastic/OpenSearch</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=vault_hcl_ls115#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 262 &middot; 67&times;4 Matrix (v67.0) &middot; HashiCorp Vault HCL &amp; PKI</span>
+        <span class="pill pill-privacy">14-Rule Least-Privilege &amp; PKI Audit &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline HashiCorp Vault ACL HCL Least-Privilege Wildcard &amp; PKI Role 14-Rule Auditor</h1>
+      <p>Audit <strong>HashiCorp Vault ACL HCL policies</strong> (root wildcards, <code>sudo</code> privilege escalation, <code>sys/*</code> exposure, KVv2 <code>data/</code> vs <code>metadata/</code> separation, explicit <code>deny</code> blocks) and <strong>PKI Intermediate Roles</strong> (<code>allow_any_name</code>, wildcard certs, <code>max_ttl</code> &le; 72h, <code>enforce_hostnames</code>, CIDR binding) across <strong>14 controls</strong> on a live <strong>SVG Path Authorization Tree</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Sovereign Privacy:</strong> Your Vault HCL policies, namespace paths, and PKI role JSON stay 100% in local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">14 VAULT HCL &amp; PKI RULES &middot; BLAST-RADIUS TREE &middot; ZERO BACKEND</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">Vault HCL &amp; PKI Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('wildcard_root_pki_crit', this)">Root Wildcard + sudo + PKI allow_any_name 365d (Critical)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('ci_runner_policy_drift', this)">Overbroad KV + Token Create + 30d Wildcard PKI (Drift)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('zero_trust_vault_gold', this)">KVv2 Scoped Read + Explicit Deny + 24h Short-Lived PKI (Gold)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Vault HCL ACL Policy &amp; PKI Role Configuration</span>
+            <span id="vltPill" class="mono" style="font-size:11px;color:var(--gold-400);">0/14 passed</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="workloads">Bound Workloads / Services</label>
+              <input id="workloads" type="number" min="1" max="5000" step="1" value="64" oninput="auditVault()">
+            </div>
+            <div>
+              <label class="field-lbl" for="dailyCerts">Daily PKI Cert Issuances</label>
+              <input id="dailyCerts" type="number" min="1" max="100000" step="10" value="420" oninput="auditVault()">
+            </div>
+            <div>
+              <label class="field-lbl" for="tokenTtlH">Max Auth Token TTL (Hours)</label>
+              <input id="tokenTtlH" type="number" min="1" max="720" step="1" value="12" oninput="auditVault()">
+            </div>
+            <div>
+              <label class="field-lbl" for="auditDevices">Active Audit Devices</label>
+              <input id="auditDevices" type="number" min="0" max="5" step="1" value="2" oninput="auditVault()">
+            </div>
+          </div>
+          <label class="field-lbl" for="hclInput">Vault ACL Policy (HCL)</label>
+          <textarea id="hclInput" spellcheck="false" oninput="auditVault()" style="min-height:146px;margin-bottom:10px;"></textarea>
+          <label class="field-lbl" for="pkiInput">Vault PKI Role &amp; Auth Guardrail Spec (JSON)</label>
+          <textarea id="pkiInput" spellcheck="false" oninput="auditVault()" style="min-height:132px;"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadVaultMd()">Export Audit (.md)</button>
+            <button type="button" class="btn" onclick="downloadVaultCsv()">Export Matrix (.csv)</button>
+            <button type="button" class="btn" onclick="downloadVaultHcl()">Export Gold Policy (.hcl)</button>
+            <button type="button" class="btn" onclick="copyGoldVault()">Copy Gold HCL + PKI</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Vault Path Authorization Tree &amp; PKI Verdict</span>
+            <span id="vltBadge" class="badge b-crit">CRITICAL ROOT EXPOSURE</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Vault Score</div>
+              <div class="kpi-val" id="kpiScore">0/100</div>
+              <div class="kpi-sub" id="kpiPassSub">0 / 14 rules</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">PKI Max TTL</div>
+              <div class="kpi-val" id="kpiPkiTtl" style="color:var(--rose);">0h</div>
+              <div class="kpi-sub">Target &le; 72h</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Blast Radius</div>
+              <div class="kpi-val" id="kpiBlast" style="color:var(--rose);font-size:13.5px;">CLUSTER</div>
+              <div class="kpi-sub" id="kpiSudoSub">sudo: Detected</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Active Certs</div>
+              <div class="kpi-val" id="kpiActiveCerts" style="color:var(--sky);">0</div>
+              <div class="kpi-sub">In-flight exposure</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="vltSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule ID &amp; Vault ACL / PKI Control</th>
+                  <th>Status</th>
+                  <th>Detected Signal &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="vltBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate HashiCorp Vault HCL Policy, PKI Role &amp; Namespace Drift Gates in CI/CD?</h2>
+        <p>Pair this offline 14-rule auditor with <strong>LS-122 HashiCorp Vault HCL &amp; PKI Security Guard ($129)</strong> (zero-dependency Python CLI linting Terraform Vault policies, PKI roles, OIDC/AppRole CIDR bounds, and audit devices with SARIF output) &mdash; or unlock every toolkit for 300 seats in <strong>LS-115 300-Seat Enterprise Master Vault ($799 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=vault_hcl_ls122#products" target="_blank" rel="noopener noreferrer">Explore LS-122 Vault Guard ($129) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=vault_hcl_ls115#products" target="_blank" rel="noopener noreferrer">Unlock LS-115 300-Seat Vault ($799) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 262 of 268 &middot; Zero Backend &middot; 100% Offline (67&times;4 Matrix v67.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 268 Free Tools</a> &middot; <a href="./tool_263_elasticsearch_opensearch_cluster_rbac_auditor.html">Tool 263: Elastic/OpenSearch Auditor</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    const PRESETS = {
+      wildcard_root_pki_crit: {
+        workloads: 95, dailyCerts: 600, tokenTtlH: 168, auditDevices: 0,
+        hcl: [
+          'path "*" {',
+          '  capabilities = ["create", "read", "update", "delete", "list", "sudo"]',
+          '}',
+          'path "sys/*" {',
+          '  capabilities = ["create", "update", "delete", "sudo"]',
+          '}',
+          'path "auth/token/create" {',
+          '  capabilities = ["create", "update"]',
+          '}'
+        ].join(NL),
+        pki: [
+          "{",
+          '  "role_name": "legacy-all-services",',
+          '  "allow_any_name": true,',
+          '  "allow_wildcard_certificates": true,',
+          '  "allow_ip_sans": true,',
+          '  "enforce_hostnames": false,',
+          '  "require_cn": false,',
+          '  "allowed_domains": [],',
+          '  "max_ttl_hours": 8760,',
+          '  "bound_cidrs": [],',
+          '  "auto_unseal_kms": false',
+          "}"
+        ].join(NL)
+      },
+      ci_runner_policy_drift: {
+        workloads: 64, dailyCerts: 420, tokenTtlH: 24, auditDevices: 1,
+        hcl: [
+          'path "kv/data/prod/*" {',
+          '  capabilities = ["read", "list", "update"]',
+          '}',
+          'path "kv/metadata/prod/*" {',
+          '  capabilities = ["list", "delete"]',
+          '}',
+          'path "pki_int/issue/app-mesh" {',
+          '  capabilities = ["create", "update"]',
+          '}',
+          'path "auth/token/create" {',
+          '  capabilities = ["create", "update"]',
+          '}'
+        ].join(NL),
+        pki: [
+          "{",
+          '  "role_name": "app-mesh",',
+          '  "allow_any_name": false,',
+          '  "allow_wildcard_certificates": true,',
+          '  "allow_ip_sans": false,',
+          '  "enforce_hostnames": true,',
+          '  "require_cn": true,',
+          '  "allowed_domains": ["svc.corp.internal"],',
+          '  "max_ttl_hours": 720,',
+          '  "bound_cidrs": ["10.30.0.0/16"],',
+          '  "auto_unseal_kms": true',
+          "}"
+        ].join(NL)
+      },
+      zero_trust_vault_gold: {
+        workloads: 64, dailyCerts: 420, tokenTtlH: 4, auditDevices: 2,
+        hcl: [
+          'path "kv/data/prod/billing/{{identity.entity.aliases.auth_jwt.name}}" {',
+          '  capabilities = ["read"]',
+          '}',
+          'path "pki_int/issue/billing-mtls" {',
+          '  capabilities = ["update"]',
+          '}',
+          'path "sys/*" {',
+          '  capabilities = ["deny"]',
+          '}',
+          'path "kv/metadata/*" {',
+          '  capabilities = ["deny"]',
+          '}',
+          'path "auth/token/create*" {',
+          '  capabilities = ["deny"]',
+          '}'
+        ].join(NL),
+        pki: [
+          "{",
+          '  "role_name": "billing-mtls",',
+          '  "allow_any_name": false,',
+          '  "allow_wildcard_certificates": false,',
+          '  "allow_bare_domains": false,',
+          '  "allow_ip_sans": false,',
+          '  "enforce_hostnames": true,',
+          '  "require_cn": true,',
+          '  "allowed_domains": ["billing.svc.corp.internal"],',
+          '  "max_ttl_hours": 24,',
+          '  "bound_cidrs": ["10.42.8.0/24"],',
+          '  "auto_unseal_kms": true',
+          "}"
+        ].join(NL)
+      }
+    };
+
+    let lastVault = null;
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("workloads").value = p.workloads;
+      document.getElementById("dailyCerts").value = p.dailyCerts;
+      document.getElementById("tokenTtlH").value = p.tokenTtlH;
+      document.getElementById("auditDevices").value = p.auditDevices;
+      document.getElementById("hclInput").value = p.hcl;
+      document.getElementById("pkiInput").value = p.pki;
+      auditVault();
+    }
+
+    function renderVaultSvg(st) {
+      const rootCol = (st.r1 && st.r2) ? "#4ADE80" : "#F87171";
+      const sysCol = (st.r3 && st.r5) ? "#4ADE80" : "#F87171";
+      const kvCol = (st.r4 && st.r7) ? "#4ADE80" : "#FBBF24";
+      const authCol = (st.r6 && st.r8) ? "#4ADE80" : "#FBBF24";
+      const pkiCol = (st.r9 && st.r10 && st.r11 && st.r12) ? "#4ADE80" : "#F87171";
+
+      return '<svg viewBox="0 0 640 242" width="100%" role="img" aria-label="HashiCorp Vault Path Authorization Tree">' +
+        '<rect width="640" height="242" rx="8" fill="#0B1017"/>' +
+        '<text x="14" y="20" fill="#F3CF8A" font-size="11" font-weight="700" font-family="ui-monospace,monospace">HASHICORP VAULT PATH AUTHORIZATION TREE &amp; PKI GUARD (' + st.score + '/100)</text>' +
+
+        '<rect x="16" y="88" width="118" height="68" rx="8" fill="#141A24" stroke="' + rootCol + '" stroke-width="1.8"/>' +
+        '<text x="75" y="110" text-anchor="middle" fill="#F5F7FA" font-size="9.5" font-weight="700" font-family="ui-monospace,monospace">VAULT ROOT /</text>' +
+        '<text x="75" y="128" text-anchor="middle" fill="' + rootCol + '" font-size="8.4" font-weight="700" font-family="ui-monospace,monospace">' + (st.r1 && st.r2 ? "Scoped ACL" : "ROOT WILDCARD") + '</text>' +
+        '<text x="75" y="144" text-anchor="middle" fill="#A6B0C2" font-size="8" font-family="ui-monospace,monospace">' + st.workloads + ' workloads</text>' +
+
+        '<line x1="134" y1="122" x2="184" y2="54" stroke="' + sysCol + '" stroke-width="1.6"/>' +
+        '<line x1="134" y1="122" x2="184" y2="100" stroke="' + kvCol + '" stroke-width="1.6"/>' +
+        '<line x1="134" y1="122" x2="184" y2="146" stroke="' + authCol + '" stroke-width="1.6"/>' +
+        '<line x1="134" y1="122" x2="184" y2="192" stroke="' + pkiCol + '" stroke-width="1.6"/>' +
+
+        '<rect x="184" y="34" width="212" height="38" rx="6" fill="#141A24" stroke="' + sysCol + '" stroke-width="1.3"/>' +
+        '<text x="196" y="50" fill="#F5F7FA" font-size="9" font-weight="700" font-family="ui-monospace,monospace">sys/* Control Plane</text>' +
+        '<text x="196" y="64" fill="' + sysCol + '" font-size="8.2" font-family="ui-monospace,monospace">' + (st.r3 && st.r5 ? "EXPLICIT DENY · No sudo" : "SYS WRITE / SUDO RISK") + '</text>' +
+
+        '<rect x="184" y="80" width="212" height="38" rx="6" fill="#141A24" stroke="' + kvCol + '" stroke-width="1.3"/>' +
+        '<text x="196" y="96" fill="#F5F7FA" font-size="9" font-weight="700" font-family="ui-monospace,monospace">kv/data/* vs kv/metadata/*</text>' +
+        '<text x="196" y="110" fill="' + kvCol + '" font-size="8.2" font-family="ui-monospace,monospace">' + (st.r4 && st.r7 ? "Read-Only Data · Metadata Denied" : "Broad List/Delete Exposure") + '</text>' +
+
+        '<rect x="184" y="126" width="212" height="38" rx="6" fill="#141A24" stroke="' + authCol + '" stroke-width="1.3"/>' +
+        '<text x="196" y="142" fill="#F5F7FA" font-size="9" font-weight="700" font-family="ui-monospace,monospace">auth/token &amp; CIDR Bounds</text>' +
+        '<text x="196" y="156" fill="' + authCol + '" font-size="8.2" font-family="ui-monospace,monospace">' + (st.r6 && st.r8 ? "Token Create Denied · CIDR Locked" : "Open Minting / Missing CIDR") + '</text>' +
+
+        '<rect x="184" y="172" width="212" height="38" rx="6" fill="#141A24" stroke="' + pkiCol + '" stroke-width="1.4"/>' +
+        '<text x="196" y="188" fill="#F5F7FA" font-size="9" font-weight="700" font-family="ui-monospace,monospace">pki_int/issue/* Role</text>' +
+        '<text x="196" y="202" fill="' + pkiCol + '" font-size="8.2" font-family="ui-monospace,monospace">' + (st.r11 ? "Short TTL " + st.maxTtlH + "h" : "Long TTL " + st.maxTtlH + "h") + ' · ' + (st.r9 ? "Domain Scoped" : "ANY NAME") + '</text>' +
+
+        '<rect x="424" y="42" width="202" height="162" rx="8" fill="#11161F" stroke="rgba(217,167,90,0.45)" stroke-width="1.3"/>' +
+        '<text x="525" y="64" text-anchor="middle" fill="#F3CF8A" font-size="9.4" font-weight="700" font-family="ui-monospace,monospace">GOVERNANCE SUMMARY</text>' +
+        '<text x="438" y="88" fill="' + (st.r10 ? "#4ADE80" : "#F87171") + '" font-size="8.4" font-family="ui-monospace,monospace">Wildcard Certs: ' + (st.r10 ? "BLOCKED" : "ALLOWED") + '</text>' +
+        '<text x="438" y="108" fill="' + (st.r12 ? "#4ADE80" : "#F87171") + '" font-size="8.4" font-family="ui-monospace,monospace">Hostnames/CN: ' + (st.r12 ? "ENFORCED" : "UNCHECKED") + '</text>' +
+        '<text x="438" y="128" fill="' + (st.r13 ? "#4ADE80" : "#FBBF24") + '" font-size="8.4" font-family="ui-monospace,monospace">IP SANs: ' + (st.r13 ? "RESTRICTED" : "OPEN") + '</text>' +
+        '<text x="438" y="148" fill="' + (st.r14 ? "#4ADE80" : "#F87171") + '" font-size="8.4" font-family="ui-monospace,monospace">Audit + KMS: ' + (st.r14 ? "ACTIVE (" + st.auditDevices + ")" : "MISSING") + '</text>' +
+        '<text x="438" y="176" fill="#A6B0C2" font-size="8.2" font-family="ui-monospace,monospace">In-Flight Certs: ~' + st.activeCerts.toLocaleString("en-US") + '</text>' +
+        '<text x="438" y="192" fill="#A6B0C2" font-size="8.2" font-family="ui-monospace,monospace">Auth Token TTL: ' + st.tokenTtlH + 'h</text>' +
+
+        '<text x="14" y="230" fill="#A6B0C2" font-size="9.2" font-family="ui-monospace,monospace">Short-lived PKI (&le;72h) + Explicit Deny + KVv2 Templated Identity Policies prevent lateral movement.</text>' +
+      '</svg>';
+    }
+
+    function auditVault() {
+      const workloads = Math.max(1, Number(document.getElementById("workloads").value) || 1);
+      const dailyCerts = Math.max(1, Number(document.getElementById("dailyCerts").value) || 1);
+      const tokenTtlH = Math.max(1, Number(document.getElementById("tokenTtlH").value) || 1);
+      const auditDevices = Math.max(0, Number(document.getElementById("auditDevices").value) || 0);
+      const hcl = document.getElementById("hclInput").value || "";
+      const pki = document.getElementById("pkiInput").value || "";
+
+      const ttlMatch = pki.match(/"max_ttl_hours"[ \t]*:[ \t]*(\d+)/i);
+      const maxTtlH = ttlMatch ? Number(ttlMatch[1]) : 8760;
+
+      const r1 = !/path[ \t]+"\*"/i.test(hcl);
+      const r2 = !/"sudo"/i.test(hcl);
+      const r3 = !/path[ \t]+"sys\/[\s\S]{0,120}"(create|update|delete|sudo)"/i.test(hcl);
+      const r4 = /kv\/data\//i.test(hcl) && !/kv\/metadata\/[^"]*"[ \t]*\{[\s\S]{0,80}"delete"/i.test(hcl);
+      const r5 = /"deny"/i.test(hcl);
+      const r6 = !/auth\/token\/create[^"]*"[ \t]*\{[\s\S]{0,90}"(create|update)"/i.test(hcl);
+      const r7 = !/"list"/i.test(hcl);
+      const r8 = /"bound_cidrs"[ \t]*:[ \t]*\[[ \t]*"[0-9a-f.:/]+/i.test(pki);
+      const r9 = /"allow_any_name"[ \t]*:[ \t]*false/i.test(pki);
+      const r10 = /"allow_wildcard_certificates"[ \t]*:[ \t]*false/i.test(pki);
+      const r11 = maxTtlH > 0 && maxTtlH <= 72;
+      const r12 = /"enforce_hostnames"[ \t]*:[ \t]*true/i.test(pki) && /"require_cn"[ \t]*:[ \t]*true/i.test(pki) && /"allowed_domains"[ \t]*:[ \t]*\[[ \t]*"[^"]+"/i.test(pki);
+      const r13 = /"allow_ip_sans"[ \t]*:[ \t]*false/i.test(pki);
+      const r14 = auditDevices >= 1 && /"auto_unseal_kms"[ \t]*:[ \t]*true/i.test(pki) && tokenTtlH <= 24;
+
+      const rules = [
+        { id: "VLT-01", name: "Block Root Wildcard Path (path '*')", sev: "CRIT", pass: r1, detail: r1 ? "No root wildcard path detected." : "path '*' grants blanket access across all Vault mounts and namespaces." },
+        { id: "VLT-02", name: "Prohibit sudo Capability on Workload Policies", sev: "CRIT", pass: r2, detail: r2 ? "Zero sudo capability assignments detected." : "sudo grants root-protected control over sys/audit, sys/auth, and ACL policies." },
+        { id: "VLT-03", name: "Block Write/Delete on sys/* Control Plane", sev: "CRIT", pass: r3, detail: r3 ? "sys/* control plane is protected from non-admin mutation." : "Workload policy allows create/update/delete on sys/* endpoints." },
+        { id: "VLT-04", name: "Separate KVv2 data/ Read from metadata/ Delete", sev: "HIGH", pass: r4, detail: r4 ? "KVv2 data path isolated and metadata destruction blocked." : "Broad KVv2 metadata delete allows irreversible version history wiping." },
+        { id: "VLT-05", name: "Include Explicit Deny Guardrails", sev: "MED", pass: r5, detail: r5 ? "Explicit deny stanzas override accidental policy attachment drift." : "Add explicit capabilities = ['deny'] for sys/* and token creation paths." },
+        { id: "VLT-06", name: "Block Unconstrained auth/token/create Minting", sev: "HIGH", pass: r6, detail: r6 ? "Arbitrary child token minting is blocked." : "Unrestricted auth/token/create lets compromised pods mint orphan tokens." },
+        { id: "VLT-07", name: "Avoid Broad list Capability Enumeration", sev: "MED", pass: r7, detail: r7 ? "No wildcard secret path listing granted." : "list capability allows attackers to enumerate all secret keys in mount." },
+        { id: "VLT-08", name: "Enforce Auth bound_cidrs Network Lock", sev: "HIGH", pass: r8, detail: r8 ? "Role tokens bound to approved internal subnet CIDRs." : "Empty bound_cidrs lets stolen tokens authenticate from external IPs." },
+        { id: "VLT-09", name: "PKI Role Disables allow_any_name", sev: "CRIT", pass: r9, detail: r9 ? "allow_any_name = false restricts cert subjects to allowlist." : "allow_any_name = true lets any workload mint trusted certs for any domain." },
+        { id: "VLT-10", name: "PKI Role Blocks Wildcard Certificates", sev: "HIGH", pass: r10, detail: r10 ? "Wildcard certificate issuance is disabled." : "allow_wildcard_certificates = true widens blast radius across entire DNS zone." },
+        { id: "VLT-11", name: "Short-Lived PKI max_ttl <= 72 Hours", sev: "HIGH", pass: r11, detail: r11 ? "PKI max_ttl (" + maxTtlH + "h) meets short-lived mTLS standard." : "PKI max_ttl (" + maxTtlH + "h) exceeds 72h; reduce to 24h-72h for auto-rotation." },
+        { id: "VLT-12", name: "Enforce Hostnames, CN & Non-Empty allowed_domains", sev: "HIGH", pass: r12, detail: r12 ? "enforce_hostnames, require_cn, and allowed_domains all enforced." : "Missing strict hostname/CN or allowed_domains validation on PKI role." },
+        { id: "VLT-13", name: "Restrict PKI allow_ip_sans on Service Roles", sev: "MED", pass: r13, detail: r13 ? "allow_ip_sans = false prevents arbitrary IP SAN spoofing." : "Disable allow_ip_sans unless explicitly required for pinned load balancers." },
+        { id: "VLT-14", name: "Audit Device Active, KMS Auto-Unseal & Token <=24h", sev: "HIGH", pass: r14, detail: r14 ? auditDevices + " audit device(s), KMS auto-unseal, and " + tokenTtlH + "h token TTL active." : "Ensure >=1 audit device, KMS auto-unseal, and auth token TTL <= 24h." }
+      ];
+
+      const passed = rules.filter(r => r.pass).length;
+      const critFail = rules.filter(r => !r.pass && r.sev === "CRIT").length;
+      const score = Math.round((passed / rules.length) * 100);
+      const activeCerts = Math.round(dailyCerts * (maxTtlH / 24));
+
+      document.getElementById("vltPill").textContent = passed + "/14 passed";
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiPassSub").textContent = passed + " / 14 rules passed";
+      document.getElementById("kpiPkiTtl").textContent = maxTtlH + "h";
+      document.getElementById("kpiPkiTtl").style.color = r11 ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiBlast").textContent = (!r1 || !r2 || !r3) ? "CLUSTER" : (!r9 || !r10 ? "DOMAIN" : "POD-SCOPED");
+      document.getElementById("kpiBlast").style.color = (!r1 || !r2 || !r3) ? "var(--rose)" : (!r9 || !r10 ? "var(--amber)" : "var(--emerald)");
+      document.getElementById("kpiSudoSub").textContent = r2 ? "sudo: Blocked" : "sudo: DETECTED";
+      document.getElementById("kpiActiveCerts").textContent = activeCerts.toLocaleString("en-US");
+
+      const badge = document.getElementById("vltBadge");
+      if (critFail > 0 || score < 55) {
+        badge.className = "badge b-crit";
+        badge.textContent = "CRITICAL ROOT / PKI EXPOSURE";
+      } else if (score < 86) {
+        badge.className = "badge b-med";
+        badge.textContent = "POLICY & PKI DRIFT";
+      } else {
+        badge.className = "badge b-pass";
+        badge.textContent = "ZERO-TRUST VAULT GOLD";
+      }
+
+      document.getElementById("vltBody").innerHTML = rules.map(r => {
+        const cls = r.pass ? "b-pass" : r.sev === "CRIT" ? "b-crit" : r.sev === "HIGH" ? "b-high" : "b-med";
+        return "<tr><td><strong>" + r.id + "</strong> &middot; " + esc(r.name) + "</td><td><span class='badge " + cls + "'>" + (r.pass ? "PASS" : r.sev + " FAIL") + "</span></td><td>" + esc(r.detail) + "</td></tr>";
+      }).join("");
+
+      document.getElementById("vltSvg").innerHTML = renderVaultSvg({
+        r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14,
+        workloads, dailyCerts, tokenTtlH, auditDevices, maxTtlH, activeCerts, score
+      });
+
+      lastVault = { score, passed, critFail, maxTtlH, activeCerts, rules };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadVaultMd() {
+      if (!lastVault) return;
+      const lines = [
+        "# HashiCorp Vault ACL HCL & PKI Role 14-Rule Audit",
+        "",
+        "- Score: " + lastVault.score + "/100 (" + lastVault.passed + "/14 passed)",
+        "- PKI Max TTL: " + lastVault.maxTtlH + "h | Est. In-Flight Certs: " + lastVault.activeCerts,
+        "",
+        "| Rule | Status | Severity | Detail |",
+        "|---|---|---|---|"
+      ];
+      lastVault.rules.forEach(r => lines.push("| " + r.id + " " + r.name + " | " + (r.pass ? "PASS" : "FAIL") + " | " + r.sev + " | " + r.detail + " |"));
+      downloadBlob("vault_hcl_pki_audit.md", lines.join(NL), "text/markdown");
+      showToast("Exported Vault HCL & PKI Audit (.md)");
+    }
+
+    function downloadVaultCsv() {
+      if (!lastVault) return;
+      const rows = ["rule_id,control,status,severity,detail"];
+      lastVault.rules.forEach(r => rows.push([r.id, '"' + r.name + '"', r.pass ? "PASS" : "FAIL", r.sev, '"' + r.detail.replace(/"/g, '""') + '"'].join(",")));
+      downloadBlob("vault_hcl_pki_matrix.csv", rows.join(NL), "text/csv");
+      showToast("Exported Vault Audit Matrix (.csv)");
+    }
+
+    function downloadVaultHcl() {
+      downloadBlob("vault_zero_trust_policy.hcl", PRESETS.zero_trust_vault_gold.hcl, "text/plain");
+      showToast("Exported Gold Vault Policy (.hcl)");
+    }
+
+    function copyGoldVault() {
+      const txt = ["# GOLD VAULT ACL HCL", PRESETS.zero_trust_vault_gold.hcl, "", "// GOLD PKI ROLE JSON", PRESETS.zero_trust_vault_gold.pki].join(NL);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("Copied Gold Vault HCL + PKI Spec"));
+      } else {
+        showToast("Gold Vault HCL + PKI Spec ready");
+      }
+    }
+
+    loadPreset("wildcard_root_pki_crit", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

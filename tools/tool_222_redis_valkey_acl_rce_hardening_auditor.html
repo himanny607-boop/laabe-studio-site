@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Redis 7 & Valkey 8 redis.conf ACL, Dangerous Command & Anti-RCE 14-Rule Auditor — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline Redis 7 and Valkey 8 redis.conf security auditor: catch 0.0.0.0 exposure, MODULE/CONFIG/DEBUG/REPLICAOF RCE chains, user default off ACL gaps, and missing TLS 1.3 across 14 rules with a live 4-layer SVG defense matrix.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Redis 7 & Valkey 8 ACL & Anti-RCE 14-Rule Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit redis.conf and valkey.conf for dangerous command RCE chains, ACL lockdown, and mTLS 1.3 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline Redis 7 and Valkey 8 ACL and Anti-RCE 14-Rule Auditor",
+  "applicationCategory": "SecurityApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How do attackers achieve RCE via Redis MODULE LOAD or REPLICAOF?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "An unauthenticated or over-privileged Redis client can connect to a rogue master via REPLICAOF/SLAVEOF, replicate a malicious shared object (.so), and execute arbitrary OS commands through MODULE LOAD or overwrite cron/authorized_keys via CONFIG SET dir."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Should I use Valkey/Redis ACL rules instead of only rename-command?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Combining user default off + least-privilege ACL categories (-@dangerous -@admin) with enable-protected-configs no, enable-module-command no, and TLS 1.3 provides true defense-in-depth."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this Redis/Valkey auditor send my redis.conf file to a server?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All 14 anti-RCE rules, 4-layer SVG defense matrices, and Markdown/CSV exports run 100% offline inside your browser."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 175px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 310px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .check-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 8px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); margin-bottom: 6px; font-size: 11.7px; cursor: pointer; }
+    .check-row:hover { border-color: var(--border-gold); }
+    .check-row input[type="checkbox"] { accent-color: #D9A75A; width: 15px; height: 15px; flex-shrink: 0; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 11.6px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 228 Tools</a>
+        <a href="./tool_221_kafka_strimzi_acl_tls_security_auditor.html">Tool 221: Kafka/Strimzi Audit</a>
+        <a href="./tool_219_api_rate_limit_sliding_window_redis_memory_calculator.html">Tool 219: Redis Rate-Limit Sizer</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=redis_valkey_rce_audit_ls100#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-100 200-Seat Vault ($699) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 222 &middot; 57&times;4 Matrix (v57.0) &middot; Cache & Memory Security</span>
+        <span class="pill pill-privacy">14-Rule Anti-RCE &middot; ACL v2 &middot; TLS 1.3 Defense Matrix</span>
+      </div>
+      <h1>Offline Redis 7 &amp; Valkey 8 <code>redis.conf</code> ACL, Dangerous Command &amp; Anti-RCE 14-Rule Auditor</h1>
+      <p>Audit <code>redis.conf</code> and <code>valkey.conf</code> 100% offline across <strong>14 anti-RCE &amp; ACL hardening controls</strong>: detect exposed <strong><code>bind 0.0.0.0</code></strong>, active <strong><code>MODULE</code> / <code>CONFIG</code> / <code>DEBUG</code> / <code>REPLICAOF</code></strong> exploit vectors, unblocked <code>FLUSHALL</code>/<code>KEYS</code>, missing <code>user default off</code>, and plaintext port 6379 on a live <strong>4-Layer SVG Defense Matrix</strong>.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Cache Config Privacy:</strong> Your internal Redis/Valkey topology, ACL file paths, and memory budgets stay 100% local in browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">14 ANTI-RCE RULES &middot; REDIS 7 &amp; VALKEY 8 &middot; 4-LAYER SVG MATRIX</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Config Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('exposed_rce_critical', this)">0.0.0.0 + Protected Mode OFF + MODULE/CONFIG Open (Critical)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('basic_auth_drift', this)">Loopback + Basic Auth Only (Missing ACL/TLS Drift)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('valkey_acl_tls_hardened', this)">Valkey 8 + user default off + TLS 1.3 + Anti-RCE Lock (Gold)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Paste Redis 7 / Valkey 8 <code>redis.conf</code></span>
+            <span id="redPill" class="mono" style="font-size:11px;color:var(--gold-400);">0 directives</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="engineType">Cache Engine Family</label>
+              <select id="engineType" onchange="auditRedis()">
+                <option value="valkey8" selected>Valkey 8.0+ (Linux Foundation Fork)</option>
+                <option value="redis7">Redis 7.2+ (ACL v2 + Protected Configs)</option>
+                <option value="legacy6">Redis 6.x Legacy</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="netTier">Network Exposure Profile</label>
+              <select id="netTier" onchange="auditRedis()">
+                <option value="public_risk">Shared / Routable Subnet</option>
+                <option value="private_vpc" selected>Private VPC Application Subnet</option>
+                <option value="loopback_only">Single-Host Loopback Only</option>
+              </select>
+            </div>
+          </div>
+          <label class="field-lbl" for="confInput">Configuration File (<code>redis.conf</code> / <code>valkey.conf</code>)</label>
+          <textarea id="confInput" spellcheck="false" oninput="auditRedis()" style="min-height:230px;"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadRedisMd()">Export 14-Rule Audit (.md)</button>
+            <button type="button" class="btn" onclick="downloadRedisCsv()">Export Rule Matrix (.csv)</button>
+            <button type="button" class="btn" onclick="copyHardenedRedis()">Copy Hardened valkey.conf</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Anti-RCE Defense-in-Depth Matrix &amp; 14-Rule Verdict</span>
+            <span id="redBadge" class="badge b-crit">CRITICAL RCE RISK</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Hardening Score</div>
+              <div class="kpi-val" id="kpiScore">0/100</div>
+              <div class="kpi-sub" id="kpiPassSub">0 / 14 rules passed</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">RCE Vectors Open</div>
+              <div class="kpi-val" id="kpiRce" style="color:var(--rose);">0</div>
+              <div class="kpi-sub">MODULE/CONFIG/DEBUG</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">ACL &amp; Auth Gate</div>
+              <div class="kpi-val" id="kpiAcl" style="color:var(--amber);">UNAUTH</div>
+              <div class="kpi-sub">Default user / ACL file</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">TLS Transport</div>
+              <div class="kpi-val" id="kpiTls" style="color:var(--sky);">PLAIN</div>
+              <div class="kpi-sub">Port 0 &amp; TLS 1.3</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="redSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule ID &amp; Control</th>
+                  <th>Status</th>
+                  <th>Detected Signal &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="redBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Scan Every Redis & Valkey Cluster Config Automatically Before Deployment?</h2>
+        <p>Pair this offline 14-rule auditor with <strong>LS-107 RedisValkeyHardeningGuard Pro</strong> (zero-dependency CLI auditing <code>redis.conf</code>, <code>valkey.conf</code>, Kubernetes Helm values &amp; ACL manifests with SARIF CI gates) &mdash; or unlock all 108+ DevSecOps CLIs for 200 seats in <strong>LS-100 200-Seat Enterprise Master Vault ($699 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=redis_valkey_rce_audit_ls107#products" target="_blank" rel="noopener noreferrer">Explore LS-107 Redis/Valkey Guard &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=redis_valkey_rce_audit_ls100#products" target="_blank" rel="noopener noreferrer">Unlock LS-100 200-Seat Vault ($699) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 222 of 228 &middot; Zero Backend &middot; 100% Offline (57&times;4 Matrix v57.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 228 Free Tools</a> &middot; <a href="./tool_223_iso27001_2022_annex_a_soa_readiness_scorer.html">Tool 223: ISO 27001:2022 SoA Radar</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    const PRESETS = {
+      exposed_rce_critical: {
+        engineType: "redis7",
+        netTier: "public_risk",
+        conf: [
+          "bind 0.0.0.0",
+          "protected-mode no",
+          "port 6379",
+          "enable-protected-configs yes",
+          "enable-debug-command yes",
+          "enable-module-command yes",
+          "save 900 1",
+          "dir /var/lib/redis"
+        ].join(NL)
+      },
+      basic_auth_drift: {
+        engineType: "redis7",
+        netTier: "private_vpc",
+        conf: [
+          "bind 127.0.0.1 ::1",
+          "protected-mode yes",
+          "port 6379",
+          "requirepass vault-managed-demo-token-2026",
+          'rename-command FLUSHALL ""',
+          'rename-command FLUSHDB ""',
+          "maxmemory 4gb",
+          "maxmemory-policy allkeys-lru",
+          "enable-protected-configs local",
+          "enable-debug-command local"
+        ].join(NL)
+      },
+      valkey_acl_tls_hardened: {
+        engineType: "valkey8",
+        netTier: "private_vpc",
+        conf: [
+          "bind 127.0.0.1 -::1",
+          "protected-mode yes",
+          "port 0",
+          "tls-port 6379",
+          'tls-protocols "TLSv1.3"',
+          "tls-auth-clients yes",
+          "tls-cert-file /etc/valkey/tls/server.crt",
+          "tls-ca-cert-file /etc/valkey/tls/ca.crt",
+          "aclfile /etc/valkey/users.acl",
+          "user default off",
+          "enable-protected-configs no",
+          "enable-debug-command no",
+          "enable-module-command no",
+          'rename-command FLUSHALL ""',
+          'rename-command FLUSHDB ""',
+          'rename-command CONFIG ""',
+          'rename-command DEBUG ""',
+          'rename-command MODULE ""',
+          'rename-command SLAVEOF ""',
+          'rename-command REPLICAOF ""',
+          'rename-command SAVE ""',
+          'rename-command BGSAVE ""',
+          'rename-command KEYS ""',
+          "maxmemory 8gb",
+          "maxmemory-policy volatile-lru",
+          "slowlog-log-slower-than 10000",
+          "acllog-max-len 256"
+        ].join(NL)
+      }
+    };
+
+    let lastRedis = null;
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("engineType").value = p.engineType;
+      document.getElementById("netTier").value = p.netTier;
+      document.getElementById("confInput").value = p.conf;
+      auditRedis();
+    }
+
+    function renderDefenseSvg(m) {
+      const layers = [
+        { title: "LAYER 1 · NETWORK", items: [["Bind Scope", m.r1], ["Protected Mode", m.r2], ["TLS Port & Port 0", m.r5], ["TLS 1.3 + mTLS", m.r6]] },
+        { title: "LAYER 2 · IDENTITY/ACL", items: [["Default User OFF", m.r3], ["ACL / Auth Gate", m.r4], ["ACL Audit Log", m.r14]] },
+        { title: "LAYER 3 · ANTI-RCE", items: [["MODULE Blocked", m.r7], ["CONFIG Blocked", m.r8], ["DEBUG Blocked", m.r9], ["REPLICAOF Blocked", m.r11]] },
+        { title: "LAYER 4 · DATA & DOS", items: [["FLUSH Blocked", m.r10], ["SAVE/BGSAVE Guard", m.r12], ["KEYS & MaxMemory", m.r13]] }
+      ];
+      let cells = "";
+      layers.forEach((L, colIdx) => {
+        const x = 14 + colIdx * 150;
+        cells += '<rect x="' + x + '" y="34" width="142" height="168" rx="8" fill="#11161F" stroke="rgba(255,255,255,0.1)"/>';
+        cells += '<text x="' + (x + 71) + '" y="52" text-anchor="middle" fill="#F3CF8A" font-size="9.5" font-weight="700" font-family="ui-monospace,monospace">' + L.title + '</text>';
+        L.items.forEach((it, rowIdx) => {
+          const y = 64 + rowIdx * 32;
+          const ok = it[1];
+          const stroke = ok ? "#4ADE80" : "#F87171";
+          const fill = ok ? "rgba(74,222,128,0.12)" : "rgba(248,113,113,0.18)";
+          cells += '<rect x="' + (x + 8) + '" y="' + y + '" width="126" height="25" rx="6" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1"/>';
+          cells += '<text x="' + (x + 15) + '" y="' + (y + 16) + '" fill="#F5F7FA" font-size="8.7" font-family="ui-monospace,monospace">' + it[0] + '</text>';
+          cells += '<text x="' + (x + 128) + '" y="' + (y + 16) + '" text-anchor="end" fill="' + stroke + '" font-size="8.7" font-weight="800" font-family="ui-monospace,monospace">' + (ok ? "PASS" : "OPEN") + '</text>';
+        });
+      });
+      return '<svg viewBox="0 0 620 218" width="100%" role="img" aria-label="Redis Valkey 4-Layer Anti-RCE Defense Matrix">' +
+        '<rect width="620" height="218" rx="8" fill="#0B1017"/>' +
+        '<text x="14" y="20" fill="#F3CF8A" font-size="11" font-weight="700" font-family="ui-monospace,monospace">REDIS 7 / VALKEY 8 FOUR-LAYER ANTI-RCE DEFENSE MATRIX</text>' +
+        cells +
+        '</svg>';
+    }
+
+    function auditRedis() {
+      const engineType = document.getElementById("engineType").value;
+      const netTier = document.getElementById("netTier").value;
+      const raw = document.getElementById("confInput").value || "";
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith("#"));
+      const renamed = {};
+      const map = {};
+      lines.forEach(l => {
+        const parts = l.split(/\s+/);
+        const cmd = (parts[0] || "").toLowerCase();
+        if (cmd === "rename-command" && parts.length >= 3) {
+          renamed[parts[1].toUpperCase()] = parts[2].replace(/^["']|["']$/g, "");
+        } else {
+          map[cmd] = parts.slice(1).join(" ");
+        }
+      });
+
+      const bindVal = map["bind"] || "";
+      const safeBind = Boolean(bindVal) && !/\b0\.0\.0\.0\b|\*/.test(bindVal);
+      const protMode = (map["protected-mode"] || "yes").toLowerCase() === "yes";
+      const hasAclFile = Boolean(map["aclfile"]);
+      const defaultOff = /^user\s+default\s+.*\boff\b/im.test(raw);
+      const hasAuth = hasAclFile || Boolean(map["requirepass"]) || /^user\s+(?!default\b)\S+\s+.*\bon\b/im.test(raw);
+      const portZero = map["port"] === "0";
+      const hasTlsPort = Boolean(map["tls-port"]) && map["tls-port"] !== "0";
+      const tls13 = /TLSv1\.3/i.test(map["tls-protocols"] || "");
+      const mTls = (map["tls-auth-clients"] || "").toLowerCase() === "yes";
+      const modBlocked = (map["enable-module-command"] || "").toLowerCase() === "no" || renamed["MODULE"] === "";
+      const cfgBlocked = (map["enable-protected-configs"] || "").toLowerCase() === "no" || renamed["CONFIG"] === "";
+      const dbgBlocked = (map["enable-debug-command"] || "").toLowerCase() === "no" || renamed["DEBUG"] === "";
+      const flushBlocked = renamed["FLUSHALL"] === "" && renamed["FLUSHDB"] === "";
+      const replBlocked = renamed["SLAVEOF"] === "" && renamed["REPLICAOF"] === "";
+      const saveBlocked = renamed["SAVE"] === "" && renamed["BGSAVE"] === "";
+      const keysAndMemOk = renamed["KEYS"] === "" && Boolean(map["maxmemory"]) && Boolean(map["maxmemory-policy"]);
+      const auditTrailOk = Boolean(map["acllog-max-len"]) && Boolean(map["slowlog-log-slower-than"]);
+
+      const rules = [
+        { id: "RED-01", name: "Restricted bind Interface (No 0.0.0.0 / *)", pass: safeBind, sev: "CRIT", detail: safeBind ? "Bound strictly to: " + bindVal : "Wildcard or missing bind exposes cache daemon on all NICs." },
+        { id: "RED-02", name: "protected-mode yes Enabled", pass: protMode, sev: "CRIT", detail: protMode ? "protected-mode yes guards unauthenticated non-loopback sockets." : "protected-mode no leaves instance open to SSRF & unauthenticated RCE." },
+        { id: "RED-03", name: "Default User Disabled (user default off)", pass: defaultOff, sev: "HIGH", detail: defaultOff ? "Default ACL user disabled; clients must authenticate with named ACL roles." : "Add user default off and provision per-service least-privilege ACL accounts." },
+        { id: "RED-04", name: "Strong Auth / External ACL File Active", pass: hasAuth, sev: "CRIT", detail: hasAuth ? "Authentication configured via " + (hasAclFile ? "aclfile" : "auth directive") + "." : "Zero authentication configured; configure aclfile with SHA-256 hashed credentials." },
+        { id: "RED-05", name: "Disable Plaintext Port (port 0 + tls-port)", pass: portZero && hasTlsPort, sev: "HIGH", detail: (portZero && hasTlsPort) ? "Plaintext port disabled (port 0) with TLS active on " + map["tls-port"] + "." : "Disable plaintext port 0 and enable tls-port 6379." },
+        { id: "RED-06", name: "TLS 1.3 & Mutual TLS Client Auth", pass: tls13 && mTls, sev: "HIGH", detail: (tls13 && mTls) ? "TLSv1.3 + tls-auth-clients yes enforces mutual TLS." : 'Set tls-protocols "TLSv1.3" and tls-auth-clients yes.' },
+        { id: "RED-07", name: "Block Shared-Object RCE (MODULE Disabled)", pass: modBlocked, sev: "CRIT", detail: modBlocked ? "MODULE LOAD vector blocked (enable-module-command no / renamed)." : "CRITICAL: MODULE LOAD allows rogue .so native code execution; set enable-module-command no." },
+        { id: "RED-08", name: "Block Cron/SSH Write via CONFIG SET", pass: cfgBlocked, sev: "CRIT", detail: cfgBlocked ? "Runtime CONFIG SET dir/dbfilename hijack blocked." : "CRITICAL: CONFIG SET enables filesystem overwrite RCE; set enable-protected-configs no & rename CONFIG." },
+        { id: "RED-09", name: "Block DEBUG SEGFAULT / Crash Commands", pass: dbgBlocked, sev: "HIGH", detail: dbgBlocked ? "DEBUG command locked down (enable-debug-command no)." : "Set enable-debug-command no and rename DEBUG to prevent instant DoS." },
+        { id: "RED-10", name: "Disable Destructive FLUSHALL & FLUSHDB", pass: flushBlocked, sev: "HIGH", detail: flushBlocked ? "FLUSHALL and FLUSHDB disabled against accidental/malicious wipe." : 'Disable both with rename-command FLUSHALL "" and rename-command FLUSHDB "".' },
+        { id: "RED-11", name: "Block Rogue Master Pivot (SLAVEOF/REPLICAOF)", pass: replBlocked, sev: "CRIT", detail: replBlocked ? "SLAVEOF & REPLICAOF disabled against rogue-replica module injection." : "CRITICAL: Rogue REPLICAOF + full-resync is a top Redis RCE chain; disable both commands." },
+        { id: "RED-12", name: "Restrict SAVE / BGSAVE Disk Write Surface", pass: saveBlocked, sev: "MED", detail: saveBlocked ? "Manual SAVE/BGSAVE restricted for pure cache posture." : "Disable SAVE/BGSAVE via rename-command or ACL -@dangerous." },
+        { id: "RED-13", name: "Block O(N) KEYS Scan & Enforce maxmemory", pass: keysAndMemOk, sev: "MED", detail: keysAndMemOk ? "KEYS blocked and memory cap set (" + map["maxmemory"] + " · " + map["maxmemory-policy"] + ")." : "Disable KEYS (use SCAN) and configure maxmemory + maxmemory-policy." },
+        { id: "RED-14", name: "ACL & Slowlog Telemetry Configured", pass: auditTrailOk, sev: "MED", detail: auditTrailOk ? "acllog-max-len & slowlog active for intrusion forensics." : "Add acllog-max-len 256 and slowlog-log-slower-than 10000." }
+      ];
+
+      const passed = rules.filter(r => r.pass).length;
+      const critFail = rules.filter(r => !r.pass && r.sev === "CRIT").length;
+      const rceOpen = [modBlocked, cfgBlocked, dbgBlocked, replBlocked].filter(v => !v).length;
+      const netPenalty = netTier === "public_risk" ? critFail * 6 : netTier === "private_vpc" ? critFail * 4 : critFail * 2;
+      const score = Math.max(0, Math.min(100, Math.round((passed / rules.length) * 100 - netPenalty)));
+
+      document.getElementById("redPill").textContent = lines.length + " directives · " + engineType.toUpperCase();
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiPassSub").textContent = passed + " / 14 rules passed";
+      document.getElementById("kpiRce").textContent = String(rceOpen) + " / 4";
+      document.getElementById("kpiRce").style.color = rceOpen === 0 ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiAcl").textContent = (defaultOff && hasAuth) ? "ACL LOCK" : (hasAuth ? "BASIC AUTH" : "UNAUTH");
+      document.getElementById("kpiAcl").style.color = (defaultOff && hasAuth) ? "var(--emerald)" : hasAuth ? "var(--amber)" : "var(--rose)";
+      document.getElementById("kpiTls").textContent = (portZero && hasTlsPort && tls13) ? "mTLS 1.3" : (hasTlsPort ? "TLS MIX" : "PLAIN 6379");
+      document.getElementById("kpiTls").style.color = (portZero && hasTlsPort && tls13 && mTls) ? "var(--emerald)" : "var(--rose)";
+
+      const badge = document.getElementById("redBadge");
+      if (critFail > 0 || rceOpen >= 2) {
+        badge.className = "badge b-crit";
+        badge.textContent = "CRITICAL RCE RISK";
+      } else if (score < 85) {
+        badge.className = "badge b-med";
+        badge.textContent = "PARTIAL HARDENING";
+      } else {
+        badge.className = "badge b-pass";
+        badge.textContent = "VALKEY ANTI-RCE GOLD";
+      }
+
+      document.getElementById("redBody").innerHTML = rules.map(r => {
+        const bCls = r.pass ? "b-pass" : r.sev === "CRIT" ? "b-crit" : r.sev === "HIGH" ? "b-high" : "b-med";
+        return "<tr><td><strong>" + r.id + "</strong> · " + esc(r.name) + "</td><td><span class='badge " + bCls + "'>" + (r.pass ? "PASS" : r.sev + " FAIL") + "</span></td><td>" + esc(r.detail) + "</td></tr>";
+      }).join("");
+
+      document.getElementById("redSvg").innerHTML = renderDefenseSvg({
+        r1: rules[0].pass, r2: rules[1].pass, r3: rules[2].pass, r4: rules[3].pass,
+        r5: rules[4].pass, r6: rules[5].pass, r7: rules[6].pass, r8: rules[7].pass,
+        r9: rules[8].pass, r10: rules[9].pass, r11: rules[10].pass, r12: rules[11].pass,
+        r13: rules[12].pass, r14: rules[13].pass
+      });
+      lastRedis = { engineType, score, passed, critFail, rceOpen, rules };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadRedisMd() {
+      if (!lastRedis) return;
+      const lines = [
+        "# Redis 7 / Valkey 8 14-Rule Anti-RCE & ACL Audit",
+        "",
+        "- Engine: " + lastRedis.engineType.toUpperCase() + " | Score: " + lastRedis.score + "/100 (" + lastRedis.passed + "/14 passed)",
+        "- Open RCE Command Vectors: " + lastRedis.rceOpen + " / 4",
+        "",
+        "| Rule | Status | Severity | Remediation |",
+        "|---|---|---|---|"
+      ];
+      lastRedis.rules.forEach(r => lines.push("| " + r.id + " " + r.name + " | " + (r.pass ? "PASS" : "FAIL") + " | " + r.sev + " | " + r.detail + " |"));
+      downloadBlob("redis_valkey_14rule_rce_audit.md", lines.join(NL), "text/markdown");
+      showToast("Exported Redis/Valkey Audit (.md)");
+    }
+
+    function downloadRedisCsv() {
+      if (!lastRedis) return;
+      const rows = ["rule_id,control,status,severity,detail"];
+      lastRedis.rules.forEach(r => rows.push([r.id, '"' + r.name + '"', r.pass ? "PASS" : "FAIL", r.sev, '"' + r.detail.replace(/"/g, '""') + '"'].join(",")));
+      downloadBlob("redis_valkey_14rule_matrix.csv", rows.join(NL), "text/csv");
+      showToast("Exported Redis/Valkey Rule Matrix (.csv)");
+    }
+
+    function copyHardenedRedis() {
+      const txt = PRESETS.valkey_acl_tls_hardened.conf;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("Copied hardened valkey.conf"));
+      } else {
+        showToast("Hardened valkey.conf ready");
+      }
+    }
+
+    loadPreset("exposed_rce_critical", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

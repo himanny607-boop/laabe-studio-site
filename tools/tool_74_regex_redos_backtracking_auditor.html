@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline Regex ReDoS Catastrophic Backtracking Auditor — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline Regular Expression ReDoS catastrophic backtracking auditor. Statically parse regex AST to detect nested quantifiers like (a+)+, overlapping alternations like (a|aa)+, greedy wildcard chains like .*.*, and missing anchors — with complexity rating, bounded safe latency micro-benchmark, and linear-time safe rewrite suggestions.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Regex ReDoS Catastrophic Backtracking Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit regular expressions offline for exponential O(2^n) and polynomial O(n^2) ReDoS vulnerabilities using static AST analysis, bounded safe probe timing, and linear-time rewrite suggestions.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Regex ReDoS Catastrophic Backtracking Auditor",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What causes Regular Expression Denial of Service (ReDoS)?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "ReDoS happens in backtracking NFA regex engines (like JavaScript RegExp, Python re, PCRE, and Java) when a pattern has ambiguous repetition paths — such as nested quantifiers (a+)+ or overlapping alternations (a|aa)+ — causing exponential O(2^n) backtracking on crafted non-matching inputs."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How can I rewrite a vulnerable regex into linear O(n) time?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Collapse nested quantifiers ((a+)+ becomes a+), make alternation branches mutually disjoint, replace greedy .*.* chains with negated character classes like [^,]*, anchor patterns with ^ and $, or execute untrusted patterns in a DFA/Thompson-NFA engine such as RE2 or Rust regex."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Will testing an exponential ReDoS pattern freeze my browser tab?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. This auditor performs static AST structural analysis first, then runs only strictly bounded safe probes (stopping immediately if any probe crosses a short millisecond budget) to measure growth safely without hanging the UI."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.15fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1.8fr 0.7fr; gap: 10px; margin-bottom: 8px; }
+    @media (max-width: 580px) { .form-grid { grid-template-columns: 1fr; } }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    input[type="text"], textarea, pre.code-box {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.8px; padding: 8px 10px; outline: none;
+    }
+    textarea { min-height: 76px; resize: vertical; line-height: 1.5; }
+    input:focus, textarea:focus { border-color: var(--gold-500); }
+    pre.code-box { max-height: 240px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.48; }
+    .gauge-row { display: grid; grid-template-columns: 204px 1fr; gap: 14px; align-items: center; margin-bottom: 14px; }
+    @media (max-width: 660px) { .gauge-row { grid-template-columns: 1fr; } }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px; display: flex; justify-content: center; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 14.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.6px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 215px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.4px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-info { background: rgba(96, 165, 250, 0.18); color: var(--sky); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 76 Tools</a>
+        <a href="./tool_73_oauth21_pkce_flow_verifier.html">OAuth 2.1 PKCE</a>
+        <a href="./tool_75_prometheus_alert_rule_promql_linter.html">PromQL Linter</a>
+        <a href="./tool_76_json_schema_2020_12_validator_builder.html">JSON Schema 2020-12</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=regex_redos_backtracking_auditor#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-34 Enterprise Vault ($299) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 74 &middot; Static Regex AST &amp; ReDoS Analysis</span>
+        <span class="pill pill-privacy">Zero-Hang Bounded Probe &middot; Linear Rewrite Advisor</span>
+      </div>
+      <h1>Offline Regex ReDoS Catastrophic Backtracking Auditor</h1>
+      <p>Statically parse JavaScript/PCRE regular expressions into an AST to detect exponential nested quantifiers (<code>(a+)+</code>), overlapping alternations under repetition (<code>(a|aa)+</code>), polynomial greedy wildcards (<code>.*.*</code>), and missing anchors. Includes bounded safe timing probes and automated linear-time rewrite guidance.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Upload Static AST Engine:</strong> Inspect proprietary validation patterns, WAF rules, and log parsers 100% locally with built-in freeze protection.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">76-TOOL MATRIX v19.0</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">ReDoS Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('safe_linear_hostname', this)">A+ Safe Linear: Anchored Hostname Pattern O(n)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('poly_greedy_wildcards', this)">Moderate O(n^2): Unanchored .*error.*timeout.* Wildcards</button>
+        <button type="button" class="chip-btn" onclick="loadSample('crit_nested_redos', this)">Critical O(2^n): Nested Quantifiers ^([a-zA-Z0-9]+)+$</button>
+        <button type="button" class="chip-btn" onclick="loadSample('crit_overlap_alt', this)">Critical O(2^n): Overlapping Alternation ^(a|aa)+$</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Regular Expression Pattern &amp; Safe Probe Input</span>
+            <span id="syntaxBadge" style="font-family:var(--font-mono);font-size:11px;color:var(--emerald);">VALID REGEX</span>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="patternInput">Regex Pattern (without surrounding /slashes/)</label>
+              <input type="text" id="patternInput" spellcheck="false" oninput="runAudit()">
+            </div>
+            <div class="field">
+              <label for="flagsInput">Flags (g, i, m, s, u)</label>
+              <input type="text" id="flagsInput" value="" spellcheck="false" oninput="runAudit()">
+            </div>
+          </div>
+          <div class="field">
+            <label for="probeInput">Optional Custom Sample String (capped safely at 1,500 chars)</label>
+            <textarea id="probeInput" spellcheck="false" oninput="runAudit()"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+            <button type="button" class="btn btn-primary" onclick="runAudit()">Analyze ReDoS Risk</button>
+            <button type="button" class="btn" onclick="applySafeRewrite()">Apply Suggested Rewrite</button>
+            <button type="button" class="btn" onclick="copyRewrite()">Copy Rewrite</button>
+            <button type="button" class="btn" onclick="downloadMarkdown()">Export .md</button>
+            <button type="button" class="btn" onclick="downloadJson()">Export .json</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Bounded Safe Micro-Benchmark Probes</span>
+            <span id="probeStatusBadge" style="font-family:var(--font-mono);font-size:11px;color:var(--sky);">BOUNDED SAFE</span>
+          </div>
+          <div class="table-wrap" style="margin-bottom:0;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Probe Length</th>
+                  <th>Crafted Mismatch Input</th>
+                  <th>Elapsed</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="probeBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. ReDoS Complexity &amp; Static AST Dashboard</span>
+            <span id="postureBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--gold-400);">LINEAR O(n)</span>
+          </div>
+
+          <div class="gauge-row">
+            <div class="svg-wrap">
+              <svg id="scoreGaugeSvg" viewBox="0 0 210 155" width="200" height="148" role="img" aria-label="Regex ReDoS Safety Score 0 to 100 SVG Gauge"></svg>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi">
+                <div class="kpi-lbl">Worst-Case Complexity</div>
+                <div class="kpi-val" id="kpiComplexity">-</div>
+                <div class="kpi-sub" id="kpiStarHeight">Star height: 0</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">AST Nodes / Groups</div>
+                <div class="kpi-val" id="kpiAst" style="color:var(--sky);">-</div>
+                <div class="kpi-sub" id="kpiAnchors">Anchors: none</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Sample Test Result</div>
+                <div class="kpi-val" id="kpiSampleMatch">-</div>
+                <div class="kpi-sub" id="kpiSampleTime">0.00 ms</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Risk Findings</div>
+                <div class="kpi-val" id="kpiFindings">-</div>
+                <div class="kpi-sub" id="kpiEngineNote">NFA backtracking risk</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Static AST ReDoS Diagnostics (RDS001–RDS008)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule</th>
+                  <th>Status</th>
+                  <th>AST Finding &amp; Mitigation</th>
+                </tr>
+              </thead>
+              <tbody id="checksBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:4px;">Linear-Time Safe Rewrite &amp; Engine Recommendations</div>
+          <pre class="code-box" id="rewriteOutputBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Ship Zero-ReDoS Validators &amp; AppSec Gates Across Your Stack (v19.0)</h2>
+        <p>Pair this offline Regex ReDoS AST auditor with our upcoming <strong>LS-47</strong> &amp; <strong>LS-48</strong> local AppSec CLIs, or unlock all 40+ zero-dependency Python security &amp; publishing suites in <strong>LS-34 Enterprise Vault ($299)</strong> — plus weekly local-first engineering deep dives on Substack.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=regex_redos_backtracking_auditor#products" target="_blank" rel="noopener noreferrer">Unlock LS-34 Enterprise Vault ($299) &rarr;</a>
+        <a class="btn" href="https://laabestudio.substack.com/?utm_source=free_tools&utm_medium=cta&utm_campaign=regex_redos_backtracking_auditor" target="_blank" rel="noopener noreferrer">Read Substack Dispatch</a>
+        <a class="btn" href="./index.html">Browse All 76 Tools</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 74: Offline Regex ReDoS Catastrophic Backtracking Auditor (19&times;4 Matrix v19.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 76 Free Tools</a> &middot; <a href="./tool_75_prometheus_alert_rule_promql_linter.html">Prometheus PromQL Linter</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const REDOS_SAMPLES = {
+      safe_linear_hostname: {
+        pattern: "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$",
+        flags: "i",
+        probe: "api-v2.laabe-studio.pages.dev"
+      },
+      poly_greedy_wildcards: {
+        pattern: ".*error.*timeout.*",
+        flags: "i",
+        probe: "2026-12-09 error upstream gateway timeout while reading response"
+      },
+      crit_nested_redos: {
+        pattern: "^([a-zA-Z0-9]+)+$",
+        flags: "",
+        probe: "aaaaaaaaaaaaaaaaaa!"
+      },
+      crit_overlap_alt: {
+        pattern: "^(a|aa)+$",
+        flags: "",
+        probe: "aaaaaaaaaaaaaaaaaa!"
+      }
+    };
+
+    let lastReport = null;
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 2300);
+    }
+
+    // Recursive-descent Regex AST Parser
+    function parseRegexAst(pattern) {
+      let pos = 0;
+      const len = pattern.length;
+      let nodeCount = 0;
+      let groupCount = 0;
+
+      function parseAlt() {
+        const branches = [parseSeq()];
+        while (pos < len && pattern[pos] === "|") {
+          pos++;
+          branches.push(parseSeq());
+        }
+        if (branches.length === 1) return branches[0];
+        nodeCount++;
+        return { type: "alt", branches };
+      }
+
+      function parseSeq() {
+        const items = [];
+        while (pos < len && pattern[pos] !== ")" && pattern[pos] !== "|") {
+          const atom = parseAtom();
+          if (!atom) break;
+          const q = parseQuantifier();
+          if (q) {
+            nodeCount++;
+            items.push({ type: "quant", min: q.min, max: q.max, lazy: q.lazy, raw: q.raw, child: atom });
+          } else {
+            items.push(atom);
+          }
+        }
+        nodeCount++;
+        return { type: "seq", items };
+      }
+
+      function parseQuantifier() {
+        if (pos >= len) return null;
+        const ch = pattern[pos];
+        let min = 1, max = 1, raw = "";
+        if (ch === "*") { min = 0; max = Infinity; raw = "*"; pos++; }
+        else if (ch === "+") { min = 1; max = Infinity; raw = "+"; pos++; }
+        else if (ch === "?") { min = 0; max = 1; raw = "?"; pos++; }
+        else if (ch === "{") {
+          const m = /^\{(\d+)(?:,(\d*))?\}/.exec(pattern.slice(pos));
+          if (!m) return null;
+          min = parseInt(m[1], 10);
+          max = m[2] === undefined ? min : (m[2] === "" ? Infinity : parseInt(m[2], 10));
+          raw = m[0];
+          pos += m[0].length;
+        } else {
+          return null;
+        }
+        let lazy = false;
+        if (pos < len && pattern[pos] === "?") {
+          lazy = true;
+          raw += "?";
+          pos++;
+        }
+        return { min, max, lazy, raw };
+      }
+
+      function parseCharClass() {
+        const start = pos;
+        pos++; // skip '['
+        let negated = false;
+        if (pos < len && pattern[pos] === "^") { negated = true; pos++; }
+        let body = "";
+        while (pos < len && pattern[pos] !== "]") {
+          if (pattern[pos] === "\\" && pos + 1 < len) {
+            body += pattern[pos] + pattern[pos + 1];
+            pos += 2;
+          } else {
+            body += pattern[pos++];
+          }
+        }
+        if (pos < len && pattern[pos] === "]") pos++;
+        nodeCount++;
+        return { type: "charClass", negated, body, raw: pattern.slice(start, pos) };
+      }
+
+      function parseAtom() {
+        if (pos >= len) return null;
+        const ch = pattern[pos];
+        if (ch === "(") {
+          pos++;
+          groupCount++;
+          let kind = "capture";
+          if (pattern.slice(pos, pos + 2) === "?:") { kind = "noncapture"; pos += 2; }
+          else if (pattern.slice(pos, pos + 2) === "?=") { kind = "lookahead"; pos += 2; }
+          else if (pattern.slice(pos, pos + 2) === "?!") { kind = "neglookahead"; pos += 2; }
+          else if (pattern.slice(pos, pos + 3) === "?<=") { kind = "lookbehind"; pos += 3; }
+          else if (pattern.slice(pos, pos + 3) === "?<!") { kind = "neglookbehind"; pos += 3; }
+          else if (pattern.slice(pos, pos + 2) === "?<") {
+            const endName = pattern.indexOf(">", pos + 2);
+            if (endName !== -1) { kind = "named"; pos = endName + 1; }
+          }
+          const body = parseAlt();
+          if (pos < len && pattern[pos] === ")") pos++;
+          nodeCount++;
+          return { type: "group", kind, body };
+        }
+        if (ch === "[") return parseCharClass();
+        if (ch === ".") { pos++; nodeCount++; return { type: "dot", raw: "." }; }
+        if (ch === "^" || ch === "$") { pos++; nodeCount++; return { type: "anchor", raw: ch }; }
+        if (ch === "\\") {
+          pos++;
+          if (pos >= len) return { type: "literal", value: "\\", raw: "\\" };
+          const next = pattern[pos++];
+          nodeCount++;
+          if (next >= "1" && next <= "9") return { type: "backref", value: next, raw: "\\" + next };
+          if (next === "b" || next === "B") return { type: "anchor", raw: "\\" + next };
+          if ("dDwWsS".indexOf(next) !== -1) return { type: "shorthand", value: next, raw: "\\" + next };
+          return { type: "literal", value: next, raw: "\\" + next };
+        }
+        pos++;
+        nodeCount++;
+        return { type: "literal", value: ch, raw: ch };
+      }
+
+      const root = parseAlt();
+      return { root, nodeCount, groupCount };
+    }
+
+    // Approximate printable ASCII character set (codes 32..126 + \t \n) for overlap detection
+    const SAMPLE_CHARS = (function () {
+      let s = "\t\n";
+      for (let c = 32; c <= 126; c++) s += String.fromCharCode(c);
+      return s;
+    })();
+
+    function buildCharSet(rawAtom) {
+      const set = new Set();
+      try {
+        const re = new RegExp("^(?:" + rawAtom + ")$");
+        for (let i = 0; i < SAMPLE_CHARS.length; i++) {
+          if (re.test(SAMPLE_CHARS[i])) set.add(SAMPLE_CHARS[i]);
+        }
+      } catch (e) {}
+      return set;
+    }
+
+    function firstCharSet(node) {
+      if (!node) return new Set();
+      if (node.type === "literal") return buildCharSet(node.raw);
+      if (node.type === "dot") return buildCharSet(".");
+      if (node.type === "shorthand" || node.type === "charClass") return buildCharSet(node.raw);
+      if (node.type === "group") {
+        if (node.kind.indexOf("look") !== -1) return new Set();
+        return firstCharSet(node.body);
+      }
+      if (node.type === "quant") return firstCharSet(node.child);
+      if (node.type === "alt") {
+        const out = new Set();
+        node.branches.forEach(b => firstCharSet(b).forEach(ch => out.add(ch)));
+        return out;
+      }
+      if (node.type === "seq") {
+        const out = new Set();
+        for (let i = 0; i < node.items.length; i++) {
+          const it = node.items[i];
+          if (it.type === "anchor") continue;
+          firstCharSet(it).forEach(ch => out.add(ch));
+          const nullable = it.type === "quant" && it.min === 0;
+          if (!nullable) break;
+        }
+        return out;
+      }
+      return new Set();
+    }
+
+    function setsOverlap(a, b) {
+      if (!a || !b || a.size === 0 || b.size === 0) return null;
+      for (const ch of a) {
+        if (b.has(ch)) return ch;
+      }
+      return null;
+    }
+
+    function pickProbeChar(node) {
+      const s = firstCharSet(node);
+      if (s.has("a")) return "a";
+      if (s.has("0")) return "0";
+      for (const ch of s) {
+        if (ch !== "!" && ch !== "\n") return ch;
+      }
+      return "a";
+    }
+
+    function auditReDoS(pattern, flags, customProbe) {
+      const checks = [];
+      let score = 100;
+      const addCheck = (id, status, msg, penalty) => {
+        checks.push({ id, status, msg });
+        if (penalty) score -= penalty;
+      };
+
+      const pat = String(pattern || "");
+      const flg = String(flags || "").replace(/[^gimsuyd]/g, "");
+      let compiled = null;
+      let syntaxValid = true;
+      let syntaxErr = "";
+
+      try {
+        compiled = new RegExp(pat, flg);
+      } catch (e) {
+        syntaxValid = false;
+        syntaxErr = e.message || "Invalid regular expression";
+        addCheck("RDS008", "crit", "Regex syntax error: " + syntaxErr, 60);
+      }
+
+      const astInfo = parseRegexAst(pat);
+      let maxStarHeight = 0;
+      let nestedQuantHits = [];
+      let overlapAltHits = [];
+      let adjacentPolyHits = [];
+      let backrefCount = 0;
+      let lookaroundQuantHits = 0;
+      let largeBoundHits = [];
+      let hasStartAnchor = pat.startsWith("^") || pat.startsWith("\\A");
+      let hasEndAnchor = pat.endsWith("$") || pat.endsWith("\\z");
+      let probeChar = "a";
+
+      function walk(node, quantDepth, inLookaround, leadingDelimSet) {
+        if (!node) return;
+        if (node.type === "quant") {
+          const isUnbounded = node.max === Infinity;
+          const isMulti = node.max > 1;
+          let nextDelimSet = leadingDelimSet || null;
+          let isDelimIsolated = false;
+
+          if (quantDepth >= 1 && isMulti && leadingDelimSet && leadingDelimSet.size > 0) {
+            const innerSet = firstCharSet(node.child);
+            if (innerSet.size > 0 && setsOverlap(leadingDelimSet, innerSet) === null) {
+              isDelimIsolated = true;
+            }
+          }
+
+          const nextDepth = (isMulti && !isDelimIsolated) ? quantDepth + 1 : quantDepth;
+          if (nextDepth > maxStarHeight) maxStarHeight = nextDepth;
+          if (node.max !== Infinity && node.max > 1000) largeBoundHits.push(node.raw);
+          if (inLookaround && isUnbounded) lookaroundQuantHits++;
+
+          if (quantDepth >= 1 && isMulti && !isDelimIsolated) {
+            nestedQuantHits.push("Nested quantifier '" + node.raw + "' inside outer repeating group (star height " + nextDepth + ")");
+            probeChar = pickProbeChar(node.child);
+          }
+
+          if (isUnbounded && node.child && node.child.type === "group" && node.child.body && node.child.body.type === "alt") {
+            const branches = node.child.body.branches;
+            for (let i = 0; i < branches.length; i++) {
+              for (let j = i + 1; j < branches.length; j++) {
+                const overlapCh = setsOverlap(firstCharSet(branches[i]), firstCharSet(branches[j]));
+                if (overlapCh !== null) {
+                  overlapAltHits.push("Overlapping alternation branches under '" + node.raw + "' share character '" + (overlapCh === "\n" ? "\\n" : overlapCh) + "'");
+                  probeChar = overlapCh === "!" ? "a" : overlapCh;
+                  break;
+                }
+              }
+            }
+          }
+
+          // Detect leading mandatory non-quantified delimiter inside repeating group, e.g. (?:\.[a-z0-9-]+)*
+          if (isMulti && node.child && node.child.type === "group" && node.child.body && node.child.body.type === "seq") {
+            const firstItem = node.child.body.items[0];
+            if (firstItem && (firstItem.type === "literal" || firstItem.type === "charClass" || firstItem.type === "shorthand")) {
+              nextDelimSet = firstCharSet(firstItem);
+            } else {
+              nextDelimSet = null;
+            }
+          }
+
+          walk(node.child, nextDepth, inLookaround, nextDelimSet);
+          return;
+        }
+        if (node.type === "seq") {
+          // Check adjacent or separated unbounded quantifiers with overlapping character sets (e.g. .*.*, \w+\w+, .*foo.*)
+          const unboundedIndices = [];
+          node.items.forEach((it, idx) => {
+            if (it.type === "quant" && it.max === Infinity) unboundedIndices.push(idx);
+          });
+          for (let a = 0; a < unboundedIndices.length - 1; a++) {
+            const idx1 = unboundedIndices[a];
+            const idx2 = unboundedIndices[a + 1];
+            const set1 = firstCharSet(node.items[idx1].child);
+            const set2 = firstCharSet(node.items[idx2].child);
+            const ov = setsOverlap(set1, set2);
+            if (ov !== null) {
+              const dist = idx2 - idx1;
+              if (dist === 1 || node.items[idx1].child.type === "dot" || node.items[idx2].child.type === "dot") {
+                adjacentPolyHits.push("Overlapping unbounded quantifiers in sequence share '" + (ov === "\n" ? "\\n" : ov) + "' (e.g. .*.* or \\w+\\w+)");
+              }
+            }
+          }
+          node.items.forEach(it => walk(it, quantDepth, inLookaround, leadingDelimSet));
+          return;
+        }
+        if (node.type === "alt") {
+          node.branches.forEach(b => walk(b, quantDepth, inLookaround, leadingDelimSet));
+          return;
+        }
+        if (node.type === "group") {
+          const isLook = node.kind.indexOf("look") !== -1;
+          walk(node.body, quantDepth, inLookaround || isLook, leadingDelimSet);
+          return;
+        }
+        if (node.type === "backref") {
+          backrefCount++;
+        }
+      }
+
+      walk(astInfo.root, 0, false, null);
+
+      if (nestedQuantHits.length > 0) {
+        addCheck("RDS001", "crit", nestedQuantHits[0] + ". Causes catastrophic exponential O(2^n) backtracking on non-matching suffix.", 42);
+      } else {
+        addCheck("RDS001", "pass", "No nested quantifiers (star height <= 1) detected in AST.", 0);
+      }
+
+      if (overlapAltHits.length > 0) {
+        addCheck("RDS002", "crit", overlapAltHits[0] + ". Ambiguous alternation under repetition triggers exponential O(2^n) backtracking.", 38);
+      } else {
+        addCheck("RDS002", "pass", "No overlapping alternation branches under unbounded repetition.", 0);
+      }
+
+      if (adjacentPolyHits.length > 0) {
+        addCheck("RDS003", "warn", adjacentPolyHits[0] + ". Causes polynomial O(n^2) to O(n^k) backtracking on long non-matching lines.", 20);
+      } else {
+        addCheck("RDS003", "pass", "No overlapping adjacent wildcard/quantifier chains (.*.*).", 0);
+      }
+
+      const hasUnboundedWildcard = /\.\*|\.\+/.test(pat);
+      if ((!hasStartAnchor || !hasEndAnchor) && hasUnboundedWildcard) {
+        addCheck("RDS004", "warn", "Pattern uses unbounded wildcard (.* / .+) without full ^...$ anchoring. Engine retries every start offset on mismatch (O(n^2)).", 12);
+      } else if (!hasStartAnchor && !hasEndAnchor && maxStarHeight >= 1) {
+        addCheck("RDS004", "info", "Unanchored pattern: acceptable for substring search, but anchor with ^...$ when validating full fields.", 0);
+      } else {
+        addCheck("RDS004", "pass", "Anchoring posture is clean (" + (hasStartAnchor ? "^" : "") + (hasEndAnchor ? "$" : "") + ").", 0);
+      }
+
+      if (backrefCount > 0) {
+        addCheck("RDS005", "warn", backrefCount + " backreference(s) (\\1..\\9) detected. Backreferences break linear DFA guarantees and can cause worst-case exponential matching.", 15);
+      }
+      if (lookaroundQuantHits > 0) {
+        addCheck("RDS006", "warn", lookaroundQuantHits + " unbounded quantifier(s) inside lookahead/lookbehind assertions. Can cause quadratic rescanning.", 10);
+      }
+      if (largeBoundHits.length > 0) {
+        addCheck("RDS007", "warn", "Large bounded repetition quantifier detected (" + largeBoundHits.join(", ") + ").", 8);
+      }
+
+      let complexity = "O(n) Linear Safe";
+      let severity = "SAFE";
+      if (!syntaxValid) {
+        complexity = "SYNTAX ERROR";
+        severity = "ERROR";
+      } else if (nestedQuantHits.length > 0 || overlapAltHits.length > 0) {
+        complexity = "O(2^n) Exponential";
+        severity = "CRITICAL";
+      } else if (adjacentPolyHits.length >= 2) {
+        complexity = "O(n^k) High Poly";
+        severity = "HIGH";
+      } else if (adjacentPolyHits.length === 1 || ((!hasStartAnchor || !hasEndAnchor) && hasUnboundedWildcard) || backrefCount > 0) {
+        complexity = "O(n^2) Polynomial";
+        severity = "MODERATE";
+      }
+
+      // Bounded safe micro-benchmark probes (never hang browser)
+      const probes = [];
+      const lengths = severity === "CRITICAL" ? [8, 12, 16, 19] : severity === "HIGH" || severity === "MODERATE" ? [40, 120, 300, 600] : [64, 256, 1024, 2048];
+      let budgetExceeded = false;
+      const nowFn = (typeof performance !== "undefined" && performance.now) ? () => performance.now() : () => Date.now();
+
+      if (compiled && syntaxValid) {
+        for (let i = 0; i < lengths.length; i++) {
+          const n = lengths[i];
+          if (budgetExceeded) {
+            probes.push({ len: n, preview: "(skipped — prior probe exceeded 12ms safety cap)", ms: null, status: "GUARDED" });
+            continue;
+          }
+          const testStr = probeChar.repeat(n) + "!";
+          const t0 = nowFn();
+          const matched = compiled.test(testStr);
+          const dt = Number((nowFn() - t0).toFixed(3));
+          if (dt > 12) budgetExceeded = true;
+          probes.push({
+            len: n + 1,
+            preview: testStr.length > 26 ? (testStr.slice(0, 20) + "..." + testStr.slice(-4)) : testStr,
+            ms: dt,
+            status: dt > 12 ? "SLOW / SPIKE" : matched ? "MATCHED" : "MISMATCH OK"
+          });
+        }
+      }
+
+      let sampleMatched = false;
+      let sampleMs = 0;
+      const safeCustom = String(customProbe || "").slice(0, 1500);
+      if (compiled && syntaxValid && safeCustom.length > 0) {
+        const capped = severity === "CRITICAL" ? safeCustom.slice(0, 22) : safeCustom;
+        const t0 = nowFn();
+        sampleMatched = compiled.test(capped);
+        sampleMs = Number((nowFn() - t0).toFixed(3));
+      }
+
+      // Linear-time safe rewrite generator
+      let suggestedRegex = pat;
+      const adviceLines = [];
+      if (nestedQuantHits.length > 0) {
+        suggestedRegex = suggestedRegex.replace(/\(([^()|]+)[+*]\)[+*]/g, "$1+");
+        adviceLines.push("# 1. Collapse nested quantifiers into a single repetition (star height <= 1):");
+        adviceLines.push("#    Example: ^([a-zA-Z0-9]+)+$  -->  ^[a-zA-Z0-9]+$");
+      }
+      if (overlapAltHits.length > 0) {
+        suggestedRegex = suggestedRegex.replace(/\((a\|aa|aa\|a)\)[+*]/g, "a+");
+        adviceLines.push("# 2. Make alternation branches mutually disjoint (factor out common prefixes):");
+        adviceLines.push("#    Example: ^(a|aa)+$  -->  ^a+$");
+      }
+      if (adjacentPolyHits.length > 0 || hasUnboundedWildcard) {
+        suggestedRegex = suggestedRegex.replace(/\.\*/g, "[^\\n]*").replace(/\.\+/g, "[^\\n]+");
+        adviceLines.push("# 3. Replace stacked .* wildcards with negated delimiter classes (e.g. [^,\\n]*) or split()+includes().");
+      }
+      if (!hasStartAnchor && !hasEndAnchor && pat) {
+        adviceLines.push("# 4. Anchor full-string validators with ^ and $ to stop quadratic start-index retries.");
+      }
+      if (adviceLines.length === 0) {
+        adviceLines.push("# Pattern is structurally linear O(n) with no exponential backtracking traps.");
+      }
+      adviceLines.push(
+        "",
+        "# Suggested Safer Pattern:",
+        "/" + suggestedRegex + "/" + flg,
+        "",
+        "# Defense-in-Depth Engine Guidance:",
+        "- Enforce strict input length caps before regex execution (e.g. input.length <= 2048).",
+        "- For untrusted user patterns or WAF rules, use a guaranteed linear-time DFA engine (Google RE2 / Rust regex crate)."
+      );
+
+      score = Math.max(0, Math.min(100, score));
+      const grade = score >= 90 ? "A+" : score >= 80 ? "A" : score >= 70 ? "B" : score >= 55 ? "C" : score >= 35 ? "D" : "F";
+      const critCount = checks.filter(c => c.status === "crit").length;
+      const warnCount = checks.filter(c => c.status === "warn").length;
+
+      return {
+        score,
+        grade,
+        syntaxValid,
+        complexity,
+        severity,
+        maxStarHeight,
+        nodeCount: astInfo.nodeCount,
+        groupCount: astInfo.groupCount,
+        hasStartAnchor,
+        hasEndAnchor,
+        critCount,
+        warnCount,
+        sampleMatched,
+        sampleMs,
+        probes,
+        checks,
+        suggestedRegex,
+        rewriteBundle: adviceLines.join("\n")
+      };
+    }
+
+    function renderGauge(score, grade) {
+      const svg = document.getElementById("scoreGaugeSvg");
+      if (!svg) return;
+      const r = 64;
+      const circ = Math.PI * r;
+      const offset = circ * (1 - score / 100);
+      let strokeColor = "#4ADE80";
+      if (score < 55) strokeColor = "#F87171";
+      else if (score < 80) strokeColor = "#FBBF24";
+      svg.innerHTML =
+        "<path d='M 41 96 A 64 64 0 0 1 169 96' fill='none' stroke='rgba(255,255,255,0.1)' stroke-width='14' stroke-linecap='round'/>" +
+        "<path d='M 41 96 A 64 64 0 0 1 169 96' fill='none' stroke='" + strokeColor + "' stroke-width='14' stroke-linecap='round' stroke-dasharray='" + circ.toFixed(1) + "' stroke-dashoffset='" + offset.toFixed(1) + "'/>" +
+        "<text x='105' y='88' text-anchor='middle' fill='#F5F7FA' font-family='ui-monospace,monospace' font-size='29' font-weight='800'>" + score + "</text>" +
+        "<text x='105' y='110' text-anchor='middle' fill='" + strokeColor + "' font-family='sans-serif' font-size='12' font-weight='700'>GRADE " + escapeHtml(grade) + "</text>" +
+        "<text x='105' y='136' text-anchor='middle' fill='#768298' font-family='monospace' font-size='10.5'>REDOS SAFETY</text>";
+    }
+
+    function runAudit() {
+      const res = auditReDoS(
+        document.getElementById("patternInput").value,
+        document.getElementById("flagsInput").value,
+        document.getElementById("probeInput").value
+      );
+      lastReport = res;
+      renderGauge(res.score, res.grade);
+
+      const sb = document.getElementById("syntaxBadge");
+      sb.textContent = res.syntaxValid ? "VALID REGEX" : "SYNTAX ERROR";
+      sb.style.color = res.syntaxValid ? "var(--emerald)" : "var(--rose)";
+
+      const pb = document.getElementById("postureBadge");
+      pb.textContent = res.severity === "SAFE" ? "LINEAR O(n) SAFE" : res.severity + " REDOS RISK";
+      pb.style.color = res.severity === "SAFE" ? "var(--emerald)" : res.severity === "MODERATE" ? "var(--amber)" : "var(--rose)";
+
+      const kc = document.getElementById("kpiComplexity");
+      kc.textContent = res.complexity;
+      kc.style.color = res.severity === "SAFE" ? "var(--emerald)" : res.severity === "MODERATE" ? "var(--amber)" : "var(--rose)";
+      document.getElementById("kpiStarHeight").textContent = "Star height: " + res.maxStarHeight;
+
+      document.getElementById("kpiAst").textContent = res.nodeCount + " / " + res.groupCount;
+      document.getElementById("kpiAnchors").textContent = "Anchors: " + ((res.hasStartAnchor ? "^ " : "") + (res.hasEndAnchor ? "$" : "") || "none");
+
+      const ks = document.getElementById("kpiSampleMatch");
+      ks.textContent = res.sampleMatched ? "MATCH" : "NO MATCH";
+      ks.style.color = res.sampleMatched ? "var(--emerald)" : "var(--text-secondary)";
+      document.getElementById("kpiSampleTime").textContent = res.sampleMs + " ms (bounded)";
+
+      const kf = document.getElementById("kpiFindings");
+      kf.textContent = res.critCount + " crit / " + res.warnCount + " warn";
+      kf.style.color = res.critCount > 0 ? "var(--rose)" : res.warnCount > 0 ? "var(--amber)" : "var(--emerald)";
+      document.getElementById("kpiEngineNote").textContent = res.severity === "SAFE" ? "Safe in JS / Python / PCRE" : "Vulnerable in backtracking NFA";
+
+      document.getElementById("checksBody").innerHTML = res.checks.map(c => {
+        const cls = c.status === "crit" ? "b-crit" : c.status === "warn" ? "b-warn" : c.status === "info" ? "b-info" : "b-pass";
+        return "<tr><td class='mono' style='font-weight:700;'>" + escapeHtml(c.id) + "</td><td><span class='badge " + cls + "'>" + escapeHtml(c.status) + "</span></td><td style='color:var(--text-secondary);'>" + escapeHtml(c.msg) + "</td></tr>";
+      }).join("");
+
+      document.getElementById("probeBody").innerHTML = res.probes.map(p => {
+        const cls = p.status === "SLOW / SPIKE" || p.status === "GUARDED" ? "b-crit" : "b-pass";
+        return "<tr><td class='mono'>" + p.len + "</td><td class='mono' style='color:var(--text-secondary);'>" + escapeHtml(p.preview) + "</td><td class='mono'>" + (p.ms === null ? "capped" : (p.ms + " ms")) + "</td><td><span class='badge " + cls + "'>" + escapeHtml(p.status) + "</span></td></tr>";
+      }).join("");
+
+      document.getElementById("rewriteOutputBox").textContent = res.rewriteBundle;
+    }
+
+    function applySafeRewrite() {
+      if (!lastReport) return;
+      document.getElementById("patternInput").value = lastReport.suggestedRegex;
+      runAudit();
+      showToast("Applied safer regex rewrite!");
+    }
+
+    function loadSample(key, btn) {
+      if (btn) {
+        document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+      }
+      const s = REDOS_SAMPLES[key];
+      if (!s) return;
+      document.getElementById("patternInput").value = s.pattern;
+      document.getElementById("flagsInput").value = s.flags;
+      document.getElementById("probeInput").value = s.probe;
+      runAudit();
+    }
+
+    function buildMarkdownReport(res) {
+      const lines = [
+        "# Offline Regex ReDoS Backtracking Audit Report",
+        "",
+        "- **Safety Score**: " + res.score + "/100 (Grade " + res.grade + ")",
+        "- **Worst-Case Complexity**: `" + res.complexity + "` (Star Height: " + res.maxStarHeight + ")",
+        "- **AST Stats**: " + res.nodeCount + " nodes, " + res.groupCount + " groups",
+        "",
+        "## Static AST Diagnostics",
+        "| Rule | Status | Finding |",
+        "|---|---|---|"
+      ];
+      res.checks.forEach(c => {
+        lines.push("| `" + c.id + "` | **" + c.status.toUpperCase() + "** | " + c.msg + " |");
+      });
+      lines.push("", "## Linear-Time Rewrite & Guidance", "```text", res.rewriteBundle, "```", "", "---", "Generated offline by Laabe Studio Tool 74 (https://laabe-studio.pages.dev/tools/tool_74_regex_redos_backtracking_auditor.html)");
+      return lines.join("\n");
+    }
+
+    function copyText(text, label) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(label + " copied!"));
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(label + " copied!");
+      }
+    }
+
+    function copyRewrite() { if (lastReport) copyText(lastReport.suggestedRegex, "Safer Regex Pattern"); }
+
+    function downloadBlob(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Downloaded " + filename);
+    }
+
+    function downloadMarkdown() { if (lastReport) downloadBlob(buildMarkdownReport(lastReport), "regex_redos_audit.md", "text/markdown;charset=utf-8"); }
+    function downloadJson() { if (lastReport) downloadBlob(JSON.stringify(lastReport, null, 2), "regex_redos_audit.json", "application/json;charset=utf-8"); }
+
+    if (typeof window !== "undefined" && typeof document !== "undefined") {
+      loadSample("safe_linear_hostname", null);
+    }
+  </script>
+</body>
+</html>

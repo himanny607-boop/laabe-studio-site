@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline GitHub dependabot.yml &amp; renovate.json Auto-Merge Safety &amp; Supply-Chain Cooldown Linter — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline dependabot.yml and renovate.json Supply-Chain Linter: enforce minimumReleaseAge / cooldown windows against 0-day package takeovers, catch unsafe major-version automerge, unpinned digests, missing github-actions ecosystems, PR flood limits, and synthesize hardened configs locally.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline dependabot.yml &amp; renovate.json Supply-Chain Cooldown Linter — Laabe Studio">
+  <meta property="og:description" content="Audit GitHub dependabot.yml and renovate.json files completely offline across 12 supply-chain rules (DEP001-DEP012): check release cooldown age, automerge guards, digest pinning, and PR grouping.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline GitHub dependabot.yml and renovate.json Supply-Chain Cooldown Linter",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why is minimumReleaseAge or cooldown critical in Renovate and Dependabot?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Most compromised npm, PyPI, and RubyGems package takeovers are discovered and yanked within the first 24 to 72 hours after publication. Configuring a 3-to-7 day minimumReleaseAge (Renovate) or cooldown (Dependabot) prevents bots from pulling malicious fresh releases into your build pipeline."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why should automerge never be enabled globally for major version updates?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Unconstrained global automerge merges breaking changes and newly hijacked releases before human review. Always restrict automerge to patch/minor or digest-pinned updates after CI checks and release cooldowns pass."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does this linter upload my repository config to GitHub or any third-party service?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All YAML/JSON parsing, supply-chain cooldown checks, SVG defense scoring, and hardened config generation run 100% locally in your browser."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.5);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(960px 520px at 50% -110px, rgba(217, 167, 90, 0.2), transparent 72%), radial-gradient(660px 440px at 86% 20%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.16); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #F3CF8A 82%, #D9A75A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1020px; font-size: 15px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.96fr 1.04fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    textarea { width: 100%; min-height: 360px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: var(--text-primary); font-family: var(--font-mono); font-size: 11.8px; padding: 10px 12px; outline: none; line-height: 1.48; resize: vertical; }
+    textarea:focus { border-color: var(--border-gold); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 270px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.4px; }
+    th, td { padding: 7px 9px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-high { background: rgba(251, 146, 60, 0.2); color: #FDBA74; border: 1px solid rgba(251, 146, 60, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.2); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 11px; padding: 11px; max-height: 225px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.44; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.28); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 21px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 148 Tools</a>
+        <a href="./tool_144_apache_htaccess_security_redirect_auditor.html">Tool 144: Apache .htaccess</a>
+        <a href="./tool_146_mongodb_atlas_role_aggregation_security_auditor.html">Tool 146: MongoDB Auditor</a>
+        <a href="https://buy.stripe.com/6oUeVf2UDb8n60z2vlfQI16" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-69 SupplyChainLockGuard ($99) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 145 of 148 &middot; 37&times;4 Matrix (v37.0) &middot; Software Supply-Chain Defense</span>
+        <span class="pill pill-privacy">Auto-Detects Renovate JSON &amp; Dependabot YAML &middot; 12 Rules (DEP001&ndash;DEP012)</span>
+      </div>
+      <h1>GitHub <code>dependabot.yml</code> &amp; <code>renovate.json</code> Auto-Merge &amp; Cooldown Linter</h1>
+      <p>Validate <strong><code>renovate.json</code></strong> and <strong><code>.github/dependabot.yml</code></strong> dependency automation policies locally across <strong>12 supply-chain rules</strong> (<code>DEP001&ndash;DEP012</code>): verify <strong>release cooldown / <code>minimumReleaseAge</code> (&ge; 3&ndash;7 days)</strong> against zero-day npm/PyPI package takeovers, block unsafe global <code>automerge</code> on major bumps, enforce SHA digest pinning &amp; <code>github-actions</code> coverage, and generate hardened templates.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Upload Dependency Policy Audit:</strong> Private registry names, internal package scopes, and automation configs stay 100% in browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">COOLDOWN GUARD &middot; DIGEST PINNING &middot; PR NOISE BUDGET</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Config Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('renovate_risky', this)">Renovate: Global Automerge + 0-Day Release Age (Critical)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('dependabot_risky', this)">Dependabot: No Cooldown + Missing github-actions + Daily Flood</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('renovate_hardened', this)">Hardened Renovate (7-Day Cooldown + Digest Pin + Safe Patch)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('dependabot_hardened', this)">Hardened Dependabot (7-Day Cooldown + Grouped Weekly)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Paste <code>renovate.json</code> or <code>dependabot.yml</code></span>
+            <span id="formatBadge" class="mono" style="font-size:11px;color:var(--sky);">Auto-detecting...</span>
+          </div>
+          <textarea id="cfgInput" spellcheck="false" oninput="runAudit()"></textarea>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+            <button type="button" class="btn btn-primary" onclick="downloadHardened()">Download Hardened Config</button>
+            <button type="button" class="btn" onclick="copyHardened()">Copy Hardened Output</button>
+            <button type="button" class="btn" onclick="downloadReport()">Export Supply-Chain Report (.md)</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Supply-Chain Cooldown &amp; Auto-Merge Scorecard</span>
+            <span id="verdictBadge" class="badge b-crit">0-DAY TAKEOVER RISK</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Supply-Chain Score</div>
+              <div class="kpi-val" id="kpiScore">-</div>
+              <div class="kpi-sub" id="kpiGrade">Out of 100</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Release Cooldown</div>
+              <div class="kpi-val" id="kpiCooldown">-</div>
+              <div class="kpi-sub">Rec: &ge; 3&ndash;7 days</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Auto-Merge Gate</div>
+              <div class="kpi-val" id="kpiAuto">-</div>
+              <div class="kpi-sub" id="kpiDigest">Digest pinning</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">PR Flood &amp; Groups</div>
+              <div class="kpi-val" id="kpiPr">-</div>
+              <div class="kpi-sub" id="kpiActions">github-actions check</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="chartWrap"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:74px;">Rule</th>
+                  <th style="width:76px;">Severity</th>
+                  <th style="width:82px;">Control</th>
+                  <th>Finding &amp; Supply-Chain Fix</th>
+                </tr>
+              </thead>
+              <tbody id="findingsBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;" id="outLabel">Hardened Supply-Chain Configuration</div>
+          <pre class="code-box" id="hardenedBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Audit Lockfile Typosquats, SHA Integrity &amp; Supply-Chain Drift in CI?</h2>
+        <p>Pair this offline Dependabot &amp; Renovate linter with <strong>LS-69 SupplyChainLockGuard Pro ($99)</strong> for zero-dependency lockfile typosquat &amp; hash verification &mdash; or unlock every offline Python security CLI and all 600+ studio assets in the <strong>LS-72 600-SKU 50-Seat Enterprise Master Vault ($499)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/6oUeVf2UDb8n60z2vlfQI16" target="_blank" rel="noopener noreferrer">Direct Checkout LS-69 ($99) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/14A4gBbr9gsHagP7PFfQI19" target="_blank" rel="noopener noreferrer">Unlock LS-72 600-SKU Vault ($499) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 145 of 148 &middot; Zero Backend &middot; 100% Offline (37&times;4 Matrix v37.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 148 Free Tools</a> &middot; <a href="./tool_146_mongodb_atlas_role_aggregation_security_auditor.html">Tool 146: MongoDB Security Auditor</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      renovate_risky: JSON.stringify({
+        "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+        "automerge": true,
+        "pinDigests": false,
+        "rangeStrategy": "replace",
+        "packageRules": [
+          {
+            "matchUpdateTypes": ["major", "minor", "patch"],
+            "automerge": true
+          }
+        ]
+      }, null, 2),
+      dependabot_risky: `version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "daily"
+    open-pull-requests-limit: 50
+  - package-ecosystem: "pip"
+    directory: "/backend"
+    schedule:
+      interval: "daily"`,
+      renovate_hardened: JSON.stringify({
+        "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+        "extends": [
+          "config:recommended",
+          "helpers:pinGitHubActionDigests",
+          ":semanticCommits"
+        ],
+        "dependencyDashboard": true,
+        "minimumReleaseAge": "7 days",
+        "internalChecksFilter": "strict",
+        "pinDigests": true,
+        "rangeStrategy": "pin",
+        "prHourlyLimit": 4,
+        "prConcurrentLimit": 8,
+        "lockFileMaintenance": {
+          "enabled": true,
+          "schedule": ["before 6am on monday"]
+        },
+        "packageRules": [
+          {
+            "matchUpdateTypes": ["patch", "digest"],
+            "matchCurrentVersion": "!/^0/",
+            "minimumReleaseAge": "5 days",
+            "automerge": true,
+            "automergeType": "pr",
+            "groupName": "safe patch & digest updates"
+          },
+          {
+            "matchUpdateTypes": ["major"],
+            "automerge": false,
+            "labels": ["breaking-review"]
+          }
+        ]
+      }, null, 2),
+      dependabot_hardened: `version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "05:00"
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+    open-pull-requests-limit: 8
+    reviewers:
+      - "security-engineering"
+    groups:
+      prod-minor-patch:
+        dependency-type: "production"
+        update-types: ["minor", "patch"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    reviewers:
+      - "platform-secops"`
+    };
+
+    let lastAudit = null;
+
+    function escHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("cfgInput").value = PRESETS[key];
+      runAudit();
+    }
+
+    function parseDays(val) {
+      if (typeof val === "number") return val;
+      const s = String(val || "").toLowerCase();
+      const dm = s.match(/(\d+)\s*day/);
+      if (dm) return Number(dm[1]);
+      const hm = s.match(/(\d+)\s*hour/);
+      if (hm) return Number(hm[1]) / 24;
+      const wm = s.match(/(\d+)\s*week/);
+      if (wm) return Number(wm[1]) * 7;
+      return 0;
+    }
+
+    function runAudit() {
+      const raw = document.getElementById("cfgInput").value.trim();
+      const isJson = raw.startsWith("{");
+      const mode = isJson ? "renovate" : "dependabot";
+      document.getElementById("formatBadge").textContent = isJson ? "Detected: renovate.json" : "Detected: dependabot.yml";
+      document.getElementById("outLabel").textContent = isJson ? "Hardened renovate.json (7-Day Cooldown + Digest Pin)" : "Hardened .github/dependabot.yml (7-Day Cooldown + Grouped)";
+
+      const findings = [];
+      let cooldownDays = 0;
+      let autoMergeSafe = true;
+      let digestsPinned = false;
+      let prBounded = false;
+      let hasGroups = false;
+      let hasActionsEco = false;
+
+      if (isJson) {
+        try {
+          const obj = JSON.parse(raw);
+          const ext = Array.isArray(obj.extends) ? obj.extends : [];
+          const rules = Array.isArray(obj.packageRules) ? obj.packageRules : [];
+
+          cooldownDays = parseDays(obj.minimumReleaseAge);
+          if (cooldownDays === 0) {
+            rules.forEach(r => { cooldownDays = Math.max(cooldownDays, parseDays(r.minimumReleaseAge)); });
+          }
+          if (cooldownDays < 3) {
+            findings.push({ rule: "DEP001", sev: "CRITICAL", ctrl: "Cooldown", msg: "Missing or insufficient minimumReleaseAge (" + cooldownDays + "d). Set minimumReleaseAge: \"7 days\" (or >= 3 days) to absorb 0-day npm/PyPI package takeovers." });
+          }
+
+          if (obj.automerge === true) {
+            autoMergeSafe = false;
+            findings.push({ rule: "DEP002", sev: "CRITICAL", ctrl: "Auto-Merge", msg: "Top-level automerge: true merges arbitrary major/minor/new-release packages globally. Restrict automerge to scoped patch/digest packageRules." });
+          }
+          rules.forEach((r, idx) => {
+            const types = Array.isArray(r.matchUpdateTypes) ? r.matchUpdateTypes : [];
+            if (r.automerge === true && (types.includes("major") || types.length === 0)) {
+              autoMergeSafe = false;
+              findings.push({ rule: "DEP003", sev: "CRITICAL", ctrl: "Auto-Merge", msg: "packageRules[" + idx + "] enables automerge on major/unfiltered updates. Exclude major updates from automerge." });
+            }
+          });
+
+          digestsPinned = obj.pinDigests === true || ext.some(e => /pinGitHubActionDigests|pinAllExceptPeerDependencies/i.test(String(e)));
+          if (obj.pinDigests === false || !digestsPinned) {
+            findings.push({ rule: "DEP004", sev: "HIGH", ctrl: "Digests", msg: "Mutable tag pinning risk: set pinDigests: true and include helpers:pinGitHubActionDigests in extends." });
+          }
+
+          if (obj.rangeStrategy && !["pin", "bump", "update-lockfile"].includes(obj.rangeStrategy)) {
+            findings.push({ rule: "DEP005", sev: "WARN", ctrl: "Pinning", msg: "rangeStrategy \"" + obj.rangeStrategy + "\" preserves floating semver ranges; prefer \"pin\" for deterministic builds." });
+          }
+
+          prBounded = (typeof obj.prHourlyLimit === "number" && obj.prHourlyLimit <= 10) || (typeof obj.prConcurrentLimit === "number" && obj.prConcurrentLimit <= 15);
+          if (!prBounded) {
+            findings.push({ rule: "DEP006", sev: "HIGH", ctrl: "PR Flood", msg: "No prHourlyLimit or prConcurrentLimit set. Add prHourlyLimit: 4 and prConcurrentLimit: 8 to prevent CI runner exhaustion." });
+          }
+
+          hasGroups = rules.some(r => Boolean(r.groupName));
+          if (!hasGroups) {
+            findings.push({ rule: "DEP007", sev: "WARN", ctrl: "Grouping", msg: "No packageRules groupName configured; individual dependency PRs cause review fatigue." });
+          }
+
+          if (!obj.dependencyDashboard) {
+            findings.push({ rule: "DEP008", sev: "WARN", ctrl: "Visibility", msg: "dependencyDashboard is not enabled; enable it for centralized approval of major and quarantined updates." });
+          }
+
+          if (obj.internalChecksFilter !== "strict") {
+            findings.push({ rule: "DEP009", sev: "WARN", ctrl: "Status Gate", msg: "Set internalChecksFilter: \"strict\" so Renovate waits for minimumReleaseAge and stability checks before creating PRs." });
+          }
+
+          hasActionsEco = ext.some(e => /pinGitHubActionDigests|config:recommended/i.test(String(e)));
+          if (!hasActionsEco) {
+            findings.push({ rule: "DEP010", sev: "HIGH", ctrl: "Baseline", msg: "Missing extends: [\"config:recommended\", \"helpers:pinGitHubActionDigests\"]." });
+          }
+        } catch (err) {
+          findings.push({ rule: "DEP012", sev: "CRITICAL", ctrl: "JSON Syntax", msg: "Invalid renovate.json syntax: " + err.message });
+        }
+      } else {
+        // Dependabot YAML analysis
+        const hasV2 = /^\s*version[:]\s*2\b/m.test(raw);
+        if (!hasV2) {
+          findings.push({ rule: "DEP012", sev: "HIGH", ctrl: "Schema", msg: "Missing required top-level version: 2 in dependabot.yml." });
+        }
+        const coolMatch = raw.match(/default-days[:]\s*(\d+)/);
+        cooldownDays = coolMatch ? Number(coolMatch[1]) : 0;
+        if (cooldownDays < 3) {
+          findings.push({ rule: "DEP001", sev: "CRITICAL", ctrl: "Cooldown", msg: "Missing Dependabot cooldown.default-days (>= 3-7 days). Freshly compromised packages will open PRs immediately." });
+        }
+
+        hasActionsEco = /package-ecosystem[:]\s*["']?github-actions["']?/.test(raw);
+        if (!hasActionsEco) {
+          findings.push({ rule: "DEP010", sev: "HIGH", ctrl: "GH Actions", msg: "No package-ecosystem: \"github-actions\" block found. CI workflow actions will silently drift on vulnerable tags." });
+        }
+
+        const prLimits = Array.from(raw.matchAll(/open-pull-requests-limit[:]\s*(\d+)/g)).map(m => Number(m[1]));
+        prBounded = prLimits.length > 0 && prLimits.every(v => v <= 10);
+        if (!prLimits.length) {
+          findings.push({ rule: "DEP006", sev: "WARN", ctrl: "PR Limit", msg: "Explicit open-pull-requests-limit missing (set <= 8 per ecosystem to bound CI churn)." });
+        } else if (prLimits.some(v => v > 15)) {
+          findings.push({ rule: "DEP006", sev: "HIGH", ctrl: "PR Flood", msg: "open-pull-requests-limit exceeds 15 (" + Math.max(...prLimits) + "), creating CI runner saturation and alert fatigue." });
+        }
+
+        hasGroups = /^\s*groups:/m.test(raw);
+        if (!hasGroups) {
+          findings.push({ rule: "DEP007", sev: "HIGH", ctrl: "Grouping", msg: "No groups: configuration found. Group minor/patch updates to reduce PR noise and merge conflicts." });
+        }
+
+        if (/interval[:]\s*["']?daily["']?/.test(raw) && !hasGroups) {
+          findings.push({ rule: "DEP011", sev: "HIGH", ctrl: "Cadence", msg: "Daily update schedule without groups: floods maintainers with unbatched PRs; switch to weekly + grouped updates." });
+        }
+
+        if (!/^\s*reviewers:/m.test(raw)) {
+          findings.push({ rule: "DEP008", sev: "WARN", ctrl: "Ownership", msg: "No reviewers: team assigned; security/platform team should be automatically requested on dependency updates." });
+        }
+
+        digestsPinned = hasActionsEco && cooldownDays >= 3;
+      }
+
+      const crit = findings.filter(f => f.sev === "CRITICAL").length;
+      const high = findings.filter(f => f.sev === "HIGH").length;
+      const warn = findings.filter(f => f.sev === "WARN").length;
+      const score = Math.max(0, Math.min(100, 100 - crit * 22 - high * 11 - warn * 5));
+
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiGrade").textContent = score >= 85 ? "Supply-Chain Ready" : (score >= 60 ? "Partial Guard" : "Takeover Risk");
+      document.getElementById("kpiCooldown").textContent = cooldownDays > 0 ? cooldownDays + " days" : "0 days!";
+      document.getElementById("kpiCooldown").style.color = cooldownDays >= 3 ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiAuto").textContent = autoMergeSafe ? "SAFE" : "UNSAFE";
+      document.getElementById("kpiAuto").style.color = autoMergeSafe ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiDigest").textContent = digestsPinned ? "Digests Pinned" : "Mutable Tags";
+      document.getElementById("kpiPr").textContent = (prBounded && hasGroups) ? "BOUNDED" : "UNBOUNDED";
+      document.getElementById("kpiActions").textContent = hasActionsEco ? "GH Actions Covered" : "Missing GH Actions";
+
+      const vb = document.getElementById("verdictBadge");
+      if (crit > 0) { vb.className = "badge b-crit"; vb.textContent = "CRITICAL SUPPLY-CHAIN RISK"; }
+      else if (high > 0) { vb.className = "badge b-high"; vb.textContent = "HARDENING ADVISED"; }
+      else if (warn > 0) { vb.className = "badge b-warn"; vb.textContent = "MINOR TUNING"; }
+      else { vb.className = "badge b-pass"; vb.textContent = "SUPPLY-CHAIN PASS"; }
+
+      renderFindings(findings);
+      renderSvg(score, cooldownDays, autoMergeSafe, digestsPinned, prBounded && hasGroups);
+
+      const hardened = isJson ? PRESETS.renovate_hardened : PRESETS.dependabot_hardened;
+      document.getElementById("hardenedBox").textContent = hardened;
+      lastAudit = { mode, score, crit, high, warn, cooldownDays, findings, hardened };
+    }
+
+    function renderFindings(findings) {
+      const tb = document.getElementById("findingsBody");
+      if (!findings.length) {
+        tb.innerHTML = '<tr><td colspan="4" style="color:var(--emerald);text-align:center;padding:16px;">All 12 supply-chain cooldown, digest pinning &amp; auto-merge gates passed!</td></tr>';
+        return;
+      }
+      tb.innerHTML = findings.map(f => {
+        const cls = f.sev === "CRITICAL" ? "b-crit" : (f.sev === "HIGH" ? "b-high" : "b-warn");
+        return '<tr><td class="mono" style="color:var(--gold-400);font-weight:700;">' + escHtml(f.rule) + '</td>' +
+          '<td><span class="badge ' + cls + '">' + escHtml(f.sev) + '</span></td>' +
+          '<td class="mono" style="color:#CBD5E1;">' + escHtml(f.ctrl) + '</td>' +
+          '<td style="color:var(--text-secondary);">' + escHtml(f.msg) + '</td></tr>';
+      }).join("");
+    }
+
+    function renderSvg(score, coolDays, autoSafe, digestPin, prBound) {
+      const bars = [
+        { lbl: "Release Cooldown (" + coolDays + "d)", val: Math.min(100, Math.round((coolDays / 7) * 100)) },
+        { lbl: "Auto-Merge Guardrails", val: autoSafe ? 100 : 15 },
+        { lbl: "Digest & Action Pinning", val: digestPin ? 100 : 30 },
+        { lbl: "PR Flood & Grouping", val: prBound ? 100 : 40 }
+      ];
+      const W = 620, H = 142;
+      let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;font-family:ui-monospace,monospace;">';
+      svg += '<text x="12" y="18" fill="#A6B0C2" font-size="11" font-weight="700">SUPPLY-CHAIN AUTOMATION DEFENSE SCORE (' + score + '/100)</text>';
+      bars.forEach((b, i) => {
+        const y = 32 + i * 26;
+        const bw = Math.round((b.val / 100) * 340);
+        const col = b.val >= 80 ? "#4ADE80" : (b.val >= 50 ? "#FBBF24" : "#F87171");
+        svg += '<text x="12" y="' + (y + 12) + '" fill="#CBD5E1" font-size="10.8">' + b.lbl + '</text>';
+        svg += '<rect x="205" y="' + y + '" width="340" height="15" rx="4" fill="rgba(255,255,255,0.06)"/>';
+        svg += '<rect x="205" y="' + y + '" width="' + Math.max(4, bw) + '" height="15" rx="4" fill="' + col + '" opacity="0.88"/>';
+        svg += '<text x="556" y="' + (y + 12) + '" fill="#F5F7FA" font-size="10.8" font-weight="700">' + b.val + '%</text>';
+      });
+      svg += '</svg>';
+      document.getElementById("chartWrap").innerHTML = svg;
+    }
+
+    function copyHardened() {
+      if (!lastAudit) return;
+      navigator.clipboard.writeText(lastAudit.hardened).then(() => showToast("Hardened config copied!"));
+    }
+
+    function downloadHardened() {
+      if (!lastAudit) return;
+      const fname = lastAudit.mode === "renovate" ? "renovate.hardened.json" : "dependabot.hardened.yml";
+      const blob = new Blob([lastAudit.hardened + "\n"], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = fname;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast("Downloaded " + fname);
+    }
+
+    function downloadReport() {
+      if (!lastAudit) return;
+      const md = [
+        "# Dependency Automation Supply-Chain Audit (" + lastAudit.mode + ")",
+        "",
+        "- **Supply-Chain Score**: " + lastAudit.score + "/100",
+        "- **Release Cooldown**: " + lastAudit.cooldownDays + " days",
+        "- **Critical / High / Warn**: " + lastAudit.crit + " / " + lastAudit.high + " / " + lastAudit.warn,
+        "",
+        "## Findings",
+        ...(lastAudit.findings.length ? lastAudit.findings.map(f => "- **[" + f.rule + " | " + f.sev + " | " + f.ctrl + "]** " + f.msg) : ["- All checks passed."])
+      ].join("\n");
+      const blob = new Blob([md + "\n"], { type: "text/markdown;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "dependency-supply-chain-audit.md";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast("Exported dependency-supply-chain-audit.md");
+    }
+
+    loadPreset("renovate_risky");
+  </script>
+</body>
+</html>

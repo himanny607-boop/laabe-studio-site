@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free HTTP Cache-Control, CDN-Cache-Control, ETag &amp; Vary Header Builder &amp; Auditor — Laabe Studio</title>
+  <meta name="description" content="100% offline HTTP Cache-Control, CDN-Cache-Control, ETag, and Vary header builder and RFC 9111 policy auditor. Test static asset, HTML landing page, edge API, and private dashboard presets, detect conflicting directives, inspect SVG TTL timelines, and copy Nginx/Cloudflare/Express snippets.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="HTTP Cache-Control, ETag &amp; Vary Header Builder and Auditor — Laabe Studio">
+  <meta property="og:description" content="Build, parse, and audit HTTP Cache-Control, CDN-Cache-Control, Strong/Weak ETag, and Vary headers offline with conflict detection, readability scoring, SVG cache lifecycle charts, and ready-to-paste server config snippets.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline HTTP Cache-Control, CDN-Cache-Control, ETag and Vary Header Builder and Auditor",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What is the difference between Cache-Control and CDN-Cache-Control?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Cache-Control governs both browsers and shared proxies, whereas CDN-Cache-Control (RFC 9213) targets only edge CDNs so you can keep browser max-age=0 for instant HTML updates while letting the CDN cache responses for minutes or hours."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "When should I use a Weak ETag (W/\"...\") vs a Strong ETag?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Use a Strong ETag for byte-identical static binaries or range requests, and a Weak ETag (W/\"...\") when responses are semantically equivalent across dynamic compression (gzip/br) or minor serialization differences."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Which Cache-Control directive combinations cause conflicts?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Combining public with private, pairing no-store with max-age or immutable, or setting Vary: * on a publicly cached response creates contradictory caching behavior across browsers and CDNs."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.14), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(74, 222, 128, 0.08), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.1);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; align-items: center; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-right: 4px; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.12fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15.5px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 580px) { .form-row { grid-template-columns: 1fr; } }
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 10.6px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    input[type="number"], input[type="text"], select, textarea {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12.4px; padding: 8px 10px; outline: none; color-scheme: dark;
+    }
+    textarea { min-height: 115px; resize: vertical; line-height: 1.5; }
+    input:focus, select:focus, textarea:focus { border-color: var(--gold-500); }
+    .check-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 600px) { .check-grid { grid-template-columns: repeat(2, 1fr); } }
+    .check-pill {
+      display: flex; align-items: center; gap: 7px; padding: 7px 10px; border-radius: var(--radius-sm);
+      background: var(--bg-input); border: 1px solid var(--border-subtle);
+      font-family: var(--font-mono); font-size: 11.5px; color: var(--text-secondary); cursor: pointer;
+    }
+    .check-pill:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 660px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); padding: 11px 12px;
+    }
+    .kpi-lbl { font-size: 10.2px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 18px; font-weight: 800; color: var(--gold-400); margin-top: 3px; }
+    .kpi-sub { font-size: 10.6px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 14px; }
+    .finding-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+    .finding {
+      padding: 9px 12px; border-radius: var(--radius-sm); font-size: 12.2px;
+      border: 1px solid var(--border-subtle); background: #0B1017;
+      display: flex; align-items: flex-start; gap: 9px;
+    }
+    .f-err { border-color: rgba(248, 113, 113, 0.45); background: rgba(248, 113, 113, 0.08); }
+    .f-warn { border-color: rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.08); }
+    .f-ok { border-color: rgba(74, 222, 128, 0.35); background: rgba(74, 222, 128, 0.07); }
+    .f-tag { font-family: var(--font-mono); font-size: 10.2px; font-weight: 800; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+    .t-err { background: rgba(248, 113, 113, 0.22); color: var(--rose); }
+    .t-warn { background: rgba(251, 191, 36, 0.2); color: var(--amber); }
+    .t-ok { background: rgba(74, 222, 128, 0.18); color: var(--emerald); }
+    .snippet-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .tab-btn {
+      padding: 5px 11px; border-radius: 999px; font-size: 11.4px; font-weight: 600;
+      background: var(--bg-input); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer;
+    }
+    .tab-btn.active, .tab-btn:hover { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .code-out {
+      background: #090D14; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+      padding: 12px; font-family: var(--font-mono); font-size: 11.8px; color: #D8E2F2;
+      white-space: pre-wrap; word-break: break-word; max-height: 210px; overflow: auto;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-xs { padding: 5px 10px; font-size: 11.2px; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.14), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 680px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 56 Tools</a>
+        <a href="./tool_33_html_meta_og_jsonld_seo_previewer.html">SERP &amp; OG Previewer</a>
+        <a href="./tool_34_robots_txt_sitemap_xml_generator_validator.html">Robots &amp; Sitemap</a>
+        <a href="./tool_40_regex_glob_path_matcher_tester.html">Glob &amp; Regex Tester</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=http_cache_control_builder#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-27 SitePulse Pro ($89) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 39 &middot; Edge CDN &amp; Web Performance QA</span>
+        <span class="pill pill-privacy">RFC 9111 &amp; RFC 9213 &middot; Interactive Builder + Auditor</span>
+      </div>
+      <h1>HTTP Cache-Control, CDN-Cache-Control, ETag &amp; Vary Builder</h1>
+      <p>Interactively compose or paste raw HTTP caching headers to audit directive conflicts, calculate exact <strong>Browser TTL</strong> vs. <strong>Edge CDN TTL</strong> and <strong>stale-while-revalidate</strong> windows, generate deterministic <strong>Strong / Weak ETags</strong>, and export <strong>Cloudflare Pages <code>_headers</code></strong>, <strong>Nginx</strong>, and <strong>Express</strong> configs.</p>
+      <div class="sample-strip">
+        <span class="sample-lbl">Best-Practice Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('html_swr', this)">HTML Page (SWR + Edge CDN)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('static_immutable', this)">Hashed Static Assets (1-Yr Immutable)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('public_api', this)">Public Read API (Edge Cached)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('private_billing', this)">Private Dashboard (no-store)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('broken_conflict', this)">Conflicting Headers (Audit Demo)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Interactive Policy Builder</span>
+            <span style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono);">Updates Raw Header Auditor</span>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="resourceType">Resource Context (Audit Profile)</label>
+              <select id="resourceType" onchange="syncFromBuilder()">
+                <option value="html">HTML Document / Landing Page</option>
+                <option value="static">Versioned Static Asset (JS/CSS/IMG)</option>
+                <option value="api">JSON / REST API Response</option>
+                <option value="private">Authenticated / Private Data</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="visibilityMode">Cache Visibility Directive</label>
+              <select id="visibilityMode" onchange="syncFromBuilder()">
+                <option value="public">public (Browser + Shared CDN)</option>
+                <option value="private">private (Browser Only)</option>
+                <option value="no-store">no-store (Never Cache)</option>
+                <option value="none">(Omit visibility)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="maxAgeSec">Browser max-age (seconds)</label>
+              <input id="maxAgeSec" type="number" min="0" max="31536000" step="60" value="0" oninput="syncFromBuilder()">
+            </div>
+            <div class="field">
+              <label for="sMaxAgeSec">CDN / Shared s-maxage (seconds)</label>
+              <input id="sMaxAgeSec" type="number" min="0" max="31536000" step="60" value="300" oninput="syncFromBuilder()">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="swrSec">stale-while-revalidate (seconds)</label>
+              <input id="swrSec" type="number" min="0" max="86400" step="30" value="600" oninput="syncFromBuilder()">
+            </div>
+            <div class="field">
+              <label for="sieSec">stale-if-error (seconds)</label>
+              <input id="sieSec" type="number" min="0" max="604800" step="300" value="86400" oninput="syncFromBuilder()">
+            </div>
+          </div>
+
+          <div class="check-grid">
+            <label class="check-pill"><input id="chkNoCache" type="checkbox" onchange="syncFromBuilder()"> no-cache</label>
+            <label class="check-pill"><input id="chkMustReval" type="checkbox" checked onchange="syncFromBuilder()"> must-revalidate</label>
+            <label class="check-pill"><input id="chkImmutable" type="checkbox" onchange="syncFromBuilder()"> immutable</label>
+            <label class="check-pill"><input id="chkCdnHeader" type="checkbox" checked onchange="syncFromBuilder()"> CDN-Cache-Control</label>
+            <label class="check-pill"><input id="chkVaryEnc" type="checkbox" checked onchange="syncFromBuilder()"> Vary: Accept-Encoding</label>
+            <label class="check-pill"><input id="chkVaryAccept" type="checkbox" onchange="syncFromBuilder()"> Vary: Accept</label>
+          </div>
+
+          <div class="form-row" style="margin-bottom:0;">
+            <div class="field" style="margin-bottom:0;">
+              <label for="etagMode">ETag Validator Mode</label>
+              <select id="etagMode" onchange="syncFromBuilder()">
+                <option value="weak">Weak ETag (W/"...")</option>
+                <option value="strong">Strong ETag ("...")</option>
+                <option value="none">No ETag</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="etagSeed">Payload / Build Fingerprint Seed</label>
+              <input id="etagSeed" type="text" value="laabe-studio-v10.0-2026-12-08" oninput="syncFromBuilder()">
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Raw HTTP Headers (Editable Direct Parser / Auditor)</span>
+            <button type="button" class="btn btn-xs btn-primary" onclick="copyRawHeaders()">Copy Headers</button>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <textarea id="rawHeadersInput" spellcheck="false" oninput="auditFromRaw()"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Policy Readability &amp; Conflict Audit</span>
+            <span style="font-family:var(--font-mono);font-size:12px;font-weight:700;" id="gradeBadge">Grade S · 100/100</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">Cacheability</div>
+              <div class="kpi-val" id="kpiVerdict" style="font-size:15px;">EDGE+BRW</div>
+              <div class="kpi-sub" id="kpiEtagStatus">ETag present</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Browser TTL</div>
+              <div class="kpi-val" id="kpiBrowserTtl" style="color:var(--sky);">0s</div>
+              <div class="kpi-sub">Client fresh window</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Edge CDN TTL</div>
+              <div class="kpi-val" id="kpiCdnTtl" style="color:var(--emerald);">5m</div>
+              <div class="kpi-sub" id="kpiSwrSub">SWR +10m</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Audit Score</div>
+              <div class="kpi-val" id="kpiScore">100</div>
+              <div class="kpi-sub" id="kpiIssuesCount">0 conflicts</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap">
+            <svg id="ttlSvg" viewBox="0 0 660 156" width="100%" height="156" role="img" aria-label="Browser and Edge CDN Cache Lifecycle Timeline"></svg>
+          </div>
+
+          <div style="font-size:12.6px;color:var(--text-secondary);background:#0B1017;border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:14px;" id="humanSummary"></div>
+
+          <div class="finding-list" id="findingsList"></div>
+
+          <div class="card-title" style="margin-top:4px;">
+            <span>4. Ready-to-Deploy Server Snippets</span>
+            <div style="display:flex;gap:7px;">
+              <button type="button" class="btn btn-xs btn-primary" onclick="copyActiveSnippet()">Copy Snippet</button>
+              <button type="button" class="btn btn-xs" onclick="exportAuditJson()">Export JSON</button>
+            </div>
+          </div>
+          <div class="snippet-tabs" id="snippetTabs">
+            <button type="button" class="tab-btn active" onclick="setSnippetTab('cloudflare', this)">Cloudflare _headers</button>
+            <button type="button" class="tab-btn" onclick="setSnippetTab('nginx', this)">Nginx</button>
+            <button type="button" class="tab-btn" onclick="setSnippetTab('express', this)">Node / Express</button>
+            <button type="button" class="tab-btn" onclick="setSnippetTab('fastapi', this)">Python FastAPI</button>
+          </div>
+          <pre class="code-out" id="snippetOutput"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Audit Static SEO, Headers, Sitemaps &amp; Broken Links Across Your Whole Site</h2>
+        <p>Pair this HTTP cache policy builder with <strong>LS-27 SitePulse Pro ($89)</strong> for offline static site SEO &amp; sitemap validation and <strong>LS-25 APIGuard Pro ($89)</strong> for automated OpenAPI contract regression gates — zero SaaS lock-in.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=http_cache_control_builder#products" target="_blank" rel="noopener noreferrer">Get LS-27 SitePulse Pro ($89) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=http_cache_control_builder#products" target="_blank" rel="noopener noreferrer">Explore LS-25 APIGuard ($89)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 39: HTTP Cache-Control, ETag &amp; Vary Header Builder &amp; Auditor.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 56 Free Tools</a> &middot; <a href="./tool_34_robots_txt_sitemap_xml_generator_validator.html">Robots &amp; Sitemap</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast">Copied</div>
+
+  <script>
+    const PRESETS = {
+      html_swr: {
+        resourceType: "html",
+        visibility: "public",
+        maxAge: 0,
+        sMaxAge: 300,
+        swr: 600,
+        sie: 86400,
+        noCache: false,
+        mustReval: true,
+        immutable: false,
+        cdnHeader: true,
+        varyEnc: true,
+        varyAccept: false,
+        etagMode: "weak",
+        seed: "laabe-landing-v10.0"
+      },
+      static_immutable: {
+        resourceType: "static",
+        visibility: "public",
+        maxAge: 31536000,
+        sMaxAge: 31536000,
+        swr: 0,
+        sie: 0,
+        noCache: false,
+        mustReval: false,
+        immutable: true,
+        cdnHeader: false,
+        varyEnc: true,
+        varyAccept: false,
+        etagMode: "strong",
+        seed: "app.a8f31c9b.min.js"
+      },
+      public_api: {
+        resourceType: "api",
+        visibility: "public",
+        maxAge: 60,
+        sMaxAge: 300,
+        swr: 120,
+        sie: 3600,
+        noCache: false,
+        mustReval: false,
+        immutable: false,
+        cdnHeader: true,
+        varyEnc: true,
+        varyAccept: true,
+        etagMode: "weak",
+        seed: "catalog-json-rev42"
+      },
+      private_billing: {
+        resourceType: "private",
+        visibility: "no-store",
+        maxAge: 0,
+        sMaxAge: 0,
+        swr: 0,
+        sie: 0,
+        noCache: true,
+        mustReval: true,
+        immutable: false,
+        cdnHeader: false,
+        varyEnc: true,
+        varyAccept: false,
+        etagMode: "none",
+        seed: "user-session-view"
+      },
+      broken_conflict: {
+        rawOverride: [
+          "Cache-Control: public, private, no-store, max-age=3600, immutable",
+          "Vary: *"
+        ].join("\n"),
+        resourceType: "html"
+      }
+    };
+
+    let activeSnippet = "cloudflare";
+    let latestAudit = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function escapeHtml(str) {
+      return String(str === undefined || str === null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function fnv1aHex(input) {
+      let h1 = 0x811c9dc5;
+      let h2 = 0x9e3779b1;
+      const str = String(input || "default");
+      for (let i = 0; i < str.length; i++) {
+        const c = str.charCodeAt(i);
+        h1 ^= c;
+        h1 = Math.imul(h1, 0x01000193);
+        h2 ^= (c + i);
+        h2 = Math.imul(h2, 0x85ebca6b);
+      }
+      const p1 = (h1 >>> 0).toString(16).padStart(8, "0");
+      const p2 = (h2 >>> 0).toString(16).padStart(8, "0");
+      return p1 + p2;
+    }
+
+    function formatDuration(sec) {
+      const s = Math.max(0, Math.round(Number(sec) || 0));
+      if (s === 0) return "0s";
+      if (s < 60) return s + "s";
+      if (s < 3600) return (s % 60 === 0 ? (s / 60) + "m" : (s / 60).toFixed(1) + "m");
+      if (s < 86400) return (s % 3600 === 0 ? (s / 3600) + "h" : (s / 3600).toFixed(1) + "h");
+      const days = s / 86400;
+      return Number.isInteger(days) ? days + "d" : days.toFixed(1) + "d";
+    }
+
+    function buildCacheHeaders(cfg) {
+      const cc = [];
+      const cdn = [];
+
+      if (cfg.visibility === "no-store") {
+        cc.push("private");
+        cc.push("no-store");
+        if (cfg.noCache) cc.push("no-cache");
+        cc.push("max-age=0");
+        if (cfg.mustReval) cc.push("must-revalidate");
+      } else {
+        if (cfg.visibility === "public" || cfg.visibility === "private") cc.push(cfg.visibility);
+        if (cfg.noCache) cc.push("no-cache");
+        cc.push("max-age=" + Math.max(0, Math.round(Number(cfg.maxAge) || 0)));
+        if (!cfg.cdnHeader && cfg.visibility !== "private" && Number(cfg.sMaxAge) > 0) {
+          cc.push("s-maxage=" + Math.round(Number(cfg.sMaxAge)));
+        }
+        if (!cfg.cdnHeader && Number(cfg.swr) > 0) {
+          cc.push("stale-while-revalidate=" + Math.round(Number(cfg.swr)));
+        }
+        if (!cfg.cdnHeader && Number(cfg.sie) > 0) {
+          cc.push("stale-if-error=" + Math.round(Number(cfg.sie)));
+        }
+        if (cfg.mustReval) cc.push("must-revalidate");
+        if (cfg.immutable) cc.push("immutable");
+
+        if (cfg.cdnHeader && cfg.visibility !== "private") {
+          cdn.push("public");
+          if (Number(cfg.sMaxAge) > 0) cdn.push("s-maxage=" + Math.round(Number(cfg.sMaxAge)));
+          else cdn.push("max-age=" + Math.max(0, Math.round(Number(cfg.maxAge) || 0)));
+          if (Number(cfg.swr) > 0) cdn.push("stale-while-revalidate=" + Math.round(Number(cfg.swr)));
+          if (Number(cfg.sie) > 0) cdn.push("stale-if-error=" + Math.round(Number(cfg.sie)));
+        }
+      }
+
+      const lines = ["Cache-Control: " + cc.join(", ")];
+      if (cdn.length > 0) lines.push("CDN-Cache-Control: " + cdn.join(", "));
+
+      if (cfg.etagMode === "weak" || cfg.etagMode === "strong") {
+        const tag = fnv1aHex(cfg.seed || "laabe");
+        lines.push("ETag: " + (cfg.etagMode === "weak" ? 'W/"' + tag + '"' : '"' + tag + '"'));
+      }
+
+      const varyParts = [];
+      if (cfg.varyEnc) varyParts.push("Accept-Encoding");
+      if (cfg.varyAccept) varyParts.push("Accept");
+      if (varyParts.length > 0) lines.push("Vary: " + varyParts.join(", "));
+
+      return lines.join("\n");
+    }
+
+    function parseDirectives(headerVal) {
+      const map = {};
+      if (!headerVal) return map;
+      String(headerVal).split(",").forEach(part => {
+        const token = part.trim();
+        if (!token) return;
+        const eq = token.indexOf("=");
+        if (eq === -1) {
+          map[token.toLowerCase()] = true;
+        } else {
+          const k = token.slice(0, eq).trim().toLowerCase();
+          const vRaw = token.slice(eq + 1).trim().replace(/^"|"$/g, "");
+          const n = Number(vRaw);
+          map[k] = Number.isFinite(n) && vRaw !== "" ? n : vRaw;
+        }
+      });
+      return map;
+    }
+
+    function parseAndAuditCacheHeaders(rawText, resourceType) {
+      const headers = {};
+      const lines = String(rawText || "").split(/\r?\n/);
+      lines.forEach(rawLine => {
+        const line = rawLine.trim();
+        if (!line) return;
+        const colon = line.indexOf(":");
+        if (colon === -1) {
+          headers["cache-control"] = line;
+        } else {
+          const name = line.slice(0, colon).trim().toLowerCase();
+          const val = line.slice(colon + 1).trim();
+          headers[name] = headers[name] ? headers[name] + ", " + val : val;
+        }
+      });
+
+      const cc = parseDirectives(headers["cache-control"]);
+      const cdn = parseDirectives(headers["cdn-cache-control"]);
+      const etag = headers["etag"] || "";
+      const vary = headers["vary"] || "";
+      const varyTokens = vary ? vary.split(",").map(v => v.trim().toLowerCase()).filter(Boolean) : [];
+
+      const findings = [];
+      let score = 100;
+      const addFinding = (severity, code, text, penalty) => {
+        findings.push({ severity, code, text });
+        score -= penalty;
+      };
+
+      const hasCC = Boolean(headers["cache-control"]);
+      if (!hasCC) {
+        addFinding("error", "MISSING_CC", "Missing Cache-Control header — browsers will apply unpredictable heuristic caching.", 35);
+      }
+
+      if (cc["public"] && cc["private"]) {
+        addFinding("error", "CONFLICT_VISIBILITY", "Conflicting directives: both `public` and `private` are set.", 30);
+      }
+      if (cc["no-store"] && (cc["public"] || (typeof cc["max-age"] === "number" && cc["max-age"] > 0) || cc["immutable"])) {
+        addFinding("error", "CONFLICT_NO_STORE", "`no-store` conflicts with `public`, positive `max-age`, or `immutable`.", 30);
+      }
+      if (cc["immutable"] && (cc["no-cache"] || cc["max-age"] === 0)) {
+        addFinding("error", "CONFLICT_IMMUTABLE", "`immutable` should only pair with long positive `max-age` on fingerprinted assets, not `no-cache` or `max-age=0`.", 25);
+      }
+      if (varyTokens.indexOf("*") !== -1 && (cc["public"] || (typeof cc["max-age"] === "number" && cc["max-age"] > 0) || !cc["no-store"])) {
+        addFinding("error", "VARY_STAR", "`Vary: *` invalidates shared CDN caching for every request.", 25);
+      }
+      if (cc["public"] && (varyTokens.indexOf("authorization") !== -1 || varyTokens.indexOf("cookie") !== -1)) {
+        addFinding("warn", "PUBLIC_SENSITIVE_VARY", "`public` combined with `Vary: Authorization/Cookie` risks cache fragmentation or unintended sharing.", 15);
+      }
+      if (resourceType === "html" && cc["immutable"]) {
+        addFinding("warn", "HTML_IMMUTABLE", "HTML entry documents should avoid `immutable` so visitors receive new deploys promptly.", 15);
+      }
+      if (resourceType === "private" && !cc["no-store"] && !cc["private"]) {
+        addFinding("error", "PRIVATE_EXPOSURE", "Authenticated/private resources should declare `private` or `no-store`.", 30);
+      }
+      if (resourceType === "static" && !cc["no-store"] && (typeof cc["max-age"] !== "number" || cc["max-age"] < 86400)) {
+        addFinding("warn", "SHORT_STATIC_TTL", "Versioned static assets benefit from `max-age=31536000, immutable` for zero repeat-visit fetches.", 10);
+      }
+      if (!cc["no-store"] && !etag) {
+        addFinding("warn", "NO_ETAG", "No `ETag` header found — conditional `304 Not Modified` revalidation is disabled.", 8);
+      }
+      if (!cc["no-store"] && varyTokens.indexOf("accept-encoding") === -1) {
+        addFinding("warn", "NO_VARY_ENCODING", "Consider `Vary: Accept-Encoding` so Brotli/Gzip variants do not collide in shared caches.", 5);
+      }
+
+      score = Math.max(0, Math.min(100, score));
+      const errors = findings.filter(f => f.severity === "error").length;
+      const warnings = findings.filter(f => f.severity === "warn").length;
+      if (errors === 0 && warnings === 0) {
+        findings.push({ severity: "ok", code: "CLEAN_POLICY", text: "Zero conflicts detected. Policy aligns cleanly with RFC 9111 & CDN best practices." });
+      }
+
+      const browserTtl = cc["no-store"] ? 0 : (typeof cc["max-age"] === "number" ? cc["max-age"] : 0);
+      let cdnTtl = 0;
+      if (!cc["no-store"] && !cc["private"]) {
+        if (typeof cdn["s-maxage"] === "number") cdnTtl = cdn["s-maxage"];
+        else if (typeof cdn["max-age"] === "number") cdnTtl = cdn["max-age"];
+        else if (typeof cc["s-maxage"] === "number") cdnTtl = cc["s-maxage"];
+        else cdnTtl = browserTtl;
+      }
+      const swr = Number(cdn["stale-while-revalidate"] || cc["stale-while-revalidate"] || 0);
+      const sie = Number(cdn["stale-if-error"] || cc["stale-if-error"] || 0);
+
+      let verdict = "EDGE + BROWSER";
+      if (cc["no-store"]) verdict = "NO-STORE";
+      else if (cc["private"]) verdict = "BROWSER ONLY";
+      else if (browserTtl === 0 && cdnTtl > 0) verdict = "EDGE ONLY (304 BRW)";
+      else if (browserTtl === 0 && cdnTtl === 0) verdict = "REVALIDATE ALWAYS";
+
+      const grade = score >= 95 ? "S" : (score >= 85 ? "A" : (score >= 70 ? "B" : (score >= 50 ? "C" : "F")));
+      const humanSummary = cc["no-store"]
+        ? "Response is strictly uncached in both browsers and shared CDNs (`no-store`). Ideal for private billing, user dashboards, and dynamic checkout states."
+        : "Browser serves fresh for " + formatDuration(browserTtl) +
+          (cdnTtl > 0 ? "; Edge CDN serves fresh for " + formatDuration(cdnTtl) : "; Edge CDN does not cache fresh copies") +
+          (swr > 0 ? ", plus " + formatDuration(swr) + " background stale-while-revalidate" : "") +
+          (etag ? ", with " + (etag.startsWith("W/") ? "Weak" : "Strong") + " ETag conditional 304 validation." : ".");
+
+      return {
+        headers,
+        directives: cc,
+        cdnDirectives: cdn,
+        etag,
+        vary,
+        browserTtl,
+        cdnTtl,
+        swr,
+        sie,
+        verdict,
+        score,
+        grade,
+        errors,
+        warnings,
+        findings,
+        humanSummary
+      };
+    }
+
+    function buildServerSnippets(headersObj, resourceType) {
+      const pairs = Object.keys(headersObj).map(k => {
+        const proper = k === "etag" ? "ETag"
+          : (k === "cdn-cache-control" ? "CDN-Cache-Control"
+          : (k === "cache-control" ? "Cache-Control" : "Vary"));
+        return [proper, headersObj[k]];
+      });
+      const routeGlob = resourceType === "static" ? "/assets/*" : (resourceType === "api" ? "/api/*" : "/*.html");
+
+      const cloudflare = [routeGlob, ...pairs.map(([k, v]) => "  " + k + ": " + v)].join("\n");
+      const nginx = [
+        "location ~* " + (resourceType === "static" ? "\\.(js|css|woff2|svg|png)$" : "\\.html$") + " {",
+        ...pairs.map(([k, v]) => '  add_header ' + k + ' "' + v.replace(/"/g, '\\"') + '" always;'),
+        "}"
+      ].join("\n");
+      const express = [
+        'app.use("' + routeGlob.replace("*", "") + '", (req, res, next) => {',
+        ...pairs.map(([k, v]) => '  res.setHeader("' + k + '", ' + JSON.stringify(v) + ');'),
+        "  next();",
+        "});"
+      ].join("\n");
+      const fastapi = [
+        "@app.middleware(\"http\")",
+        "async def apply_cache_headers(request, call_next):",
+        "    response = await call_next(request)",
+        ...pairs.map(([k, v]) => '    response.headers["' + k + '"] = ' + JSON.stringify(v)),
+        "    return response"
+      ].join("\n");
+
+      return { cloudflare, nginx, express, fastapi };
+    }
+
+    function renderTtlSvg(audit) {
+      const svg = document.getElementById("ttlSvg");
+      if (!svg) return;
+      const totalSpan = Math.max(1, audit.browserTtl, audit.cdnTtl + audit.swr, 60);
+      const scale = v => Math.min(440, Math.round((v / totalSpan) * 440));
+      const brwW = scale(audit.browserTtl);
+      const cdnW = scale(audit.cdnTtl);
+      const swrW = Math.min(440 - cdnW, scale(audit.swr));
+
+      svg.innerHTML =
+        '<text x="14" y="20" fill="#F5F7FA" font-size="11.6" font-weight="700" font-family="ui-monospace, monospace">Cache Lifecycle Timeline (Browser vs Edge CDN + SWR)</text>' +
+        '<text x="14" y="54" fill="#A6B0C2" font-size="11.2" font-family="ui-monospace, monospace">Browser Fresh</text>' +
+        '<rect x="132" y="42" width="440" height="16" rx="5" fill="rgba(255,255,255,0.06)"/>' +
+        '<rect x="132" y="42" width="' + Math.max(brwW, audit.browserTtl > 0 ? 6 : 0) + '" height="16" rx="5" fill="#60A5FA"/>' +
+        '<text x="582" y="54" fill="#60A5FA" font-size="11.2" font-weight="700" font-family="ui-monospace, monospace">' + formatDuration(audit.browserTtl) + '</text>' +
+
+        '<text x="14" y="90" fill="#A6B0C2" font-size="11.2" font-family="ui-monospace, monospace">Edge CDN + SWR</text>' +
+        '<rect x="132" y="78" width="440" height="16" rx="5" fill="rgba(255,255,255,0.06)"/>' +
+        '<rect x="132" y="78" width="' + Math.max(cdnW, audit.cdnTtl > 0 ? 6 : 0) + '" height="16" rx="5" fill="#4ADE80"/>' +
+        (swrW > 0 ? '<rect x="' + (132 + cdnW) + '" y="78" width="' + Math.max(6, swrW) + '" height="16" rx="3" fill="#F3CF8A"/>' : '') +
+        '<text x="582" y="90" fill="#4ADE80" font-size="11.2" font-weight="700" font-family="ui-monospace, monospace">' + formatDuration(audit.cdnTtl) + (audit.swr > 0 ? ' +' + formatDuration(audit.swr) : '') + '</text>' +
+
+        '<rect x="132" y="118" width="10" height="10" rx="2" fill="#60A5FA"/>' +
+        '<text x="147" y="127" fill="#A6B0C2" font-size="10.8" font-family="ui-monospace, monospace">Browser Fresh</text>' +
+        '<rect x="262" y="118" width="10" height="10" rx="2" fill="#4ADE80"/>' +
+        '<text x="277" y="127" fill="#A6B0C2" font-size="10.8" font-family="ui-monospace, monospace">CDN Fresh</text>' +
+        '<rect x="372" y="118" width="10" height="10" rx="2" fill="#F3CF8A"/>' +
+        '<text x="387" y="127" fill="#A6B0C2" font-size="10.8" font-family="ui-monospace, monospace">SWR Grace</text>' +
+        '<text x="488" y="127" fill="#768298" font-size="10.8" font-family="ui-monospace, monospace">SIE: ' + formatDuration(audit.sie) + '</text>';
+    }
+
+    function syncFromBuilder() {
+      const cfg = {
+        visibility: document.getElementById("visibilityMode").value,
+        maxAge: Number(document.getElementById("maxAgeSec").value) || 0,
+        sMaxAge: Number(document.getElementById("sMaxAgeSec").value) || 0,
+        swr: Number(document.getElementById("swrSec").value) || 0,
+        sie: Number(document.getElementById("sieSec").value) || 0,
+        noCache: document.getElementById("chkNoCache").checked,
+        mustReval: document.getElementById("chkMustReval").checked,
+        immutable: document.getElementById("chkImmutable").checked,
+        cdnHeader: document.getElementById("chkCdnHeader").checked,
+        varyEnc: document.getElementById("chkVaryEnc").checked,
+        varyAccept: document.getElementById("chkVaryAccept").checked,
+        etagMode: document.getElementById("etagMode").value,
+        seed: document.getElementById("etagSeed").value
+      };
+      document.getElementById("rawHeadersInput").value = buildCacheHeaders(cfg);
+      auditFromRaw();
+    }
+
+    function auditFromRaw() {
+      const raw = document.getElementById("rawHeadersInput").value;
+      const resourceType = document.getElementById("resourceType").value;
+      const audit = parseAndAuditCacheHeaders(raw, resourceType);
+      latestAudit = { audit, snippets: buildServerSnippets(audit.headers, resourceType) };
+
+      const gb = document.getElementById("gradeBadge");
+      gb.textContent = "Grade " + audit.grade + " · " + audit.score + "/100";
+      gb.style.color = audit.score >= 85 ? "var(--emerald)" : (audit.score >= 65 ? "var(--amber)" : "var(--rose)");
+
+      document.getElementById("kpiVerdict").textContent = audit.verdict;
+      document.getElementById("kpiEtagStatus").textContent = audit.etag ? (audit.etag.startsWith("W/") ? "Weak ETag" : "Strong ETag") : "No ETag";
+      document.getElementById("kpiBrowserTtl").textContent = formatDuration(audit.browserTtl);
+      document.getElementById("kpiCdnTtl").textContent = formatDuration(audit.cdnTtl);
+      document.getElementById("kpiSwrSub").textContent = audit.swr > 0 ? "SWR +" + formatDuration(audit.swr) : "No SWR window";
+      document.getElementById("kpiScore").textContent = audit.score + "/100";
+      document.getElementById("kpiScore").style.color = audit.score >= 85 ? "var(--emerald)" : (audit.score >= 65 ? "var(--amber)" : "var(--rose)");
+      document.getElementById("kpiIssuesCount").textContent = audit.errors + " err · " + audit.warnings + " warn";
+
+      document.getElementById("humanSummary").textContent = audit.humanSummary;
+      renderTtlSvg(audit);
+
+      document.getElementById("findingsList").innerHTML = audit.findings.map(f => {
+        const boxCls = f.severity === "error" ? "f-err" : (f.severity === "warn" ? "f-warn" : "f-ok");
+        const tagCls = f.severity === "error" ? "t-err" : (f.severity === "warn" ? "t-warn" : "t-ok");
+        return '<div class="finding ' + boxCls + '">' +
+          '<span class="f-tag ' + tagCls + '">' + f.severity.toUpperCase() + '</span>' +
+          '<span>' + escapeHtml(f.text) + '</span>' +
+          '</div>';
+      }).join("");
+
+      document.getElementById("snippetOutput").textContent = latestAudit.snippets[activeSnippet] || "";
+    }
+
+    function setSnippetTab(tab, btn) {
+      activeSnippet = tab;
+      document.querySelectorAll("#snippetTabs .tab-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      if (latestAudit) {
+        document.getElementById("snippetOutput").textContent = latestAudit.snippets[activeSnippet] || "";
+      }
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("resourceType").value = p.resourceType;
+      if (p.rawOverride) {
+        document.getElementById("rawHeadersInput").value = p.rawOverride;
+        auditFromRaw();
+        return;
+      }
+      document.getElementById("visibilityMode").value = p.visibility;
+      document.getElementById("maxAgeSec").value = p.maxAge;
+      document.getElementById("sMaxAgeSec").value = p.sMaxAge;
+      document.getElementById("swrSec").value = p.swr;
+      document.getElementById("sieSec").value = p.sie;
+      document.getElementById("chkNoCache").checked = p.noCache;
+      document.getElementById("chkMustReval").checked = p.mustReval;
+      document.getElementById("chkImmutable").checked = p.immutable;
+      document.getElementById("chkCdnHeader").checked = p.cdnHeader;
+      document.getElementById("chkVaryEnc").checked = p.varyEnc;
+      document.getElementById("chkVaryAccept").checked = p.varyAccept;
+      document.getElementById("etagMode").value = p.etagMode;
+      document.getElementById("etagSeed").value = p.seed;
+      syncFromBuilder();
+    }
+
+    function copyRawHeaders() {
+      navigator.clipboard.writeText(document.getElementById("rawHeadersInput").value)
+        .then(() => showToast("Copied HTTP Cache headers"));
+    }
+
+    function copyActiveSnippet() {
+      navigator.clipboard.writeText(document.getElementById("snippetOutput").textContent)
+        .then(() => showToast("Copied " + activeSnippet + " config snippet"));
+    }
+
+    function exportAuditJson() {
+      if (!latestAudit) return;
+      const blob = new Blob([JSON.stringify(latestAudit.audit, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "laabe_http_cache_policy_audit.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported laabe_http_cache_policy_audit.json");
+    }
+
+    if (typeof document !== "undefined") {
+      loadPreset("html_swr");
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline robots.txt AI Crawler Policy Generator &amp; Path Conflict Simulator — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline RFC 9309 robots.txt path matcher, AI crawler policy conflict detector (GPTBot, ClaudeBot, Google-Extended, OAI-SearchBot, PerplexityBot, CCBot, Bytespider), and compliant robots.txt generator — Tool 97 of the 100-Tool 25x4 Matrix v25.0.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline robots.txt AI Crawler Policy Generator &amp; Conflict Simulator — Laabe Studio">
+  <meta property="og:description" content="Simulate RFC 9309 robots.txt longest-match decisions across 12 search and AI crawlers, catch rule shadowing and blocked assets, and generate compliant AI crawler policies locally.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline robots.txt AI Crawler Policy Generator and Path Conflict Simulator",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How can I allow AI search citations while blocking LLM pre-training crawlers in robots.txt?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Separate User-agent groups let you Disallow training scrapers such as GPTBot, Google-Extended, CCBot, Bytespider, and Meta-ExternalAgent while explicitly allowing search and live-citation bots like Googlebot, Bingbot, OAI-SearchBot, and PerplexityBot."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does RFC 9309 resolve conflicting Allow and Disallow directives?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Per RFC 9309, crawlers first select the most specific matching User-agent group (never inheriting rules from User-agent: * once a specific group exists), then pick the longest matching path pattern, with Allow taking precedence on equal-length ties."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why should Sitemap URLs use absolute HTTPS links and avoid blocking CSS/JS assets?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Search engines require absolute HTTPS Sitemap URLs in robots.txt and need access to CSS/JS assets to render pages accurately for indexing and Core Web Vitals evaluation."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.16), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(96, 165, 250, 0.09), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.12);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.22fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 10.4px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .bot-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
+    @media (max-width: 600px) { .bot-grid { grid-template-columns: 1fr; } }
+    .bot-item {
+      background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 9px;
+      padding: 7px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.4px;
+    }
+    .bot-item select { width: auto; min-width: 96px; padding: 4px 6px; font-size: 11px; }
+    input[type="text"], select, textarea {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 9px; color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 11.3px; padding: 8px 10px; outline: none;
+    }
+    textarea { min-height: 215px; resize: vertical; line-height: 1.42; }
+    input:focus, select:focus, textarea:focus { border-color: var(--gold-500); }
+    .gauge-row { display: grid; grid-template-columns: 200px 1fr; gap: 14px; align-items: center; margin-bottom: 14px; }
+    @media (max-width: 660px) { .gauge-row { grid-template-columns: 1fr; } }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px; display: flex; justify-content: center; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 14px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.6px; color: var(--text-secondary); margin-top: 2px; }
+    .table-wrap { overflow-x: auto; max-height: 245px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    th, td { padding: 6px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: middle; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); word-break: break-all; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 9.8px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.22); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .b-warn { background: rgba(251, 191, 36, 0.22); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.45); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); }
+    .b-info { background: rgba(96, 165, 250, 0.18); color: var(--sky); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.16), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 720px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 100 Tools</a>
+        <a href="./tool_95_csp_report_uri_violation_analyzer.html">CSP Analyzer</a>
+        <a href="./tool_98_semver_pep440_range_resolver.html">SemVer / PEP 440</a>
+        <a href="./tool_100_laabe_100th_offline_security_posture_scorecard.html">100th Posture Scorecard</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=robots_txt_ai_crawler_policy_generator#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-27 SitePulse ($89) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 97 &middot; 25&times;4 Matrix (v25.0) &middot; AI Crawler Policy &amp; robots.txt Simulator</span>
+        <span class="pill pill-privacy">RFC 9309 Longest-Match &middot; 12 Crawlers &middot; 100% Offline</span>
+      </div>
+      <h1>Offline <code>robots.txt</code> Path Simulator, AI Crawler Conflict Detector &amp; Policy Generator</h1>
+      <p>Design and simulate <strong>RFC 9309 <code>robots.txt</code></strong> policies for the AI-search era locally. Fine-tune <strong>AI Training Bots</strong> (<code>GPTBot</code>, <code>ClaudeBot</code>, <code>Google-Extended</code>, <code>CCBot</code>, <code>Bytespider</code>, <code>Meta-ExternalAgent</code>) separately from <strong>Search &amp; Citation Bots</strong> (<code>Googlebot</code>, <code>Bingbot</code>, <code>OAI-SearchBot</code>, <code>PerplexityBot</code>), catch rule-shadowing conflicts across <strong>10 rules (RBA001&ndash;RBA010)</strong>, and test exact Allow/Disallow verdicts across custom routes.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud SEO &amp; AI Governance:</strong> Validate pre-launch sitemap links, private admin paths, and AI scraping policies completely locally.</span>
+        <span id="rbaBadge" style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">RFC 9309 SIMULATOR READY</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">AI Policy Presets:</span>
+        <button type="button" class="chip-btn active" onclick="applyPreset('balanced_ai_search', this)">Balanced: Allow AI Search &amp; Citations, Block Training</button>
+        <button type="button" class="chip-btn" onclick="applyPreset('zero_ai_lockout', this)">Strict: Block All AI Training &amp; AI Search Bots</button>
+        <button type="button" class="chip-btn" onclick="applyPreset('conflict_broken', this)">CRITICAL Conflicts (Shadowed Wildcard + Blocked CSS + Bad Sitemap)</button>
+        <button type="button" class="chip-btn" onclick="applyPreset('open_docs_hub', this)">Open Docs &amp; Public Knowledge Hub</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. AI Crawler Policy Builder (Syncs to robots.txt)</span>
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--sky);">RFC 9309 Compliant</span>
+          </div>
+          <div class="field">
+            <label for="sitemapUrl">Canonical HTTPS Sitemap URL</label>
+            <input id="sitemapUrl" type="text" value="https://example.com/sitemap.xml" oninput="rebuildFromControls()">
+          </div>
+          <div class="field">
+            <label for="privatePaths">Protected Paths (Disallow for all bots, comma-separated)</label>
+            <input id="privatePaths" type="text" value="/admin/, /accounts/, /api/private/" oninput="rebuildFromControls()">
+          </div>
+          <div class="bot-grid" id="botControls"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+            <button type="button" class="btn btn-primary" onclick="rebuildFromControls()">Generate robots.txt</button>
+            <button type="button" class="btn" onclick="copyRobots()">Copy robots.txt</button>
+            <button type="button" class="btn" onclick="downloadRobots()">Download robots.txt</button>
+            <button type="button" class="btn" onclick="downloadMdReport()">Export .md Audit</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Live <code>robots.txt</code> Editor &amp; Test Paths</span>
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--gold-400);">Direct Manual Override Supported</span>
+          </div>
+          <div class="field">
+            <label for="robotsEditor">robots.txt Content (Edit or Paste Any Existing File)</label>
+            <textarea id="robotsEditor" spellcheck="false" oninput="runSimulation()"></textarea>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="testPaths">Test URL Paths (one per line)</label>
+            <textarea id="testPaths" style="min-height:110px;" spellcheck="false" oninput="runSimulation()">/
+/docs/api
+/pricing
+/assets/main.css
+/accounts/billing
+/admin/panel</textarea>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Policy Hygiene Score &amp; Crawler Coverage</span>
+            <span id="policyBadge" class="badge b-pass">COMPLIANT</span>
+          </div>
+          <div class="gauge-row">
+            <div class="svg-wrap" id="gaugeWrap"></div>
+            <div class="kpi-grid">
+              <div class="kpi">
+                <div class="kpi-lbl">Search Bots Allowed</div>
+                <div class="kpi-val" id="kpiSearch">-</div>
+                <div class="kpi-sub">Googlebot / Bingbot</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">AI Search Allowed</div>
+                <div class="kpi-val" id="kpiAiSearch">-</div>
+                <div class="kpi-sub">OAI-Search / Perplexity</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">AI Training Blocked</div>
+                <div class="kpi-val" id="kpiAiTrain">-</div>
+                <div class="kpi-sub">GPTBot / Claude / CCBot</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-lbl">Private Routes Guarded</div>
+                <div class="kpi-val" id="kpiPriv">-</div>
+                <div class="kpi-sub">/admin/ &amp; /accounts/</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">RFC 9309 Multi-Crawler Path Simulation Matrix</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Crawler</th>
+                  <th>Role</th>
+                  <th id="thP0">/</th>
+                  <th id="thP1">/docs/api</th>
+                  <th id="thP2">/assets/main.css</th>
+                  <th id="thP3">/admin/panel</th>
+                </tr>
+              </thead>
+              <tbody id="matrixBody"></tbody>
+            </table>
+          </div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">10-Rule Policy Conflict &amp; SEO Audit (RBA001&ndash;RBA010)</div>
+          <div class="table-wrap" style="margin-bottom:0;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:76px;">Rule</th>
+                  <th style="width:86px;">Status</th>
+                  <th>Conflict / SEO Finding</th>
+                </tr>
+              </thead>
+              <tbody id="checksBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate Static Site SEO, Sitemap &amp; Broken-Link Quality Gates Before Every Deploy</h2>
+        <p>Pair this offline AI-crawler policy generator with <strong>LS-27 SitePulse Pro ($89)</strong> for zero-dependency Python sitemap, canonical, robots.txt, and dead-link CI checks, or unlock all 50+ engineering toolkits and 500+ assets in the <strong>LS-57 500-SKU Enterprise Vault ($399)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/5kQ9AV66P3FVfB99XNfQI0q" target="_blank" rel="noopener noreferrer">Direct Checkout LS-27 ($89) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/5kQ8wRan50tJex5c5VfQI0U" target="_blank" rel="noopener noreferrer">Explore LS-57 Vault ($399) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 97: Offline robots.txt AI Crawler Policy Generator (25&times;4 Matrix v25.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 100 Free Tools</a> &middot; <a href="./tool_98_semver_pep440_range_resolver.html">Tool 98: SemVer &amp; PEP 440</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const CRAWLERS = [
+      { id: "Googlebot", role: "Search", defaultPolicy: "allow" },
+      { id: "Bingbot", role: "Search", defaultPolicy: "allow" },
+      { id: "OAI-SearchBot", role: "AI Search", defaultPolicy: "allow" },
+      { id: "PerplexityBot", role: "AI Search", defaultPolicy: "allow" },
+      { id: "Claude-SearchBot", role: "AI Search", defaultPolicy: "allow" },
+      { id: "GPTBot", role: "AI Training", defaultPolicy: "block" },
+      { id: "ClaudeBot", role: "AI Training", defaultPolicy: "block" },
+      { id: "Google-Extended", role: "AI Training", defaultPolicy: "block" },
+      { id: "CCBot", role: "AI Training", defaultPolicy: "block" },
+      { id: "Bytespider", role: "AI Training", defaultPolicy: "block" },
+      { id: "Meta-ExternalAgent", role: "AI Training", defaultPolicy: "block" },
+      { id: "Applebot-Extended", role: "AI Training", defaultPolicy: "block" }
+    ];
+
+    let lastSim = null;
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function initBotControls() {
+      document.getElementById("botControls").innerHTML = CRAWLERS.map(b =>
+        '<div class="bot-item"><div><strong class="mono">' + escapeHtml(b.id) + '</strong><br><span style="color:var(--text-muted);font-size:10px;">' + escapeHtml(b.role) + '</span></div>' +
+        '<select id="bot_' + escapeHtml(b.id) + '" onchange="rebuildFromControls()">' +
+        '<option value="allow"' + (b.defaultPolicy === "allow" ? " selected" : "") + '>Allow</option>' +
+        '<option value="block"' + (b.defaultPolicy === "block" ? " selected" : "") + '>Disallow /</option>' +
+        '</select></div>'
+      ).join("");
+    }
+
+    function rebuildFromControls() {
+      const sitemap = document.getElementById("sitemapUrl").value.trim();
+      const priv = document.getElementById("privatePaths").value.split(",").map(s => s.trim()).filter(Boolean);
+      const blocked = [];
+      const allowedExplicit = [];
+      for (const b of CRAWLERS) {
+        const el = document.getElementById("bot_" + b.id);
+        const val = el ? el.value : b.defaultPolicy;
+        if (val === "block") blocked.push(b.id);
+        else if (b.role === "AI Search") allowedExplicit.push(b.id);
+      }
+
+      const lines = [
+        "# Generated offline by Laabe Studio Tool 97 (RFC 9309 Compliant)",
+        "User-agent: *",
+        "Allow: /"
+      ];
+      for (const p of priv) lines.push("Disallow: " + (p.startsWith("/") ? p : "/" + p));
+
+      if (allowedExplicit.length) {
+        lines.push("");
+        lines.push("# Explicitly Allow AI Search & Live Citation Bots");
+        for (const bot of allowedExplicit) lines.push("User-agent: " + bot);
+        lines.push("Allow: /");
+        for (const p of priv) lines.push("Disallow: " + (p.startsWith("/") ? p : "/" + p));
+      }
+
+      if (blocked.length) {
+        lines.push("");
+        lines.push("# Block AI Model Training / Bulk Scrapers");
+        for (const bot of blocked) lines.push("User-agent: " + bot);
+        lines.push("Disallow: /");
+      }
+
+      if (sitemap) {
+        lines.push("");
+        lines.push("Sitemap: " + sitemap);
+      }
+
+      document.getElementById("robotsEditor").value = lines.join("\n");
+      runSimulation();
+    }
+
+    function parseRobots(text) {
+      const groups = [];
+      const sitemaps = [];
+      const unknownDirectives = [];
+      let current = null;
+      let seenRuleInGroup = false;
+
+      for (const rawLine of text.split(/\r?\n/)) {
+        const clean = rawLine.replace(/#.*$/, "").trim();
+        if (!clean) continue;
+        const idx = clean.indexOf(":");
+        if (idx === -1) continue;
+        const key = clean.slice(0, idx).trim().toLowerCase();
+        const val = clean.slice(idx + 1).trim();
+        if (key === "user-agent") {
+          if (!current || seenRuleInGroup) {
+            current = { agents: [], rules: [], crawlDelay: null };
+            groups.push(current);
+            seenRuleInGroup = false;
+          }
+          current.agents.push(val.toLowerCase());
+        } else if (key === "allow" || key === "disallow") {
+          if (!current) {
+            current = { agents: ["*"], rules: [], crawlDelay: null };
+            groups.push(current);
+          }
+          seenRuleInGroup = true;
+          if (val !== "") current.rules.push({ type: key, pattern: val });
+        } else if (key === "sitemap") {
+          sitemaps.push(val);
+        } else if (key === "crawl-delay") {
+          if (current) current.crawlDelay = val;
+        } else {
+          unknownDirectives.push(key);
+        }
+      }
+      return { groups, sitemaps, unknownDirectives };
+    }
+
+    function matchPattern(pattern, path) {
+      const anchored = pattern.endsWith("$");
+      const rawPat = anchored ? pattern.slice(0, -1) : pattern;
+      const escaped = rawPat.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
+      const re = new RegExp("^" + escaped + (anchored ? "$" : ""));
+      return re.test(path);
+    }
+
+    function evaluateBotPath(parsed, botName, path) {
+      const lc = botName.toLowerCase();
+      let specific = null;
+      let wildcard = null;
+      for (const g of parsed.groups) {
+        if (g.agents.includes(lc)) {
+          specific = specific ? { rules: specific.rules.concat(g.rules) } : { rules: g.rules.slice() };
+        }
+        if (g.agents.includes("*")) {
+          wildcard = wildcard ? { rules: wildcard.rules.concat(g.rules) } : { rules: g.rules.slice() };
+        }
+      }
+      const active = specific || wildcard;
+      if (!active || active.rules.length === 0) return { allowed: true, matched: "(default allow)" };
+
+      let best = null;
+      for (const r of active.rules) {
+        if (matchPattern(r.pattern, path)) {
+          if (!best || r.pattern.length > best.pattern.length || (r.pattern.length === best.pattern.length && r.type === "allow")) {
+            best = r;
+          }
+        }
+      }
+      if (!best) return { allowed: true, matched: "(no rule match)" };
+      return { allowed: best.type === "allow", matched: best.type + ": " + best.pattern };
+    }
+
+    function renderGauge(score, grade) {
+      const r = 64;
+      const circ = 2 * Math.PI * r;
+      const offset = circ * (1 - Math.max(0, Math.min(100, score)) / 100);
+      const color = score >= 85 ? "#4ADE80" : score >= 65 ? "#FBBF24" : "#F87171";
+      return [
+        '<svg width="176" height="156" viewBox="0 0 176 156" xmlns="http://www.w3.org/2000/svg">',
+        '<circle cx="88" cy="80" r="' + r + '" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="12"/>',
+        '<circle cx="88" cy="80" r="' + r + '" fill="none" stroke="' + color + '" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + circ.toFixed(2) + '" stroke-dashoffset="' + offset.toFixed(2) + '" transform="rotate(-90 88 80)"/>',
+        '<text x="88" y="74" text-anchor="middle" fill="#F5F7FA" font-size="28" font-weight="800" font-family="ui-monospace,monospace">' + score + '</text>',
+        '<text x="88" y="96" text-anchor="middle" fill="' + color + '" font-size="13" font-weight="700" font-family="ui-monospace,monospace">GRADE ' + grade + '</text>',
+        '<text x="88" y="118" text-anchor="middle" fill="#768298" font-size="9.5" font-family="sans-serif">POLICY SCORE / 100</text>',
+        '</svg>'
+      ].join("");
+    }
+
+    function runSimulation() {
+      const raw = document.getElementById("robotsEditor").value;
+      const paths = document.getElementById("testPaths").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const cols = [paths[0] || "/", paths[1] || "/docs/api", paths[2] || "/assets/main.css", paths[paths.length - 1] || "/admin/panel"];
+      document.getElementById("thP0").textContent = cols[0];
+      document.getElementById("thP1").textContent = cols[1];
+      document.getElementById("thP2").textContent = cols[2];
+      document.getElementById("thP3").textContent = cols[3];
+
+      const parsed = parseRobots(raw);
+      const checks = [];
+      let score = 100;
+      const addCheck = (id, status, penalty, msg) => {
+        checks.push({ id, status, msg });
+        score = Math.max(0, score - penalty);
+      };
+
+      const gRoot = evaluateBotPath(parsed, "Googlebot", "/");
+      const bRoot = evaluateBotPath(parsed, "Bingbot", "/");
+      if (!gRoot.allowed || !bRoot.allowed) addCheck("RBA001", "CRITICAL", 28, "Primary search crawler blocked on homepage (/): Googlebot=" + gRoot.allowed + ", Bingbot=" + bRoot.allowed + ".");
+      else addCheck("RBA001", "PASS", 0, "Googlebot and Bingbot can index root landing pages.");
+
+      const cssOk = evaluateBotPath(parsed, "Googlebot", "/assets/main.css").allowed;
+      if (!cssOk) addCheck("RBA002", "CRITICAL", 18, "Googlebot is blocked from rendering CSS/JS assets (/assets/main.css), hurting indexing and Core Web Vitals.");
+      else addCheck("RBA002", "PASS", 0, "Static CSS/JS rendering assets remain accessible to search crawlers.");
+
+      const hasWildcardGroup = parsed.groups.some(g => g.agents.includes("*"));
+      if (!hasWildcardGroup) addCheck("RBA003", "WARN", 10, "Missing fallback User-agent: * group; unlisted crawlers default to unrestricted crawling.");
+      else addCheck("RBA003", "PASS", 0, "Fallback User-agent: * baseline group defined.");
+
+      const adminBlocked = !evaluateBotPath(parsed, "Googlebot", "/admin/panel").allowed;
+      if (!adminBlocked) addCheck("RBA004", "WARN", 10, "Private route /admin/panel is not disallowed for search bots (note: also enforce real auth).");
+      else addCheck("RBA004", "PASS", 0, "Protected /admin/panel path is disallowed from crawler indexing.");
+
+      if (parsed.sitemaps.length === 0) {
+        addCheck("RBA005", "WARN", 8, "No Sitemap directive declared; add an absolute https:// Sitemap URL.");
+      } else if (parsed.sitemaps.some(s => !s.startsWith("https://"))) {
+        addCheck("RBA005", "CRITICAL", 14, "Sitemap URL must be an absolute https:// URL (" + parsed.sitemaps.join(", ") + ").");
+      } else {
+        addCheck("RBA005", "PASS", 0, "Valid HTTPS Sitemap declared: " + parsed.sitemaps[0]);
+      }
+
+      const specificNoPriv = [];
+      for (const g of parsed.groups) {
+        if (!g.agents.includes("*") && g.rules.some(r => r.type === "allow" && r.pattern === "/") && !g.rules.some(r => r.type === "disallow")) {
+          specificNoPriv.push(g.agents.join(","));
+        }
+      }
+      if (specificNoPriv.length > 0) {
+        addCheck("RBA006", "CRITICAL", 16, "RFC 9309 Rule-Shadowing bug: specific bot group (" + specificNoPriv.join("; ") + ") does NOT inherit Disallow rules from User-agent: * — repeat Disallow paths inside it!");
+      } else {
+        addCheck("RBA006", "PASS", 0, "No RFC 9309 User-agent shadowing leaks detected.");
+      }
+
+      const dupAgents = new Set();
+      const seenAgents = new Set();
+      for (const g of parsed.groups) {
+        for (const a of g.agents) {
+          if (seenAgents.has(a)) dupAgents.add(a);
+          seenAgents.add(a);
+        }
+      }
+      if (dupAgents.size > 0) addCheck("RBA007", "WARN", 8, "Duplicate User-agent groups found (" + [...dupAgents].join(", ") + "); merge into one canonical block.");
+      else addCheck("RBA007", "PASS", 0, "Zero duplicate User-agent blocks.");
+
+      const badDelay = parsed.groups.some(g => g.crawlDelay !== null && (Number.isNaN(Number(g.crawlDelay)) || Number(g.crawlDelay) > 30));
+      if (badDelay) addCheck("RBA008", "WARN", 8, "Invalid or excessive Crawl-delay (>30s); Googlebot ignores Crawl-delay and high values stall Bingbot.");
+      else addCheck("RBA008", "PASS", 0, "No harmful Crawl-delay directives.");
+
+      const aiTrainBots = CRAWLERS.filter(b => b.role === "AI Training");
+      const aiTrainBlocked = aiTrainBots.filter(b => !evaluateBotPath(parsed, b.id, "/").allowed).length;
+      addCheck("RBA009", "INFO", 0, "AI Training policy: " + aiTrainBlocked + "/" + aiTrainBots.length + " major training crawlers disallowed.");
+
+      if (parsed.unknownDirectives.length > 0) addCheck("RBA010", "WARN", 6, "Non-standard directives ignored by RFC 9309 parsers: " + [...new Set(parsed.unknownDirectives)].join(", ") + ".");
+      else addCheck("RBA010", "PASS", 0, "100% RFC 9309 standard directive syntax.");
+
+      const grade = score >= 95 ? "A+" : score >= 85 ? "A" : score >= 75 ? "B" : score >= 60 ? "C" : score >= 45 ? "D" : "F";
+      document.getElementById("gaugeWrap").innerHTML = renderGauge(score, grade);
+
+      const pb = document.getElementById("policyBadge");
+      pb.className = "badge " + (score >= 85 ? "b-pass" : score >= 65 ? "b-warn" : "b-crit");
+      pb.textContent = score >= 85 ? "RFC 9309 COMPLIANT" : score >= 65 ? "WARNINGS FOUND" : "CRITICAL CONFLICTS";
+
+      const searchAllowed = CRAWLERS.filter(b => b.role === "Search" && evaluateBotPath(parsed, b.id, "/").allowed).length;
+      const aiSearchAllowed = CRAWLERS.filter(b => b.role === "AI Search" && evaluateBotPath(parsed, b.id, "/").allowed).length;
+
+      document.getElementById("kpiSearch").textContent = searchAllowed + " / 2";
+      document.getElementById("kpiSearch").style.color = searchAllowed === 2 ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiAiSearch").textContent = aiSearchAllowed + " / 3";
+      document.getElementById("kpiAiTrain").textContent = aiTrainBlocked + " / " + aiTrainBots.length;
+      document.getElementById("kpiPriv").textContent = adminBlocked ? "GUARDED" : "EXPOSED";
+      document.getElementById("kpiPriv").style.color = adminBlocked ? "var(--emerald)" : "var(--amber)";
+
+      document.getElementById("matrixBody").innerHTML = CRAWLERS.map(b => {
+        const cells = cols.map(p => {
+          const ev = evaluateBotPath(parsed, b.id, p);
+          return '<td><span class="badge ' + (ev.allowed ? "b-pass" : "b-crit") + '">' + (ev.allowed ? "ALLOW" : "BLOCK") + '</span></td>';
+        }).join("");
+        return '<tr><td class="mono"><strong>' + escapeHtml(b.id) + '</strong></td><td><span class="badge b-info">' + escapeHtml(b.role) + '</span></td>' + cells + '</tr>';
+      }).join("");
+
+      document.getElementById("checksBody").innerHTML = checks.map(c => {
+        const cls = c.status === "PASS" ? "b-pass" : c.status === "CRITICAL" ? "b-crit" : c.status === "WARN" ? "b-warn" : "b-info";
+        return '<tr><td class="mono"><strong>' + escapeHtml(c.id) + '</strong></td><td><span class="badge ' + cls + '">' + escapeHtml(c.status) + '</span></td><td>' + escapeHtml(c.msg) + '</td></tr>';
+      }).join("");
+
+      const rb = document.getElementById("rbaBadge");
+      rb.textContent = "SCORE " + score + "/100 (" + grade + ") · " + aiTrainBlocked + "/7 AI TRAINING BLOCKED";
+      rb.style.color = score >= 85 ? "var(--emerald)" : score >= 65 ? "var(--amber)" : "var(--rose)";
+
+      lastSim = {
+        tool: "Tool 97: Offline robots.txt AI Crawler Policy Generator (v25.0)",
+        score,
+        grade,
+        checks,
+        robotsTxt: raw
+      };
+    }
+
+    function applyPreset(name, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      if (name === "balanced_ai_search") {
+        for (const b of CRAWLERS) {
+          const el = document.getElementById("bot_" + b.id);
+          if (el) el.value = b.role === "AI Training" ? "block" : "allow";
+        }
+        document.getElementById("sitemapUrl").value = "https://example.com/sitemap.xml";
+        document.getElementById("privatePaths").value = "/admin/, /accounts/, /api/private/";
+        rebuildFromControls();
+      } else if (name === "zero_ai_lockout") {
+        for (const b of CRAWLERS) {
+          const el = document.getElementById("bot_" + b.id);
+          if (el) el.value = b.role === "Search" ? "allow" : "block";
+        }
+        document.getElementById("sitemapUrl").value = "https://example.com/sitemap.xml";
+        document.getElementById("privatePaths").value = "/admin/, /accounts/, /api/private/";
+        rebuildFromControls();
+      } else if (name === "open_docs_hub") {
+        for (const b of CRAWLERS) {
+          const el = document.getElementById("bot_" + b.id);
+          if (el) el.value = "allow";
+        }
+        document.getElementById("sitemapUrl").value = "https://docs.example.com/sitemap.xml";
+        document.getElementById("privatePaths").value = "/admin/";
+        rebuildFromControls();
+      } else {
+        document.getElementById("robotsEditor").value = [
+          "# Broken robots.txt with shadowing and SEO bugs",
+          "User-agent: *",
+          "Disallow: /admin/",
+          "Disallow: /assets/",
+          "Crawl-delay: 120",
+          "",
+          "User-agent: OAI-SearchBot",
+          "Allow: /",
+          "",
+          "User-agent: GPTBot",
+          "Disallow: /",
+          "User-agent: GPTBot",
+          "Disallow: /docs/",
+          "",
+          "Sitemap: http://example.com/sitemap.xml"
+        ].join("\n");
+        runSimulation();
+      }
+    }
+
+    function copyRobots() {
+      navigator.clipboard.writeText(document.getElementById("robotsEditor").value).then(() => showToast("Copied robots.txt to clipboard"));
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadRobots() {
+      downloadFile("robots.txt", document.getElementById("robotsEditor").value, "text/plain");
+      showToast("Downloaded robots.txt");
+    }
+
+    function downloadMdReport() {
+      if (!lastSim) return;
+      const md = [
+        "# robots.txt & AI Crawler Policy Audit Report",
+        "- Score: " + lastSim.score + "/100 (Grade " + lastSim.grade + ")",
+        "",
+        "## Rules (RBA001-RBA010)",
+        ...lastSim.checks.map(c => "- [" + c.status + "] **" + c.id + "** - " + c.msg),
+        "",
+        "## Generated robots.txt",
+        "```txt",
+        lastSim.robotsTxt,
+        "```"
+      ].join("\n");
+      downloadFile("robots_txt_ai_policy_audit.md", md, "text/markdown");
+      showToast("Exported robots_txt_ai_policy_audit.md");
+    }
+
+    initBotControls();
+    applyPreset("balanced_ai_search", document.querySelector(".sample-strip .chip-btn.active"));
+  </script>
+</body>
+</html>

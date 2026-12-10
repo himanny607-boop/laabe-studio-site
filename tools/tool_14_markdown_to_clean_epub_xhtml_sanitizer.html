@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline Markdown to Clean EPUB 3.0 XHTML5 Converter &amp; Preflight Sanitizer — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline Markdown to clean EPUB 3.0 XHTML5 converter and publishing preflight auditor: detect skipped heading levels, unclosed code fences, missing French non-breaking spaces (NBSP), word count &amp; reading time, live HTML preview, and 1-click clean XHTML export.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Markdown to Clean EPUB 3.0 XHTML5 Converter &amp; Preflight Sanitizer — Laabe Studio">
+  <meta property="og:description" content="Convert Markdown chapters to strict EPUB 3.0 XHTML5 locally in your browser with heading-skip QA, unclosed fence checks, French NBSP alerts, and reading time estimates.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Markdown to Clean EPUB 3.0 XHTML5 Converter and Preflight Sanitizer",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why does EPUB 3.0 require strict XHTML5 instead of loose HTML?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "EPUB 3.0 content documents are parsed as XML by Apple Books, Kobo, Kindle Previewer, and EPUBCheck. Unclosed tags, unescaped ampersands, or missing xmlns declarations cause immediate store ingestion rejection."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why does French typography require non-breaking spaces before high punctuation?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "In French publishing standards, double punctuation marks (:, ;, !, ?) and guillemets (« ») must be separated by a non-breaking space (U+00A0 / &#160;) so e-readers never orphan a question mark or colon at the start of a new line."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does my manuscript ever leave my computer?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Never. All Markdown parsing, XHTML5 serialization, preflight checks, and previews execute strictly inside your local browser memory with zero network calls."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --violet: #C084FC;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --font-serif: Georgia, "Times New Roman", Cambria, serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.14), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(192, 132, 252, 0.08), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.1);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 880px; font-size: 15.2px; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; align-items: center; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-right: 4px; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 0.98fr 1.22fr; gap: 20px; margin-bottom: 22px; align-items: start; }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15.5px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .controls-3 { display: grid; grid-template-columns: 1.3fr 0.85fr 0.85fr; gap: 10px; margin-bottom: 10px; }
+    @media (max-width: 600px) { .controls-3 { grid-template-columns: 1fr; } }
+    .field label { display: block; font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    input[type="text"], select {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12.5px; padding: 8px 10px; outline: none;
+    }
+    input[type="text"]:focus, select:focus { border-color: var(--gold-500); }
+    textarea {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12.3px; line-height: 1.58; padding: 12px; outline: none; resize: vertical;
+    }
+    textarea:focus { border-color: var(--gold-500); }
+    .toggle-inline { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0 6px; font-size: 12.2px; color: var(--text-secondary); }
+    .toggle-inline label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .toggle-inline input { accent-color: var(--gold-500); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 680px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 11px; }
+    .kpi-label { font-size: 10.2px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; margin-top: 2px; }
+    .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 12px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; align-items: center; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-xs { padding: 5px 11px; font-size: 11.5px; }
+    .code-view {
+      background: #070A0F; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+      padding: 14px; font-family: var(--font-mono); font-size: 12px; line-height: 1.55;
+      overflow: auto; max-height: 410px; white-space: pre; color: #E2E8F0;
+    }
+    .preview-reader {
+      background: #FAF8F2; color: #1A1C20; border: 1px solid var(--border-gold);
+      border-radius: var(--radius-sm); padding: 22px 26px; font-family: var(--font-serif);
+      max-height: 410px; overflow-y: auto; line-height: 1.72; font-size: 15px;
+    }
+    .preview-reader h1 { font-size: 24px; margin: 0 0 12px; border-bottom: 1px solid #DDD6C4; padding-bottom: 6px; color: #0F172A; }
+    .preview-reader h2 { font-size: 19px; margin: 18px 0 8px; color: #1E293B; }
+    .preview-reader h3 { font-size: 16px; margin: 14px 0 6px; color: #334155; }
+    .preview-reader p { margin: 0 0 12px; }
+    .preview-reader blockquote { border-left: 3px solid #B68A3E; padding: 6px 14px; margin: 12px 0; color: #475569; background: #F2EDE0; }
+    .preview-reader ul, .preview-reader ol { margin: 0 0 12px 22px; }
+    .preview-reader pre { background: #111827; color: #F1F5F9; padding: 12px; border-radius: 6px; overflow-x: auto; font-family: var(--font-mono); font-size: 12.5px; margin: 12px 0; }
+    .preview-reader code { font-family: var(--font-mono); font-size: 13px; background: rgba(15, 23, 42, 0.08); padding: 1px 4px; border-radius: 3px; }
+    .preview-reader pre code { background: transparent; padding: 0; }
+    .preview-reader hr { border: 0; border-top: 1px solid #D6CFC0; margin: 18px 0; }
+    .issue-list { display: flex; flex-direction: column; gap: 8px; max-height: 410px; overflow-y: auto; }
+    .issue-item {
+      padding: 10px 12px; border-radius: var(--radius-sm); background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle); font-size: 12.5px; display: flex; justify-content: space-between; gap: 10px; align-items: flex-start;
+    }
+    .issue-item.err { border-color: rgba(248, 113, 113, 0.48); background: rgba(248, 113, 113, 0.08); }
+    .issue-item.warn { border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.08); }
+    .issue-item.ok { border-color: rgba(74, 222, 128, 0.45); background: rgba(74, 222, 128, 0.08); }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; font-family: var(--font-mono); text-transform: uppercase; white-space: nowrap; }
+    .b-err { background: rgba(248, 113, 113, 0.2); color: var(--rose); }
+    .b-warn { background: rgba(251, 191, 36, 0.2); color: var(--amber); }
+    .b-ok { background: rgba(74, 222, 128, 0.2); color: var(--emerald); }
+    .faq-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 18px 0; }
+    @media (max-width: 820px) { .faq-grid { grid-template-columns: 1fr; } }
+    .faq-item { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 15px; }
+    .faq-item h3 { font-size: 13.8px; color: var(--gold-400); margin-bottom: 6px; }
+    .faq-item p { font-size: 12.6px; color: var(--text-secondary); }
+    .cta-banner {
+      margin: 18px 0 40px; padding: 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.14), rgba(20, 26, 36, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-banner h2 { font-size: 20px; margin-bottom: 6px; color: var(--gold-400); }
+    .cta-banner p { font-size: 14px; color: var(--text-secondary); max-width: 700px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 24px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; padding: 10px 16px; border-radius: 10px;
+      background: #141A24; border: 1px solid var(--gold-500); color: var(--gold-400);
+      font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 90;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 56 Tools</a>
+        <a href="./tool_03_epub3_kdp_royalty_delivery_calculator.html">EPUB3 KDP Calc</a>
+        <a href="./tool_09_goodnotes_planner_spec_hyperlink_estimator.html">GoodNotes Spec</a>
+        <a href="./tool_16_bilingual_anki_csv_deck_validator_previewer.html">Anki Validator</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=md_epub3_sanitizer#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">DocForge Pro &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 14 &middot; EPUB 3.0 Publishing QA</span>
+        <span class="pill pill-privacy">&#128274; 100% Local-First &middot; Manuscript Never Leaves Browser</span>
+      </div>
+      <h1>Markdown to Clean EPUB 3.0 XHTML5 Converter &amp; Preflight Sanitizer</h1>
+      <p>Convert raw Markdown chapters into strict, XML-well-formed <strong>EPUB 3.0 XHTML5</strong> offline. Automatically catch <strong>skipped heading levels</strong>, <strong>unclosed code fences</strong>, and <strong>missing French non-breaking spaces (<code>&amp;#160;</code>)</strong>, estimate multilingual word count &amp; reading time, preview e-reader layout, and export clean <code>.xhtml</code> files.</p>
+      <div class="sample-strip">
+        <span class="sample-lbl">Load Sample Chapter:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('qa_issues', this)">Tech Chapter (Heading Skip + Unclosed Fence)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('french_nbsp', this)">French Edition (Missing NBSP Alerts)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('clean_epub', this)">Clean EPUB3 Production Chapter (100/100)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          <span>1. Source Markdown Chapter</span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-xs btn-primary" onclick="runSanitizer()">Convert &amp; Preflight</button>
+            <button type="button" class="btn btn-xs" onclick="clearMd()">Clear</button>
+          </div>
+        </div>
+
+        <div class="controls-3">
+          <div class="field">
+            <label>Document Title</label>
+            <input type="text" id="docTitle" value="Chapter 1: Local-First Publishing" oninput="runSanitizer()">
+          </div>
+          <div class="field">
+            <label>xml:lang</label>
+            <select id="docLang" onchange="runSanitizer()">
+              <option value="en" selected>English (en)</option>
+              <option value="fr">French (fr)</option>
+              <option value="de">German (de)</option>
+              <option value="es">Spanish (es)</option>
+              <option value="ja">Japanese (ja)</option>
+              <option value="zh">Chinese (zh)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>epub:type</label>
+            <select id="epubType" onchange="runSanitizer()">
+              <option value="chapter" selected>chapter</option>
+              <option value="preface">preface</option>
+              <option value="appendix">appendix</option>
+              <option value="bodymatter">bodymatter</option>
+            </select>
+          </div>
+        </div>
+
+        <textarea id="mdInput" rows="16" spellcheck="false" oninput="runSanitizer()"></textarea>
+
+        <div class="toggle-inline">
+          <label><input type="checkbox" id="checkFrNbsp" checked onchange="runSanitizer()"> Audit French NBSP (<code>; : ! ? « »</code>)</label>
+          <label><input type="checkbox" id="autoFixNbsp" onchange="runSanitizer()"> Auto-insert <code>&amp;#160;</code> for French punctuation</label>
+          <label><input type="checkbox" id="autoCloseFence" checked onchange="runSanitizer()"> Auto-close dangling code fence in XHTML</label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Preflight Score</div>
+            <div id="kpiScore" class="kpi-val" style="color:var(--emerald);">100</div>
+            <div id="kpiIssues" class="kpi-sub">0 issues</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Word Count</div>
+            <div id="kpiWords" class="kpi-val" style="color:var(--gold-400);">0</div>
+            <div id="kpiChars" class="kpi-sub">0 chars</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Reading Time</div>
+            <div id="kpiRead" class="kpi-val" style="color:var(--sky);">1 min</div>
+            <div class="kpi-sub">@ 225 WPM</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">XHTML Size</div>
+            <div id="kpiSize" class="kpi-val" style="color:var(--violet);">0 KB</div>
+            <div id="kpiHeadings" class="kpi-sub">0 headings</div>
+          </div>
+        </div>
+
+        <div class="svg-wrap" id="qaSvgWrap"></div>
+
+        <div class="toolbar">
+          <button type="button" class="chip-btn active" id="tabXhtml" onclick="setTab('xhtml')">Clean EPUB3 XHTML5</button>
+          <button type="button" class="chip-btn" id="tabPreview" onclick="setTab('preview')">Live E-Reader Preview</button>
+          <button type="button" class="chip-btn" id="tabAudit" onclick="setTab('audit')">Preflight Report (<span id="auditBadge">0</span>)</button>
+          <button type="button" class="btn btn-xs btn-primary" onclick="copyXhtml()">Copy Clean XHTML</button>
+          <button type="button" class="btn btn-xs" onclick="downloadXhtml()">Download .xhtml</button>
+        </div>
+
+        <pre id="paneXhtml" class="code-view"></pre>
+        <div id="panePreview" class="preview-reader" style="display:none;"></div>
+        <div id="paneAudit" class="issue-list" style="display:none;"></div>
+      </div>
+    </section>
+
+    <section class="faq-grid">
+      <div class="faq-item">
+        <h3>Why Strict XHTML5 Matters</h3>
+        <p>KDP, Apple Books, and Kobo validate every chapter XML tree with EPUBCheck. Self-closed <code>&lt;hr /&gt;</code>/<code>&lt;br /&gt;</code>, escaped ampersands, and valid <code>xmlns</code> namespaces eliminate build rejections.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Heading Hierarchy Accessibility</h3>
+        <p>Jumping from <code>&lt;h1&gt;</code> straight to <code>&lt;h3&gt;</code> breaks EPUB3 Navigation TOC generation and European Accessibility Act (EAA) screen-reader compliance.</p>
+      </div>
+      <div class="faq-item">
+        <h3>French NBSP Precision</h3>
+        <p>Enable <strong>Auto-insert <code>&amp;#160;</code></strong> when compiling French editions to bind <code>:</code>, <code>;</code>, <code>!</code>, <code>?</code>, and guillemets cleanly inside EPUB reflowable layouts.</p>
+      </div>
+    </section>
+
+    <section class="cta-banner">
+      <div>
+        <h2>Compile Full Multi-Language EPUB3 + Print PDF Books in One Local Command</h2>
+        <p>Move beyond single-chapter sanitization: batch-compile entire Markdown books into EPUBCheck-clean EPUB 3.0, KDP Print PDF &amp; 5-language editions with <strong>LS-15 DocForge Pro ($79)</strong> and automate 37-point publishing QA with <strong>LS-04 EPUB3 Publishing QA Studio ($79)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=web_tool&utm_campaign=md_epub3_sanitizer#products" target="_blank" rel="noopener noreferrer">Get LS-15 DocForge Pro ($79) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=web_tool&utm_campaign=md_epub3_ls04#products" target="_blank" rel="noopener noreferrer">Explore LS-04 EPUB3 QA ($79)</a>
+        <a class="btn" href="https://quantong4.gumroad.com/?utm_source=free_tools&utm_medium=web_tool&utm_campaign=md_epub3_sanitizer" target="_blank" rel="noopener noreferrer">Free DocForge Mini ($0)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; 100% browser-local Markdown-to-EPUB3 XHTML5 sanitizer. Zero telemetry, zero uploads.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 56 Free Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const SAMPLES = {
+      qa_issues: {
+        title: "Chapter 1: Zero-Dependency EPUB Pipelines",
+        lang: "en",
+        md: [
+          "# Chapter 1: Zero-Dependency EPUB Pipelines",
+          "",
+          "Publishing clean ebooks across KDP, Apple Books & Rakuten Kobo starts with well-formed XHTML5.",
+          "",
+          "### Skipping H2 Triggers Accessibility & TOC Warnings",
+          "",
+          "Notice how this heading jumped directly from `H1` to `H3`. Good reflowable books keep strict nesting.",
+          "",
+          "> \"Strict XML validation catches 95% of distributor ingestion rejections before upload.\"",
+          "",
+          "- Keep image assets under 150 KB each",
+          "- Validate headings, links, and entities offline",
+          "- Include `alt` descriptions on every diagram",
+          "",
+          "```python",
+          "def build_chapter(title, body):",
+          "    return f'<section><h1>{title}</h1>{body}</section>'",
+          "// Oops: this fenced code block was never closed!"
+        ].join("\n")
+      },
+      french_nbsp: {
+        title: "Chapitre 2 : L'edition numerique locale",
+        lang: "fr",
+        md: [
+          "# Chapitre 2 : L'edition numerique locale",
+          "",
+          "Pourquoi verifier vos fichiers EPUB 3.0 avant la publication ? Parce que les liseuses rejettent le HTML non conforme !",
+          "",
+          "## Regles typographiques essentielles",
+          "",
+          "En francais, on place une espace insecable devant les signes doubles : deux-points, point-virgule ; point d'interrogation ? et point d'exclamation !",
+          "",
+          "Les guillemets doivent aussi rester solidaires : « L'automatisation locale protege votre manuscrit ».",
+          "",
+          "1. Nettoyez les entites XML (&, <, >).",
+          "2. Verifiez la hierarchie des titres H1 -> H2 -> H3.",
+          "3. Exportez un fichier XHTML5 pret pour EPUBCheck."
+        ].join("\n")
+      },
+      clean_epub: {
+        title: "Chapter 3: Reflowable Layout Checklist",
+        lang: "en",
+        md: [
+          "# Chapter 3: Reflowable Layout Checklist",
+          "",
+          "Modern independent publishers compile one clean Markdown source into **EPUB 3.0**, *print PDF*, and storefront previews.",
+          "",
+          "## Core Validation Gates",
+          "",
+          "Every chapter passes through deterministic checks before packaging into an `.epub` archive.",
+          "",
+          "### Semantic Elements",
+          "",
+          "- Use `h1` once per chapter with matching `id` anchors",
+          "- Wrap code samples in fenced blocks with language labels",
+          "- Keep paragraphs concise for comfortable mobile reading",
+          "",
+          "```bash",
+          "docforge build ./manuscript --format epub3 --qa strict",
+          "```",
+          "",
+          "---",
+          "",
+          "> Ready for KDP, Apple Books, Kobo, and Direct Stripe Checkout."
+        ].join("\n")
+      }
+    };
+
+    let activeTab = "xhtml";
+    let lastResult = null;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function escapeXml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function slugify(str) {
+      const s = String(str || "").toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff\u3040-\u30ff]+/g, "-").replace(/^-+|-+$/g, "");
+      return s || "section";
+    }
+
+    function applyFrenchNbsp(text) {
+      return text
+        .replace(/(\S) ([;:!?»])/g, "$1\u00A0$2")
+        .replace(/(«) (\S)/g, "$1\u00A0$2");
+    }
+
+    function countFrenchNbspMissing(lines) {
+      const hits = [];
+      let inCode = false;
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (/^\s*```/.test(line)) { inCode = !inCode; continue; }
+        if (inCode) continue;
+        const m1 = line.match(/\S [;:!?»]/g) || [];
+        const m2 = line.match(/« \S/g) || [];
+        const count = m1.length + m2.length;
+        if (count > 0) hits.push({ line: i + 1, count });
+      }
+      return hits;
+    }
+
+    function renderInline(rawText, options) {
+      const segments = [];
+      const codeToken = /\x00CODE(\d+)\x00/g;
+      let text = String(rawText || "");
+      text = text.replace(/`([^`]+)`/g, (_, code) => {
+        const idx = segments.length;
+        segments.push("<code>" + escapeXml(code) + "</code>");
+        return "\x00CODE" + idx + "\x00";
+      });
+      if (options.autoFixNbsp) text = applyFrenchNbsp(text);
+      text = escapeXml(text);
+      text = text.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, src) => {
+        return '<img src="' + src + '" alt="' + alt + '" />';
+      });
+      text = text.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, href) => {
+        return '<a href="' + href + '">' + label + '</a>';
+      });
+      text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      text = text.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+      if (options.autoFixNbsp) {
+        text = text.replace(/\u00A0/g, "&#160;");
+      }
+      text = text.replace(codeToken, (_, i) => segments[Number(i)]);
+      return text;
+    }
+
+    function countWordsMultilingual(md) {
+      const stripped = String(md || "").replace(/```[\s\S]*?```/g, " ").replace(/[#>*`_\-\[\]\(\)]/g, " ");
+      const cjk = (stripped.match(/[\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]/g) || []).length;
+      const nonCjk = stripped.replace(/[\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]/g, " ").trim();
+      const latinWords = nonCjk ? nonCjk.split(/\s+/).filter(Boolean).length : 0;
+      return latinWords + cjk;
+    }
+
+    function convertMarkdownToEpubXhtml(md, opts) {
+      const options = Object.assign({
+        title: "Chapter 1",
+        lang: "en",
+        epubType: "chapter",
+        checkFrNbsp: true,
+        autoFixNbsp: false,
+        autoCloseFence: true
+      }, opts || {});
+
+      const lines = String(md || "").replace(/\r\n/g, "\n").split("\n");
+      const issues = [];
+      const bodyParts = [];
+      const stats = { headings: 0, paragraphs: 0, lists: 0, codeBlocks: 0, quotes: 0 };
+      const usedIds = new Map();
+
+      let inCode = false;
+      let codeLang = "";
+      let codeBuf = [];
+      let codeStartLine = 0;
+      let inUl = false;
+      let inOl = false;
+      let paraBuf = [];
+      let prevHeadingLevel = 0;
+
+      function flushPara() {
+        if (!paraBuf.length) return;
+        const joined = paraBuf.join(" ").trim();
+        const wordsInPara = countWordsMultilingual(joined);
+        if (wordsInPara > 180) {
+          issues.push({ severity: "warn", code: "LONG_PARAGRAPH", msg: "Long paragraph (" + wordsInPara + " words) may feel dense on 6-inch e-readers." });
+        }
+        bodyParts.push("      <p>" + renderInline(joined, options) + "</p>");
+        stats.paragraphs++;
+        paraBuf = [];
+      }
+
+      function closeLists() {
+        if (inUl) { bodyParts.push("      </ul>"); inUl = false; }
+        if (inOl) { bodyParts.push("      </ol>"); inOl = false; }
+      }
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const trimmed = line.trim();
+
+        const fenceMatch = line.match(/^\s*```([a-zA-Z0-9_-]*)\s*$/);
+        if (fenceMatch) {
+          flushPara();
+          closeLists();
+          if (!inCode) {
+            inCode = true;
+            codeLang = fenceMatch[1] || "";
+            codeBuf = [];
+            codeStartLine = i + 1;
+          } else {
+            const cls = codeLang ? ' class="language-' + escapeXml(codeLang) + '"' : "";
+            bodyParts.push("      <pre><code" + cls + ">" + escapeXml(codeBuf.join("\n")) + "</code></pre>");
+            stats.codeBlocks++;
+            inCode = false;
+            codeLang = "";
+            codeBuf = [];
+          }
+          continue;
+        }
+
+        if (inCode) {
+          codeBuf.push(line);
+          continue;
+        }
+
+        if (!trimmed) {
+          flushPara();
+          closeLists();
+          continue;
+        }
+
+        if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
+          flushPara();
+          closeLists();
+          bodyParts.push("      <hr />");
+          continue;
+        }
+
+        const hMatch = line.match(/^(#{1,6})\s+(.+)$/);
+        if (hMatch) {
+          flushPara();
+          closeLists();
+          const level = hMatch[1].length;
+          const text = hMatch[2].trim();
+          if (prevHeadingLevel > 0 && level > prevHeadingLevel + 1) {
+            issues.push({
+              severity: "err",
+              code: "HEADING_SKIP",
+              msg: "Line " + (i + 1) + ": Heading jumped from H" + prevHeadingLevel + " to H" + level + ' ("' + text.slice(0, 42) + '").'
+            });
+          }
+          if (stats.headings === 0 && level !== 1) {
+            issues.push({
+              severity: "warn",
+              code: "FIRST_HEADING_NOT_H1",
+              msg: "Line " + (i + 1) + ": Chapter starts with H" + level + " instead of H1."
+            });
+          }
+          prevHeadingLevel = level;
+          stats.headings++;
+          const baseId = slugify(text);
+          const count = (usedIds.get(baseId) || 0) + 1;
+          usedIds.set(baseId, count);
+          const id = count === 1 ? baseId : baseId + "-" + count;
+          bodyParts.push('      <h' + level + ' id="' + id + '">' + renderInline(text, options) + '</h' + level + '>');
+          continue;
+        }
+
+        const qMatch = line.match(/^>\s?(.*)$/);
+        if (qMatch) {
+          flushPara();
+          closeLists();
+          bodyParts.push("      <blockquote><p>" + renderInline(qMatch[1].trim(), options) + "</p></blockquote>");
+          stats.quotes++;
+          continue;
+        }
+
+        const ulMatch = line.match(/^\s*[-*+]\s+(.+)$/);
+        if (ulMatch) {
+          flushPara();
+          if (inOl) { bodyParts.push("      </ol>"); inOl = false; }
+          if (!inUl) { bodyParts.push("      <ul>"); inUl = true; stats.lists++; }
+          bodyParts.push("        <li>" + renderInline(ulMatch[1].trim(), options) + "</li>");
+          continue;
+        }
+
+        const olMatch = line.match(/^\s*\d+\.\s+(.+)$/);
+        if (olMatch) {
+          flushPara();
+          if (inUl) { bodyParts.push("      </ul>"); inUl = false; }
+          if (!inOl) { bodyParts.push("      <ol>"); inOl = true; stats.lists++; }
+          bodyParts.push("        <li>" + renderInline(olMatch[1].trim(), options) + "</li>");
+          continue;
+        }
+
+        const emptyAlt = /!\[\s*\]\([^)]+\)/.test(line);
+        if (emptyAlt) {
+          issues.push({ severity: "warn", code: "MISSING_ALT", msg: "Line " + (i + 1) + ": Image is missing descriptive alt text (EPUB accessibility)." });
+        }
+
+        paraBuf.push(trimmed);
+      }
+
+      flushPara();
+      closeLists();
+
+      if (inCode) {
+        issues.push({
+          severity: "err",
+          code: "UNCLOSED_CODE_FENCE",
+          msg: "Line " + codeStartLine + ": Unclosed fenced code block (```). " + (options.autoCloseFence ? "Auto-closed in XHTML output." : "Truncated output!")
+        });
+        if (options.autoCloseFence) {
+          const cls = codeLang ? ' class="language-' + escapeXml(codeLang) + '"' : "";
+          bodyParts.push("      <pre><code" + cls + ">" + escapeXml(codeBuf.join("\n")) + "</code></pre>");
+          stats.codeBlocks++;
+        }
+      }
+
+      if (stats.headings === 0 && lines.some(l => l.trim().length > 0)) {
+        issues.push({ severity: "warn", code: "NO_HEADING", msg: "No Markdown heading found. EPUB3 chapters should contain at least one <h1>." });
+      }
+
+      if (options.checkFrNbsp) {
+        const nbspHits = countFrenchNbspMissing(lines);
+        const totalNbsp = nbspHits.reduce((a, b) => a + b.count, 0);
+        if (totalNbsp > 0) {
+          issues.push({
+            severity: options.lang === "fr" ? "err" : "warn",
+            code: "FRENCH_NBSP",
+            msg: "Found " + totalNbsp + " space(s) before/inside French punctuation (; : ! ? « ») on line(s) " +
+              nbspHits.slice(0, 6).map(x => x.line).join(", ") +
+              (options.autoFixNbsp ? " — auto-fixed to &#160; in XHTML." : " — toggle Auto-insert &#160; to fix.")
+          });
+        }
+      }
+
+      const bodyHtml = bodyParts.join("\n");
+      const xhtml = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<!DOCTYPE html>',
+        '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="' + escapeXml(options.lang) + '" lang="' + escapeXml(options.lang) + '">',
+        '  <head>',
+        '    <meta charset="UTF-8" />',
+        '    <title>' + escapeXml(options.title) + '</title>',
+        '    <link rel="stylesheet" type="text/css" href="../styles/book.css" />',
+        '  </head>',
+        '  <body>',
+        '    <section epub:type="' + escapeXml(options.epubType) + '">',
+        bodyHtml || '      <p></p>',
+        '    </section>',
+        '  </body>',
+        '</html>'
+      ].join("\n");
+
+      const errCount = issues.filter(x => x.severity === "err").length;
+      const warnCount = issues.filter(x => x.severity === "warn").length;
+      const score = Math.max(0, 100 - errCount * 22 - warnCount * 8);
+      const words = countWordsMultilingual(md);
+      const readingMinutes = Math.max(1, Math.ceil(words / 225));
+
+      return { xhtml, bodyHtml, issues, stats, score, words, chars: String(md || "").length, readingMinutes, errCount, warnCount };
+    }
+
+    function renderQaSvg(res) {
+      const r = 30;
+      const circ = 2 * Math.PI * r;
+      const dash = (res.score / 100) * circ;
+      const color = res.score >= 90 ? "#4ADE80" : (res.score >= 70 ? "#FBBF24" : "#F87171");
+      const items = [
+        { label: "Headings", val: res.stats.headings, c: "#F3CF8A" },
+        { label: "Paragraphs", val: res.stats.paragraphs, c: "#60A5FA" },
+        { label: "Lists", val: res.stats.lists, c: "#4ADE80" },
+        { label: "Code/Quotes", val: res.stats.codeBlocks + res.stats.quotes, c: "#C084FC" }
+      ];
+      const maxV = Math.max(1, ...items.map(i => i.val));
+      let bars = "";
+      items.forEach((it, idx) => {
+        const y = 14 + idx * 18;
+        const w = Math.max(6, Math.round((it.val / maxV) * 240));
+        bars += '<text x="108" y="' + (y + 10) + '" fill="#A6B0C2" font-size="10.5" font-family="monospace">' + it.label + '</text>' +
+          '<rect x="192" y="' + y + '" width="240" height="11" rx="4" fill="#141A24" />' +
+          '<rect x="192" y="' + y + '" width="' + w + '" height="11" rx="4" fill="' + it.c + '" />' +
+          '<text x="442" y="' + (y + 10) + '" fill="#F5F7FA" font-size="10.5" font-family="monospace">' + it.val + '</text>';
+      });
+
+      return '<svg viewBox="0 0 475 88" width="100%" height="88" role="img" aria-label="EPUB3 preflight score and structure breakdown">' +
+        '<circle cx="48" cy="44" r="' + r + '" fill="none" stroke="#1E293B" stroke-width="7" />' +
+        '<circle cx="48" cy="44" r="' + r + '" fill="none" stroke="' + color + '" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + dash.toFixed(1) + ' ' + circ.toFixed(1) + '" transform="rotate(-90 48 44)" />' +
+        '<text x="48" y="48" text-anchor="middle" fill="' + color + '" font-size="16" font-weight="800" font-family="monospace">' + res.score + '</text>' +
+        '<text x="48" y="61" text-anchor="middle" fill="#768298" font-size="8.5" font-family="monospace">QA SCORE</text>' +
+        bars +
+        '</svg>';
+    }
+
+    function loadSample(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const s = SAMPLES[key];
+      if (!s) return;
+      document.getElementById("docTitle").value = s.title;
+      document.getElementById("docLang").value = s.lang;
+      document.getElementById("mdInput").value = s.md;
+      runSanitizer();
+    }
+
+    function clearMd() {
+      document.getElementById("mdInput").value = "";
+      runSanitizer();
+    }
+
+    function setTab(tab) {
+      activeTab = tab;
+      document.getElementById("tabXhtml").classList.toggle("active", tab === "xhtml");
+      document.getElementById("tabPreview").classList.toggle("active", tab === "preview");
+      document.getElementById("tabAudit").classList.toggle("active", tab === "audit");
+      document.getElementById("paneXhtml").style.display = tab === "xhtml" ? "block" : "none";
+      document.getElementById("panePreview").style.display = tab === "preview" ? "block" : "none";
+      document.getElementById("paneAudit").style.display = tab === "audit" ? "flex" : "none";
+    }
+
+    function runSanitizer() {
+      const md = document.getElementById("mdInput").value;
+      const res = convertMarkdownToEpubXhtml(md, {
+        title: document.getElementById("docTitle").value || "Chapter",
+        lang: document.getElementById("docLang").value,
+        epubType: document.getElementById("epubType").value,
+        checkFrNbsp: document.getElementById("checkFrNbsp").checked,
+        autoFixNbsp: document.getElementById("autoFixNbsp").checked,
+        autoCloseFence: document.getElementById("autoCloseFence").checked
+      });
+      lastResult = res;
+
+      const scoreEl = document.getElementById("kpiScore");
+      scoreEl.textContent = res.score + "/100";
+      scoreEl.style.color = res.score >= 90 ? "var(--emerald)" : (res.score >= 70 ? "var(--amber)" : "var(--rose)");
+      document.getElementById("kpiIssues").textContent = res.errCount + " err / " + res.warnCount + " warn";
+      document.getElementById("kpiWords").textContent = res.words.toLocaleString();
+      document.getElementById("kpiChars").textContent = res.chars.toLocaleString() + " chars";
+      document.getElementById("kpiRead").textContent = res.readingMinutes + " min";
+      document.getElementById("kpiSize").textContent = (new Blob([res.xhtml]).size / 1024).toFixed(2) + " KB";
+      document.getElementById("kpiHeadings").textContent = res.stats.headings + " heading(s)";
+      document.getElementById("auditBadge").textContent = res.issues.length;
+
+      document.getElementById("qaSvgWrap").innerHTML = renderQaSvg(res);
+      document.getElementById("paneXhtml").textContent = res.xhtml;
+      document.getElementById("panePreview").innerHTML = res.bodyHtml || "<p><em>Type Markdown on the left to preview EPUB3 layout...</em></p>";
+
+      const auditEl = document.getElementById("paneAudit");
+      if (!res.issues.length) {
+        auditEl.innerHTML = '<div class="issue-item ok"><div><strong>All EPUB 3.0 Preflight Checks Passed!</strong><div style="color:var(--text-secondary);margin-top:2px;">Strict XML entities, balanced code fences, valid heading nesting, and clean typography confirmed.</div></div><span class="badge b-ok">PASS</span></div>';
+      } else {
+        auditEl.innerHTML = res.issues.map(it => {
+          const cls = it.severity === "err" ? "err" : "warn";
+          const bCls = it.severity === "err" ? "b-err" : "b-warn";
+          return '<div class="issue-item ' + cls + '"><div><strong>' + escapeXml(it.code) + '</strong><div style="color:var(--text-secondary);margin-top:2px;">' + escapeXml(it.msg) + '</div></div><span class="badge ' + bCls + '">' + it.severity.toUpperCase() + '</span></div>';
+        }).join("");
+      }
+    }
+
+    function copyXhtml() {
+      if (!lastResult) return;
+      const text = lastResult.xhtml;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast("Clean EPUB3 XHTML5 copied!"));
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); showToast("Clean EPUB3 XHTML5 copied!"); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+    }
+
+    function downloadXhtml() {
+      if (!lastResult) return;
+      const name = slugify(document.getElementById("docTitle").value || "chapter") + ".xhtml";
+      const blob = new Blob([lastResult.xhtml], { type: "application/xhtml+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Downloaded " + name);
+    }
+
+    if (typeof document !== "undefined") {
+      loadSample("qa_issues", document.querySelector(".sample-strip .chip-btn"));
+    }
+  </script>
+</body>
+</html>

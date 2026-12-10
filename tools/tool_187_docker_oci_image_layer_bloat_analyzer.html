@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Docker / OCI Image Layer Bloat, Distroless Slimming &amp; ECR Cost Analyzer — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline Docker and OCI container image bloat analyzer: quantify multi-stage Distroless/Alpine slimming, pull+unpack cold-start speedup, CVE attack surface reduction, and AWS ECR/GCP AR egress savings on a live SVG Layer Comparison Chart.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Docker / OCI Multi-Stage Image Bloat &amp; Distroless Slimming Analyzer — Laabe Studio">
+  <meta property="og:description" content="Analyze Docker/OCI container layer bloat, Distroless multi-stage slimming, Kubernetes cold-start pull time, and Registry egress savings 100% offline with an SVG Layer Comparison Chart.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline Docker and OCI Multi-Stage Image Layer Bloat, Distroless Slimming and ECR Cost Analyzer",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why do multi-stage Distroless builds dramatically shrink container images and CVEs?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Multi-stage builds compile code and install native build dependencies in a throwaway builder stage, then copy only the compiled binary or minimal runtime artifacts into a shell-less Distroless image, eliminating compilers, package managers, and 85%+ of OS CVEs."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How does image bloat impact Kubernetes autoscaling and ECR/GAR bills?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Every pod cold start downloads and decompresses uncached OCI layers across the node network. Shrinking an image from 1.2 GB to 140 MB cuts autoscaling cold-start latency by 5x-8x and reduces cross-AZ/cross-region registry transfer fees proportionally."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Are my Dockerfile or cluster pull counts sent anywhere?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Never. All OCI compression ratios, cold-start timings, SVG layer charts, and Dockerfile exports run 100% locally offline."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 250px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 310px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 210px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.2), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .check-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 8px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); margin-bottom: 6px; font-size: 11.8px; cursor: pointer; }
+    .check-row:hover { border-color: var(--border-gold); }
+    .check-row input[type="checkbox"] { accent-color: #D9A75A; width: 15px; height: 15px; flex-shrink: 0; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 11.8px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 188 Tools</a>
+        <a href="./tool_186_nginx_envoy_rate_limit_ddos_bucket_calculator.html">Tool 186: Nginx/Envoy RateLimit</a>
+        <a href="./tool_188_finops_kubernetes_rightsizing_spot_savings_calculator.html">Tool 188: K8s FinOps Spot</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=docker_oci_bloat_analyzer_ls87#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-87 100-Seat Vault ($599) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 187 &middot; 47&times;4 Matrix (v47.0) &middot; Docker / OCI &amp; Distroless Supply Chain</span>
+        <span class="pill pill-privacy">Multi-Stage Layer Math &middot; SVG Slimming &amp; Cold-Start Chart</span>
+      </div>
+      <h1>Offline Docker / OCI Multi-Stage Image Layer Bloat, Distroless Slimming &amp; ECR Cost Analyzer</h1>
+      <p>Diagnose bloated single-stage container images 100% locally: compare <strong>full OS bases vs multi-stage Distroless/Alpine/Scratch</strong>, strip compiler toolchains, package caches, and unignored <code>.git</code> context, measure <strong>Kubernetes cold-start pull speedup</strong> and <strong>AWS ECR / GAR egress savings</strong> on a live <strong>SVG Layer Slimming Chart</strong>.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Runtime Privacy:</strong> Image layer profiles, deployment frequencies, and Dockerfile specs remain 100% inside local browser memory.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">OCI LAYER BREAKDOWN &middot; COLD-START SPEEDUP &middot; MULTI-STAGE DOCKERFILE</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Container Stacks:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('monolith_node', this)">Bloated Node.js 20 Single-Stage (~1.2 GB)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('python_ml_fat', this)">Fat Python 3.12 + GCC + Pip Cache (~1.6 GB)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('go_distroless', this)">Go Multi-Stage &rarr; Distroless Static (~26 MB)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Current vs Target Multi-Stage OCI Layer Inputs</span>
+            <span id="ratioBadge" class="mono" style="font-size:11px;color:var(--emerald);">Reduction: 0%</span>
+          </div>
+
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="curBase">Current Base Image (MB)</label>
+              <select id="curBase" onchange="analyzeBloat()">
+                <option value="420" selected>node:20-bookworm (420 MB)</option>
+                <option value="390">python:3.12-bookworm (390 MB)</option>
+                <option value="310">golang:1.23-bookworm (310 MB)</option>
+                <option value="115">ubuntu:24.04 + apt (115 MB)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="targetBase">Target Runtime Base (MB)</label>
+              <select id="targetBase" onchange="analyzeBloat()">
+                <option value="22" selected>gcr.io/distroless/nodejs20 (22 MB)</option>
+                <option value="48">python:3.12-slim (48 MB)</option>
+                <option value="3">gcr.io/distroless/static (3 MB)</option>
+                <option value="8">alpine:3.20 (8 MB)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="appMb">Runtime App &amp; Prod Deps (MB)</label>
+              <input type="number" id="appMb" value="110" min="2" max="5000" step="2" oninput="analyzeBloat()">
+            </div>
+            <div>
+              <label class="field-lbl" for="toolchainMb">Build Toolchain &amp; DevDeps Bloat (MB)</label>
+              <input type="number" id="toolchainMb" value="440" min="0" max="5000" step="10" oninput="analyzeBloat()">
+            </div>
+            <div>
+              <label class="field-lbl" for="cacheMb">Uncleaned apt/pip/npm Caches (MB)</label>
+              <input type="number" id="cacheMb" value="180" min="0" max="3000" step="10" oninput="analyzeBloat()">
+            </div>
+            <div>
+              <label class="field-lbl" for="gitMb">Unignored .git / Tests / Assets (MB)</label>
+              <input type="number" id="gitMb" value="95" min="0" max="2000" step="5" oninput="analyzeBloat()">
+            </div>
+            <div>
+              <label class="field-lbl" for="pullsDay">Daily Cluster Cold Pulls (pulls/day)</label>
+              <input type="number" id="pullsDay" value="450" min="1" max="100000" step="10" oninput="analyzeBloat()">
+            </div>
+            <div>
+              <label class="field-lbl" for="netMbps">Node Pull Bandwidth (Mbps)</label>
+              <input type="number" id="netMbps" value="400" min="20" max="10000" step="20" oninput="analyzeBloat()">
+            </div>
+            <div>
+              <label class="field-lbl" for="egressRate">Registry Egress / Cross-AZ ($/GB)</label>
+              <input type="number" id="egressRate" value="0.09" min="0.01" max="0.25" step="0.01" oninput="analyzeBloat()">
+            </div>
+            <div>
+              <label class="field-lbl" for="compressAlgo">OCI Compression Format</label>
+              <select id="compressAlgo" onchange="analyzeBloat()">
+                <option value="0.38" selected>gzip (38% wire ratio)</option>
+                <option value="0.30">zstd / eStargz (30% wire ratio)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-primary" onclick="downloadReportMd()">Export Slimming Report (.md)</button>
+            <button type="button" class="btn" onclick="downloadDockerfile()">Download Multi-Stage Dockerfile</button>
+            <button type="button" class="btn" onclick="copyDockerfile()">Copy Dockerfile</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. OCI Slimming Impact, Cold-Start Speedup &amp; Registry FinOps</span>
+            <span id="gradeBadge" class="badge b-pass">SAVING 0%</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Size Reduction</div>
+              <div class="kpi-val" id="kpiSavePct">0%</div>
+              <div class="kpi-sub" id="kpiSizeSub">0 MB &rarr; 0 MB</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Cold-Start Pull</div>
+              <div class="kpi-val" id="kpiCold" style="color:var(--emerald);">0.0s</div>
+              <div class="kpi-sub" id="kpiColdSub">was 0.0s</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Annual ECR Save</div>
+              <div class="kpi-val" id="kpiEcr" style="color:var(--sky);">$0/yr</div>
+              <div class="kpi-sub" id="kpiGbSub">0 TB/yr saved</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">OS CVE Surface</div>
+              <div class="kpi-val" id="kpiCve" style="color:var(--gold-400);">-0%</div>
+              <div class="kpi-sub">No shell/apt/gcc</div>
+            </div>
+          </div>
+
+          <div class="svg-wrap" id="layerSvg"></div>
+
+          <div style="font-size:12px;font-weight:700;color:var(--gold-400);margin-bottom:6px;">Generated Hardened Multi-Stage Dockerfile + <code>.dockerignore</code></div>
+          <pre class="code-box" id="dockerBox"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Enforce SLSA Provenance, SBOM &amp; Distroless Gates in CI/CD?</h2>
+        <p>Pair this layer analyzer with <strong>LS-86 SupplyChainSLAGuard Pro</strong> (offline CLI for SLSA v1, CycloneDX/SPDX SBOM, and Sigstore gates) &mdash; or unlock 100 seats of every DevSecOps CLI in <strong>LS-87 100-Seat Enterprise Master Vault ($599 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=docker_oci_bloat_analyzer_ls86#products" target="_blank" rel="noopener noreferrer">Explore LS-86 SupplyChainSLAGuard &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=docker_oci_bloat_analyzer_ls87#products" target="_blank" rel="noopener noreferrer">Unlock LS-87 100-Seat Vault ($599) &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 187 of 188 &middot; Zero Backend &middot; 100% Offline (47&times;4 Matrix v47.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 188 Free Tools</a> &middot; <a href="./tool_188_finops_kubernetes_rightsizing_spot_savings_calculator.html">Tool 188: K8s FinOps & Spot Savings</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      monolith_node: { curBase: "420", targetBase: "22", appMb: 110, toolchainMb: 440, cacheMb: 180, gitMb: 95, pullsDay: 450, netMbps: 400, egressRate: 0.09, compressAlgo: "0.38" },
+      python_ml_fat: { curBase: "390", targetBase: "48", appMb: 260, toolchainMb: 620, cacheMb: 290, gitMb: 110, pullsDay: 300, netMbps: 400, egressRate: 0.09, compressAlgo: "0.38" },
+      go_distroless: { curBase: "310", targetBase: "3", appMb: 22, toolchainMb: 240, cacheMb: 70, gitMb: 40, pullsDay: 800, netMbps: 500, egressRate: 0.09, compressAlgo: "0.30" }
+    };
+
+    let lastOci = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function analyzeBloat() {
+      const curBase = parseFloat(document.getElementById("curBase").value) || 420;
+      const targetBase = parseFloat(document.getElementById("targetBase").value) || 22;
+      const appMb = Math.max(1, parseFloat(document.getElementById("appMb").value) || 50);
+      const toolchainMb = Math.max(0, parseFloat(document.getElementById("toolchainMb").value) || 0);
+      const cacheMb = Math.max(0, parseFloat(document.getElementById("cacheMb").value) || 0);
+      const gitMb = Math.max(0, parseFloat(document.getElementById("gitMb").value) || 0);
+      const pullsDay = Math.max(1, parseFloat(document.getElementById("pullsDay").value) || 100);
+      const netMbps = Math.max(10, parseFloat(document.getElementById("netMbps").value) || 400);
+      const egressRate = Math.max(0.01, parseFloat(document.getElementById("egressRate").value) || 0.09);
+      const wireRatio = parseFloat(document.getElementById("compressAlgo").value) || 0.38;
+
+      const curTotal = curBase + appMb + toolchainMb + cacheMb + gitMb;
+      const slimTotal = targetBase + appMb;
+      const savedMb = Math.max(0, curTotal - slimTotal);
+      const savePct = curTotal > 0 ? (savedMb / curTotal) * 100 : 0;
+
+      // Wire transfer (MB) + unpack overhead (~180 MB/s disk unpack)
+      const curWireMb = curTotal * wireRatio;
+      const slimWireMb = slimTotal * wireRatio;
+      const mbPerSecNet = netMbps / 8;
+      const curColdSec = (curWireMb / mbPerSecNet) + (curTotal / 180);
+      const slimColdSec = (slimWireMb / mbPerSecNet) + (slimTotal / 180);
+      const speedup = curColdSec / Math.max(0.1, slimColdSec);
+
+      const annualSavedGb = ((curWireMb - slimWireMb) / 1024) * pullsDay * 365;
+      const annualSavedUsd = Math.max(0, annualSavedGb * egressRate);
+      const cveDrop = targetBase <= 10 ? 95 : (targetBase <= 25 ? 88 : 72);
+
+      document.getElementById("ratioBadge").textContent = "Reduction: -" + savePct.toFixed(1) + "% (" + Math.round(savedMb) + " MB cut)";
+      document.getElementById("kpiSavePct").textContent = "-" + savePct.toFixed(1) + "%";
+      document.getElementById("kpiSizeSub").textContent = Math.round(curTotal) + " MB -> " + Math.round(slimTotal) + " MB";
+      document.getElementById("kpiCold").textContent = slimColdSec.toFixed(1) + "s";
+      document.getElementById("kpiColdSub").textContent = "was " + curColdSec.toFixed(1) + "s (" + speedup.toFixed(1) + "x faster)";
+      document.getElementById("kpiEcr").textContent = "$" + Math.round(annualSavedUsd).toLocaleString() + "/yr";
+      document.getElementById("kpiGbSub").textContent = (annualSavedGb / 1024).toFixed(1) + " TB/yr wire saved";
+      document.getElementById("kpiCve").textContent = "-" + cveDrop + "%";
+
+      const gb = document.getElementById("gradeBadge");
+      if (savePct >= 70) { gb.className = "badge b-pass"; gb.textContent = "MASSIVE SLIMMING -" + Math.round(savePct) + "%"; }
+      else if (savePct >= 40) { gb.className = "badge b-med"; gb.textContent = "STRONG SLIMMING -" + Math.round(savePct) + "%"; }
+      else { gb.className = "badge b-high"; gb.textContent = "MODERATE -" + Math.round(savePct) + "%"; }
+
+      const df = buildDockerfile(targetBase);
+      document.getElementById("dockerBox").textContent = df;
+      renderLayerSvg({ curBase, appMb, toolchainMb, cacheMb, gitMb, targetBase, curTotal, slimTotal, curColdSec, slimColdSec });
+
+      lastOci = { curTotal, slimTotal, savedMb, savePct, curColdSec, slimColdSec, speedup, annualSavedGb, annualSavedUsd, cveDrop, df };
+    }
+
+    function renderLayerSvg(d) {
+      const W = 680, H = 248;
+      const barX = 128, barW = 524;
+      const maxMb = Math.max(100, d.curTotal);
+      const wOf = mb => Math.max(mb > 0 ? 3 : 0, (mb / maxMb) * barW);
+
+      const curSegs = [
+        { lbl: "Base OS", mb: d.curBase, col: "#60A5FA" },
+        { lbl: "App/Deps", mb: d.appMb, col: "#4ADE80" },
+        { lbl: "Toolchain", mb: d.toolchainMb, col: "#F87171" },
+        { lbl: "Caches", mb: d.cacheMb, col: "#FBBF24" },
+        { lbl: ".git/Tests", mb: d.gitMb, col: "#A78BFA" }
+      ];
+      const slimSegs = [
+        { lbl: "Distroless/Slim", mb: d.targetBase, col: "#60A5FA" },
+        { lbl: "Prod App Only", mb: d.appMb, col: "#4ADE80" }
+      ];
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-height:252px;" xmlns="http://www.w3.org/2000/svg">`;
+      svg += `<rect width="${W}" height="${H}" rx="10" fill="#0A0F18"/>`;
+      svg += `<text x="16" y="22" fill="#F3CF8A" font-size="11.2" font-weight="700" font-family="ui-monospace,monospace">OCI LAYER BLOAT vs MULTI-STAGE DISTROLESS SLIMMING (${Math.round(d.curTotal)} MB &rarr; ${Math.round(d.slimTotal)} MB)</text>`;
+
+      // Current bloated bar
+      svg += `<text x="16" y="72" fill="#FCA5A5" font-size="10.2" font-weight="700" font-family="ui-monospace,monospace">CURRENT</text>`;
+      svg += `<text x="16" y="86" fill="#A6B0C2" font-size="9" font-family="ui-monospace,monospace">${Math.round(d.curTotal)} MB · ${d.curColdSec.toFixed(1)}s</text>`;
+      let x1 = barX;
+      curSegs.forEach(s => {
+        const sw = wOf(s.mb);
+        if (sw > 0) {
+          svg += `<rect x="${x1.toFixed(1)}" y="52" width="${sw.toFixed(1)}" height="38" fill="${s.col}" stroke="#0A0F18" stroke-width="1"/>`;
+          if (sw > 48) svg += `<text x="${(x1 + sw / 2).toFixed(1)}" y="75" text-anchor="middle" fill="#090C11" font-size="8.8" font-weight="800" font-family="ui-monospace,monospace">${Math.round(s.mb)}M</text>`;
+          x1 += sw;
+        }
+      });
+
+      // Target slim bar
+      svg += `<text x="16" y="146" fill="#86EFAC" font-size="10.2" font-weight="700" font-family="ui-monospace,monospace">MULTI-STAGE</text>`;
+      svg += `<text x="16" y="160" fill="#A6B0C2" font-size="9" font-family="ui-monospace,monospace">${Math.round(d.slimTotal)} MB · ${d.slimColdSec.toFixed(1)}s</text>`;
+      let x2 = barX;
+      slimSegs.forEach(s => {
+        const sw = wOf(s.mb);
+        if (sw > 0) {
+          svg += `<rect x="${x2.toFixed(1)}" y="126" width="${sw.toFixed(1)}" height="38" fill="${s.col}" stroke="#0A0F18" stroke-width="1"/>`;
+          if (sw > 38) svg += `<text x="${(x2 + sw / 2).toFixed(1)}" y="149" text-anchor="middle" fill="#090C11" font-size="8.8" font-weight="800" font-family="ui-monospace,monospace">${Math.round(s.mb)}M</text>`;
+          x2 += sw;
+        }
+      });
+
+      // Eliminated bloat callout
+      const elimW = Math.max(0, (barX + barW) - x2);
+      if (elimW > 40) {
+        svg += `<rect x="${(x2 + 4).toFixed(1)}" y="126" width="${(elimW - 4).toFixed(1)}" height="38" rx="4" fill="rgba(74,222,128,0.08)" stroke="#4ADE80" stroke-width="1.2" stroke-dasharray="4,3"/>`;
+        svg += `<text x="${(x2 + elimW / 2).toFixed(1)}" y="149" text-anchor="middle" fill="#86EFAC" font-size="9.5" font-weight="700" font-family="ui-monospace,monospace">-${Math.round(d.curTotal - d.slimTotal)} MB ELIMINATED</text>`;
+      }
+
+      // Legend
+      let lx = 18;
+      curSegs.forEach(s => {
+        svg += `<rect x="${lx}" y="196" width="11" height="11" rx="2" fill="${s.col}"/>`;
+        svg += `<text x="${lx + 15}" y="205" fill="#CBD5E1" font-size="9" font-family="ui-monospace,monospace">${s.lbl} (${Math.round(s.mb)}M)</text>`;
+        lx += 130;
+      });
+      svg += `<text x="16" y="234" fill="#768298" font-size="9" font-family="ui-monospace,monospace">Multi-stage builds strip compilers, devDependencies, package caches, and .git history from runtime layers.</text>`;
+      svg += `</svg>`;
+      document.getElementById("layerSvg").innerHTML = svg;
+    }
+
+    function buildDockerfile(targetBase) {
+      const rt = targetBase <= 5 ? "gcr.io/distroless/static-debian12:nonroot"
+        : (targetBase <= 10 ? "alpine:3.20"
+        : (targetBase <= 25 ? "gcr.io/distroless/nodejs20-debian12:nonroot" : "python:3.12-slim"));
+      return [
+        "# syntax=docker/dockerfile:1.7",
+        "FROM --platform=$BUILDPLATFORM node:20-bookworm AS builder",
+        "WORKDIR /src",
+        "COPY package*.json ./",
+        "RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev",
+        "COPY . .",
+        "RUN npm run build",
+        "",
+        "# Minimal non-root runtime stage (zero compilers / zero package cache)",
+        "FROM " + rt,
+        "WORKDIR /app",
+        "COPY --from=builder --chown=65532:65532 /src/dist ./dist",
+        "COPY --from=builder --chown=65532:65532 /src/node_modules ./node_modules",
+        "USER 65532:65532",
+        'ENTRYPOINT ["/nodejs/bin/node", "dist/server.js"]',
+        "",
+        "# .dockerignore",
+        "# .git",
+        "# node_modules",
+        "# tests/",
+        "# *.md"
+      ].join("\n");
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const p = PRESETS[key];
+      Object.keys(p).forEach(k => { const el = document.getElementById(k); if (el) el.value = p[k]; });
+      analyzeBloat();
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadReportMd() {
+      if (!lastOci) return;
+      const o = lastOci;
+      const lines = [
+        "# Docker / OCI Multi-Stage Slimming Report",
+        "",
+        "- **Image Size**: " + Math.round(o.curTotal) + " MB -> " + Math.round(o.slimTotal) + " MB (-" + o.savePct.toFixed(1) + "%)",
+        "- **Cold-Start Pull Time**: " + o.curColdSec.toFixed(1) + "s -> " + o.slimColdSec.toFixed(1) + "s (" + o.speedup.toFixed(1) + "x speedup)",
+        "- **Annual Registry Egress Saved**: $" + Math.round(o.annualSavedUsd).toLocaleString() + "/yr (" + (o.annualSavedGb / 1024).toFixed(2) + " TB/yr)",
+        "- **Estimated OS CVE Surface Drop**: -" + o.cveDrop + "%",
+        "",
+        "```dockerfile",
+        o.df,
+        "```"
+      ];
+      downloadFile("docker_oci_slimming_report.md", lines.join("\n"), "text/markdown;charset=utf-8");
+      showToast("Exported Slimming Report (.md)");
+    }
+
+    function downloadDockerfile() {
+      if (!lastOci) return;
+      downloadFile("Dockerfile.distroless", lastOci.df, "text/plain;charset=utf-8");
+      showToast("Downloaded Multi-Stage Dockerfile");
+    }
+
+    function copyDockerfile() {
+      if (!lastOci) return;
+      navigator.clipboard.writeText(lastOci.df).then(() => showToast("Copied Multi-Stage Dockerfile"));
+    }
+
+    loadPreset("monolith_node", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

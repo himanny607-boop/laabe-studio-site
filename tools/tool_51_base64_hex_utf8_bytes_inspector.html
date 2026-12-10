@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Offline Base64, Base64URL, Hex, UTF-8 &amp; Binary Bytes Inspector — Laabe Studio</title>
+  <meta name="description" content="100% browser-offline Base64, Base64URL, Hexadecimal, UTF-8 text, and Binary byte-stream live converter with byte-by-byte hex dump inspector, Shannon entropy, magic header detection, and Base64 padding diagnostics.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Base64, Base64URL, Hex, UTF-8 &amp; Binary Bytes Inspector — Laabe Studio">
+  <meta property="og:description" content="Convert Base64, Base64URL, Hex, UTF-8, and Binary byte streams locally with zero network uploads. Includes byte-level hex dump inspector, padding diagnostics, byte distribution SVG, and JSON export.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Offline Base64, Base64URL, Hex, UTF-8 and Binary Bytes Inspector",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What is the difference between standard Base64 and Base64URL?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Standard Base64 (RFC 4648 Section 4) uses + and / with = padding to multiples of 4 characters. Base64URL (RFC 4648 Section 5), used in JWTs and URL-safe identifiers, replaces + with - and / with _ and usually omits trailing = padding."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is it safe to decode sensitive headers or binary payloads in this inspector?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. This utility contains zero external scripts, zero analytics, and zero network calls. Every conversion, hex dump, and padding diagnostic runs exclusively inside your local browser tab."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does the byte-by-byte hex inspector handle multi-byte UTF-8 characters?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Text is encoded into exact UTF-8 octets so ASCII characters occupy 1 byte, accented Latin characters occupy 2 bytes, CJK ideographs occupy 3 bytes, and emojis occupy 4 bytes — all visible in the 16-byte offset hex dump."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11;
+      --bg-elevated: #11161F;
+      --bg-card: #141A24;
+      --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(217, 167, 90, 0.42);
+      --text-primary: #F5F7FA;
+      --text-secondary: #A6B0C2;
+      --text-muted: #768298;
+      --gold-400: #F3CF8A;
+      --gold-500: #D9A75A;
+      --emerald: #4ADE80;
+      --sky: #60A5FA;
+      --amber: #FBBF24;
+      --rose: #F87171;
+      --violet: #C084FC;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      background:
+        radial-gradient(880px 460px at 50% -100px, rgba(217, 167, 90, 0.14), transparent 70%),
+        radial-gradient(640px 420px at 86% 22%, rgba(74, 222, 128, 0.08), transparent 70%),
+        var(--bg-base);
+      line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+    .navbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 17, 0.86); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.1);
+      border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 34px 0 18px; }
+    .hero h1 {
+      font-size: clamp(25px, 4vw, 39px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #C4B497 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 15.2px; }
+    .privacy-banner {
+      margin: 14px 0 14px; padding: 11px 16px; border-radius: var(--radius-sm);
+      background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 18px; align-items: center; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-right: 4px; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.12); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+    }
+    .card + .card { margin-top: 18px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: flex; justify-content: space-between; align-items: center; font-size: 10.6px; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.04em; }
+    textarea {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12px; padding: 9px 11px; outline: none; resize: vertical; line-height: 1.48; min-height: 76px;
+    }
+    textarea:focus { border-color: var(--gold-500); }
+    .active-source { border-color: var(--border-gold) !important; box-shadow: 0 0 0 1px rgba(217, 167, 90, 0.25); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 660px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm); padding: 10px 11px;
+    }
+    .kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 3px; }
+    .kpi-sub { font-size: 10.4px; color: var(--text-secondary); margin-top: 2px; }
+    .diag-box {
+      padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);
+      background: #0B1017; font-family: var(--font-mono); font-size: 11.6px; margin-bottom: 14px;
+    }
+    .diag-ok { border-color: rgba(74, 222, 128, 0.38); background: rgba(74, 222, 128, 0.07); color: #DCFCE7; }
+    .diag-warn { border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.08); color: #FEF3C7; }
+    .diag-err { border-color: rgba(248, 113, 113, 0.5); background: rgba(248, 113, 113, 0.1); color: #FEE2E2; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 14px; }
+    .hexdump-wrap {
+      background: #090D14; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+      padding: 12px; font-family: var(--font-mono); font-size: 11.6px; overflow-x: auto; max-height: 290px; overflow-y: auto;
+    }
+    .hd-row { display: grid; grid-template-columns: 68px 1fr 148px; gap: 12px; padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.03); white-space: pre; }
+    .hd-off { color: var(--text-muted); }
+    .hd-hex { color: var(--sky); }
+    .hd-ascii { color: var(--gold-400); }
+    .b-ctrl { color: var(--rose); }
+    .b-high { color: var(--violet); }
+    .b-space { color: var(--emerald); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04);
+      color: var(--text-primary); transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+      color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-xs { padding: 4px 10px; font-size: 11px; }
+    .cta-box {
+      margin: 24px 0 32px; padding: 24px 26px; border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(217, 167, 90, 0.14), rgba(17, 22, 31, 0.96));
+      border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 13.8px; color: var(--text-secondary); max-width: 680px; }
+    .footer {
+      border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 60;
+      background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400);
+      padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 56 Tools</a>
+        <a href="./tool_43_jwt_payload_header_inspector_offline.html">JWT Inspector</a>
+        <a href="./tool_25_webhook_hmac_signature_payload_tester.html">HMAC Tester</a>
+        <a href="./tool_22_zip_sha256_manifest_offline_file_hasher.html">SHA-256 Hasher</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=base64_hex_bytes_inspector#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:600;">LS-10 AgentGuard ($79) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 51 &middot; Byte-Stream Encoding &amp; Binary Inspection</span>
+        <span class="pill pill-privacy">Zero-Upload Sandbox &middot; Base64 / Base64URL / Hex / UTF-8 / Binary</span>
+      </div>
+      <h1>Offline Base64, Base64URL, Hex, UTF-8 &amp; Binary Bytes Inspector</h1>
+      <p>Type or paste into any of the five synchronized encoding panes — <strong>UTF-8 Text</strong>, <strong>Base64</strong>, <strong>Base64URL</strong>, <strong>Hexadecimal</strong>, or <strong>8-bit Binary</strong> — to convert in real time with a 16-byte offset <strong>Hex Dump Inspector</strong>, RFC 4648 padding diagnostics, Shannon entropy readout, and magic-header detection.</p>
+
+      <div class="privacy-banner">
+        <span><strong>Zero-Upload Privacy Guarantee:</strong> All byte decoding runs 100% inside local browser RAM with zero network requests, zero cookies, and zero server logging. Safe for bearer headers, JWT segments, and binary blobs.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">OFFLINE &middot; RFC 4648</span>
+      </div>
+
+      <div class="sample-strip">
+        <span class="sample-lbl">Byte Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadSample('jwt_header', this)">Base64URL JWT Claims Segment</button>
+        <button type="button" class="chip-btn" onclick="loadSample('multibyte_utf8', this)">Multilingual UTF-8 (EN / CJK / Emoji)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('sqlite_magic', this)">SQLite 3 Binary Magic Header (Hex)</button>
+        <button type="button" class="chip-btn" onclick="loadSample('unpadded_b64', this)">Missing Padding Base64 Diagnostic</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Live 5-Way Byte Stream Converters</span>
+            <button type="button" class="btn btn-xs" onclick="clearAll()">Clear</button>
+          </div>
+
+          <div class="field">
+            <label for="utf8Input">
+              <span>UTF-8 Text</span>
+              <button type="button" class="btn btn-xs" onclick="copyField('utf8Input', 'UTF-8 text')">Copy</button>
+            </label>
+            <textarea id="utf8Input" spellcheck="false" oninput="syncFrom('utf8')"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="base64Input">
+              <span>Standard Base64 (RFC 4648 &sect;4, + / =)</span>
+              <button type="button" class="btn btn-xs" onclick="copyField('base64Input', 'Base64')">Copy</button>
+            </label>
+            <textarea id="base64Input" spellcheck="false" oninput="syncFrom('base64')"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="base64UrlInput">
+              <span>Base64URL (RFC 4648 &sect;5, - _ unpadded)</span>
+              <button type="button" class="btn btn-xs" onclick="copyField('base64UrlInput', 'Base64URL')">Copy</button>
+            </label>
+            <textarea id="base64UrlInput" spellcheck="false" oninput="syncFrom('base64url')"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="hexInput">
+              <span>Hexadecimal Bytes (spaced or compact, optional 0x)</span>
+              <button type="button" class="btn btn-xs" onclick="copyField('hexInput', 'Hex')">Copy</button>
+            </label>
+            <textarea id="hexInput" spellcheck="false" oninput="syncFrom('hex')"></textarea>
+          </div>
+
+          <div class="field" style="margin-bottom:0;">
+            <label for="binInput">
+              <span>8-Bit Binary Stream</span>
+              <button type="button" class="btn btn-xs" onclick="copyField('binInput', 'Binary')">Copy</button>
+            </label>
+            <textarea id="binInput" spellcheck="false" oninput="syncFrom('binary')"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Byte Statistics, Padding &amp; Entropy Diagnostics</span>
+            <div style="display:flex;gap:7px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-xs btn-primary" onclick="copyHexDump()">Copy Hex Dump</button>
+              <button type="button" class="btn btn-xs" onclick="downloadReportJson()">Export JSON</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">Byte Length</div>
+              <div class="kpi-val" id="kpiBytes" style="color:var(--gold-400);">0 B</div>
+              <div class="kpi-sub" id="kpiBits">0 bits</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">UTF-8 Chars</div>
+              <div class="kpi-val" id="kpiChars" style="color:var(--sky);">0</div>
+              <div class="kpi-sub" id="kpiUtf8Status">Valid UTF-8</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Shannon Entropy</div>
+              <div class="kpi-val" id="kpiEntropy" style="color:var(--violet);">0.00</div>
+              <div class="kpi-sub">bits / byte (max 8)</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Magic / Format</div>
+              <div class="kpi-val" id="kpiMagic" style="font-size:14px;color:var(--emerald);">Text</div>
+              <div class="kpi-sub" id="kpiOverhead">+33% in B64</div>
+            </div>
+          </div>
+
+          <div class="diag-box diag-ok" id="paddingDiagBox">Ready — edit any pane on the left to inspect bytes.</div>
+
+          <div class="svg-wrap">
+            <svg id="byteClassSvg" viewBox="0 0 620 96" width="100%" height="96" role="img" aria-label="Byte Class Distribution SVG"></svg>
+          </div>
+
+          <div class="card-title" style="font-size:14px;margin-bottom:8px;">
+            <span>3. Byte-by-Byte Hexadecimal Inspector (16-Byte Rows)</span>
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">
+              <span style="color:var(--sky);">ASCII</span> &middot; <span style="color:var(--emerald);">SPACE</span> &middot; <span style="color:var(--rose);">CTRL</span> &middot; <span style="color:var(--violet);">HIGH(>=0x80)</span>
+            </span>
+          </div>
+          <div class="hexdump-wrap" id="hexDumpOut"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Need Automated PII Redaction &amp; Local Zero-Leak DevOps Tooling?</h2>
+        <p>Combine this offline byte inspector with <strong>LS-10 AgentGuard Pro ($79)</strong> for local credential redaction and prompt-firewalling, or unlock all 34 local-first studio CLIs in <strong>LS-34 Enterprise Vault ($299)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=base64_hex_bytes_inspector#products" target="_blank" rel="noopener noreferrer">Explore LS-10 AgentGuard ($79) &rarr;</a>
+        <a class="btn" href="./tool_43_jwt_payload_header_inspector_offline.html">Open JWT Inspector</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 51: Offline Base64 / Base64URL / Hex / UTF-8 / Binary Bytes Inspector.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 56 Free Tools</a> &middot; <a href="./tool_43_jwt_payload_header_inspector_offline.html">JWT Inspector</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const B64_STD = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    const B64_URL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+
+    const BYTE_SAMPLES = {
+      jwt_header: {
+        mode: "base64url",
+        value: "eyJzdWIiOiJ1c2VyXzIwMjYiLCJyb2xlIjoiYXJjaGl0ZWN0Iiwib2ZmbGluZSI6dHJ1ZSwic2NvcGUiOlsicmVhZCIsImF1ZGl0Il19"
+      },
+      multibyte_utf8: {
+        mode: "utf8",
+        value: "Laabe Studio v13.0 — 52 Tools · 零后端离线工坊 🚀"
+      },
+      sqlite_magic: {
+        mode: "hex",
+        value: "53 51 4C 69 74 65 20 66 6F 72 6D 61 74 20 33 00 10 00 01 01 00 40 20 20"
+      },
+      unpadded_b64: {
+        mode: "base64",
+        value: "TGFhYmUgU3R1ZGlvIE9mZmxpbmU"
+      }
+    };
+
+    let lastInspection = null;
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function utf8ToBytes(str) {
+      if (typeof TextEncoder !== "undefined") {
+        return Array.from(new TextEncoder().encode(String(str || "")));
+      }
+      const s = String(str || "");
+      const out = [];
+      for (let i = 0; i < s.length; i++) {
+        let code = s.charCodeAt(i);
+        if (code >= 0xD800 && code <= 0xDBFF && i + 1 < s.length) {
+          const next = s.charCodeAt(i + 1);
+          if (next >= 0xDC00 && next <= 0xDFFF) {
+            code = 0x10000 + ((code - 0xD800) << 10) + (next - 0xDC00);
+            i++;
+          }
+        }
+        if (code <= 0x7F) out.push(code);
+        else if (code <= 0x7FF) out.push(0xC0 | (code >> 6), 0x80 | (code & 0x3F));
+        else if (code <= 0xFFFF) out.push(0xE0 | (code >> 12), 0x80 | ((code >> 6) & 0x3F), 0x80 | (code & 0x3F));
+        else out.push(0xF0 | (code >> 18), 0x80 | ((code >> 12) & 0x3F), 0x80 | ((code >> 6) & 0x3F), 0x80 | (code & 0x3F));
+      }
+      return out;
+    }
+
+    function bytesToUtf8(bytes) {
+      const arr = Uint8Array.from(bytes || []);
+      let valid = true;
+      let text = "";
+      if (typeof TextDecoder !== "undefined") {
+        try {
+          text = new TextDecoder("utf-8", { fatal: true }).decode(arr);
+        } catch (e) {
+          valid = false;
+          text = new TextDecoder("utf-8", { fatal: false }).decode(arr);
+        }
+      } else {
+        text = Array.from(arr).map(b => (b >= 32 && b <= 126) ? String.fromCharCode(b) : "\uFFFD").join("");
+      }
+      return { text, valid };
+    }
+
+    function bytesToBase64(bytes, urlSafe, omitPadding) {
+      const alpha = urlSafe ? B64_URL : B64_STD;
+      const arr = bytes || [];
+      let out = "";
+      for (let i = 0; i < arr.length; i += 3) {
+        const b0 = arr[i];
+        const has1 = i + 1 < arr.length;
+        const has2 = i + 2 < arr.length;
+        const b1 = has1 ? arr[i + 1] : 0;
+        const b2 = has2 ? arr[i + 2] : 0;
+        const trip = (b0 << 16) | (b1 << 8) | b2;
+        out += alpha[(trip >> 18) & 63];
+        out += alpha[(trip >> 12) & 63];
+        out += has1 ? alpha[(trip >> 6) & 63] : (omitPadding ? "" : "=");
+        out += has2 ? alpha[trip & 63] : (omitPadding ? "" : "=");
+      }
+      return out;
+    }
+
+    function base64ToBytes(rawInput) {
+      const stripped = String(rawInput || "").replace(/\s+/g, "");
+      if (stripped.length === 0) {
+        return { ok: true, bytes: [], variant: "empty", paddingStatus: "Empty input", warning: null };
+      }
+      const hasUrlChars = /[-_]/.test(stripped);
+      const hasStdChars = /[+/]/.test(stripped);
+      if (hasUrlChars && hasStdChars) {
+        return { ok: false, error: "Mixed Base64 (+/) and Base64URL (-_) alphabet characters detected." };
+      }
+      if (/[^A-Za-z0-9+/\-_ =]/.test(stripped)) {
+        return { ok: false, error: "Invalid character outside Base64 / Base64URL alphabet." };
+      }
+      const eqIdx = stripped.indexOf("=");
+      if (eqIdx !== -1 && /[^=]/.test(stripped.slice(eqIdx))) {
+        return { ok: false, error: "Padding '=' appears before end of Base64 string." };
+      }
+      const padCount = eqIdx === -1 ? 0 : stripped.length - eqIdx;
+      if (padCount > 2) {
+        return { ok: false, error: "Excessive '=' padding (" + padCount + " chars; RFC 4648 allows at most 2)." };
+      }
+
+      let normalized = stripped.replace(/-/g, "+").replace(/_/g, "/");
+      const rem = normalized.length % 4;
+      let paddingStatus = "Valid RFC 4648 padding (" + padCount + " '=' char" + (padCount === 1 ? "" : "s") + ")";
+      let warning = null;
+      if (rem === 1) {
+        return { ok: false, error: "Invalid Base64 length (" + normalized.length + " mod 4 === 1): cannot form a complete byte." };
+      } else if (rem === 2 || rem === 3) {
+        const missing = 4 - rem;
+        normalized += "=".repeat(missing);
+        paddingStatus = "Unpadded input (" + missing + " '=' auto-restored for decoding)";
+        if (!hasUrlChars) {
+          warning = "Standard Base64 is missing " + missing + " trailing '=' padding character(s); auto-padded during decode.";
+        }
+      }
+
+      const bytes = [];
+      for (let i = 0; i < normalized.length; i += 4) {
+        const c0 = B64_STD.indexOf(normalized[i]);
+        const c1 = B64_STD.indexOf(normalized[i + 1]);
+        const c2 = normalized[i + 2] === "=" ? -1 : B64_STD.indexOf(normalized[i + 2]);
+        const c3 = normalized[i + 3] === "=" ? -1 : B64_STD.indexOf(normalized[i + 3]);
+        if (c0 < 0 || c1 < 0 || (normalized[i + 2] !== "=" && c2 < 0) || (normalized[i + 3] !== "=" && c3 < 0)) {
+          return { ok: false, error: "Malformed Base64 quartet at offset " + i + "." };
+        }
+        const trip = (c0 << 18) | (c1 << 12) | ((c2 < 0 ? 0 : c2) << 6) | (c3 < 0 ? 0 : c3);
+        bytes.push((trip >> 16) & 255);
+        if (c2 >= 0) bytes.push((trip >> 8) & 255);
+        if (c3 >= 0) bytes.push(trip & 255);
+      }
+
+      const variant = hasUrlChars ? "Base64URL (RFC 4648 §5)" : "Standard Base64 (RFC 4648 §4)";
+      return { ok: true, bytes, variant, paddingStatus, warning };
+    }
+
+    function bytesToHex(bytes, spaced) {
+      return (bytes || []).map(b => b.toString(16).toUpperCase().padStart(2, "0")).join(spaced ? " " : "");
+    }
+
+    function hexToBytes(rawInput) {
+      const cleaned = String(rawInput || "").replace(/0x/gi, "").replace(/[\s,:\-_]+/g, "");
+      if (cleaned.length === 0) return { ok: true, bytes: [] };
+      if (/[^0-9a-fA-F]/.test(cleaned)) {
+        return { ok: false, error: "Non-hexadecimal character found (only 0-9, A-F, spaces, colons, or 0x allowed)." };
+      }
+      if (cleaned.length % 2 !== 0) {
+        return { ok: false, error: "Odd number of hex nibbles (" + cleaned.length + "): each byte requires 2 hex digits." };
+      }
+      const bytes = [];
+      for (let i = 0; i < cleaned.length; i += 2) {
+        bytes.push(parseInt(cleaned.slice(i, i + 2), 16));
+      }
+      return { ok: true, bytes };
+    }
+
+    function bytesToBinary(bytes) {
+      return (bytes || []).map(b => b.toString(2).padStart(8, "0")).join(" ");
+    }
+
+    function binaryToBytes(rawInput) {
+      const cleaned = String(rawInput || "").replace(/[\s,_]+/g, "");
+      if (cleaned.length === 0) return { ok: true, bytes: [] };
+      if (/[^01]/.test(cleaned)) {
+        return { ok: false, error: "Binary input may only contain 0, 1, and whitespace separators." };
+      }
+      if (cleaned.length % 8 !== 0) {
+        return { ok: false, error: "Binary bit count (" + cleaned.length + ") is not a multiple of 8 bits." };
+      }
+      const bytes = [];
+      for (let i = 0; i < cleaned.length; i += 8) {
+        bytes.push(parseInt(cleaned.slice(i, i + 8), 2));
+      }
+      return { ok: true, bytes };
+    }
+
+    function detectMagicSignature(bytes, utf8Info) {
+      if (!bytes || bytes.length === 0) return "Empty";
+      const starts = (arr) => arr.every((v, idx) => bytes[idx] === v);
+      if (bytes.length >= 16 && starts([0x53,0x51,0x4C,0x69,0x74,0x65,0x20,0x66,0x6F,0x72,0x6D,0x61,0x74,0x20,0x33,0x00])) return "SQLite 3 DB";
+      if (bytes.length >= 8 && starts([0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A])) return "PNG Image";
+      if (bytes.length >= 3 && starts([0xFF,0xD8,0xFF])) return "JPEG Image";
+      if (bytes.length >= 4 && starts([0x25,0x50,0x44,0x46])) return "PDF Document";
+      if (bytes.length >= 4 && starts([0x50,0x4B,0x03,0x04])) return "ZIP Archive";
+      if (bytes.length >= 2 && starts([0x1F,0x8B])) return "GZIP Stream";
+      if (utf8Info.valid) {
+        const t = utf8Info.text.trim();
+        if ((t.startsWith("{") && t.endsWith("}")) || (t.startsWith("[") && t.endsWith("]"))) {
+          try { JSON.parse(t); return "Valid JSON"; } catch (e) {}
+        }
+        return bytes.some(b => b >= 0x80) ? "UTF-8 Multibyte" : "ASCII Text";
+      }
+      return "Raw Binary";
+    }
+
+    function inspectBytes(bytes, sourceDiag) {
+      const arr = bytes || [];
+      const len = arr.length;
+      const utf8Info = bytesToUtf8(arr);
+      const b64Std = bytesToBase64(arr, false, false);
+      const b64Url = bytesToBase64(arr, true, true);
+      const hexSpaced = bytesToHex(arr, true);
+      const binStr = bytesToBinary(arr);
+
+      let printable = 0;
+      let whitespace = 0;
+      let control = 0;
+      let highBytes = 0;
+      const freq = new Array(256).fill(0);
+
+      for (const b of arr) {
+        freq[b] += 1;
+        if (b >= 0x80) highBytes += 1;
+        else if (b === 0x20 || b === 0x09 || b === 0x0A || b === 0x0D) whitespace += 1;
+        else if (b >= 0x21 && b <= 0x7E) printable += 1;
+        else control += 1;
+      }
+
+      let entropy = 0;
+      if (len > 0) {
+        for (let i = 0; i < 256; i++) {
+          if (freq[i] > 0) {
+            const p = freq[i] / len;
+            entropy -= p * Math.log2(p);
+          }
+        }
+      }
+
+      const magic = detectMagicSignature(arr, utf8Info);
+      const charCount = Array.from(utf8Info.text).length;
+      const b64Overhead = len === 0 ? 0 : Math.round(((b64Std.length - len) / len) * 100);
+
+      const dumpRows = [];
+      for (let off = 0; off < len; off += 16) {
+        const slice = arr.slice(off, off + 16);
+        const offsetHex = off.toString(16).toUpperCase().padStart(6, "0");
+        const hexCells = slice.map(b => {
+          const cls = b >= 0x80 ? "b-high" : (b === 0x20 || b === 0x09 || b === 0x0A || b === 0x0D) ? "b-space" : (b < 0x20 || b === 0x7F) ? "b-ctrl" : "";
+          return { hex: b.toString(16).toUpperCase().padStart(2, "0"), cls };
+        });
+        const ascii = slice.map(b => (b >= 0x20 && b <= 0x7E) ? String.fromCharCode(b) : ".").join("");
+        dumpRows.push({ offsetHex, hexCells, ascii });
+      }
+
+      const plainDump = dumpRows.map(r => {
+        const hexPart = r.hexCells.map(c => c.hex).join(" ").padEnd(47, " ");
+        return r.offsetHex + "  " + hexPart + "  |" + r.ascii + "|";
+      }).join("\n");
+
+      return {
+        bytes: arr,
+        byteLength: len,
+        bitLength: len * 8,
+        charCount,
+        utf8Valid: utf8Info.valid,
+        utf8Text: utf8Info.text,
+        base64: b64Std,
+        base64Url: b64Url,
+        hex: hexSpaced,
+        binary: binStr,
+        entropy: Number(entropy.toFixed(2)),
+        magic,
+        b64Overhead,
+        classes: { printable, whitespace, control, highBytes },
+        dumpRows,
+        plainDump,
+        diag: sourceDiag || { level: "ok", message: "Converted cleanly (" + len + " bytes, standard Base64 padding: " + ((b64Std.match(/=+$/) || [""])[0].length) + " '=')." }
+      };
+    }
+
+    function renderByteClassSvg(info) {
+      const svg = document.getElementById("byteClassSvg");
+      if (!svg) return;
+      const total = info.byteLength || 1;
+      const segs = [
+        { label: "ASCII Printable", count: info.classes.printable, color: "#60A5FA" },
+        { label: "Whitespace", count: info.classes.whitespace, color: "#4ADE80" },
+        { label: "Control (0x00-1F)", count: info.classes.control, color: "#F87171" },
+        { label: "High/UTF-8 (>=0x80)", count: info.classes.highBytes, color: "#C084FC" }
+      ];
+
+      const parts = [];
+      parts.push('<text x="6" y="16" fill="#A6B0C2" font-family="ui-monospace,monospace" font-size="10.8" font-weight="700">BYTE COMPOSITION BREAKDOWN (' + info.byteLength + ' BYTES)</text>');
+      let curX = 6;
+      const barW = 608;
+      if (info.byteLength === 0) {
+        parts.push('<rect x="6" y="26" width="608" height="22" rx="6" fill="rgba(255,255,255,0.05)" />');
+      } else {
+        segs.forEach(s => {
+          if (s.count <= 0) return;
+          const w = Math.max(3, Math.round((s.count / total) * barW));
+          parts.push('<rect x="' + curX + '" y="26" width="' + w + '" height="22" rx="4" fill="' + s.color + '" />');
+          curX += w + 2;
+        });
+      }
+
+      let lx = 6;
+      segs.forEach(s => {
+        const pct = info.byteLength === 0 ? 0 : Math.round((s.count / total) * 100);
+        parts.push('<rect x="' + lx + '" y="64" width="10" height="10" rx="3" fill="' + s.color + '" />');
+        parts.push('<text x="' + (lx + 15) + '" y="73" fill="#D8E2F2" font-family="ui-monospace,monospace" font-size="10.2">' + s.label + ': ' + s.count + ' (' + pct + '%)</text>');
+        lx += 152;
+      });
+      svg.innerHTML = parts.join("");
+    }
+
+    function renderInspection(info, sourceMode) {
+      lastInspection = info;
+      const mapIds = {
+        utf8: ["utf8Input", info.utf8Text],
+        base64: ["base64Input", info.base64],
+        base64url: ["base64UrlInput", info.base64Url],
+        hex: ["hexInput", info.hex],
+        binary: ["binInput", info.binary]
+      };
+      Object.entries(mapIds).forEach(([mode, [id, val]]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.toggle("active-source", mode === sourceMode);
+        if (mode !== sourceMode) el.value = val;
+      });
+
+      document.getElementById("kpiBytes").textContent = info.byteLength + " B";
+      document.getElementById("kpiBits").textContent = info.bitLength + " bits";
+      document.getElementById("kpiChars").textContent = String(info.charCount);
+      document.getElementById("kpiUtf8Status").textContent = info.utf8Valid ? "Valid UTF-8" : "Non-UTF-8 binary";
+      document.getElementById("kpiEntropy").textContent = info.entropy.toFixed(2);
+      document.getElementById("kpiMagic").textContent = info.magic;
+      document.getElementById("kpiOverhead").textContent = "+" + info.b64Overhead + "% in Base64";
+
+      const diagBox = document.getElementById("paddingDiagBox");
+      diagBox.className = "diag-box diag-" + (info.diag.level || "ok");
+      diagBox.textContent = info.diag.message;
+
+      renderByteClassSvg(info);
+
+      const dumpEl = document.getElementById("hexDumpOut");
+      if (info.dumpRows.length === 0) {
+        dumpEl.innerHTML = '<div style="color:var(--text-muted);">No bytes to inspect.</div>';
+      } else {
+        dumpEl.innerHTML = info.dumpRows.map(r => {
+          const hexHtml = r.hexCells.map((c, idx) => {
+            const sep = idx === 7 ? "  " : " ";
+            return '<span class="' + c.cls + '">' + c.hex + '</span>' + (idx < r.hexCells.length - 1 ? sep : "");
+          }).join("");
+          return '<div class="hd-row"><span class="hd-off">0x' + r.offsetHex + '</span><span class="hd-hex">' + hexHtml + '</span><span class="hd-ascii">|' + escapeHtml(r.ascii) + '|</span></div>';
+        }).join("");
+      }
+    }
+
+    function syncFrom(mode) {
+      const diagBox = document.getElementById("paddingDiagBox");
+      let bytes = [];
+      let diag = { level: "ok", message: "" };
+
+      if (mode === "utf8") {
+        const val = document.getElementById("utf8Input").value;
+        bytes = utf8ToBytes(val);
+        const padNeed = (3 - (bytes.length % 3)) % 3;
+        diag = { level: "ok", message: "UTF-8 encoded to " + bytes.length + " byte(s). Standard Base64 requires " + padNeed + " '=' padding char(s)." };
+      } else if (mode === "base64" || mode === "base64url") {
+        const val = document.getElementById(mode === "base64" ? "base64Input" : "base64UrlInput").value;
+        const parsed = base64ToBytes(val);
+        if (!parsed.ok) {
+          diagBox.className = "diag-box diag-err";
+          diagBox.textContent = "Base64 Error: " + parsed.error;
+          return;
+        }
+        bytes = parsed.bytes;
+        diag = {
+          level: parsed.warning ? "warn" : "ok",
+          message: parsed.variant + " · " + parsed.paddingStatus + (parsed.warning ? " — " + parsed.warning : "")
+        };
+      } else if (mode === "hex") {
+        const val = document.getElementById("hexInput").value;
+        const parsed = hexToBytes(val);
+        if (!parsed.ok) {
+          diagBox.className = "diag-box diag-err";
+          diagBox.textContent = "Hex Error: " + parsed.error;
+          return;
+        }
+        bytes = parsed.bytes;
+        diag = { level: "ok", message: "Parsed " + bytes.length + " hexadecimal byte(s) cleanly." };
+      } else if (mode === "binary") {
+        const val = document.getElementById("binInput").value;
+        const parsed = binaryToBytes(val);
+        if (!parsed.ok) {
+          diagBox.className = "diag-box diag-err";
+          diagBox.textContent = "Binary Error: " + parsed.error;
+          return;
+        }
+        bytes = parsed.bytes;
+        diag = { level: "ok", message: "Parsed " + bytes.length + " byte(s) (" + (bytes.length * 8) + " bits) from binary stream." };
+      }
+
+      const info = inspectBytes(bytes, diag);
+      renderInspection(info, mode);
+    }
+
+    function loadSample(key, btn) {
+      const s = BYTE_SAMPLES[key];
+      if (!s) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const idMap = { utf8: "utf8Input", base64: "base64Input", base64url: "base64UrlInput", hex: "hexInput", binary: "binInput" };
+      document.getElementById(idMap[s.mode]).value = s.value;
+      syncFrom(s.mode);
+    }
+
+    function clearAll() {
+      ["utf8Input", "base64Input", "base64UrlInput", "hexInput", "binInput"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      syncFrom("utf8");
+    }
+
+    function copyText(text, label) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(label + " copied!"));
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(label + " copied!");
+      }
+    }
+
+    function copyField(id, label) {
+      const el = document.getElementById(id);
+      if (el) copyText(el.value, label);
+    }
+
+    function copyHexDump() {
+      if (!lastInspection) return;
+      copyText(lastInspection.plainDump, "Hex dump");
+    }
+
+    function downloadReportJson() {
+      if (!lastInspection) return;
+      const payload = {
+        byteLength: lastInspection.byteLength,
+        bitLength: lastInspection.bitLength,
+        charCount: lastInspection.charCount,
+        utf8Valid: lastInspection.utf8Valid,
+        entropyBitsPerByte: lastInspection.entropy,
+        magicDetected: lastInspection.magic,
+        classes: lastInspection.classes,
+        base64: lastInspection.base64,
+        base64Url: lastInspection.base64Url,
+        hex: lastInspection.hex
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "bytes_inspection_report.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+      showToast("Downloaded bytes_inspection_report.json");
+    }
+
+    if (typeof window !== "undefined" && typeof document !== "undefined") {
+      document.addEventListener("DOMContentLoaded", () => {
+        const firstBtn = document.querySelector(".sample-strip .chip-btn");
+        loadSample("jwt_header", firstBtn);
+      });
+    }
+  </script>
+</body>
+</html>
