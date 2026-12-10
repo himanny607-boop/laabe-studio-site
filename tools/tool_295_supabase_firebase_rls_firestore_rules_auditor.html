@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Supabase PostgreSQL RLS &amp; Firebase Firestore/Storage Rules 14-Rule Auditor — Laabe Studio</title>
+  <meta name="description" content="100% offline Supabase PostgreSQL RLS and Firebase firestore.rules / storage.rules 14-rule multi-tenant authorization auditor catching IDOR, USING(true), and user_metadata escalation with SVG Defense Map.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Supabase RLS &amp; Firebase Rules Multi-Tenant Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit Supabase FORCE RLS, WITH CHECK, app_metadata claims, and Firebase Firestore/Storage rules 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline Supabase PostgreSQL RLS and Firebase Firestore Storage Rules 14-Rule Multi-Tenant Security Auditor",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why is checking user_metadata inside Supabase RLS policies a critical vulnerability?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "In Supabase Auth, user_metadata (raw_user_meta_data) can be modified directly by the logged-in user via supabase.auth.updateUser(). Always read authorization roles and tenant IDs from server-controlled app_metadata or a locked membership table."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why do Firestore update rules need keys().hasOnly() and affectedKeys() checks?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Allowing a user to update their own document without field restrictions lets attackers inject or modify privileged fields such as role, credits, or subscriptionTier via mass assignment."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this Supabase & Firebase rules auditor transmit our SQL or rules files anywhere?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All 14 BaaS security checks, SVG defense map rendering, and policy exports run 100% locally in your browser."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .pill-milestone { background: linear-gradient(135deg, rgba(243, 207, 138, 0.32), rgba(217, 167, 90, 0.16)); border-color: rgba(243, 207, 138, 0.85); color: #FDE68A; box-shadow: 0 0 22px rgba(217, 167, 90, 0.32); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card.gold-glow { border-color: rgba(243, 207, 138, 0.48); box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45), 0 0 32px rgba(217, 167, 90, 0.16); }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    .b-gold { background: linear-gradient(135deg, rgba(243, 207, 138, 0.34), rgba(217, 167, 90, 0.18)); color: #FDE68A; border: 1px solid rgba(243, 207, 138, 0.85); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 11.6px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 300 Tools</a>
+        <a href="./tool_294_ai_agent_mcp_tool_schema_poisoning_auditor.html">Tool 294: AI Agent MCP Firewall</a>
+        <a href="./tool_296_13week_treasury_cash_flow_liquidity_runway_cfo.html">Tool 296: 13-Week Treasury CFO</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=supabase_firebase_ls135_ls130#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-130 500-Seat Vault ($999) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 295 &middot; 75&times;4 Matrix (v75.0) &middot; BaaS Multi-Tenant Security</span>
+        <span class="pill pill-privacy">14-Rule Supabase PostgreSQL RLS + Firebase Firestore/Storage Rules Audit &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline Supabase PostgreSQL <code>RLS</code> &amp; Firebase <code>firestore.rules</code> / <code>storage.rules</code> 14-Rule Multi-Tenant Auditor</h1>
+      <p>Catch silent cross-tenant IDOR leaks across <strong>Supabase PostgreSQL Row-Level Security (RLS)</strong> and <strong>Firebase <code>firestore.rules</code> / <code>storage.rules</code></strong> across <strong>14 BaaS authorization rules</strong>: <code>ENABLE + FORCE ROW LEVEL SECURITY</code>, banning <code>USING (true)</code> &amp; <code>allow read, write: if true</code>, enforcing <code>WITH CHECK</code>, blocking mutable <code>raw_user_meta_data</code> privilege escalation, locking <code>SECURITY DEFINER</code> <code>search_path</code>, and capping Storage MIME/size on an interactive <strong>SVG BaaS Multi-Tenant Defense Map</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Database Privacy:</strong> Your Supabase SQL policies, Firestore rulesets, and tenant schemas execute 100% locally in browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">14 SUPABASE RLS + FIREBASE RULES &middot; MULTI-TENANT SHIELD &middot; SVG BAAS MAP</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">BaaS Policy Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('wide_open_baas_idor_crit', this)">USING(true) + allow if true + raw_user_meta_data Escalation (Critical)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('partial_auth_only_drift', this)">Auth-Only Gate &mdash; Missing WITH CHECK, Field Allowlist &amp; Storage MIME (Drift)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('zero_trust_multitenant_baas_gold', this)">Zero-Trust Multi-Tenant BaaS: FORCE RLS + Claims RBAC + Storage Caps (Gold)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Multi-Tenant Scale, Supabase RLS SQL &amp; Firebase Rules</span>
+            <span id="baasPill" class="mono" style="font-size:11px;color:var(--gold-400);">0/14 passed</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="tenantCount">Active SaaS Customer Tenants</label>
+              <input id="tenantCount" type="number" min="1" max="500000" step="50" value="1400" oninput="auditBaas()">
+            </div>
+            <div>
+              <label class="field-lbl" for="tableCount">Exposed Tables / Collections</label>
+              <input id="tableCount" type="number" min="1" max="500" step="2" value="28" oninput="auditBaas()">
+            </div>
+            <div>
+              <label class="field-lbl" for="baasStack">Primary BaaS Deployment Stack</label>
+              <select id="baasStack" onchange="auditBaas()">
+                <option value="hybrid_supa_fire">Hybrid Supabase RLS + Firebase Storage/Firestore</option>
+                <option value="supabase_only">Supabase PostgreSQL + Storage Primary</option>
+                <option value="firebase_only">Firebase Firestore + Cloud Storage Primary</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="maxUploadMb">Max Storage Upload Size (MB)</label>
+              <input id="maxUploadMb" type="number" min="1" max="500" step="1" value="5" oninput="auditBaas()">
+            </div>
+          </div>
+          <label class="field-lbl" for="supaTxt">Supabase PostgreSQL RLS &amp; <code>storage.objects</code> SQL Snippet</label>
+          <textarea id="supaTxt" spellcheck="false" oninput="auditBaas()" style="min-height:154px;margin-bottom:10px;"></textarea>
+          <label class="field-lbl" for="fireTxt">Firebase <code>firestore.rules</code> &amp; <code>storage.rules</code> Snippet</label>
+          <textarea id="fireTxt" spellcheck="false" oninput="auditBaas()" style="min-height:154px;"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadBaasMd()">Export Audit (.md)</button>
+            <button type="button" class="btn" onclick="downloadBaasCsv()">Export Matrix (.csv)</button>
+            <button type="button" class="btn" onclick="downloadBaasGold()">Export Gold RLS+Rules</button>
+            <button type="button" class="btn" onclick="copyBaasGold()">Copy Gold Policies</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. BaaS Multi-Tenant Defense Map &amp; 14-Rule Audit Verdict</span>
+            <span id="baasBadge" class="badge b-crit">CRITICAL CROSS-TENANT IDOR</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">BaaS Score</div>
+              <div class="kpi-val" id="kpiScore">0/100</div>
+              <div class="kpi-sub" id="kpiPassSub">0 / 14 passed</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Supabase RLS</div>
+              <div class="kpi-val" id="kpiSupa" style="color:var(--rose);font-size:13.5px;">EXPOSED</div>
+              <div class="kpi-sub" id="kpiSupaSub">FORCE + WITH CHECK</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Firebase Rules</div>
+              <div class="kpi-val" id="kpiFire" style="color:var(--rose);font-size:13.5px;">WIDE OPEN</div>
+              <div class="kpi-sub" id="kpiFireSub">Owner + Field Guard</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Tenant Isolation</div>
+              <div class="kpi-val" id="kpiIso" style="color:var(--sky);">LEAKING</div>
+              <div class="kpi-sub" id="kpiTenantSub">0 tenants</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="baasSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule ID &amp; BaaS Isolation Control</th>
+                  <th>Status</th>
+                  <th>Audit Finding &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="baasBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate Supabase RLS &amp; Firebase Rules CI/CD Gates Before Production?</h2>
+        <p>Upgrade to <strong>LS-135 Supabase RLS &amp; Firebase Rules Multi-Tenant Auditor</strong> (zero-dependency offline Python SQL + Rules AST verifier catching cross-tenant IDORs, <code>USING(true)</code> bypasses, and privilege escalation in pull requests) &mdash; or unlock our flagship <strong>LS-130 500-Seat Global Enterprise Sovereign Master Vault ($999 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool295_ls135_ls130#products" target="_blank" rel="noopener noreferrer">Unlock LS-130 500-Seat Vault ($999) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool295_ls135#products" target="_blank" rel="noopener noreferrer">Explore LS-135 BaaS Guard</a>
+      </div>
+    </section>
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 295: Supabase RLS &amp; Firebase Rules Auditor &middot; 100% Offline (75&times;4 Matrix v75.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 300 Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    let lastBaas = null;
+
+    const PRESETS = {
+      wide_open_baas_idor_crit: {
+        tenantCount: 1400, tableCount: 28, baasStack: "hybrid_supa_fire", maxUploadMb: 250,
+        supaTxt: [
+          'CREATE POLICY "allow_all_invoices" ON public.invoices FOR ALL USING (true);',
+          'CREATE POLICY "admin_meta" ON public.org_settings FOR ALL USING ((auth.jwt() -> \'user_metadata\' ->> \'role\') = \'admin\');',
+          '-- Frontend bundle ships NEXT_PUBLIC_SUPABASE_SERVICE_ROLE = service_role_exposed',
+          'CREATE FUNCTION public.bump_credits(uid uuid) RETURNS void LANGUAGE sql SECURITY DEFINER AS $$ UPDATE profiles SET credits = credits + 100; $$;'
+        ].join(NL),
+        fireTxt: [
+          'rules_version = \'2\';',
+          'service cloud.firestore {',
+          '  match /databases/{database}/documents {',
+          '    match /{document=**} { allow read, write: if true; }',
+          '  }',
+          '}',
+          'service firebase.storage {',
+          '  match /b/{bucket}/o { match /{allPaths=**} { allow read, write: if true; } }',
+          '}'
+        ].join(NL)
+      },
+      partial_auth_only_drift: {
+        tenantCount: 3200, tableCount: 42, baasStack: "hybrid_supa_fire", maxUploadMb: 50,
+        supaTxt: [
+          'ALTER TABLE public.invoices ENABLE ROW LEVEL SECURITY;',
+          'ALTER TABLE public.invoices FORCE ROW LEVEL SECURITY;',
+          'CREATE INDEX idx_invoices_owner ON public.invoices (owner_id);',
+          'CREATE POLICY "tenant_rw" ON public.invoices FOR ALL TO authenticated',
+          '  USING (auth.uid() = owner_id AND tenant_id = (auth.jwt() -> \'app_metadata\' ->> \'tenant_id\')::uuid)',
+          '  WITH CHECK (auth.uid() = owner_id);',
+          '-- Missing private storage.objects folder policy'
+        ].join(NL),
+        fireTxt: [
+          'rules_version = \'2\';',
+          'service cloud.firestore {',
+          '  match /databases/{database}/documents {',
+          '    match /members/{memberId} {',
+          '      allow read: if request.auth != null && request.auth.uid == memberId && request.query.limit <= 100;',
+          '      allow write: if request.auth != null && request.auth.uid == memberId;',
+          '    }',
+          '  }',
+          '}'
+        ].join(NL)
+      },
+      zero_trust_multitenant_baas_gold: {
+        tenantCount: 8500, tableCount: 64, baasStack: "hybrid_supa_fire", maxUploadMb: 5,
+        supaTxt: [
+          'ALTER TABLE public.invoices ENABLE ROW LEVEL SECURITY;',
+          'ALTER TABLE public.invoices FORCE ROW LEVEL SECURITY;',
+          'CREATE INDEX idx_invoices_tenant_owner ON public.invoices (tenant_id, owner_id);',
+          'CREATE POLICY "tenant_iso" ON public.invoices FOR ALL TO authenticated',
+          '  USING (auth.uid() = owner_id AND tenant_id = (auth.jwt() -> \'app_metadata\' ->> \'tenant_id\')::uuid)',
+          '  WITH CHECK (auth.uid() = owner_id AND tenant_id = (auth.jwt() -> \'app_metadata\' ->> \'tenant_id\')::uuid);',
+          'CREATE POLICY "private_storage_owner" ON storage.objects FOR ALL TO authenticated',
+          '  USING (bucket_id = \'tenant-docs\' AND (storage.foldername(name))[1] = auth.uid()::text);',
+          'CREATE FUNCTION public.audit_rollup() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$ BEGIN END; $$;',
+          'REVOKE EXECUTE ON FUNCTION public.audit_rollup() FROM PUBLIC; -- server_only_service_role_isolated'
+        ].join(NL),
+        fireTxt: [
+          'rules_version = \'2\';',
+          'service cloud.firestore {',
+          '  match /databases/{database}/documents {',
+          '    match /tenants/{tenantId}/profiles/{userId} {',
+          '      allow read: if request.auth != null && request.auth.uid == userId && request.query.limit <= 100;',
+          '      allow update: if request.auth != null && request.auth.uid == userId',
+          '        && request.auth.token.email_verified == true',
+          '        && request.resource.data.keys().hasOnly([\'displayName\', \'locale\'])',
+          '        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([\'role\', \'credits\', \'planTier\']);',
+          '      allow write: if request.auth.token.role == \'admin\' && request.auth.token.email_verified == true;',
+          '    }',
+          '  }',
+          '}',
+          'service firebase.storage {',
+          '  match /b/{bucket}/o {',
+          '    match /tenants/{userId}/{fileName} {',
+          '      allow write: if request.auth != null && request.auth.uid == userId',
+          '        && request.resource.size < 5 * 1024 * 1024',
+          '        && request.resource.contentType.matches(\'image/(png|jpeg)|application/pdf\');',
+          '    }',
+          '  }',
+          '}'
+        ].join(NL)
+      }
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(t._tm);
+      t._tm = setTimeout(() => t.classList.remove("show"), 2300);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("tenantCount").value = p.tenantCount;
+      document.getElementById("tableCount").value = p.tableCount;
+      document.getElementById("baasStack").value = p.baasStack;
+      document.getElementById("maxUploadMb").value = p.maxUploadMb;
+      document.getElementById("supaTxt").value = p.supaTxt;
+      document.getElementById("fireTxt").value = p.fireTxt;
+      auditBaas();
+    }
+
+    function renderBaasSvg(s) {
+      const box = (x, y, w, h, title, sub, ok) => {
+        const stroke = ok ? "#4ADE80" : "#F87171";
+        const fill = ok ? "rgba(74,222,128,0.12)" : "rgba(248,113,113,0.13)";
+        const tc = ok ? "#4ADE80" : "#FECACA";
+        return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="8" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.5"/>' +
+          '<text x="' + (x + 8) + '" y="' + (y + 18) + '" fill="' + tc + '" font-size="9.3" font-weight="700" font-family="ui-monospace,monospace">' + esc(title) + '</text>' +
+          '<text x="' + (x + 8) + '" y="' + (y + 33) + '" fill="#A6B0C2" font-size="8.5" font-family="ui-monospace,monospace">' + esc(sub) + '</text>';
+      };
+      const arr = (x1, y1, x2, y2) => '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#D9A75A" stroke-width="1.5" stroke-dasharray="3,2"/>';
+      return '<svg viewBox="0 0 640 212" width="100%" role="img" aria-label="Supabase RLS and Firebase Rules Multi-Tenant Defense Map">' +
+        '<rect width="640" height="212" rx="8" fill="#0B1017"/>' +
+        '<text x="14" y="19" fill="#F3CF8A" font-size="10.4" font-weight="700" font-family="ui-monospace,monospace">SUPABASE POSTGRES RLS &amp; FIREBASE RULES MULTI-TENANT DEFENSE MAP</text>' +
+        box(14, 32, 138, 46, "1. JWT CLAIMS", s.r4 && s.r11 ? "app_metadata + Verif" : "Mutable User Meta", s.r4 && s.r11) +
+        arr(152, 55, 168, 55) +
+        box(168, 32, 148, 46, "2. FORCE RLS", s.r1 && s.r2 ? "ENABLE+FORCE Only" : "USING(true) / Off", s.r1 && s.r2) +
+        arr(316, 55, 332, 55) +
+        box(332, 32, 144, 46, "3. TENANT CHECK", s.r3 && s.r5 ? "USING+CHECK+Path" : "Cross-Tenant Write", s.r3 && s.r5) +
+        arr(476, 55, 492, 55) +
+        box(492, 32, 134, 46, "4. SUPA STORAGE", s.r7 && s.r6 ? "Owner Folder + Srv" : "Bucket / Role Leak", s.r7 && s.r6) +
+        box(14, 98, 146, 46, "5. FIRESTORE DENY", s.r8 && s.r9 ? "UID Ownership Lock" : "if true Wildcard!", s.r8 && s.r9) +
+        box(174, 98, 146, 46, "6. FIELD GUARD", s.r10 && s.r13 ? "hasOnly + No Credits" : "Mass-Assign Escal.", s.r10 && s.r13) +
+        box(334, 98, 144, 46, "7. FIRE STORAGE", s.r12 ? "Size + MIME Regex" : "Unbounded Uploads", s.r12) +
+        box(492, 98, 134, 46, "8. ANTI-DOS IDX", s.r14 ? "RLS Index + Limit" : "SeqScan DoS Risk", s.r14) +
+        '<rect x="14" y="160" width="612" height="38" rx="7" fill="rgba(217,167,90,0.09)" stroke="rgba(217,167,90,0.4)"/>' +
+        '<text x="26" y="183" fill="#D9E1EE" font-size="9.4" font-family="ui-monospace,monospace">Tenants: ' + s.tenantCount + ' | Collections/Tables: ' + s.tableCount + ' | Upload Cap: ' + s.maxUploadMb + 'MB | Passed: ' + s.passed + '/14 | Score: ' + s.score + '/100</text>' +
+      '</svg>';
+    }
+
+    function auditBaas() {
+      const tenantCount = Math.max(1, Number(document.getElementById("tenantCount").value) || 10);
+      const tableCount = Math.max(1, Number(document.getElementById("tableCount").value) || 1);
+      const baasStack = document.getElementById("baasStack").value;
+      const maxUploadMb = Math.max(1, Number(document.getElementById("maxUploadMb").value) || 5);
+      const supa = document.getElementById("supaTxt").value || "";
+      const fire = document.getElementById("fireTxt").value || "";
+
+      const r1 = /ENABLE ROW LEVEL SECURITY/i.test(supa) && /FORCE ROW LEVEL SECURITY/i.test(supa);
+      const r2 = !/USING[ \t]*\([ \t]*true[ \t]*\)/i.test(supa) && !/WITH CHECK[ \t]*\([ \t]*true[ \t]*\)/i.test(supa);
+      const r3 = /auth\.uid\(\)/i.test(supa) && /WITH CHECK/i.test(supa);
+      const r4 = !/(raw_user_meta_data|user_metadata)/i.test(supa) && /app_metadata/i.test(supa);
+      const hasDefiner = /SECURITY DEFINER/i.test(supa);
+      const r5 = !hasDefiner || (/SET search_path[ \t]*=[ \t]*public,[ \t]*pg_temp/i.test(supa) && /REVOKE EXECUTE/i.test(supa));
+      const r6 = !/NEXT_PUBLIC_SUPABASE_SERVICE_ROLE|service_role_exposed/i.test(supa);
+      const r7 = /storage\.objects/i.test(supa) && /storage\.foldername/i.test(supa);
+      const r8 = !/allow[ \t]+read,[ \t]*write[ \t]*:[ \t]*if[ \t]+true/i.test(fire) && !/allow[ \t]+write[ \t]*:[ \t]*if[ \t]+true/i.test(fire);
+      const r9 = /request\.auth[ \t]*!=[ \t]*null/i.test(fire) && /request\.auth\.uid[ \t]*==/i.test(fire);
+      const r10 = /keys\(\)\.hasOnly\(/i.test(fire);
+      const r11 = /request\.auth\.token\.role/i.test(fire) && /email_verified[ \t]*==[ \t]*true/i.test(fire);
+      const r12 = maxUploadMb <= 10 && /request\.resource\.size[ \t]*</i.test(fire) && /contentType\.matches/i.test(fire);
+      const r13 = /affectedKeys\(\)\.hasAny\([^)]*(credits|role|planTier)/i.test(fire);
+      const r14 = /CREATE INDEX/i.test(supa) && /request\.query\.limit[ \t]*<=/i.test(fire);
+
+      const rules = [
+        { id: "BAAS-01", name: "Supabase ENABLE + FORCE ROW LEVEL SECURITY", sev: "CRIT", pass: r1, detail: r1 ? "Both ENABLE and FORCE RLS prevent table-owner and RPC bypasses." : "Missing ENABLE or FORCE ROW LEVEL SECURITY exposes raw table rows." },
+        { id: "BAAS-02", name: "Ban Wildcard USING (true) / WITH CHECK (true)", sev: "CRIT", pass: r2, detail: r2 ? "Zero blanket true policies detected in PostgreSQL RLS definitions." : "USING(true) allows any anon or cross-tenant client to read/overwrite rows." },
+        { id: "BAAS-03", name: "Symmetric auth.uid() Tenant Isolation (USING + WITH CHECK)", sev: "CRIT", pass: r3, detail: r3 ? "Both USING and WITH CHECK enforce tenant and owner isolation on writes." : "Missing WITH CHECK permits cross-tenant INSERT/UPDATE spoofing." },
+        { id: "BAAS-04", name: "Server-Only app_metadata (Ban user_metadata RBAC)", sev: "CRIT", pass: r4, detail: r4 ? "RLS reads immutable server-signed app_metadata claims." : "user_metadata is editable by end users via supabase.auth.updateUser()!" },
+        { id: "BAAS-05", name: "SECURITY DEFINER Hardened search_path & REVOKE PUBLIC", sev: "HIGH", pass: r5, detail: r5 ? "SECURITY DEFINER functions lock search_path and revoke PUBLIC execution." : "Unpinned SECURITY DEFINER function enables schema-hijack privilege escalation." },
+        { id: "BAAS-06", name: "Zero Client-Exposed Supabase service_role Credential", sev: "CRIT", pass: r6, detail: r6 ? "service_role remains isolated on backend workers; zero NEXT_PUBLIC leaks." : "service_role exposed to browser client bypasses 100% of PostgreSQL RLS!" },
+        { id: "BAAS-07", name: "Private Supabase storage.objects Folder-Prefix Isolation", sev: "HIGH", pass: r7, detail: r7 ? "storage.objects enforces auth.uid() folder prefix per private bucket." : "Add storage.objects RLS checking storage.foldername(name)[1] = auth.uid()." },
+        { id: "BAAS-08", name: "Firebase Ban Global allow read, write: if true", sev: "CRIT", pass: r8, detail: r8 ? "No global allow if true backdoors present in Firestore or Storage rules." : "Global allow read, write: if true exposes entire Firebase database publicly!" },
+        { id: "BAAS-09", name: "Firebase Strict Ownership (request.auth.uid == userId)", sev: "CRIT", pass: r9, detail: r9 ? "Document paths verify non-null auth and strict UID ownership." : "Missing request.auth.uid ownership check exposes cross-user IDOR reads." },
+        { id: "BAAS-10", name: "Firestore Write Field Allowlist (keys().hasOnly)", sev: "HIGH", pass: r10, detail: r10 ? "Explicit keys().hasOnly() stops mass-assignment injection of admin fields." : "Add request.resource.data.keys().hasOnly([...]) to lock mutable fields." },
+        { id: "BAAS-11", name: "Firebase Custom Claims RBAC & email_verified Gate", sev: "HIGH", pass: r11, detail: r11 ? "Admin paths require verified email and server-minted Custom Claims role." : "Enforce request.auth.token.role and email_verified == true for privileged ops." },
+        { id: "BAAS-12", name: "Firebase Storage Byte Cap (<=10MB) & MIME Regex", sev: "HIGH", pass: r12, detail: r12 ? "Storage rules enforce <=10MB byte cap and strict contentType allowlist." : "Unbounded Storage uploads allow HTML/JS XSS hosting and storage bill abuse." },
+        { id: "BAAS-13", name: "Immutable Billing / Credits / Role Field Protection", sev: "HIGH", pass: r13, detail: r13 ? "Client updates are blocked from mutating role, credits, or planTier fields." : "Use diff().affectedKeys().hasAny() to block client self-granting credits/roles." },
+        { id: "BAAS-14", name: "RLS B-Tree Index & Firestore Query Limit <= 100", sev: "MED", pass: r14, detail: r14 ? "Indexed tenant columns and query.limit <= 100 prevent full-scan DoS." : "Index RLS columns in Postgres and enforce request.query.limit <= 100 in Firestore." }
+      ];
+
+      const passed = rules.filter(r => r.pass).length;
+      const critFail = rules.filter(r => !r.pass && r.sev === "CRIT").length;
+      const score = Math.round((passed / rules.length) * 100);
+      const supaOk = r1 && r2 && r3 && r4 && r6;
+      const fireOk = r8 && r9 && r10 && r12;
+      const iso = supaOk && fireOk ? "ISOLATED" : score >= 58 ? "PARTIAL" : "LEAKING";
+
+      document.getElementById("baasPill").textContent = passed + "/14 passed";
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiPassSub").textContent = passed + " / 14 passed";
+      document.getElementById("kpiSupa").textContent = supaOk ? "LOCKED" : "EXPOSED";
+      document.getElementById("kpiSupa").style.color = supaOk ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiSupaSub").textContent = r1 && r3 ? "FORCE + WITH CHECK" : "Missing FORCE/CHECK";
+      document.getElementById("kpiFire").textContent = fireOk ? "LOCKED" : "EXPOSED";
+      document.getElementById("kpiFire").style.color = fireOk ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiFireSub").textContent = r8 && r10 ? "UID + hasOnly()" : "Open / Mass-Assign";
+      document.getElementById("kpiIso").textContent = iso;
+      document.getElementById("kpiIso").style.color = iso === "ISOLATED" ? "var(--emerald)" : iso === "PARTIAL" ? "var(--amber)" : "var(--rose)";
+      document.getElementById("kpiTenantSub").textContent = tenantCount.toLocaleString() + " tenants";
+
+      const badge = document.getElementById("baasBadge");
+      if (critFail > 0 || score < 58) {
+        badge.className = "badge b-crit";
+        badge.textContent = "CRITICAL CROSS-TENANT IDOR";
+      } else if (score < 86) {
+        badge.className = "badge b-med";
+        badge.textContent = "BAAS MULTI-TENANT DRIFT";
+      } else {
+        badge.className = "badge b-pass";
+        badge.textContent = "ZERO-TRUST BAAS MULTI-TENANT GOLD";
+      }
+
+      document.getElementById("baasBody").innerHTML = rules.map(r => {
+        const cls = r.pass ? "b-pass" : r.sev === "CRIT" ? "b-crit" : r.sev === "HIGH" ? "b-high" : "b-med";
+        return "<tr><td><strong>" + r.id + "</strong> &middot; " + esc(r.name) + "</td><td><span class='badge " + cls + "'>" + (r.pass ? "PASS" : r.sev + " FAIL") + "</span></td><td>" + esc(r.detail) + "</td></tr>";
+      }).join("");
+
+      document.getElementById("baasSvg").innerHTML = renderBaasSvg({
+        r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14,
+        tenantCount, tableCount, maxUploadMb, passed, score
+      });
+
+      lastBaas = { score, passed, critFail, iso, tenantCount, tableCount, baasStack, maxUploadMb, rules };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadBaasMd() {
+      if (!lastBaas) return;
+      const lines = [
+        "# Supabase PostgreSQL RLS & Firebase Firestore/Storage 14-Rule Audit",
+        "",
+        "- Score: " + lastBaas.score + "/100 (" + lastBaas.passed + "/14 passed) | Tenant Isolation: " + lastBaas.iso,
+        "- Scale: " + lastBaas.tenantCount + " tenants | " + lastBaas.tableCount + " tables/collections | Stack: " + lastBaas.baasStack,
+        "",
+        "| Rule | Status | Severity | Detail |",
+        "|---|---|---|---|"
+      ];
+      lastBaas.rules.forEach(r => lines.push("| " + r.id + " " + r.name + " | " + (r.pass ? "PASS" : "FAIL") + " | " + r.sev + " | " + r.detail + " |"));
+      downloadBlob("supabase_firebase_rls_audit.md", lines.join(NL), "text/markdown");
+      showToast("Exported BaaS Audit (.md)");
+    }
+
+    function downloadBaasCsv() {
+      if (!lastBaas) return;
+      const rows = ["rule_id,control,status,severity,detail"];
+      lastBaas.rules.forEach(r => rows.push([r.id, '"' + r.name + '"', r.pass ? "PASS" : "FAIL", r.sev, '"' + r.detail.replace(/"/g, '""') + '"'].join(",")));
+      downloadBlob("supabase_firebase_rls_matrix.csv", rows.join(NL), "text/csv");
+      showToast("Exported Rule Matrix (.csv)");
+    }
+
+    function downloadBaasGold() {
+      const txt = "-- SUPABASE GOLD RLS" + NL + PRESETS.zero_trust_multitenant_baas_gold.supaTxt + NL + NL + "// FIREBASE GOLD RULES" + NL + PRESETS.zero_trust_multitenant_baas_gold.fireTxt;
+      downloadBlob("baas_gold_rls_and_rules.txt", txt, "text/plain");
+      showToast("Exported Gold RLS + Rules");
+    }
+
+    function copyBaasGold() {
+      const txt = "-- SUPABASE GOLD RLS" + NL + PRESETS.zero_trust_multitenant_baas_gold.supaTxt + NL + NL + "// FIREBASE GOLD RULES" + NL + PRESETS.zero_trust_multitenant_baas_gold.fireTxt;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("Copied Gold BaaS Policies"));
+      } else {
+        showToast("Gold BaaS Policies ready");
+      }
+    }
+
+    loadPreset("wide_open_baas_idor_crit", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

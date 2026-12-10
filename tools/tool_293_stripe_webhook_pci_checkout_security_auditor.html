@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Stripe Webhook HMAC, Idempotency &amp; PCI-DSS 4.0 14-Rule Security Auditor — Laabe Studio</title>
+  <meta name="description" content="100% offline Stripe Webhook raw-body HMAC verification, 300s replay shield, Idempotency-Key, and PCI-DSS 4.0 SAQ-A (Req 6.4.3 / 11.6.1) 14-rule payment security auditor with SVG Flow Diagram.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Stripe Webhook HMAC &amp; PCI-DSS 4.0 Checkout Security Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit Stripe Webhook HMAC raw-body checks, replay deduplication, Idempotency-Key, and PCI-DSS 4.0 SAQ-A controls 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline Stripe Webhook HMAC Idempotency Replay and PCI-DSS 4.0 Payment Endpoint 14-Rule Security Auditor",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why must Stripe Webhook handlers read the raw request body before verifying HMAC signatures?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Stripe computes HMAC-SHA256 over the exact raw UTF-8 byte payload. Running express.json() or re-serializing JSON alters whitespace or key ordering, breaking signature verification or leading teams to disable HMAC checks."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What does PCI-DSS 4.0 Requirement 6.4.3 and 11.6.1 require for Stripe Checkout pages?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Effective March 2025, PCI-DSS 4.0 requires payment pages to maintain an explicit inventory and integrity authorization (CSP / SRI) of every client-side script plus tamper-detection alerting to prevent e-skimming."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this Stripe PCI-DSS 4.0 auditor transmit webhook code or credentials to any server?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All 14 payment security checks, SVG flow diagrams, and Markdown/CSV/TypeScript exports run 100% locally in browser memory."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .pill-milestone { background: linear-gradient(135deg, rgba(243, 207, 138, 0.32), rgba(217, 167, 90, 0.16)); border-color: rgba(243, 207, 138, 0.85); color: #FDE68A; box-shadow: 0 0 22px rgba(217, 167, 90, 0.32); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card.gold-glow { border-color: rgba(243, 207, 138, 0.48); box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45), 0 0 32px rgba(217, 167, 90, 0.16); }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    .b-gold { background: linear-gradient(135deg, rgba(243, 207, 138, 0.34), rgba(217, 167, 90, 0.18)); color: #FDE68A; border: 1px solid rgba(243, 207, 138, 0.85); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 11.6px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 300 Tools</a>
+        <a href="./tool_292_openapi_swagger_owasp_api_top10_security_auditor.html">Tool 292: OpenAPI OWASP Top 10</a>
+        <a href="./tool_294_ai_agent_mcp_tool_schema_poisoning_auditor.html">Tool 294: AI Agent MCP Firewall</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=stripe_pci4_ls133_ls130#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-130 500-Seat Vault ($999) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 293 &middot; 75&times;4 Matrix (v75.0) &middot; Payment AppSec &amp; PCI-DSS 4.0</span>
+        <span class="pill pill-privacy">14-Rule Stripe Webhook HMAC + Idempotency + PCI-DSS 4.0 Audit &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline Stripe Webhook HMAC, Idempotency, Replay &amp; PCI-DSS 4.0 Checkout 14-Rule Security Auditor</h1>
+      <p>Audit production <strong>Stripe Webhook receivers</strong> and <strong>Checkout / PaymentIntent backends</strong> across <strong>14 payment security controls</strong>: raw-body <code>constructEvent</code> HMAC verification, 300-second replay tolerance, <code>event.id</code> deduplication, <code>Idempotency-Key</code> charge guards, server-side catalog pricing, <strong>PCI-DSS 4.0 SAQ-A (Req 6.4.3 / 11.6.1)</strong> script integrity, and Radar dispute freeze workflows on an interactive <strong>SVG Payment Security Flow Diagram</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Payment Privacy:</strong> Your webhook handler code, Stripe event allowlists, and checkout policies stay 100% inside local browser RAM &mdash; zero telemetry, zero uploads.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">14 STRIPE + PCI-DSS 4.0 RULES &middot; HMAC RAW-BODY &middot; SVG PAYMENT FLOW</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">Payment Endpoint Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('broken_json_body_client_price', this)">Parsed JSON Body + Client Price + Missing Dedup (Critical)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('partial_webhook_no_dedup', this)">Raw HMAC Verified Only &mdash; Missing Replay Dedup, Livemode &amp; PCI 4.0 CSP (Drift)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('stripe_pci4_saqa_gold', this)">PCI-DSS 4.0 SAQ-A Gold: Raw HMAC + Dedup + Idempotency + SRI/CSP (Gold)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Checkout Volume Profile, Webhook Handler &amp; Payment Policy</span>
+            <span id="payPill" class="mono" style="font-size:11px;color:var(--gold-400);">0/14 passed</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="gmvM">Monthly Processed GMV ($K)</label>
+              <input id="gmvM" type="number" min="10" max="500000" step="50" value="850" oninput="auditPay()">
+            </div>
+            <div>
+              <label class="field-lbl" for="dailyTx">Daily Checkout / Webhook Events</label>
+              <input id="dailyTx" type="number" min="10" max="5000000" step="100" value="4200" oninput="auditPay()">
+            </div>
+            <div>
+              <label class="field-lbl" for="saqMode">PCI-DSS 4.0 Integration Scope</label>
+              <select id="saqMode" onchange="auditPay()">
+                <option value="saq_a_hosted">Stripe Hosted Checkout / Elements (SAQ-A)</option>
+                <option value="saq_a_ep">Custom Payment Form Direct Post (SAQ-A-EP)</option>
+                <option value="raw_pan_server">Server Touches Raw Card PAN (SAQ-D Risk)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="replayTol">HMAC Replay Tolerance (Seconds)</label>
+              <input id="replayTol" type="number" min="30" max="3600" step="30" value="300" oninput="auditPay()">
+            </div>
+          </div>
+          <label class="field-lbl" for="webhookTxt">Stripe Webhook Receiver Handler Snippet (Node / Python / Go)</label>
+          <textarea id="webhookTxt" spellcheck="false" oninput="auditPay()" style="min-height:158px;margin-bottom:10px;"></textarea>
+          <label class="field-lbl" for="checkoutTxt">Checkout Session, Pricing &amp; PCI-DSS 4.0 HTTP Header Policy</label>
+          <textarea id="checkoutTxt" spellcheck="false" oninput="auditPay()" style="min-height:148px;"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadPayMd()">Export Audit (.md)</button>
+            <button type="button" class="btn" onclick="downloadPayCsv()">Export Matrix (.csv)</button>
+            <button type="button" class="btn" onclick="downloadPayGold()">Export Gold Handler (.ts)</button>
+            <button type="button" class="btn" onclick="copyPayGold()">Copy Gold Handler</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Payment Security Flow Map &amp; 14-Rule PCI-DSS 4.0 Verdict</span>
+            <span id="payBadge" class="badge b-crit">CRITICAL PAYMENT EXPOSURE</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Payment Score</div>
+              <div class="kpi-val" id="kpiScore">0/100</div>
+              <div class="kpi-sub" id="kpiPassSub">0 / 14 passed</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">HMAC + Replay</div>
+              <div class="kpi-val" id="kpiHmac" style="color:var(--rose);font-size:13.5px;">UNVERIFIED</div>
+              <div class="kpi-sub" id="kpiHmacSub">Raw-body &amp; dedup</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">PCI-DSS 4.0 Scope</div>
+              <div class="kpi-val" id="kpiPci" style="color:var(--rose);font-size:13.5px;">SAQ-D RISK</div>
+              <div class="kpi-sub" id="kpiPciSub">Req 6.4.3 / 11.6.1</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">GMV at Risk</div>
+              <div class="kpi-val" id="kpiRisk" style="color:var(--sky);">$0K</div>
+              <div class="kpi-sub" id="kpiTxSub">0 events/day</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="paySvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule ID &amp; Payment Control</th>
+                  <th>Status</th>
+                  <th>Audit Finding &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="payBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate Stripe Webhook, Idempotency &amp; PCI-DSS 4.0 Audits in CI/CD?</h2>
+        <p>Upgrade to <strong>LS-133 Stripe Webhook &amp; PCI-DSS 4.0 Payment Security Guard</strong> (zero-dependency offline Python AST &amp; config scanner verifying every billing route, raw-body middleware, idempotency table, and checkout CSP header) &mdash; or unlock our flagship <strong>LS-130 500-Seat Global Enterprise Sovereign Master Vault ($999 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool293_ls133_ls130#products" target="_blank" rel="noopener noreferrer">Unlock LS-130 500-Seat Vault ($999) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool293_ls133#products" target="_blank" rel="noopener noreferrer">Explore LS-133 Payment Guard</a>
+      </div>
+    </section>
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 293: Stripe Webhook &amp; PCI-DSS 4.0 Auditor &middot; 100% Offline (75&times;4 Matrix v75.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 300 Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    let lastPay = null;
+
+    const PRESETS = {
+      broken_json_body_client_price: {
+        gmvM: 850, dailyTx: 4200, saqMode: "raw_pan_server", replayTol: 1800,
+        webhookTxt: [
+          'app.post("/webhooks/stripe", express.json(), async (req, res) => {',
+          '  const signingToken = "whsec_hardcoded_demo_placeholder_9911";',
+          '  const event = req.body; // parsed JSON without raw buffer HMAC check',
+          '  console.log("Full payload", JSON.stringify(event));',
+          '  if (event.type === "checkout.session.completed") {',
+          '    await grantLicense(event.data.object.customer_email);',
+          '  }',
+          '  res.json({ received: true });',
+          '});'
+        ].join(NL),
+        checkoutTxt: [
+          'app.post("/api/checkout", async (req, res) => {',
+          '  const { amountCents, rawCardNumber, cardVerifyCode } = req.body;',
+          '  await db.insert("card_audit", { rawCardNumber, cardVerifyCode });',
+          '  const pi = await stripe.paymentIntents.create({ amount: amountCents, currency: "usd" });',
+          '  res.json({ clientToken: pi.client_secret_ref });',
+          '});'
+        ].join(NL)
+      },
+      partial_webhook_no_dedup: {
+        gmvM: 1650, dailyTx: 8900, saqMode: "saq_a_hosted", replayTol: 300,
+        webhookTxt: [
+          'const ALLOWED_EVENTS = new Set(["checkout.session.completed", "invoice.paid"]);',
+          'app.post("/webhooks/stripe", express.raw({ type: "application/json" }), async (req, res) => {',
+          '  const sig = req.headers["stripe-signature"];',
+          '  const whToken = process.env.STRIPE_WEBHOOK_SIGNING_TOKEN;',
+          '  const event = stripe.webhooks.constructEvent(req.body, sig, whToken, 300);',
+          '  if (event.livemode !== true) return res.status(400).end();',
+          '  await db.exec("INSERT INTO stripe_events(stripe_event_id) VALUES ($1) ON CONFLICT DO NOTHING", [event.id]);',
+          '  if (ALLOWED_EVENTS.has(event.type)) await fulfillOrderSync(event.data.object);',
+          '  res.status(200).send("ok");',
+          '});'
+        ].join(NL),
+        checkoutTxt: [
+          'res.setHeader("Strict-Transport-Security", "max-age=31536000");',
+          'app.post("/api/checkout", async (req, res) => {',
+          '  const sku = CATALOG.get(req.body.skuId);',
+          '  const idempotencyKey = "chk_" + req.body.orderId;',
+          '  const session = await stripe.checkout.sessions.create({',
+          '    mode: "payment",',
+          '    line_items: [{ price: sku.stripePriceId, quantity: 1 }]',
+          '  }, { idempotencyKey });',
+          '  res.json({ url: session.url });',
+          '});'
+        ].join(NL)
+      },
+      stripe_pci4_saqa_gold: {
+        gmvM: 4800, dailyTx: 24500, saqMode: "saq_a_hosted", replayTol: 300,
+        webhookTxt: [
+          'const ALLOWED_EVENTS = new Set(["checkout.session.completed", "invoice.paid", "payment_intent.succeeded", "charge.dispute.created"]);',
+          'app.post("/webhooks/stripe", express.raw({ type: "application/json" }), async (req, res) => {',
+          '  const sig = req.headers["stripe-signature"];',
+          '  const whToken = process.env.STRIPE_WEBHOOK_SIGNING_TOKEN; // KMS / Vault injected',
+          '  const event = stripe.webhooks.constructEvent(req.body, sig, whToken, 300);',
+          '  if (event.livemode !== (process.env.DEPLOY_ENV === "production")) return res.status(400).end();',
+          '  if (!ALLOWED_EVENTS.has(event.type)) return res.status(200).json({ ignored: true });',
+          '  await db.transaction(async (tx) => {',
+          '    await tx.exec("INSERT INTO stripe_events(stripe_event_id) VALUES ($1) ON CONFLICT DO NOTHING", [event.id]);',
+          '    await jobQueue.enqueue("stripe-fulfill", { eventId: event.id, type: event.type });',
+          '  });',
+          '  if (event.type === "charge.dispute.created") await freezeEntitlement(event.data.object.charge);',
+          '  return res.status(200).json({ queued: true, eventId: event.id });',
+          '});'
+        ].join(NL),
+        checkoutTxt: [
+          '// PCI-DSS 4.0 SAQ-A Hosted Checkout + Req 6.4.3 / 11.6.1 SRI & CSP Header Guard',
+          'res.setHeader("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");',
+          'res.setHeader("Content-Security-Policy", "script-src https://js.stripe.com \'strict-dynamic\'; report-to csp-pci-monitor");',
+          'const sku = SERVER_CATALOG[req.body.skuId];',
+          'const idempotencyKey = "order_" + req.user.id + "_" + req.body.cartHash;',
+          'const session = await stripe.checkout.sessions.create({',
+          '  mode: "payment", payment_method_options: { card: { request_three_d_secure: "automatic" } },',
+          '  line_items: [{ price: sku.stripePriceId, quantity: Number(req.body.qty) || 1 }]',
+          '}, { idempotencyKey });',
+          '// Nightly reconciliation job verifies Stripe BalanceTransactions against ledger_entries'
+        ].join(NL)
+      }
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(t._tm);
+      t._tm = setTimeout(() => t.classList.remove("show"), 2300);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("gmvM").value = p.gmvM;
+      document.getElementById("dailyTx").value = p.dailyTx;
+      document.getElementById("saqMode").value = p.saqMode;
+      document.getElementById("replayTol").value = p.replayTol;
+      document.getElementById("webhookTxt").value = p.webhookTxt;
+      document.getElementById("checkoutTxt").value = p.checkoutTxt;
+      auditPay();
+    }
+
+    function renderPaySvg(s) {
+      const box = (x, y, w, h, title, sub, ok) => {
+        const stroke = ok ? "#4ADE80" : "#F87171";
+        const fill = ok ? "rgba(74,222,128,0.12)" : "rgba(248,113,113,0.13)";
+        const tc = ok ? "#4ADE80" : "#FECACA";
+        return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="8" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.5"/>' +
+          '<text x="' + (x + 8) + '" y="' + (y + 18) + '" fill="' + tc + '" font-size="9.4" font-weight="700" font-family="ui-monospace,monospace">' + esc(title) + '</text>' +
+          '<text x="' + (x + 8) + '" y="' + (y + 33) + '" fill="#A6B0C2" font-size="8.6" font-family="ui-monospace,monospace">' + esc(sub) + '</text>';
+      };
+      const arr = (x1, y1, x2, y2) => '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#D9A75A" stroke-width="1.5" stroke-dasharray="3,2"/>';
+      return '<svg viewBox="0 0 640 212" width="100%" role="img" aria-label="Stripe Webhook and PCI-DSS 4.0 Payment Security Flow">' +
+        '<rect width="640" height="212" rx="8" fill="#0B1017"/>' +
+        '<text x="14" y="19" fill="#F3CF8A" font-size="10.4" font-weight="700" font-family="ui-monospace,monospace">STRIPE WEBHOOK &amp; PCI-DSS 4.0 PAYMENT SECURITY FLOW (LIVE 14-RULE GATE)</text>' +
+        box(14, 32, 138, 46, "1. CHECKOUT + CSP", s.r5 && s.r6 ? "SAQ-A + Req 6.4.3" : "Raw PAN / No CSP", s.r5 && s.r6) +
+        arr(152, 55, 168, 55) +
+        box(168, 32, 148, 46, "2. SERVER PRICING", s.r4 && s.r3 ? "SKU Lookup + Idemp" : "Client Price / Dup", s.r4 && s.r3) +
+        arr(316, 55, 332, 55) +
+        box(332, 32, 144, 46, "3. RAW HMAC GATE", s.r1 && s.r7 ? "Raw Body + Env Sig" : "JSON Body / Leak", s.r1 && s.r7) +
+        arr(476, 55, 492, 55) +
+        box(492, 32, 134, 46, "4. REPLAY SHIELD", s.r2 && s.r9 ? "<=300s + Livemode" : "Replay / Test Bypass", s.r2 && s.r9) +
+        box(14, 98, 146, 46, "5. EVENT ALLOWLIST", s.r10 ? "4 Core Events Only" : "Wildcard Handler", s.r10) +
+        box(174, 98, 146, 46, "6. ASYNC QUEUE ACK", s.r8 ? "Fast 200 + Queue" : "Sync Timeout Risk", s.r8) +
+        box(334, 98, 144, 46, "7. DB LEDGER LOCK", s.r11 && s.r14 ? "Tx + Reconcile" : "Duplicate Grant", s.r11 && s.r14) +
+        box(492, 98, 134, 46, "8. RADAR + 3DS2", s.r13 && s.r12 ? "Dispute Freeze ON" : "No Chargeback Shield", s.r13 && s.r12) +
+        '<rect x="14" y="160" width="612" height="38" rx="7" fill="rgba(217,167,90,0.09)" stroke="rgba(217,167,90,0.4)"/>' +
+        '<text x="26" y="183" fill="#D9E1EE" font-size="9.4" font-family="ui-monospace,monospace">GMV: $' + s.gmvM + 'K/mo | Events: ' + s.dailyTx + '/day | Replay Tol: ' + s.replayTol + 's | Passed: ' + s.passed + '/14 | Score: ' + s.score + '/100</text>' +
+      '</svg>';
+    }
+
+    function auditPay() {
+      const gmvM = Math.max(10, Number(document.getElementById("gmvM").value) || 100);
+      const dailyTx = Math.max(10, Number(document.getElementById("dailyTx").value) || 100);
+      const saqMode = document.getElementById("saqMode").value;
+      const replayTol = Math.max(30, Number(document.getElementById("replayTol").value) || 300);
+      const wh = document.getElementById("webhookTxt").value || "";
+      const co = document.getElementById("checkoutTxt").value || "";
+      const all = wh + NL + co;
+
+      const r1 = /express\.raw|rawBody|request\.data|get_data\(/i.test(wh) && /constructEvent/i.test(wh) && !/express\.json\(\)/i.test(wh);
+      const r2 = replayTol <= 300 && /(ON CONFLICT DO NOTHING|stripe_events|stripe_event_id|dedup)/i.test(wh);
+      const r3 = /idempotencyKey|Idempotency-Key/i.test(co);
+      const r4 = /(SERVER_CATALOG|CATALOG|stripePriceId|price_)/i.test(co) && !/amount[ \t]*:[ \t]*(req\.body|amountCents)/i.test(co);
+      const r5 = saqMode === "saq_a_hosted" && !/(rawCardNumber|cardVerifyCode|card_audit)/i.test(all);
+      const r6 = /Content-Security-Policy/i.test(co) && /(js\.stripe\.com|strict-dynamic|integrity)/i.test(co);
+      const r7 = /process\.env\.|os\.environ|KMS|Vault/i.test(wh) && !/whsec_[A-Za-z0-9_]{12,}/i.test(wh);
+      const r8 = /(jobQueue|enqueue|queue|background_tasks)/i.test(wh);
+      const r9 = /event\.livemode/i.test(wh);
+      const r10 = /(ALLOWED_EVENTS|invoice\.paid|charge\.dispute\.created)/i.test(wh);
+      const r11 = /(db\.transaction|BEGIN|UNIQUE|ON CONFLICT)/i.test(wh);
+      const r12 = /Strict-Transport-Security/i.test(co) && !/console\.log\([^)]*JSON\.stringify\(event\)/i.test(wh);
+      const r13 = /(charge\.dispute\.created|freezeEntitlement|request_three_d_secure)/i.test(all);
+      const r14 = /(reconciliation|BalanceTransactions|ledger_entries)/i.test(all);
+
+      const rules = [
+        { id: "PAY-01", name: "Raw-Body HMAC constructEvent Verification", sev: "CRIT", pass: r1, detail: r1 ? "express.raw() preserves exact wire bytes for Stripe HMAC-SHA256 verification." : "Webhook parses JSON before HMAC or omits constructEvent(), enabling forged events." },
+        { id: "PAY-02", name: "Replay Tolerance <=300s & event.id Deduplication", sev: "CRIT", pass: r2, detail: r2 ? "300s timestamp tolerance plus persistent event.id deduplication blocks replays." : "Excessive replay window or missing event.id dedup table enables double fulfillment." },
+        { id: "PAY-03", name: "Idempotency-Key on Charge & Checkout Creation", sev: "CRIT", pass: r3, detail: r3 ? "Deterministic Idempotency-Key prevents duplicate charges across network retries." : "Missing Idempotency-Key risks double-billing customers on mobile/network retry." },
+        { id: "PAY-04", name: "Server-Side Authoritative SKU/Price Lookup", sev: "CRIT", pass: r4, detail: r4 ? "Checkout resolves stripePriceId from immutable server catalog." : "Trusting client-supplied amount allows $0.01 price tampering attacks." },
+        { id: "PAY-05", name: "PCI-DSS 4.0 SAQ-A Zero Raw Card PAN Handling", sev: "CRIT", pass: r5, detail: r5 ? "Hosted Checkout / Stripe Elements keeps raw cardholder data off your servers." : "Server touches raw card fields or uses SAQ-A-EP/SAQ-D, exploding audit scope." },
+        { id: "PAY-06", name: "PCI-DSS 4.0 Req 6.4.3 / 11.6.1 Script CSP & Integrity", sev: "HIGH", pass: r6, detail: r6 ? "Strict CSP script-src allowlist and tamper reporting guard payment pages." : "Missing PCI-DSS 4.0 Req 6.4.3 CSP/SRI monitoring leaves checkout open to Magecart." },
+        { id: "PAY-07", name: "Webhook Signing Token Injected via Env / KMS", sev: "HIGH", pass: r7, detail: r7 ? "Webhook signing credential loaded from environment/KMS with zero hardcoded literals." : "Hardcoded whsec_ literal detected in handler source; rotate and move to KMS." },
+        { id: "PAY-08", name: "Async Queue Ingestion & Fast HTTP 200 ACK", sev: "HIGH", pass: r8, detail: r8 ? "Handler verifies signature, enqueues job, and ACKs rapidly before Stripe 5s timeout." : "Synchronous fulfillment inside webhook risks Stripe timeouts and retry storms." },
+        { id: "PAY-09", name: "Strict event.livemode Environment Isolation", sev: "HIGH", pass: r9, detail: r9 ? "Handler enforces event.livemode === production to block test-mode spoofing." : "Missing event.livemode guard risks test webhooks triggering live fulfillment." },
+        { id: "PAY-10", name: "Explicit Webhook Event Type Allowlist", sev: "HIGH", pass: r10, detail: r10 ? "Only explicitly allowlisted Stripe event types are processed." : "Add explicit ALLOWED_EVENTS set and ignore unexpected event deliveries cleanly." },
+        { id: "PAY-11", name: "Transactional Entitlement Ledger (UNIQUE event_id)", sev: "HIGH", pass: r11, detail: r11 ? "DB transaction + unique event constraint guarantees exactly-once provisioning." : "Wrap event dedup and license grant inside a single atomic DB transaction." },
+        { id: "PAY-12", name: "HSTS Transport Hardening & Zero Full-Payload Logging", sev: "MED", pass: r12, detail: r12 ? "HSTS enforced and sensitive webhook payloads redacted from stdout logs." : "Add Strict-Transport-Security and remove raw JSON.stringify(event) log dumps." },
+        { id: "PAY-13", name: "3DS2 Radar & charge.dispute.created Auto-Freeze", sev: "MED", pass: r13, detail: r13 ? "Automatic 3DS2 challenge and instant dispute entitlement freeze configured." : "Wire charge.dispute.created + 3DS2 Radar controls to curb friendly fraud." },
+        { id: "PAY-14", name: "Automated Daily BalanceTransaction Reconciliation", sev: "MED", pass: r14, detail: r14 ? "Nightly reconciliation audits Stripe BalanceTransactions vs internal ledger." : "Add nightly Stripe BalanceTransaction reconciliation for missed webhooks." }
+      ];
+
+      const passed = rules.filter(r => r.pass).length;
+      const critFail = rules.filter(r => !r.pass && r.sev === "CRIT").length;
+      const score = Math.round((passed / rules.length) * 100);
+      const hmacOk = r1 && r2 && r7;
+      const pciOk = r5 && r6;
+      const riskPct = Math.max(0.02, (100 - score) / 100 * (critFail > 0 ? 0.35 : 0.12));
+      const gmvRisk = Math.round(gmvM * riskPct);
+
+      document.getElementById("payPill").textContent = passed + "/14 passed";
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiPassSub").textContent = passed + " / 14 passed";
+      document.getElementById("kpiHmac").textContent = hmacOk ? "LOCKED" : "EXPOSED";
+      document.getElementById("kpiHmac").style.color = hmacOk ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiHmacSub").textContent = r1 ? (r2 ? "Raw HMAC + Dedup" : "Missing Dedup/300s") : "Parsed JSON Bypass";
+      document.getElementById("kpiPci").textContent = pciOk ? "SAQ-A GOLD" : saqMode === "raw_pan_server" ? "SAQ-D RISK" : "CSP GAP";
+      document.getElementById("kpiPci").style.color = pciOk ? "var(--emerald)" : saqMode === "raw_pan_server" ? "var(--rose)" : "var(--amber)";
+      document.getElementById("kpiPciSub").textContent = r6 ? "Req 6.4.3 CSP Active" : "Req 6.4.3 Missing";
+      document.getElementById("kpiRisk").textContent = "$" + gmvRisk.toLocaleString() + "K";
+      document.getElementById("kpiRisk").style.color = score >= 86 ? "var(--emerald)" : score >= 60 ? "var(--amber)" : "var(--rose)";
+      document.getElementById("kpiTxSub").textContent = dailyTx.toLocaleString() + " events/day";
+
+      const badge = document.getElementById("payBadge");
+      if (critFail > 0 || score < 58) {
+        badge.className = "badge b-crit";
+        badge.textContent = "CRITICAL PAYMENT EXPOSURE";
+      } else if (score < 86) {
+        badge.className = "badge b-med";
+        badge.textContent = "PCI-DSS 4.0 POLICY DRIFT";
+      } else {
+        badge.className = "badge b-pass";
+        badge.textContent = "PCI-DSS 4.0 SAQ-A GOLD";
+      }
+
+      document.getElementById("payBody").innerHTML = rules.map(r => {
+        const cls = r.pass ? "b-pass" : r.sev === "CRIT" ? "b-crit" : r.sev === "HIGH" ? "b-high" : "b-med";
+        return "<tr><td><strong>" + r.id + "</strong> &middot; " + esc(r.name) + "</td><td><span class='badge " + cls + "'>" + (r.pass ? "PASS" : r.sev + " FAIL") + "</span></td><td>" + esc(r.detail) + "</td></tr>";
+      }).join("");
+
+      document.getElementById("paySvg").innerHTML = renderPaySvg({
+        r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14,
+        gmvM, dailyTx, replayTol, passed, score
+      });
+
+      lastPay = { score, passed, critFail, gmvM, dailyTx, replayTol, saqMode, gmvRisk, rules };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadPayMd() {
+      if (!lastPay) return;
+      const lines = [
+        "# Stripe Webhook HMAC, Idempotency & PCI-DSS 4.0 14-Rule Audit",
+        "",
+        "- Score: " + lastPay.score + "/100 (" + lastPay.passed + "/14 passed) | Monthly GMV Exposure: $" + lastPay.gmvRisk + "K",
+        "- Scope: " + lastPay.saqMode + " | Replay Tolerance: " + lastPay.replayTol + "s | Daily Events: " + lastPay.dailyTx,
+        "",
+        "| Rule | Status | Severity | Detail |",
+        "|---|---|---|---|"
+      ];
+      lastPay.rules.forEach(r => lines.push("| " + r.id + " " + r.name + " | " + (r.pass ? "PASS" : "FAIL") + " | " + r.sev + " | " + r.detail + " |"));
+      downloadBlob("stripe_webhook_pci4_audit.md", lines.join(NL), "text/markdown");
+      showToast("Exported Payment Audit (.md)");
+    }
+
+    function downloadPayCsv() {
+      if (!lastPay) return;
+      const rows = ["rule_id,control,status,severity,detail"];
+      lastPay.rules.forEach(r => rows.push([r.id, '"' + r.name + '"', r.pass ? "PASS" : "FAIL", r.sev, '"' + r.detail.replace(/"/g, '""') + '"'].join(",")));
+      downloadBlob("stripe_webhook_pci4_matrix.csv", rows.join(NL), "text/csv");
+      showToast("Exported Rule Matrix (.csv)");
+    }
+
+    function downloadPayGold() {
+      const txt = PRESETS.stripe_pci4_saqa_gold.webhookTxt + NL + NL + PRESETS.stripe_pci4_saqa_gold.checkoutTxt;
+      downloadBlob("stripe_webhook_pci4_gold.ts", txt, "text/plain");
+      showToast("Exported Gold Stripe Handler (.ts)");
+    }
+
+    function copyPayGold() {
+      const txt = PRESETS.stripe_pci4_saqa_gold.webhookTxt + NL + NL + PRESETS.stripe_pci4_saqa_gold.checkoutTxt;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("Copied Gold Stripe Handler"));
+      } else {
+        showToast("Gold Stripe Handler ready");
+      }
+    }
+
+    loadPreset("broken_json_body_client_price", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Redis 7 / Valkey 8 Memory Overhead, Fragmentation &amp; Cluster Shard Sizer — Laabe Studio</title>
+  <meta name="description" content="100% offline Redis 7 and Valkey 8 memory footprint, dictEntry/robj/TTL structure overhead, jemalloc fragmentation ratio, fork COW reserve, and cluster shard capacity sizer with SVG chart.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Redis 7 / Valkey 8 Memory &amp; Shard Capacity Sizer — Laabe Studio">
+  <meta property="og:description" content="Calculate Redis 7 and Valkey 8 key overhead, jemalloc fragmentation, fork COW buffer, and cluster shard counts 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline Redis 7 Valkey 8 Key Memory Eviction Fragmentation and Cluster Shard Capacity Sizer",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why can Redis or Valkey consume 2x to 3x more RAM than the raw key and value byte size?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Every key incurs dictEntry, robj, and sds metadata pointers plus optional TTL dictionary entries, jemalloc memory fragmentation (1.15x to 1.7x), and 15-35% Copy-on-Write (COW) headroom during background RDB/AOF forks."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How does Valkey 8 reduce memory consumption compared to classic Redis 7?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Valkey 8 redesigned its core hashtable and expiry embedding to reduce per-key pointer overhead by roughly 8 to 20 bytes per key, yielding significant GB savings on tens of millions of small keys."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this Redis/Valkey capacity sizer transmit workload metrics to any server?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All memory math, cluster topology sizing, SVG memory anatomy diagrams, and config exports run 100% locally in your browser."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .pill-milestone { background: linear-gradient(135deg, rgba(243, 207, 138, 0.32), rgba(217, 167, 90, 0.16)); border-color: rgba(243, 207, 138, 0.85); color: #FDE68A; box-shadow: 0 0 22px rgba(217, 167, 90, 0.32); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card.gold-glow { border-color: rgba(243, 207, 138, 0.48); box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45), 0 0 32px rgba(217, 167, 90, 0.16); }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    .b-gold { background: linear-gradient(135deg, rgba(243, 207, 138, 0.34), rgba(217, 167, 90, 0.18)); color: #FDE68A; border: 1px solid rgba(243, 207, 138, 0.85); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 11.6px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 300 Tools</a>
+        <a href="./tool_298_kubernetes_etcd_backup_rto_rpo_dr_calculator.html">Tool 298: K8s etcd &amp; Velero DR</a>
+        <a href="./tool_300_300th_milestone_enterprise_security_posture_master_scorecard.html">Tool 300: &#9819; 300th Milestone Scorecard</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=redis_valkey_ls114_ls130#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-130 500-Seat Vault ($999) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 299 &middot; 75&times;4 Matrix (v75.0) &middot; Redis 7 / Valkey 8 Capacity</span>
+        <span class="pill pill-privacy">Key Structure Overhead + jemalloc Fragmentation + Fork COW + Cluster Shards &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline Redis 7 / Valkey 8 Key Footprint, Data Structure Overhead, Memory Fragmentation &amp; Cluster Shard Capacity Sizer</h1>
+      <p>Eliminate surprise cache OOM kills and eviction storms by modeling <strong>Redis 7 &amp; Valkey 8</strong> memory anatomy: raw key/value payload, per-key <code>dictEntry</code>/<code>robj</code>/<code>sds</code> metadata (including <strong>Valkey 8 hashtable memory savings</strong>), TTL expiry overhead, <strong>jemalloc fragmentation ratio</strong>, RDB/AOF <strong>fork Copy-on-Write (COW)</strong> headroom, and exact Primary + Replica cluster shard topology on an interactive <strong>SVG Memory Composition &amp; Shard Map</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud DBA Privacy:</strong> Key cardinalities, payload byte profiles, and production cluster RAM topologies execute 100% locally in browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">REDIS 7 / VALKEY 8 RAM ANATOMY &middot; JEMALLOC FRAG &middot; CLUSTER SHARD SIZER</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">Cache Workload Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('session_cache_25m_strings', this)">25M Auth/Session Strings + TTL (volatile-lru &middot; Balanced)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('realtime_leaderboard_zset_valkey', this)">40M Valkey 8 ZSET / Feature Store Cluster (allkeys-lfu &middot; High Scale)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('fragmented_oom_storm_risk', this)">80M Tiny Keys + 1.68 Frag + noeviction + 35% COW (OOM Risk)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Engine, Key Profile, Fragmentation &amp; Cluster Topology</span>
+            <span id="rvPill" class="mono" style="font-size:11px;color:var(--gold-400);">RAM Sizing</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="engineType">Cache Engine</label>
+              <select id="engineType" onchange="sizeCache()">
+                <option value="valkey8">Valkey 8.0+ (Compact Hashtable)</option>
+                <option value="redis7">Redis 7.x (Classic dictEntry)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="dataType">Primary Data Structure</label>
+              <select id="dataType" onchange="sizeCache()">
+                <option value="string">STRING (Sessions / Cache)</option>
+                <option value="hash_listpack">HASH (Listpack Compact)</option>
+                <option value="zset">ZSET (Sorted Set / Skiplist)</option>
+                <option value="stream">STREAM (Event Log)</option>
+                <option value="json">JSON Document</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="numKeysM">Total Keys (Millions)</label>
+              <input id="numKeysM" type="number" min="0.1" max="2000" step="1" value="25" oninput="sizeCache()">
+            </div>
+            <div>
+              <label class="field-lbl" for="keyBytes">Avg Key Name Length (Bytes)</label>
+              <input id="keyBytes" type="number" min="4" max="512" step="4" value="36" oninput="sizeCache()">
+            </div>
+            <div>
+              <label class="field-lbl" for="valBytes">Avg Value / Entry Payload (Bytes)</label>
+              <input id="valBytes" type="number" min="8" max="65536" step="16" value="280" oninput="sizeCache()">
+            </div>
+            <div>
+              <label class="field-lbl" for="hasTtl">Keys Have TTL Expiry?</label>
+              <select id="hasTtl" onchange="sizeCache()">
+                <option value="yes">Yes (+TTL Expiry Metadata)</option>
+                <option value="no">No Persistent TTL</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="fragRatio">jemalloc Fragmentation Ratio</label>
+              <input id="fragRatio" type="number" min="1.0" max="2.5" step="0.05" value="1.18" oninput="sizeCache()">
+            </div>
+            <div>
+              <label class="field-lbl" for="cowReservePct">RDB/AOF Fork COW Headroom (%)</label>
+              <input id="cowReservePct" type="number" min="0" max="60" step="5" value="20" oninput="sizeCache()">
+            </div>
+            <div>
+              <label class="field-lbl" for="evictionPolicy">maxmemory-policy</label>
+              <select id="evictionPolicy" onchange="sizeCache()">
+                <option value="volatile-lru">volatile-lru</option>
+                <option value="allkeys-lfu">allkeys-lfu</option>
+                <option value="allkeys-lru">allkeys-lru</option>
+                <option value="noeviction">noeviction (Strict Write Error on Full)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="nodeRamGb">RAM per Cluster Node (GB)</label>
+              <input id="nodeRamGb" type="number" min="4" max="512" step="4" value="32" oninput="sizeCache()">
+            </div>
+            <div>
+              <label class="field-lbl" for="replicas">Replicas per Primary Shard</label>
+              <input id="replicas" type="number" min="0" max="4" step="1" value="1" oninput="sizeCache()">
+            </div>
+            <div>
+              <label class="field-lbl" for="targetUtilPct">Target Safe maxmemory Cap (%)</label>
+              <input id="targetUtilPct" type="number" min="40" max="90" step="5" value="70" oninput="sizeCache()">
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadRvMd()">Export Sizing (.md)</button>
+            <button type="button" class="btn" onclick="downloadRvCsv()">Export Breakdown (.csv)</button>
+            <button type="button" class="btn" onclick="downloadRvConf()">Export valkey/redis.conf</button>
+            <button type="button" class="btn" onclick="copyRvConf()">Copy Config</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Memory Composition Breakdown &amp; Cluster Shard Topology</span>
+            <span id="rvBadge" class="badge b-pass">OPTIMAL CACHE SIZING</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Total Primary RAM</div>
+              <div class="kpi-val" id="kpiTotalGb">0 GB</div>
+              <div class="kpi-sub" id="kpiRawSub">Raw payload: 0 GB</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Cluster Topology</div>
+              <div class="kpi-val" id="kpiShards" style="color:var(--sky);">0 Shards</div>
+              <div class="kpi-sub" id="kpiNodesSub">0 total nodes</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Overhead Ratio</div>
+              <div class="kpi-val" id="kpiOver" style="color:var(--amber);">0x</div>
+              <div class="kpi-sub" id="kpiFragSub">Frag 1.18x + COW</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Node maxmemory</div>
+              <div class="kpi-val" id="kpiMaxMem" style="color:var(--emerald);">0 GB</div>
+              <div class="kpi-sub" id="kpiKeysNode">0M keys/shard</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="rvSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Memory Layer / Risk Check</th>
+                  <th>Footprint / Metric</th>
+                  <th>Status</th>
+                  <th>Redis 7 / Valkey 8 Tuning Advice</th>
+                </tr>
+              </thead>
+              <tbody id="rvBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate Redis 7 / Valkey 8 ACL, TLS &amp; Memory Guardrails Across Clusters?</h2>
+        <p>Upgrade to <strong>LS-114 Redis / Valkey Security &amp; Capacity Guard</strong> (zero-dependency offline Python auditor verifying ACL least privilege, TLS 1.3, <code>activedefrag</code>, and eviction policies) &mdash; or unlock our 1,000-SKU flagship <strong>LS-130 500-Seat Global Enterprise Sovereign Master Vault ($999 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool299_ls114_ls130#products" target="_blank" rel="noopener noreferrer">Unlock LS-130 500-Seat Vault ($999) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool299_ls114#products" target="_blank" rel="noopener noreferrer">Explore LS-114 Redis/Valkey Guard</a>
+      </div>
+    </section>
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 299: Redis 7 / Valkey 8 Memory Sizer &middot; 100% Offline (75&times;4 Matrix v75.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 300 Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    let lastRv = null;
+
+    const STRUCT_OVERHEAD = {
+      string: { redis7: 72, valkey8: 58, label: "STRING dictEntry+robj+sds" },
+      hash_listpack: { redis7: 44, valkey8: 38, label: "HASH listpack entry" },
+      zset: { redis7: 136, valkey8: 118, label: "ZSET skiplist+dict node" },
+      stream: { redis7: 96, valkey8: 84, label: "STREAM radix listpack" },
+      json: { redis7: 120, valkey8: 104, label: "JSON AST tree overhead" }
+    };
+
+    const PRESETS = {
+      session_cache_25m_strings: {
+        engineType: "valkey8", dataType: "string", numKeysM: 25, keyBytes: 36, valBytes: 280,
+        hasTtl: "yes", fragRatio: 1.18, cowReservePct: 20, evictionPolicy: "volatile-lru",
+        nodeRamGb: 32, replicas: 1, targetUtilPct: 70
+      },
+      realtime_leaderboard_zset_valkey: {
+        engineType: "valkey8", dataType: "zset", numKeysM: 40, keyBytes: 42, valBytes: 192,
+        hasTtl: "no", fragRatio: 1.22, cowReservePct: 15, evictionPolicy: "allkeys-lfu",
+        nodeRamGb: 64, replicas: 2, targetUtilPct: 70
+      },
+      fragmented_oom_storm_risk: {
+        engineType: "redis7", dataType: "string", numKeysM: 80, keyBytes: 28, valBytes: 48,
+        hasTtl: "yes", fragRatio: 1.68, cowReservePct: 35, evictionPolicy: "noeviction",
+        nodeRamGb: 16, replicas: 1, targetUtilPct: 85
+      }
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(t._tm);
+      t._tm = setTimeout(() => t.classList.remove("show"), 2300);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      Object.keys(p).forEach(k => {
+        const el = document.getElementById(k);
+        if (el) el.value = p[k];
+      });
+      sizeCache();
+    }
+
+    function renderRvSvg(d) {
+      const x0 = 16, barW = 608;
+      const tot = Math.max(0.1, d.totalReqGb);
+      const wRaw = (d.rawGb / tot) * barW;
+      const wMeta = (d.metaGb / tot) * barW;
+      const wTtl = (d.ttlGb / tot) * barW;
+      const wFrag = (d.fragGb / tot) * barW;
+      const wCow = (d.cowGb / tot) * barW;
+
+      const shownShards = Math.min(12, d.shards);
+      let shardBoxes = "";
+      const sw = Math.min(44, Math.floor((barW - (shownShards - 1) * 6) / Math.max(1, shownShards)));
+      for (let i = 0; i < shownShards; i++) {
+        const sx = x0 + i * (sw + 6);
+        shardBoxes += '<rect x="' + sx + '" y="126" width="' + sw + '" height="34" rx="5" fill="rgba(96,165,250,0.18)" stroke="#60A5FA" stroke-width="1.2"/>' +
+          '<text x="' + (sx + sw / 2).toFixed(1) + '" y="142" text-anchor="middle" fill="#D9E1EE" font-size="8.4" font-weight="700" font-family="ui-monospace,monospace">S' + (i + 1) + '</text>' +
+          '<text x="' + (sx + sw / 2).toFixed(1) + '" y="154" text-anchor="middle" fill="#A6B0C2" font-size="7.4" font-family="ui-monospace,monospace">+' + d.replicas + 'R</text>';
+      }
+
+      return '<svg viewBox="0 0 640 212" width="100%" role="img" aria-label="Redis 7 and Valkey 8 Memory Composition and Cluster Shard Map">' +
+        '<rect width="640" height="212" rx="8" fill="#0B1017"/>' +
+        '<text x="16" y="20" fill="#F3CF8A" font-size="10.2" font-weight="700" font-family="ui-monospace,monospace">1. MEMORY ANATOMY STACK (' + d.totalReqGb.toFixed(1) + ' GB TOTAL PRIMARY FOOTPRINT | ' + d.engineType.toUpperCase() + ')</text>' +
+        '<rect x="' + x0 + '" y="32" width="' + barW + '" height="34" rx="6" fill="#141A24" stroke="rgba(255,255,255,0.12)"/>' +
+        '<rect x="' + x0 + '" y="32" width="' + wRaw.toFixed(1) + '" height="34" rx="4" fill="rgba(74,222,128,0.68)"/>' +
+        '<rect x="' + (x0 + wRaw).toFixed(1) + '" y="32" width="' + wMeta.toFixed(1) + '" height="34" fill="rgba(96,165,250,0.68)"/>' +
+        '<rect x="' + (x0 + wRaw + wMeta).toFixed(1) + '" y="32" width="' + wTtl.toFixed(1) + '" height="34" fill="rgba(167,139,250,0.68)"/>' +
+        '<rect x="' + (x0 + wRaw + wMeta + wTtl).toFixed(1) + '" y="32" width="' + wFrag.toFixed(1) + '" height="34" fill="rgba(251,191,36,0.72)"/>' +
+        '<rect x="' + (x0 + wRaw + wMeta + wTtl + wFrag).toFixed(1) + '" y="32" width="' + wCow.toFixed(1) + '" height="34" fill="rgba(248,113,113,0.65)"/>' +
+        '<text x="16" y="84" fill="#A6B0C2" font-size="8.6" font-family="ui-monospace,monospace">Raw ' + d.rawGb.toFixed(1) + 'G | Struct ' + d.metaGb.toFixed(1) + 'G | TTL ' + d.ttlGb.toFixed(1) + 'G | Frag ' + d.fragGb.toFixed(1) + 'G | Fork COW ' + d.cowGb.toFixed(1) + 'G</text>' +
+        '<text x="16" y="114" fill="#F3CF8A" font-size="10.2" font-weight="700" font-family="ui-monospace,monospace">2. CLUSTER SHARD TOPOLOGY (' + d.shards + ' PRIMARIES &times; ' + d.replicas + ' REPLICAS = ' + d.totalNodes + ' NODES @ ' + d.nodeRamGb + ' GB)</text>' +
+        shardBoxes +
+        '<rect x="16" y="172" width="608" height="28" rx="6" fill="rgba(217,167,90,0.09)" stroke="rgba(217,167,90,0.38)"/>' +
+        '<text x="26" y="190" fill="#D9E1EE" font-size="8.9" font-family="ui-monospace,monospace">Cluster Provisioned RAM: ' + d.clusterRamGb + ' GB | Safe maxmemory/node: ' + d.safeMaxMemGb.toFixed(1) + ' GB | Valkey 8 Savings: ' + d.valkeySaveGb.toFixed(2) + ' GB</text>' +
+      '</svg>';
+    }
+
+    function sizeCache() {
+      const engineType = document.getElementById("engineType").value;
+      const dataType = document.getElementById("dataType").value;
+      const numKeysM = Math.max(0.1, Number(document.getElementById("numKeysM").value) || 1);
+      const keyBytes = Math.max(4, Number(document.getElementById("keyBytes").value) || 32);
+      const valBytes = Math.max(8, Number(document.getElementById("valBytes").value) || 128);
+      const hasTtl = document.getElementById("hasTtl").value === "yes";
+      const fragRatio = Math.max(1.0, Number(document.getElementById("fragRatio").value) || 1.15);
+      const cowReservePct = Math.max(0, Number(document.getElementById("cowReservePct").value) || 20);
+      const evictionPolicy = document.getElementById("evictionPolicy").value;
+      const nodeRamGb = Math.max(4, Number(document.getElementById("nodeRamGb").value) || 32);
+      const replicas = Math.max(0, Math.round(Number(document.getElementById("replicas").value) || 0));
+      const targetUtilPct = Math.min(90, Math.max(40, Number(document.getElementById("targetUtilPct").value) || 70));
+
+      const keys = numKeysM * 1e6;
+      const GB = 1024 * 1024 * 1024;
+      const metaSpec = STRUCT_OVERHEAD[dataType] || STRUCT_OVERHEAD.string;
+      const metaPerKey = engineType === "valkey8" ? metaSpec.valkey8 : metaSpec.redis7;
+      const ttlPerKey = hasTtl ? (engineType === "valkey8" ? 16 : 24) : 0;
+
+      const rawGb = (keys * (keyBytes + valBytes)) / GB;
+      const metaGb = (keys * metaPerKey) / GB;
+      const ttlGb = (keys * ttlPerKey) / GB;
+      const logicalGb = rawGb + metaGb + ttlGb;
+      const rssGb = logicalGb * fragRatio;
+      const fragGb = rssGb - logicalGb;
+      const cowGb = rssGb * (cowReservePct / 100);
+      const totalReqGb = rssGb + cowGb;
+
+      const valkeySaveGb = ((keys * ((metaSpec.redis7 - metaSpec.valkey8) + (hasTtl ? 8 : 0))) / GB) * fragRatio;
+      const safeMaxMemGb = nodeRamGb * (targetUtilPct / 100);
+      const shards = Math.max(1, Math.ceil(totalReqGb / Math.max(1, safeMaxMemGb)));
+      const totalNodes = shards * (1 + replicas);
+      const clusterRamGb = totalNodes * nodeRamGb;
+      const overheadMult = totalReqGb / Math.max(0.01, rawGb);
+      const keysPerShardM = numKeysM / shards;
+
+      const oomRisk = (evictionPolicy === "noeviction" && targetUtilPct >= 80) || fragRatio >= 1.5;
+
+      document.getElementById("rvPill").textContent = shards + " Shards / " + totalNodes + " Nodes";
+      document.getElementById("kpiTotalGb").textContent = totalReqGb.toFixed(1) + " GB";
+      document.getElementById("kpiRawSub").textContent = "Raw payload: " + rawGb.toFixed(1) + " GB";
+      document.getElementById("kpiShards").textContent = shards + " Shards";
+      document.getElementById("kpiNodesSub").textContent = totalNodes + " nodes (" + clusterRamGb + " GB RAM)";
+      document.getElementById("kpiOver").textContent = overheadMult.toFixed(2) + "x";
+      document.getElementById("kpiOver").style.color = overheadMult > 2.8 ? "var(--rose)" : overheadMult > 1.8 ? "var(--amber)" : "var(--emerald)";
+      document.getElementById("kpiFragSub").textContent = "Frag " + fragRatio.toFixed(2) + "x + " + cowReservePct + "% COW";
+      document.getElementById("kpiMaxMem").textContent = safeMaxMemGb.toFixed(1) + " GB";
+      document.getElementById("kpiKeysNode").textContent = keysPerShardM.toFixed(1) + "M keys/shard";
+
+      const badge = document.getElementById("rvBadge");
+      if (oomRisk) {
+        badge.className = "badge b-crit";
+        badge.textContent = fragRatio >= 1.5 ? "HIGH FRAGMENTATION / OOM RISK" : "NOEVICTION OOM WRITE RISK";
+      } else if (overheadMult > 2.2 || targetUtilPct > 75) {
+        badge.className = "badge b-med";
+        badge.textContent = "HIGH METADATA / TIGHT CAP";
+      } else {
+        badge.className = "badge b-pass";
+        badge.textContent = "OPTIMAL CACHE SIZING";
+      }
+
+      const rows = [
+        { name: "Raw Key + Value Payload", val: rawGb.toFixed(2) + " GB", ok: true, warn: false, tip: numKeysM + "M keys x (" + keyBytes + "B key + " + valBytes + "B val)." },
+        { name: "Engine Struct Overhead (" + metaSpec.label + ")", val: metaGb.toFixed(2) + " GB (" + metaPerKey + " B/key)", ok: metaGb <= rawGb * 0.6, warn: metaGb <= rawGb * 1.2, tip: "Pack tiny keys into HASH listpacks or switch to Valkey 8 compact hashtables." },
+        { name: "TTL Expiry Dictionary Overhead", val: ttlGb.toFixed(2) + " GB", ok: true, warn: false, tip: hasTtl ? "TTL adds expiry table pointers; Valkey 8 trims ~8B/key." : "No TTL active; ensure allkeys-lfu/lru eviction is configured." },
+        { name: "jemalloc Memory Fragmentation", val: fragGb.toFixed(2) + " GB (" + fragRatio.toFixed(2) + "x)", ok: fragRatio <= 1.25, warn: fragRatio < 1.5, tip: fragRatio >= 1.5 ? "Enable activedefrag yes immediately; >1.5x wastes huge RSS!" : "Healthy jemalloc ratio (<1.25x)." },
+        { name: "RDB / AOF Fork COW Buffer", val: cowGb.toFixed(2) + " GB (" + cowReservePct + "%)", ok: targetUtilPct <= 75, warn: targetUtilPct <= 80, tip: "Keep maxmemory <= 70-75% of node RAM so BGSAVE fork never triggers Linux OOM killer." },
+        { name: "Eviction Policy Safety", val: evictionPolicy, ok: evictionPolicy !== "noeviction", warn: targetUtilPct < 75, tip: evictionPolicy === "noeviction" ? "noeviction returns OOM write errors once maxmemory hits; safe only for strict queues." : "Active LRU/LFU eviction prevents hard write stalls." }
+      ];
+
+      document.getElementById("rvBody").innerHTML = rows.map(r => {
+        const cls = r.ok ? "b-pass" : r.warn ? "b-med" : "b-crit";
+        const lbl = r.ok ? "HEALTHY" : r.warn ? "TUNE" : "ALERT";
+        return "<tr><td><strong>" + esc(r.name) + "</strong></td><td class='mono'>" + esc(r.val) + "</td><td><span class='badge " + cls + "'>" + lbl + "</span></td><td>" + esc(r.tip) + "</td></tr>";
+      }).join("");
+
+      document.getElementById("rvSvg").innerHTML = renderRvSvg({
+        engineType, rawGb, metaGb, ttlGb, fragGb, cowGb, totalReqGb,
+        shards, replicas, totalNodes, nodeRamGb, clusterRamGb, safeMaxMemGb, valkeySaveGb
+      });
+
+      lastRv = { engineType, dataType, numKeysM, rawGb, metaGb, ttlGb, fragGb, cowGb, totalReqGb, shards, replicas, totalNodes, clusterRamGb, safeMaxMemGb, evictionPolicy, fragRatio, rows };
+    }
+
+    function buildConf() {
+      const m = lastRv ? Math.floor(lastRv.safeMaxMemGb * 1024) : 22528;
+      const pol = lastRv ? lastRv.evictionPolicy : "volatile-lru";
+      const defrag = lastRv && lastRv.fragRatio >= 1.3 ? "yes" : "no";
+      return [
+        "# Generated Offline Redis 7 / Valkey 8 Production Config",
+        "maxmemory " + m + "mb",
+        "maxmemory-policy " + pol,
+        "activedefrag " + defrag,
+        "active-defrag-ignore-bytes 100mb",
+        "active-defrag-threshold-lower 10",
+        "lazyfree-lazy-eviction yes",
+        "lazyfree-lazy-expire yes",
+        "lazyfree-lazy-server-del yes",
+        "tls-port 6379",
+        "port 0",
+        "protected-mode yes"
+      ].join(NL);
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadRvMd() {
+      if (!lastRv) return;
+      const lines = [
+        "# Redis 7 / Valkey 8 Memory Footprint & Cluster Shard Sizing Report",
+        "",
+        "- Engine: " + lastRv.engineType + " | Keys: " + lastRv.numKeysM + "M (" + lastRv.dataType + ") | Primary RAM: " + lastRv.totalReqGb.toFixed(1) + " GB",
+        "- Topology: " + lastRv.shards + " Primaries x " + lastRv.replicas + " Replicas = " + lastRv.totalNodes + " Nodes (" + lastRv.clusterRamGb + " GB Total RAM)",
+        "- Safe maxmemory/node: " + lastRv.safeMaxMemGb.toFixed(1) + " GB | Eviction: " + lastRv.evictionPolicy,
+        "",
+        "| Layer | Footprint | Advice |",
+        "|---|---|---|"
+      ];
+      lastRv.rows.forEach(r => lines.push("| " + r.name + " | " + r.val + " | " + r.tip + " |"));
+      downloadBlob("redis_valkey_cluster_sizing.md", lines.join(NL), "text/markdown");
+      showToast("Exported Cache Sizing (.md)");
+    }
+
+    function downloadRvCsv() {
+      if (!lastRv) return;
+      const rows = ["layer,footprint,advice"];
+      lastRv.rows.forEach(r => rows.push(['"' + r.name + '"', '"' + r.val + '"', '"' + r.tip + '"'].join(",")));
+      downloadBlob("redis_valkey_memory_breakdown.csv", rows.join(NL), "text/csv");
+      showToast("Exported Breakdown (.csv)");
+    }
+
+    function downloadRvConf() {
+      downloadBlob("valkey_redis_prod.conf", buildConf(), "text/plain");
+      showToast("Exported Production Config");
+    }
+
+    function copyRvConf() {
+      const txt = buildConf();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("Copied valkey/redis.conf"));
+      } else {
+        showToast("Config snippet ready");
+      }
+    }
+
+    loadPreset("session_cache_25m_strings", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>
