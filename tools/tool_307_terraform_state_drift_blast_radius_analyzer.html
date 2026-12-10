@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Terraform Plan JSON Destroy/Replace Blast Radius Scorer &amp; State Drift Gate — Laabe Studio</title>
+  <meta name="description" content="100% offline Terraform plan JSON analyzer scoring resource destroy and replace blast radius across Tier-0 stateful databases, KMS keys, IAM, VPC, and drift entries with CI/CD OPA policy generation and an interactive SVG Blast Radius Risk Matrix.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Terraform Plan JSON Blast Radius &amp; State Drift Analyzer — Laabe Studio">
+  <meta property="og:description" content="Parse terraform show -json tfplan locally to score destroy/replace blast radius, detect critical state drift, and block dangerous applies.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline Terraform Plan JSON Resource Destroy Replace Blast Radius Scorer and Critical State Drift Gate",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why is a Terraform replace (delete + create) on an RDS database or KMS key often more dangerous than an explicit destroy?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Seemingly minor attribute edits such as changing a DB engine parameter group, subnet group, or KMS policy trigger ForceNew replacement in Terraform, silently destroying production data or encryption keys unless blocked by a plan-JSON blast radius gate."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How should CI/CD pipelines gate Terraform plans with high blast radius or state drift?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Run terraform show -json tfplan against an automated OPA/Rego or Python policy gate that hard-blocks any Tier-0 stateful delete or replace in production until snapshot verification, state locking, and break-glass CAB sign-off pass."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this Terraform plan JSON analyzer upload tfplan files or AWS resource IDs?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Your tfplan JSON is parsed 100% locally in browser memory with zero network calls or external scripts."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 210px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; margin-bottom: 12px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 10px 12px; margin-bottom: 9px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 11.8px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 308 Tools</a>
+        <a href="./tool_306_postgres_connection_pool_pgbouncer_sizer.html">Tool 306: Postgres PgBouncer Sizer</a>
+        <a href="./tool_308_web_vitals_inp_cls_lcp_seo_conversion_impact_calculator.html">Tool 308: Core Web Vitals ROI</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=tf_blast_ls101_ls130#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-130 500-Seat Vault ($999) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 307 &middot; 77&times;4 Matrix (v77.0) &middot; Terraform IaC Safety Gate</span>
+        <span class="pill pill-privacy">Plan JSON Destroy/Replace Blast Radius + State Drift Gate + OPA Rego &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline Terraform <code>plan</code> JSON Resource Destroy/Replace Blast Radius Scorer &amp; Critical State Drift Gate</h1>
+      <p>Catch silent ForceNew database/KMS replacements before <code>terraform apply</code> hits production. Paste any <strong><code>terraform show -json tfplan</code></strong> excerpt to classify <strong>Tier-0 stateful/identity assets</strong>, score <strong>Destroy / Replace / Update / State Drift</strong> blast radius (0&ndash;100), visualize every resource on an interactive <strong>SVG Risk Matrix</strong>, and export a ready-to-enforce <strong>OPA Rego CI gate</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud IaC Privacy:</strong> Sensitive <code>tfplan</code> JSON outputs, VPC IDs, and IAM ARNs stay 100% inside local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">TFPLAN JSON PARSER &middot; TIER-0 BLAST GATE &middot; OPA REGO &middot; SVG RISK MATRIX</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">Terraform Plan Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('prod_rds_kms_replace_catastrophe', this)">Prod Catastrophe: RDS Cluster + KMS Key ForceNew Replace + Drift (HARD BLOCK)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('staging_alb_sg_drift_caution', this)">Staging Network Drift: NAT Gateway Replace + SecurityGroup Drift (CAB Review)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('prod_additive_zero_destroy_safe', this)">Prod Additive Release: Zero Destroy / Zero Replace (SAFE TO APPLY)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Environment Guardrails &amp; <code>terraform show -json tfplan</code></span>
+            <span id="tfPill" class="mono" style="font-size:11px;color:var(--gold-400);">0 resources</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="envTier">Target Workspace Environment</label>
+              <select id="envTier" onchange="analyzeTf()">
+                <option value="production">Production (1.35x Blast Multiplier)</option>
+                <option value="staging">Staging / Pre-Prod (1.0x)</option>
+                <option value="dev">Development Sandbox (0.65x)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="changeWindow">Change Management Window</label>
+              <select id="changeWindow" onchange="analyzeTf()">
+                <option value="freeze">Active Deploy Freeze (+15 Risk)</option>
+                <option value="business_hours">Peak Business Hours (+6 Risk)</option>
+                <option value="maintenance">Approved Maintenance Window (+0)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="drBackup">Pre-Apply DB/State Snapshot Verified?</label>
+              <select id="drBackup" onchange="analyzeTf()">
+                <option value="no">No Verified Snapshot (+12 Risk)</option>
+                <option value="yes">Yes &mdash; Snapshot Verified</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="stateLock">Remote State Lock (DynamoDB/GCS)?</label>
+              <select id="stateLock" onchange="analyzeTf()">
+                <option value="yes">Yes &mdash; Locking Active</option>
+                <option value="no">No Lock &mdash; Race Corruption Risk (+10)</option>
+              </select>
+            </div>
+          </div>
+          <label class="field-lbl" for="planJsonTxt">Terraform Plan JSON (<code>resource_changes</code> &amp; <code>resource_drift</code>)</label>
+          <textarea id="planJsonTxt" spellcheck="false" oninput="analyzeTf()" style="min-height:255px;"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadTfMd()">Export Gate Report (.md)</button>
+            <button type="button" class="btn" onclick="downloadTfCsv()">Export Diff (.csv)</button>
+            <button type="button" class="btn" onclick="downloadTfRego()">Export OPA Gate (.rego)</button>
+            <button type="button" class="btn" onclick="copyTfBrief()">Copy CI Summary</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Blast Radius Risk Matrix &amp; CI/CD Gate Verdict</span>
+            <span id="tfBadge" class="badge b-crit">HARD BLOCK — BREAK-GLASS REQUIRED</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Blast Radius</div>
+              <div class="kpi-val" id="kpiBlast">0/100</div>
+              <div class="kpi-sub" id="kpiGateSub">CI gate score</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Destroy / Replace</div>
+              <div class="kpi-val" id="kpiDest" style="color:var(--rose);">0</div>
+              <div class="kpi-sub" id="kpiTier0Sub">0 Tier-0 stateful hits</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">State Drift</div>
+              <div class="kpi-val" id="kpiDrift" style="color:var(--amber);">0</div>
+              <div class="kpi-sub" id="kpiDriftSub">Out-of-band edits</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Add / Update</div>
+              <div class="kpi-val" id="kpiSafe" style="color:var(--emerald);">0</div>
+              <div class="kpi-sub" id="kpiSafeSub">Non-destructive ops</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="tfSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Resource Address &amp; Type</th>
+                  <th>Tier</th>
+                  <th>Action</th>
+                  <th>Risk</th>
+                  <th>Reason / Guardrail</th>
+                </tr>
+              </thead>
+              <tbody id="tfBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Block Destructive Terraform Applies &amp; IAM/State Drift Automatically in GitHub Actions?</h2>
+        <p>Upgrade to <strong>LS-101 Terraform IaC Security, State Drift &amp; Blast Radius Guard</strong> (offline Python CLI + OPA policies scanning every PR plan JSON for Tier-0 ForceNew replacements, unencrypted state, and wildcard IAM) &mdash; or unlock our flagship <strong>LS-130 500-Seat Global Enterprise Sovereign Master Vault ($999 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool307_ls101_ls130#products" target="_blank" rel="noopener noreferrer">Unlock LS-130 500-Seat Vault ($999) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool307_ls101#products" target="_blank" rel="noopener noreferrer">Explore LS-101 Terraform Guard</a>
+      </div>
+    </section>
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 307: Terraform State Drift &amp; Blast Radius Analyzer &middot; 100% Offline (77&times;4 Matrix v77.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 308 Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    let lastTf = null;
+
+    const PRESETS = {
+      prod_rds_kms_replace_catastrophe: {
+        envTier: "production", changeWindow: "freeze", drBackup: "no", stateLock: "no",
+        plan: {
+          format_version: "1.2",
+          resource_drift: [
+            { address: "aws_security_group.prod_db_sg", type: "aws_security_group", change: { actions: ["update"] }, reason: "Manual console ingress rule drift detected" }
+          ],
+          resource_changes: [
+            { address: "module.db.aws_rds_cluster.ledger_primary", type: "aws_rds_cluster", action_reason: "replace_because_cannot_update_in_place", change: { actions: ["delete", "create"] } },
+            { address: "aws_kms_key.vault_master_cmk", type: "aws_kms_key", action_reason: "delete_requested", change: { actions: ["delete"] } },
+            { address: "aws_s3_bucket.audit_archive", type: "aws_s3_bucket", action_reason: "replace_because_cannot_update_in_place", change: { actions: ["create", "delete"] } },
+            { address: "aws_ecs_service.checkout_api", type: "aws_ecs_service", change: { actions: ["update"] } }
+          ]
+        }
+      },
+      staging_alb_sg_drift_caution: {
+        envTier: "staging", changeWindow: "business_hours", drBackup: "yes", stateLock: "yes",
+        plan: {
+          format_version: "1.2",
+          resource_drift: [
+            { address: "aws_security_group.staging_api", type: "aws_security_group", change: { actions: ["update"] }, reason: "Console port 8443 drift" }
+          ],
+          resource_changes: [
+            { address: "aws_nat_gateway.staging_az1", type: "aws_nat_gateway", action_reason: "replace_because_cannot_update_in_place", change: { actions: ["delete", "create"] } },
+            { address: "aws_lb.staging_ingress", type: "aws_lb", change: { actions: ["update"] } },
+            { address: "aws_lambda_function.webhook_worker", type: "aws_lambda_function", change: { actions: ["update"] } },
+            { address: "aws_cloudwatch_metric_alarm.latency_p99", type: "aws_cloudwatch_metric_alarm", change: { actions: ["create"] } }
+          ]
+        }
+      },
+      prod_additive_zero_destroy_safe: {
+        envTier: "production", changeWindow: "maintenance", drBackup: "yes", stateLock: "yes",
+        plan: {
+          format_version: "1.2",
+          resource_drift: [],
+          resource_changes: [
+            { address: "aws_cloudwatch_metric_alarm.rds_cpu_high", type: "aws_cloudwatch_metric_alarm", change: { actions: ["create"] } },
+            { address: "aws_ecs_service.billing_worker", type: "aws_ecs_service", change: { actions: ["update"] } },
+            { address: "aws_lambda_function.invoice_pdf", type: "aws_lambda_function", change: { actions: ["create"] } },
+            { address: "aws_sns_topic.ops_alerts", type: "aws_sns_topic", change: { actions: ["create"] } }
+          ]
+        }
+      }
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("envTier").value = p.envTier;
+      document.getElementById("changeWindow").value = p.changeWindow;
+      document.getElementById("drBackup").value = p.drBackup;
+      document.getElementById("stateLock").value = p.stateLock;
+      document.getElementById("planJsonTxt").value = JSON.stringify(p.plan, null, 2);
+      analyzeTf();
+    }
+
+    function classifyTier(typeStr) {
+      const t = String(typeStr || "").toLowerCase();
+      if (/(rds|db_instance|kms_key|s3_bucket|dynamodb|sql_database|eks_cluster|gke_cluster|vpc\b|route53_zone|iam_role|vault_)/.test(t)) return 0;
+      if (/(nat_gateway|security_group|aws_lb|alb|subnet|firewall|cloudflare_record|ingress)/.test(t)) return 1;
+      if (/(ecs_service|lambda|deployment|autoscaling|instance|launch_template)/.test(t)) return 2;
+      return 3;
+    }
+
+    function classifyAction(actions) {
+      const a = Array.isArray(actions) ? actions : [];
+      if (a.includes("delete") && a.includes("create")) return "REPLACE";
+      if (a.includes("delete")) return "DELETE";
+      if (a.includes("update")) return "UPDATE";
+      if (a.includes("create")) return "CREATE";
+      return "NO-OP";
+    }
+
+    function renderTfSvg(items, score) {
+      const xMap = { "CREATE": 150, "UPDATE": 300, "REPLACE": 450, "DELETE": 590 };
+      const yMap = { 3: 158, 2: 122, 1: 86, 0: 50 };
+      let dots = "";
+      items.forEach((it, idx) => {
+        const cx = (xMap[it.action] || 150) + ((idx % 3) - 1) * 18;
+        const cy = (yMap[it.tier] || 158) + ((idx % 2) === 0 ? -4 : 5);
+        const col = it.risk >= 30 ? "#F87171" : it.risk >= 14 ? "#FBBF24" : "#4ADE80";
+        dots += '<circle cx="' + cx + '" cy="' + cy + '" r="8" fill="' + col + '" fill-opacity="0.82" stroke="#090C11" stroke-width="1.5"/>' +
+          '<text x="' + cx + '" y="' + (cy + 3) + '" text-anchor="middle" fill="#090C11" font-size="8.5" font-weight="800">' + (idx + 1) + '</text>';
+      });
+      return '<svg viewBox="0 0 680 205" width="100%" height="205" role="img" aria-label="Terraform Blast Radius Risk Matrix">' +
+        '<rect x="0" y="0" width="680" height="205" rx="8" fill="#0B1017"/>' +
+        '<text x="16" y="20" fill="#F3CF8A" font-size="11" font-weight="700" font-family="ui-monospace,monospace">TERRAFORM BLAST RADIUS MATRIX (ASSET TIER VS CHANGE ACTION)</text>' +
+        '<rect x="380" y="30" width="284" height="74" rx="6" fill="rgba(248,113,113,0.14)" stroke="rgba(248,113,113,0.45)" stroke-dasharray="4,3"/>' +
+        '<text x="656" y="43" text-anchor="end" fill="#FECACA" font-size="8.8" font-family="ui-monospace,monospace">HARD BLOCK ZONE</text>' +
+        '<line x1="90" y1="30" x2="90" y2="176" stroke="rgba(255,255,255,0.16)"/>' +
+        '<line x1="90" y1="176" x2="664" y2="176" stroke="rgba(255,255,255,0.16)"/>' +
+        '<text x="82" y="54" text-anchor="end" fill="#FECACA" font-size="9.2" font-family="ui-monospace,monospace">T0 Stateful</text>' +
+        '<text x="82" y="90" text-anchor="end" fill="#FDE68A" font-size="9.2" font-family="ui-monospace,monospace">T1 Network</text>' +
+        '<text x="82" y="126" text-anchor="end" fill="#D9E1EE" font-size="9.2" font-family="ui-monospace,monospace">T2 Compute</text>' +
+        '<text x="82" y="162" text-anchor="end" fill="#86EFAC" font-size="9.2" font-family="ui-monospace,monospace">T3 Obs/Aux</text>' +
+        '<text x="150" y="193" text-anchor="middle" fill="#86EFAC" font-size="9.5" font-family="ui-monospace,monospace">CREATE</text>' +
+        '<text x="300" y="193" text-anchor="middle" fill="#60A5FA" font-size="9.5" font-family="ui-monospace,monospace">UPDATE</text>' +
+        '<text x="450" y="193" text-anchor="middle" fill="#FBBF24" font-size="9.5" font-family="ui-monospace,monospace">REPLACE</text>' +
+        '<text x="590" y="193" text-anchor="middle" fill="#F87171" font-size="9.5" font-family="ui-monospace,monospace">DELETE</text>' +
+        dots +
+        '<text x="16" y="193" fill="#F3CF8A" font-size="9.2" font-family="ui-monospace,monospace">Score: ' + score + '/100</text>' +
+      '</svg>';
+    }
+
+    function analyzeTf() {
+      const envTier = document.getElementById("envTier").value;
+      const changeWindow = document.getElementById("changeWindow").value;
+      const drBackup = document.getElementById("drBackup").value;
+      const stateLock = document.getElementById("stateLock").value;
+      const rawTxt = document.getElementById("planJsonTxt").value || "{}";
+
+      let parsed = null;
+      try { parsed = JSON.parse(rawTxt); } catch (e) { parsed = null; }
+
+      if (!parsed) {
+        document.getElementById("tfBadge").className = "badge b-crit";
+        document.getElementById("tfBadge").textContent = "INVALID JSON SYNTAX";
+        document.getElementById("tfBody").innerHTML = "<tr><td colspan='5'>Paste valid Terraform <code>terraform show -json tfplan</code> JSON.</td></tr>";
+        return;
+      }
+
+      const changes = Array.isArray(parsed.resource_changes) ? parsed.resource_changes : [];
+      const drifts = Array.isArray(parsed.resource_drift) ? parsed.resource_drift : [];
+      const envMult = envTier === "production" ? 1.35 : envTier === "staging" ? 1.0 : 0.65;
+
+      const items = [];
+      let rawRisk = 0, destCount = 0, tier0Dest = 0, safeCount = 0;
+
+      changes.forEach(rc => {
+        const act = classifyAction(rc.change && rc.change.actions);
+        const tier = classifyTier(rc.type);
+        let base = 2;
+        if (act === "DELETE" || act === "REPLACE") {
+          destCount++;
+          if (tier === 0) { base = 36; tier0Dest++; }
+          else if (tier === 1) base = 20;
+          else if (tier === 2) base = 10;
+          else base = 5;
+        } else if (act === "UPDATE") {
+          safeCount++;
+          base = tier === 0 ? 10 : tier === 1 ? 6 : 3;
+        } else {
+          safeCount++;
+          base = 1;
+        }
+        const risk = Math.round(base * envMult);
+        rawRisk += risk;
+        const guard = (tier === 0 && (act === "DELETE" || act === "REPLACE"))
+          ? "BLOCK: Add lifecycle prevent_destroy & verify snapshot"
+          : (act === "REPLACE" ? "Verify zero-downtime create_before_destroy" : "Standard review");
+        items.push({ address: rc.address || rc.type || "unknown", type: rc.type || "unknown", tier, action: act, risk, note: (rc.action_reason || guard) });
+      });
+
+      drifts.forEach(d => {
+        const tier = classifyTier(d.type);
+        const risk = Math.round((tier <= 1 ? 14 : 7) * envMult);
+        rawRisk += risk;
+        items.push({ address: (d.address || "drift") + " [DRIFT]", type: d.type || "drift", tier, action: "UPDATE", risk, note: d.reason || "Out-of-band console drift" });
+      });
+
+      if (changeWindow === "freeze") rawRisk += 15;
+      else if (changeWindow === "business_hours") rawRisk += 6;
+      if (drBackup === "no") rawRisk += 12;
+      if (stateLock === "no") rawRisk += 10;
+
+      const score = Math.min(100, Math.round(rawRisk));
+      const verdict = (tier0Dest > 0 && envTier === "production") || score >= 70
+        ? "HARD BLOCK — BREAK-GLASS REQUIRED"
+        : score >= 35 ? "MANUAL CAB APPROVAL REQUIRED" : "SAFE TO APPLY";
+
+      document.getElementById("tfPill").textContent = changes.length + " changes · " + drifts.length + " drift";
+      document.getElementById("kpiBlast").textContent = score + "/100";
+      document.getElementById("kpiBlast").style.color = score >= 70 ? "var(--rose)" : score >= 35 ? "var(--amber)" : "var(--emerald)";
+      document.getElementById("kpiGateSub").textContent = envTier.toUpperCase() + " workspace";
+      document.getElementById("kpiDest").textContent = String(destCount);
+      document.getElementById("kpiDest").style.color = destCount > 0 ? "var(--rose)" : "var(--emerald)";
+      document.getElementById("kpiTier0Sub").textContent = tier0Dest + " Tier-0 stateful hits";
+      document.getElementById("kpiDrift").textContent = String(drifts.length);
+      document.getElementById("kpiDrift").style.color = drifts.length > 0 ? "var(--amber)" : "var(--emerald)";
+      document.getElementById("kpiSafe").textContent = String(safeCount);
+
+      const badge = document.getElementById("tfBadge");
+      badge.className = "badge " + (verdict.indexOf("HARD BLOCK") !== -1 ? "b-crit" : verdict.indexOf("CAB") !== -1 ? "b-med" : "b-pass");
+      badge.textContent = verdict;
+
+      document.getElementById("tfBody").innerHTML = items.map((it, idx) => {
+        const cls = it.risk >= 30 ? "b-crit" : it.risk >= 14 ? "b-med" : "b-pass";
+        return "<tr><td class='mono'><strong>#" + (idx + 1) + "</strong> " + esc(it.address) + "</td><td class='mono'>T" + it.tier + "</td><td><span class='badge " + cls + "'>" + it.action + "</span></td><td class='mono'>+" + it.risk + "</td><td>" + esc(it.note) + "</td></tr>";
+      }).join("");
+
+      document.getElementById("tfSvg").innerHTML = renderTfSvg(items, score);
+      lastTf = { score, verdict, envTier, changeWindow, drBackup, stateLock, destCount, tier0Dest, driftCount: drifts.length, safeCount, items };
+    }
+
+    function buildRego() {
+      return [
+        "package terraform.blast_radius_gate",
+        "",
+        "tier0_types := {\"aws_rds_cluster\", \"aws_db_instance\", \"aws_kms_key\", \"aws_s3_bucket\", \"aws_dynamodb_table\", \"aws_eks_cluster\", \"aws_vpc\"}",
+        "",
+        "deny[msg] {",
+        "  rc := input.resource_changes[_]",
+        "  tier0_types[rc.type]",
+        "  rc.change.actions[_] == \"delete\"",
+        "  msg := sprintf(\"HARD BLOCK: Tier-0 stateful resource %s scheduled for destroy/replace\", [rc.address])",
+        "}"
+      ].join(NL);
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadTfMd() {
+      if (!lastTf) return;
+      const lines = [
+        "# Terraform Plan Blast Radius & State Drift Gate Report",
+        "",
+        "- Verdict: **" + lastTf.verdict + "** | Blast Score: " + lastTf.score + "/100",
+        "- Environment: " + lastTf.envTier + " | Destroy/Replace: " + lastTf.destCount + " (Tier-0: " + lastTf.tier0Dest + ") | State Drift: " + lastTf.driftCount,
+        "",
+        "| Resource | Tier | Action | Risk | Guardrail |",
+        "|---|---|---|---:|---|"
+      ];
+      lastTf.items.forEach(it => lines.push("| " + it.address + " | T" + it.tier + " | " + it.action + " | +" + it.risk + " | " + it.note + " |"));
+      downloadBlob("terraform_blast_radius_gate.md", lines.join(NL), "text/markdown");
+      showToast("Exported Gate Report (.md)");
+    }
+
+    function downloadTfCsv() {
+      if (!lastTf) return;
+      const rows = ["address,type,tier,action,risk_points,note"];
+      lastTf.items.forEach(it => rows.push(['"' + it.address + '"', it.type, "T" + it.tier, it.action, it.risk, '"' + it.note.replace(/"/g, '""') + '"'].join(",")));
+      downloadBlob("terraform_blast_radius_diff.csv", rows.join(NL), "text/csv");
+      showToast("Exported Resource Diff (.csv)");
+    }
+
+    function downloadTfRego() {
+      downloadBlob("terraform_blast_radius_gate.rego", buildRego(), "text/plain");
+      showToast("Exported OPA Gate (.rego)");
+    }
+
+    function copyTfBrief() {
+      if (!lastTf) return;
+      const txt = "Terraform Gate: " + lastTf.verdict + " | Blast " + lastTf.score + "/100 | Destroy/Replace " + lastTf.destCount + " (Tier-0: " + lastTf.tier0Dest + ") | Drift " + lastTf.driftCount;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("Copied CI Summary"));
+      } else {
+        showToast("CI Summary ready");
+      }
+    }
+
+    loadPreset("prod_rds_kms_replace_catastrophe", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

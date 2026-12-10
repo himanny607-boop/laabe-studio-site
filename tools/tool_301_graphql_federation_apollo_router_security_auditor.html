@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline GraphQL Federation &amp; Apollo Router Depth, Complexity, Alias DoS &amp; @auth 14-Rule Auditor — Laabe Studio</title>
+  <meta name="description" content="100% offline GraphQL Supergraph and Apollo Router security auditor checking query depth, alias amplification DoS, demand-control cost budgets, persisted query safelists, @authenticated/@requiresScopes, and subgraph mTLS across 14 rules with an interactive SVG Federation Defense Map.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline GraphQL Federation &amp; Apollo Router 14-Rule Security Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit Apollo Router configs and Federated Supergraph SDL for Alias DoS, depth bombs, persisted queries, @requiresScopes, and subgraph mTLS 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline GraphQL Federation and Apollo Router Depth Complexity Alias DoS and Auth Directive 14-Rule Security Auditor",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How do GraphQL alias amplification and nested depth attacks overwhelm federated subgraphs?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A single HTTP POST containing 200 GraphQL field aliases or 12-level circular entity joins multiplies downstream subgraph fan-out by hundreds of RPC calls, bypassing standard HTTP rate limiters unless Apollo Router enforces max_aliases, max_depth, and demand_control cost budgets."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why should production Apollo Router deployments combine persisted query safelists with @requiresScopes directives?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Persisted query safelists block arbitrary ad-hoc operations at the edge, while Federation 2 @authenticated and @requiresScopes directives enforce least-privilege field authorization across every subgraph before resolvers execute."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this GraphQL Federation auditor upload supergraph schemas or router.yaml files to any server?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All 14 federation security checks, SVG architecture diagrams, and Markdown/CSV/YAML exports execute 100% locally inside browser memory."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .tier-box { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 10px 12px; margin-bottom: 9px; }
+    .tier-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; font-weight: 700; color: var(--gold-400); }
+    .tier-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    @media (max-width: 680px) { .tier-grid { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 308 Tools</a>
+        <a href="./tool_300_300th_milestone_enterprise_security_posture_master_scorecard.html">Tool 300: 300th Milestone Scorecard</a>
+        <a href="./tool_302_spiffe_spire_workload_identity_svid_auditor.html">Tool 302: SPIFFE/SPIRE SVID Auditor</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=graphql_fed_ls136_ls130#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-130 500-Seat Vault ($999) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 301 &middot; 77&times;4 Matrix (v77.0) &middot; GraphQL Federation &amp; Apollo Router</span>
+        <span class="pill pill-privacy">14-Rule Supergraph Depth, Alias DoS, Demand Control &amp; @auth Audit &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline GraphQL Federation &amp; Apollo Router Depth, Complexity, Alias DoS &amp; <code>@auth</code> 14-Rule Security Auditor</h1>
+      <p>Audit production <strong>Apollo Router v2</strong> configurations and <strong>GraphQL Federation 2 Supergraph SDL</strong> across <strong>14 perimeter &amp; subgraph controls</strong>: introspection lock, <code>max_depth</code>, <code>max_aliases</code> amplification shields, <code>demand_control</code> cost budgets, persisted query safelists, <code>@authenticated</code> / <code>@requiresScopes</code>, subgraph mTLS isolation, CSRF prevention, and error masking on an interactive <strong>SVG Federation Defense Pipeline</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud API Privacy:</strong> Proprietary supergraph SDL schemas, internal subgraph topologies, and <code>router.yaml</code> policies stay 100% inside local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">14 FEDERATION RULES &middot; ALIAS DOS + COST BUDGET &middot; SVG DEFENSE MAP</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">Federation Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('exposed_supergraph_alias_dos', this)">Exposed Subgraphs + Alias DoS + Open Introspection (Critical)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('partial_router_no_safelist', this)">Router Depth Cap Only &mdash; Missing Safelist, Cost Budget &amp; mTLS (Drift)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('apollo_router_zero_trust_gold', this)">Apollo Router v2 Zero-Trust Gold: Safelist + @requiresScopes + mTLS (Gold)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Supergraph Limits, Apollo <code>router.yaml</code> &amp; Federated SDL</span>
+            <span id="gqlPill" class="mono" style="font-size:11px;color:var(--gold-400);">0/14 passed</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="maxDepth">Enforced Max Query Depth</label>
+              <input id="maxDepth" type="number" min="1" max="50" step="1" value="18" oninput="auditGql()">
+            </div>
+            <div>
+              <label class="field-lbl" for="maxAliases">Enforced Max Field Aliases</label>
+              <input id="maxAliases" type="number" min="1" max="500" step="5" value="180" oninput="auditGql()">
+            </div>
+            <div>
+              <label class="field-lbl" for="costBudget">Demand-Control Cost Budget</label>
+              <input id="costBudget" type="number" min="50" max="50000" step="100" value="12000" oninput="auditGql()">
+            </div>
+            <div>
+              <label class="field-lbl" for="routerMode">Federation Gateway Architecture</label>
+              <select id="routerMode" onchange="auditGql()">
+                <option value="apollo_router_v2">Apollo Router v2 (Rust + Private Subgraphs)</option>
+                <option value="apollo_gateway_legacy">Legacy Node Gateway (Shared Network)</option>
+                <option value="raw_subgraph_exposed">Publicly Reachable Subgraph Endpoints</option>
+              </select>
+            </div>
+          </div>
+          <label class="field-lbl" for="routerYaml">Apollo Router <code>router.yaml</code> Security &amp; Traffic Shaping Policy</label>
+          <textarea id="routerYaml" spellcheck="false" oninput="auditGql()" style="min-height:158px;margin-bottom:10px;"></textarea>
+          <label class="field-lbl" for="schemaQueryTxt">Supergraph SDL Directives (<code>@authenticated</code> / <code>@requiresScopes</code>) &amp; Sample Query</label>
+          <textarea id="schemaQueryTxt" spellcheck="false" oninput="auditGql()" style="min-height:148px;"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadGqlMd()">Export Audit (.md)</button>
+            <button type="button" class="btn" onclick="downloadGqlCsv()">Export Matrix (.csv)</button>
+            <button type="button" class="btn" onclick="downloadGqlGold()">Export Gold router.yaml</button>
+            <button type="button" class="btn" onclick="copyGqlGold()">Copy Gold Config</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Federation Defense Pipeline &amp; 14-Rule Security Verdict</span>
+            <span id="gqlBadge" class="badge b-crit">CRITICAL SUPERGRAPH EXPOSURE</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Supergraph Score</div>
+              <div class="kpi-val" id="kpiScore">0/100</div>
+              <div class="kpi-sub" id="kpiPassSub">0 / 14 passed</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">DoS Amplification</div>
+              <div class="kpi-val" id="kpiDos" style="color:var(--rose);font-size:13.5px;">UNBOUNDED</div>
+              <div class="kpi-sub" id="kpiDosSub">Depth / Alias / Cost</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Subgraph AuthZ</div>
+              <div class="kpi-val" id="kpiAuth" style="color:var(--rose);font-size:13.5px;">BYPASSABLE</div>
+              <div class="kpi-sub" id="kpiAuthSub">@auth &amp; mTLS status</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Worst Fan-Out</div>
+              <div class="kpi-val" id="kpiFanout" style="color:var(--sky);">0x</div>
+              <div class="kpi-sub" id="kpiFanSub">Est. subgraph RPC mult.</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="gqlSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule ID &amp; Federation Control</th>
+                  <th>Status</th>
+                  <th>Audit Finding &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="gqlBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate GraphQL Supergraph &amp; Apollo Router Security Gates in CI/CD?</h2>
+        <p>Upgrade to <strong>LS-136 GraphQL Federation &amp; Apollo Router Security Guard</strong> (offline Python CLI auditing supergraph SDL directives, <code>router.yaml</code> cost budgets, persisted query manifests, and subgraph header policies on every PR) &mdash; or unlock our flagship <strong>LS-130 500-Seat Global Enterprise Sovereign Master Vault ($999 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool301_ls136_ls130#products" target="_blank" rel="noopener noreferrer">Unlock LS-130 500-Seat Vault ($999) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool301_ls136#products" target="_blank" rel="noopener noreferrer">Explore LS-136 GraphQL Guard</a>
+      </div>
+    </section>
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 301: GraphQL Federation &amp; Apollo Router Auditor &middot; 100% Offline (77&times;4 Matrix v77.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 308 Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    let lastGql = null;
+
+    const PRESETS = {
+      exposed_supergraph_alias_dos: {
+        maxDepth: 18, maxAliases: 180, costBudget: 12000, routerMode: "raw_subgraph_exposed",
+        routerYaml: [
+          "supergraph:",
+          "  introspection: true",
+          "  batching:",
+          "    enabled: true",
+          "    mode: allow_all",
+          "include_subgraph_errors:",
+          "  all: true",
+          "headers:",
+          "  all:",
+          "    request:",
+          "      - propagate:",
+          "          matching: .*",
+          "csrf:",
+          "  required_headers: []"
+        ].join(NL),
+        schemaQueryTxt: [
+          "type Query {",
+          "  user(id: ID!): User",
+          "  allInvoices: [Invoice!]!",
+          "  internalAuditExport: String",
+          "}",
+          "type User @key(fields: \"id\") {",
+          "  id: ID!",
+          "  friends: [User!]!",
+          "  orders: [Order!]!",
+          "}",
+          "# Attack query sample: 180x alias amplification + nested friends loop",
+          "query AliasBomb { a1: user(id: \"1\") { friends { friends { orders { id } } } } a2: user(id: \"2\") { id } }"
+        ].join(NL)
+      },
+      partial_router_no_safelist: {
+        maxDepth: 7, maxAliases: 35, costBudget: 2400, routerMode: "apollo_gateway_legacy",
+        routerYaml: [
+          "supergraph:",
+          "  introspection: false",
+          "limits:",
+          "  max_depth: 7",
+          "  max_tokens: 1500",
+          "csrf:",
+          "  required_headers:",
+          "    - x-apollo-operation-name",
+          "include_subgraph_errors:",
+          "  all: false",
+          "traffic_shaping:",
+          "  all:",
+          "    timeout: 15s",
+          "headers:",
+          "  all:",
+          "    request:",
+          "      - propagate:",
+          "          named: authorization"
+        ].join(NL),
+        schemaQueryTxt: [
+          "type Query {",
+          "  user(id: ID!): User @authenticated",
+          "  billingSummary(orgId: ID!): BillingSummary",
+          "}",
+          "type BillingSummary {",
+          "  totalUsd: Float!",
+          "  internalLedgerId: ID!",
+          "}",
+          "query Dashboard { user(id: \"42\") { id email } }"
+        ].join(NL)
+      },
+      apollo_router_zero_trust_gold: {
+        maxDepth: 6, maxAliases: 12, costBudget: 650, routerMode: "apollo_router_v2",
+        routerYaml: [
+          "supergraph:",
+          "  introspection: false",
+          "  batching:",
+          "    enabled: false",
+          "limits:",
+          "  max_depth: 6",
+          "  max_aliases: 12",
+          "  max_height: 80",
+          "  max_tokens: 900",
+          "  parser_max_recursion: 64",
+          "demand_control:",
+          "  mode: enforce",
+          "  max_cost: 650",
+          "persisted_queries:",
+          "  enabled: true",
+          "  safelist:",
+          "    enabled: true",
+          "    require_id: true",
+          "csrf:",
+          "  required_headers:",
+          "    - x-apollo-operation-name",
+          "    - apollo-require-preflight",
+          "tls:",
+          "  subgraph:",
+          "    all:",
+          "      client_authentication: mtls",
+          "headers:",
+          "  all:",
+          "    request:",
+          "      - propagate:",
+          "          named: authorization",
+          "      - propagate:",
+          "          named: x-tenant-id",
+          "include_subgraph_errors:",
+          "  all: false",
+          "traffic_shaping:",
+          "  all:",
+          "    timeout: 5s",
+          "    rate_limit:",
+          "      capacity: 120",
+          "      interval: 1s"
+        ].join(NL),
+        schemaQueryTxt: [
+          "extend schema @link(url: \"https://specs.apollo.dev/federation/v2.8\", import: [\"@key\", \"@authenticated\", \"@requiresScopes\", \"@inaccessible\", \"@cost\"])",
+          "type Query {",
+          "  user(id: ID!): User @authenticated",
+          "  billingSummary(orgId: ID!): BillingSummary @authenticated @requiresScopes(scopes: [[\"read:billing\"]]) @cost(weight: 15)",
+          "}",
+          "type BillingSummary {",
+          "  totalUsd: Float!",
+          "  internalLedgerId: ID! @inaccessible",
+          "}",
+          "query GetBilling($org: ID!) { billingSummary(orgId: $org) { totalUsd } }"
+        ].join(NL)
+      }
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("maxDepth").value = p.maxDepth;
+      document.getElementById("maxAliases").value = p.maxAliases;
+      document.getElementById("costBudget").value = p.costBudget;
+      document.getElementById("routerMode").value = p.routerMode;
+      document.getElementById("routerYaml").value = p.routerYaml;
+      document.getElementById("schemaQueryTxt").value = p.schemaQueryTxt;
+      auditGql();
+    }
+
+    function nodeColor(ok, warn) {
+      if (ok) return { fill: "rgba(74,222,128,0.16)", stroke: "#4ADE80", txt: "#86EFAC" };
+      if (warn) return { fill: "rgba(251,191,36,0.16)", stroke: "#FBBF24", txt: "#FDE68A" };
+      return { fill: "rgba(248,113,113,0.18)", stroke: "#F87171", txt: "#FECACA" };
+    }
+
+    function renderGqlSvg(s) {
+      const cEdge = nodeColor(s.r1 && s.r10 && s.r5, s.r1 || s.r10);
+      const cDos = nodeColor(s.r2 && s.r3 && s.r4 && s.r8 && s.r9, s.r2 || s.r4);
+      const cAuth = nodeColor(s.r6 && s.r7 && s.r11, s.r6 || s.r11);
+      const cSub = nodeColor(s.r12 && s.r13 && s.r14, s.r13 || s.r14);
+      return '<svg viewBox="0 0 680 205" width="100%" height="205" role="img" aria-label="GraphQL Federation Defense Pipeline">' +
+        '<rect x="0" y="0" width="680" height="205" rx="8" fill="#0B1017"/>' +
+        '<text x="16" y="22" fill="#F3CF8A" font-size="11.5" font-weight="700" font-family="ui-monospace,monospace">GRAPHQL SUPERGRAPH &amp; APOLLO ROUTER DEFENSE PIPELINE (14 RULES)</text>' +
+        '<rect x="16" y="42" width="146" height="96" rx="10" fill="' + cEdge.fill + '" stroke="' + cEdge.stroke + '" stroke-width="1.6"/>' +
+        '<text x="26" y="62" fill="' + cEdge.txt + '" font-size="10.5" font-weight="700">1. EDGE GATE</text>' +
+        '<text x="26" y="80" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">Introsp: ' + (s.r1 ? "LOCKED" : "OPEN") + '</text>' +
+        '<text x="26" y="96" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">Safelist: ' + (s.r5 ? "APQ PIN" : "AD-HOC") + '</text>' +
+        '<text x="26" y="112" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">CSRF: ' + (s.r10 ? "HEADER" : "NONE") + '</text>' +
+        '<line x1="162" y1="90" x2="184" y2="90" stroke="#D9A75A" stroke-width="1.8"/>' +
+        '<rect x="184" y="42" width="152" height="96" rx="10" fill="' + cDos.fill + '" stroke="' + cDos.stroke + '" stroke-width="1.6"/>' +
+        '<text x="194" y="62" fill="' + cDos.txt + '" font-size="10.5" font-weight="700">2. DOS BUDGET</text>' +
+        '<text x="194" y="80" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">Depth: ' + s.maxDepth + ' (' + (s.r2 ? "OK" : "HIGH") + ')</text>' +
+        '<text x="194" y="96" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">Alias: ' + s.maxAliases + ' (' + (s.r3 ? "OK" : "BOMB") + ')</text>' +
+        '<text x="194" y="112" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">Cost: ' + s.costBudget + ' (' + (s.r4 ? "CAP" : "OPEN") + ')</text>' +
+        '<line x1="336" y1="90" x2="358" y2="90" stroke="#D9A75A" stroke-width="1.8"/>' +
+        '<rect x="358" y="42" width="146" height="96" rx="10" fill="' + cAuth.fill + '" stroke="' + cAuth.stroke + '" stroke-width="1.6"/>' +
+        '<text x="368" y="62" fill="' + cAuth.txt + '" font-size="10.5" font-weight="700">3. AUTHZ &amp; mTLS</text>' +
+        '<text x="368" y="80" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">@scopes: ' + (s.r6 ? "STRICT" : "GAP") + '</text>' +
+        '<text x="368" y="96" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">mTLS: ' + (s.r7 ? "ENFORCED" : "OPEN") + '</text>' +
+        '<text x="368" y="112" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">Headers: ' + (s.r11 ? "ALLOW" : "WILDCARD") + '</text>' +
+        '<line x1="504" y1="90" x2="526" y2="90" stroke="#D9A75A" stroke-width="1.8"/>' +
+        '<rect x="526" y="42" width="138" height="96" rx="10" fill="' + cSub.fill + '" stroke="' + cSub.stroke + '" stroke-width="1.6"/>' +
+        '<text x="536" y="62" fill="' + cSub.txt + '" font-size="10.5" font-weight="700">4. SUBGRAPHS</text>' +
+        '<text x="536" y="80" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">Hidden: ' + (s.r12 ? "@inacc" : "LEAK") + '</text>' +
+        '<text x="536" y="96" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">Errors: ' + (s.r13 ? "MASKED" : "RAW") + '</text>' +
+        '<text x="536" y="112" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">Timeout: ' + (s.r14 ? "SHAPED" : "NONE") + '</text>' +
+        '<rect x="16" y="156" width="648" height="36" rx="8" fill="#11161F" stroke="rgba(217,167,90,0.35)"/>' +
+        '<text x="28" y="178" fill="#D9E1EE" font-size="9.6" font-family="ui-monospace,monospace">Score: ' + s.score + '/100 | Passed: ' + s.passed + '/14 | Est. Fan-Out Multiplier: ' + s.fanout + 'x | Mode: ' + esc(s.routerMode) + '</text>' +
+      '</svg>';
+    }
+
+    function auditGql() {
+      const maxDepth = Math.max(1, Number(document.getElementById("maxDepth").value) || 6);
+      const maxAliases = Math.max(1, Number(document.getElementById("maxAliases").value) || 12);
+      const costBudget = Math.max(50, Number(document.getElementById("costBudget").value) || 500);
+      const routerMode = document.getElementById("routerMode").value;
+      const ry = document.getElementById("routerYaml").value || "";
+      const sdl = document.getElementById("schemaQueryTxt").value || "";
+      const all = ry + NL + sdl;
+
+      const r1 = /introspection[ \t]*:[ \t]*false/i.test(ry) && !/introspection[ \t]*:[ \t]*true/i.test(ry);
+      const r2 = maxDepth <= 8 && /max_depth[ \t]*:[ \t]*[1-8]\b/i.test(ry);
+      const r3 = maxAliases <= 15 && /max_aliases[ \t]*:[ \t]*(?:[1-9]|1[0-5])\b/i.test(ry);
+      const r4 = costBudget <= 1000 && /(demand_control|max_cost|@cost)/i.test(all);
+      const r5 = /persisted_queries/i.test(ry) && /(safelist|require_id[ \t]*:[ \t]*true)/i.test(ry);
+      const r6 = /@authenticated/i.test(sdl) && /@requiresScopes/i.test(sdl);
+      const r7 = routerMode === "apollo_router_v2" && /(mtls|client_authentication)/i.test(ry);
+      const r8 = /batching/i.test(ry) && /enabled[ \t]*:[ \t]*false/i.test(ry) && !/allow_all/i.test(ry);
+      const r9 = /(max_tokens|max_height|parser_max_recursion)/i.test(ry);
+      const r10 = /csrf/i.test(ry) && /(x-apollo-operation-name|apollo-require-preflight)/i.test(ry);
+      const r11 = /named[ \t]*:[ \t]*authorization/i.test(ry) && !/matching[ \t]*:[ \t]*\.\*/i.test(ry);
+      const r12 = /(@inaccessible|@tag)/i.test(sdl);
+      const r13 = /include_subgraph_errors/i.test(ry) && /all[ \t]*:[ \t]*false/i.test(ry) && !/all[ \t]*:[ \t]*true/i.test(ry);
+      const r14 = /traffic_shaping/i.test(ry) && /timeout/i.test(ry) && /rate_limit/i.test(ry);
+
+      const rules = [
+        { id: "GQL-01", name: "Production Introspection Disabled", sev: "CRIT", pass: r1, detail: r1 ? "supergraph.introspection is disabled in production router.yaml." : "Introspection is enabled or unset, exposing full supergraph schema map." },
+        { id: "GQL-02", name: "Query Depth Limit Guard (<= 8)", sev: "CRIT", pass: r2, detail: r2 ? "limits.max_depth caps nested entity traversal at " + maxDepth + " levels." : "Depth cap exceeds 8 or missing in router.yaml, permitting recursive DoS." },
+        { id: "GQL-03", name: "Alias Amplification Cap (<= 15)", sev: "CRIT", pass: r3, detail: r3 ? "limits.max_aliases restricts single-operation alias fan-out to " + maxAliases + "." : "Missing or high max_aliases (" + maxAliases + ") allows single-POST resolver floods." },
+        { id: "GQL-04", name: "Demand-Control Complexity Budget (<= 1,000)", sev: "CRIT", pass: r4, detail: r4 ? "demand_control enforces static/dynamic cost ceiling (" + costBudget + ") with @cost weights." : "Unbounded query cost (" + costBudget + ") lets cheap HTTP requests saturate DB pools." },
+        { id: "GQL-05", name: "Persisted Query Safelist Enforcement", sev: "CRIT", pass: r5, detail: r5 ? "Persisted query safelist with require_id blocks arbitrary ad-hoc client operations." : "Ad-hoc queries allowed; enable persisted_queries.safelist for production traffic." },
+        { id: "GQL-06", name: "Federation 2 @authenticated & @requiresScopes", sev: "CRIT", pass: r6, detail: r6 ? "Supergraph enforces both @authenticated and fine-grained @requiresScopes directives." : "Missing @authenticated or @requiresScopes leaves sensitive fields open to BOLA." },
+        { id: "GQL-07", name: "Private Subgraph Isolation & Router mTLS", sev: "HIGH", pass: r7, detail: r7 ? "Apollo Router v2 authenticates to private subgraphs over enforced mTLS." : "Subgraphs lack mTLS or are directly reachable, allowing gateway auth bypass." },
+        { id: "GQL-08", name: "HTTP Operation Batching Disabled / Bounded", sev: "HIGH", pass: r8, detail: r8 ? "Array query batching disabled to prevent multi-operation rate-limit evasion." : "Unbounded query batching enabled; disable supergraph.batching in public endpoints." },
+        { id: "GQL-09", name: "Parser Token / Height & Fragment Recursion Cap", sev: "HIGH", pass: r9, detail: r9 ? "Parser enforces max_tokens / max_height / recursion guards against syntax bombs." : "Configure max_tokens, max_height, and parser_max_recursion to stop parser OOM." },
+        { id: "GQL-10", name: "CSRF Preflight Header Requirement", sev: "HIGH", pass: r10, detail: r10 ? "CSRF policy enforces non-simple headers (x-apollo-operation-name / preflight)." : "Empty CSRF required_headers exposes cookie-backed GraphQL endpoints to CSRF." },
+        { id: "GQL-11", name: "Explicit Subgraph Header Propagation Allowlist", sev: "HIGH", pass: r11, detail: r11 ? "Only explicitly allowlisted headers (authorization, x-tenant-id) forward downstream." : "Wildcard header propagation (matching: .*) leaks cookies and internal headers." },
+        { id: "GQL-12", name: "Internal Field Hiding (@inaccessible / @tag)", sev: "MED", pass: r12, detail: r12 ? "Internal schema fields are stripped from public supergraph via @inaccessible." : "Mark internal ledger/admin fields @inaccessible so public clients cannot query them." },
+        { id: "GQL-13", name: "Subgraph Error Masking & Zero Stack Leakage", sev: "MED", pass: r13, detail: r13 ? "include_subgraph_errors.all is false, masking raw SQL/resolver stack traces." : "Raw subgraph errors leak internal hostnames, SQL dialects, and resolver paths." },
+        { id: "GQL-14", name: "Traffic Shaping Timeouts & Per-Subgraph Rate Limit", sev: "MED", pass: r14, detail: r14 ? "traffic_shaping enforces strict subgraph timeouts and bounded rate_limit capacity." : "Add traffic_shaping timeout and rate_limit to isolate slow or failing subgraphs." }
+      ];
+
+      const passed = rules.filter(r => r.pass).length;
+      const critFail = rules.filter(r => !r.pass && r.sev === "CRIT").length;
+      const score = Math.round((passed / rules.length) * 100);
+      const fanout = Math.min(9999, Math.round(maxAliases * Math.max(1, maxDepth / 3) * (r8 ? 1 : 4)));
+      const dosOk = r2 && r3 && r4 && r8;
+      const authOk = r6 && r7;
+
+      document.getElementById("gqlPill").textContent = passed + "/14 passed";
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiPassSub").textContent = passed + " / 14 passed";
+      document.getElementById("kpiDos").textContent = dosOk ? "SHIELDED" : "EXPOSED";
+      document.getElementById("kpiDos").style.color = dosOk ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiDosSub").textContent = "Depth " + maxDepth + " / Alias " + maxAliases;
+      document.getElementById("kpiAuth").textContent = authOk ? "ZERO-TRUST" : "GAP FOUND";
+      document.getElementById("kpiAuth").style.color = authOk ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiAuthSub").textContent = (r6 ? "@scopes OK" : "No @scopes") + " / " + (r7 ? "mTLS" : "No mTLS");
+      document.getElementById("kpiFanout").textContent = fanout.toLocaleString() + "x";
+      document.getElementById("kpiFanout").style.color = fanout <= 30 ? "var(--emerald)" : fanout <= 150 ? "var(--amber)" : "var(--rose)";
+      document.getElementById("kpiFanSub").textContent = r5 ? "Safelist pinned" : "Ad-hoc queries open";
+
+      const badge = document.getElementById("gqlBadge");
+      if (critFail >= 4 || score < 42) {
+        badge.className = "badge b-crit";
+        badge.textContent = "CRITICAL SUPERGRAPH EXPOSURE";
+      } else if (score < 86) {
+        badge.className = "badge b-med";
+        badge.textContent = "FEDERATION POLICY DRIFT";
+      } else {
+        badge.className = "badge b-pass";
+        badge.textContent = "APOLLO ROUTER ZERO-TRUST GOLD";
+      }
+
+      document.getElementById("gqlBody").innerHTML = rules.map(r => {
+        const cls = r.pass ? "b-pass" : r.sev === "CRIT" ? "b-crit" : r.sev === "HIGH" ? "b-high" : "b-med";
+        return "<tr><td><strong>" + r.id + "</strong> &middot; " + esc(r.name) + "</td><td><span class='badge " + cls + "'>" + (r.pass ? "PASS" : r.sev + " FAIL") + "</span></td><td>" + esc(r.detail) + "</td></tr>";
+      }).join("");
+
+      document.getElementById("gqlSvg").innerHTML = renderGqlSvg({
+        r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14,
+        maxDepth, maxAliases, costBudget, routerMode, fanout, passed, score
+      });
+
+      lastGql = { score, passed, critFail, maxDepth, maxAliases, costBudget, routerMode, fanout, rules };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadGqlMd() {
+      if (!lastGql) return;
+      const lines = [
+        "# GraphQL Federation & Apollo Router 14-Rule Security Audit",
+        "",
+        "- Score: " + lastGql.score + "/100 (" + lastGql.passed + "/14 passed) | Worst Fan-Out: " + lastGql.fanout + "x",
+        "- Limits: maxDepth=" + lastGql.maxDepth + " | maxAliases=" + lastGql.maxAliases + " | costBudget=" + lastGql.costBudget + " | Mode=" + lastGql.routerMode,
+        "",
+        "| Rule | Status | Severity | Detail |",
+        "|---|---|---|---|"
+      ];
+      lastGql.rules.forEach(r => lines.push("| " + r.id + " " + r.name + " | " + (r.pass ? "PASS" : "FAIL") + " | " + r.sev + " | " + r.detail + " |"));
+      downloadBlob("graphql_federation_apollo_router_audit.md", lines.join(NL), "text/markdown");
+      showToast("Exported GraphQL Audit (.md)");
+    }
+
+    function downloadGqlCsv() {
+      if (!lastGql) return;
+      const rows = ["rule_id,control,status,severity,detail"];
+      lastGql.rules.forEach(r => rows.push([r.id, '"' + r.name + '"', r.pass ? "PASS" : "FAIL", r.sev, '"' + r.detail.replace(/"/g, '""') + '"'].join(",")));
+      downloadBlob("graphql_federation_audit_matrix.csv", rows.join(NL), "text/csv");
+      showToast("Exported Audit Matrix (.csv)");
+    }
+
+    function downloadGqlGold() {
+      downloadBlob("apollo_router_zero_trust_gold.yaml", PRESETS.apollo_router_zero_trust_gold.routerYaml, "text/yaml");
+      showToast("Exported Gold router.yaml");
+    }
+
+    function copyGqlGold() {
+      const txt = PRESETS.apollo_router_zero_trust_gold.routerYaml;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("Copied Gold router.yaml"));
+      } else {
+        showToast("Gold router.yaml ready");
+      }
+    }
+
+    loadPreset("exposed_supergraph_alias_dos", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

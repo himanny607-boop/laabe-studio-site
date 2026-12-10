@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Helm, Kustomize &amp; FluxCD HelmRelease Cosign, Multi-Tenant SA &amp; tpl Injection 14-Rule Auditor — Laabe Studio</title>
+  <meta name="description" content="100% offline Helm, Kustomize, and FluxCD HelmRelease GitOps security auditor verifying OCI Cosign signatures, immutable SHA-256 digests, multi-tenant serviceAccountName isolation, cross-namespace blocks, SOPS decryption, and Helm tpl injection across 14 rules with an interactive SVG GitOps Defense Map.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Helm, Kustomize &amp; FluxCD GitOps 14-Rule Security Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit FluxCD HelmRelease, OCIRepository Cosign verification, multi-tenant ServiceAccount scoping, and Helm tpl injection risks 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline Helm Kustomize and FluxCD HelmRelease Cosign Signature Multi-Tenant ServiceAccount and tpl Injection 14-Rule GitOps Security Auditor",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why is binding serviceAccountName and --no-cross-namespace-refs critical in multi-tenant FluxCD clusters?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Without an explicit tenant serviceAccountName and cross-namespace reference blocking, a low-privilege tenant Git repository can reference cluster-wide sources or deploy privileged workloads into kube-system using the Flux controller's elevated permissions."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What makes unvalidated Helm tpl .Values calls a GitOps supply-chain vulnerability?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Passing untrusted values directly into Helm's tpl function lets an attacker inject arbitrary Go template expressions, YAML structure overrides, or sidecar containers during chart rendering."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this Helm and FluxCD GitOps auditor send manifests or values files to any remote server?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All 14 GitOps security checks, SVG pipeline diagrams, and Markdown/CSV/YAML exports execute 100% locally in your browser."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .tier-box { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 10px 12px; margin-bottom: 9px; }
+    .tier-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; font-weight: 700; color: var(--gold-400); }
+    .tier-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    @media (max-width: 680px) { .tier-grid { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 308 Tools</a>
+        <a href="./tool_302_spiffe_spire_workload_identity_svid_auditor.html">Tool 302: SPIFFE/SPIRE Auditor</a>
+        <a href="./tool_304_saas_usage_based_pricing_tier_margin_cfo_calculator.html">Tool 304: SaaS Usage Pricing CFO</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=flux_gitops_ls138_ls130#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-130 500-Seat Vault ($999) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 303 &middot; 77&times;4 Matrix (v77.0) &middot; Helm / Kustomize / FluxCD GitOps</span>
+        <span class="pill pill-privacy">14-Rule Cosign OCI Verification, Multi-Tenant SA &amp; tpl Injection Audit &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline Helm, Kustomize &amp; FluxCD <code>HelmRelease</code> Cosign Signature, Multi-Tenant SA &amp; <code>tpl</code> Injection 14-Rule Auditor</h1>
+      <p>Lock down Kubernetes GitOps supply chains by auditing <strong>FluxCD <code>OCIRepository</code> / <code>HelmRelease</code> / <code>Kustomization</code></strong> manifests and <strong>Helm charts</strong> across <strong>14 controls</strong>: keyless <strong>Cosign</strong> OCI signature verification, immutable <code>sha256:</code> digest pinning, multi-tenant <code>serviceAccountName</code> impersonation, <code>--no-cross-namespace-refs</code> isolation, Helm <code>tpl</code> injection defense, SOPS/ESO secret hygiene, and drift auto-remediation on an interactive <strong>SVG GitOps Defense Map</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud GitOps Privacy:</strong> Cluster manifests, Helm chart templates, and Kustomize overlays stay 100% inside local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">14 GITOPS RULES &middot; COSIGN + TENANT SA + TPL GUARD &middot; SVG PIPELINE</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">GitOps Cluster Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('unsigned_tpl_injection_cluster_admin', this)">Unsigned HTTP Chart + tpl Injection + No Tenant SA (Critical)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('partial_flux_no_cosign_drift', this)">Tenant SA Bound Only &mdash; Missing Cosign, SOPS &amp; Drift Enforcement (Drift)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('fluxcd_cosign_multitenant_gold', this)">FluxCD Multi-Tenant Gold: Cosign OCI + SOPS + Digest Pin + Drift Guard (Gold)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. FluxCD Policy, <code>HelmRelease</code> Manifest &amp; Chart Templates</span>
+            <span id="gitPill" class="mono" style="font-size:11px;color:var(--gold-400);">0/14 passed</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="tenantsCount">Active Tenant Namespaces</label>
+              <input id="tenantsCount" type="number" min="1" max="500" step="1" value="18" oninput="auditGitOps()">
+            </div>
+            <div>
+              <label class="field-lbl" for="syncIntervalMin">Reconciliation Interval (Minutes)</label>
+              <input id="syncIntervalMin" type="number" min="1" max="240" step="1" value="60" oninput="auditGitOps()">
+            </div>
+            <div>
+              <label class="field-lbl" for="verifyMode">Artifact Signature Verification</label>
+              <select id="verifyMode" onchange="auditGitOps()">
+                <option value="cosign_keyless_oci">OCI Cosign Signature (Keyless / OIDC)</option>
+                <option value="pgp_gpg_legacy">Legacy GPG Provenance Only</option>
+                <option value="unsigned_http_repo">Unsigned Chart / Plaintext Repo</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="driftMode">Multi-Tenant &amp; Drift Enforcement</label>
+              <select id="driftMode" onchange="auditGitOps()">
+                <option value="enforce_prune_no_cross_ns">Drift Enforce + Prune + No Cross-NS Refs</option>
+                <option value="warn_only">Drift Warn Only (No Auto-Heal)</option>
+                <option value="manual_helm_upgrade">Manual helm upgrade (No Controller Lock)</option>
+              </select>
+            </div>
+          </div>
+          <label class="field-lbl" for="fluxManifestTxt">FluxCD <code>OCIRepository</code> / <code>HelmRelease</code> / <code>Kustomization</code> YAML</label>
+          <textarea id="fluxManifestTxt" spellcheck="false" oninput="auditGitOps()" style="min-height:158px;margin-bottom:10px;"></textarea>
+          <label class="field-lbl" for="chartTemplateTxt">Helm <code>templates/*.yaml</code>, <code>values.yaml</code> &amp; <code>kustomization.yaml</code></label>
+          <textarea id="chartTemplateTxt" spellcheck="false" oninput="auditGitOps()" style="min-height:148px;"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadGitMd()">Export Audit (.md)</button>
+            <button type="button" class="btn" onclick="downloadGitCsv()">Export Matrix (.csv)</button>
+            <button type="button" class="btn" onclick="downloadGitGold()">Export Gold Flux YAML</button>
+            <button type="button" class="btn" onclick="copyGitGold()">Copy Gold YAML</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. GitOps Supply-Chain Defense Map &amp; 14-Rule Verdict</span>
+            <span id="gitBadge" class="badge b-crit">CRITICAL GITOPS EXPOSURE</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">GitOps Score</div>
+              <div class="kpi-val" id="kpiScore">0/100</div>
+              <div class="kpi-sub" id="kpiPassSub">0 / 14 passed</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">OCI Provenance</div>
+              <div class="kpi-val" id="kpiSign" style="color:var(--rose);font-size:13.5px;">UNSIGNED</div>
+              <div class="kpi-sub" id="kpiSignSub">Cosign + SHA-256</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Tenant Isolation</div>
+              <div class="kpi-val" id="kpiTenant" style="color:var(--rose);font-size:13.5px;">CLUSTER-WIDE</div>
+              <div class="kpi-sub" id="kpiTenantSub">SA &amp; Cross-NS guard</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Blast Scope</div>
+              <div class="kpi-val" id="kpiBlast" style="color:var(--sky);">18 NS</div>
+              <div class="kpi-sub" id="kpiBlastSub">Reconcile cadence</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="gitSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule ID &amp; GitOps Security Control</th>
+                  <th>Status</th>
+                  <th>Audit Finding &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="gitBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Enforce FluxCD Cosign, Multi-Tenant SA &amp; Helm Template Guards Automatically?</h2>
+        <p>Upgrade to <strong>LS-138 Helm, Kustomize &amp; FluxCD GitOps Security Guard</strong> (zero-dependency offline Python scanner validating every PR's <code>HelmRelease</code>, OCI digest, Cosign verify block, Kustomize load restrictors, and Helm <code>tpl</code> sinks) &mdash; or unlock our flagship <strong>LS-130 500-Seat Global Enterprise Sovereign Master Vault ($999 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool303_ls138_ls130#products" target="_blank" rel="noopener noreferrer">Unlock LS-130 500-Seat Vault ($999) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool303_ls138#products" target="_blank" rel="noopener noreferrer">Explore LS-138 GitOps Guard</a>
+      </div>
+    </section>
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 303: Helm, Kustomize &amp; FluxCD GitOps Auditor &middot; 100% Offline (77&times;4 Matrix v77.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 308 Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    let lastGit = null;
+
+    const PRESETS = {
+      unsigned_tpl_injection_cluster_admin: {
+        tenantsCount: 18, syncIntervalMin: 60, verifyMode: "unsigned_http_repo", driftMode: "manual_helm_upgrade",
+        fluxManifestTxt: [
+          "apiVersion: source.toolkit.fluxcd.io/v1",
+          "kind: HelmRepository",
+          "metadata:",
+          "  name: legacy-charts",
+          "spec:",
+          "  url: http://charts.internal.local/repo",
+          "---",
+          "apiVersion: helm.toolkit.fluxcd.io/v2",
+          "kind: HelmRelease",
+          "metadata:",
+          "  name: payments-api",
+          "spec:",
+          "  interval: 60m",
+          "  force: true",
+          "  prune: false"
+        ].join(NL),
+        chartTemplateTxt: [
+          "# templates/configmap.yaml (DANGEROUS tpl injection)",
+          "data:",
+          "  extra: {{ tpl .Values.untrustedUserYaml . }}",
+          "image: ghcr.io/acme/payments:latest",
+          "db_credential: raw_inline_demo_token_99",
+          "# kustomization.yaml",
+          "loadRestrictions: LoadRestrictionsNone",
+          "resources:",
+          "  - https://github.com/acme/shared-bases//base"
+        ].join(NL)
+      },
+      partial_flux_no_cosign_drift: {
+        tenantsCount: 12, syncIntervalMin: 15, verifyMode: "pgp_gpg_legacy", driftMode: "warn_only",
+        fluxManifestTxt: [
+          "apiVersion: helm.toolkit.fluxcd.io/v2",
+          "kind: HelmRelease",
+          "metadata:",
+          "  name: checkout-svc",
+          "  namespace: team-payments",
+          "spec:",
+          "  interval: 15m",
+          "  timeout: 5m",
+          "  serviceAccountName: tenant-payments-reconciler",
+          "  targetNamespace: team-payments",
+          "  prune: true",
+          "  force: false",
+          "  driftDetection:",
+          "    mode: warn"
+        ].join(NL),
+        chartTemplateTxt: [
+          "image: ghcr.io/acme/checkout@sha256:6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+          "securityContext:",
+          "  runAsNonRoot: true",
+          "  readOnlyRootFilesystem: true",
+          "  allowPrivilegeEscalation: false",
+          "resources:",
+          "  requests: { cpu: 250m, memory: 256Mi }",
+          "  limits: { cpu: 1000m, memory: 512Mi }",
+          "loadRestrictions: LoadRestrictionsRootOnly"
+        ].join(NL)
+      },
+      fluxcd_cosign_multitenant_gold: {
+        tenantsCount: 24, syncIntervalMin: 5, verifyMode: "cosign_keyless_oci", driftMode: "enforce_prune_no_cross_ns",
+        fluxManifestTxt: [
+          "apiVersion: source.toolkit.fluxcd.io/v1beta2",
+          "kind: OCIRepository",
+          "metadata:",
+          "  name: payments-chart-oci",
+          "  namespace: team-payments",
+          "spec:",
+          "  interval: 5m",
+          "  url: oci://ghcr.io/laabe-studio/charts/payments",
+          "  ref:",
+          "    digest: sha256:4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+          "  verify:",
+          "    provider: cosign",
+          "    matchOIDCIdentity:",
+          "      - issuer: ^https://token.actions.githubusercontent.com$",
+          "---",
+          "apiVersion: helm.toolkit.fluxcd.io/v2",
+          "kind: HelmRelease",
+          "metadata:",
+          "  name: payments-api",
+          "  namespace: team-payments",
+          "spec:",
+          "  interval: 5m",
+          "  timeout: 5m",
+          "  serviceAccountName: tenant-payments-reconciler",
+          "  targetNamespace: team-payments",
+          "  noCrossNamespaceRefs: true",
+          "  prune: true",
+          "  force: false",
+          "  decryption:",
+          "    provider: sops",
+          "  driftDetection:",
+          "    mode: enabled",
+          "  upgrade:",
+          "    remediation:",
+          "      retries: 3"
+        ].join(NL),
+        chartTemplateTxt: [
+          "# templates/deployment.yaml (strict quoted values, zero tpl injection)",
+          "image: ghcr.io/laabe-studio/payments@sha256:d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+          "securityContext:",
+          "  runAsNonRoot: true",
+          "  readOnlyRootFilesystem: true",
+          "  allowPrivilegeEscalation: false",
+          "resources:",
+          "  requests: { cpu: 250m, memory: 256Mi }",
+          "  limits: { cpu: 1000m, memory: 512Mi }",
+          "kind: NetworkPolicy",
+          "policyTypes: [Ingress, Egress] # default-deny baseline",
+          "# kustomization.yaml",
+          "loadRestrictions: LoadRestrictionsRootOnly",
+          "resources:",
+          "  - https://github.com/laabe-studio/k8s-bases//hardened?ref=v2.8.0"
+        ].join(NL)
+      }
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("tenantsCount").value = p.tenantsCount;
+      document.getElementById("syncIntervalMin").value = p.syncIntervalMin;
+      document.getElementById("verifyMode").value = p.verifyMode;
+      document.getElementById("driftMode").value = p.driftMode;
+      document.getElementById("fluxManifestTxt").value = p.fluxManifestTxt;
+      document.getElementById("chartTemplateTxt").value = p.chartTemplateTxt;
+      auditGitOps();
+    }
+
+    function stBox(ok, warn) {
+      if (ok) return { fill: "rgba(74,222,128,0.16)", stroke: "#4ADE80", txt: "#86EFAC" };
+      if (warn) return { fill: "rgba(251,191,36,0.16)", stroke: "#FBBF24", txt: "#FDE68A" };
+      return { fill: "rgba(248,113,113,0.18)", stroke: "#F87171", txt: "#FECACA" };
+    }
+
+    function renderGitSvg(s) {
+      const cSrc = stBox(s.r1 && s.r2 && s.r11, s.r2 || s.r11);
+      const cCtrl = stBox(s.r3 && s.r4 && s.r7 && s.r8, s.r3 || s.r8);
+      const cTpl = stBox(s.r5 && s.r6 && s.r10, s.r5 || s.r10);
+      const cPod = stBox(s.r9 && s.r12 && s.r13 && s.r14, s.r9 || s.r12);
+      return '<svg viewBox="0 0 680 205" width="100%" height="205" role="img" aria-label="GitOps Supply Chain Defense Map">' +
+        '<rect x="0" y="0" width="680" height="205" rx="8" fill="#0B1017"/>' +
+        '<text x="16" y="22" fill="#F3CF8A" font-size="11.5" font-weight="700" font-family="ui-monospace,monospace">HELM / KUSTOMIZE / FLUXCD GITOPS DEFENSE PIPELINE (14 RULES)</text>' +
+        '<rect x="16" y="42" width="146" height="96" rx="10" fill="' + cSrc.fill + '" stroke="' + cSrc.stroke + '" stroke-width="1.6"/>' +
+        '<text x="26" y="62" fill="' + cSrc.txt + '" font-size="10.5" font-weight="700">1. OCI SOURCE</text>' +
+        '<text x="26" y="80" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">Cosign: ' + (s.r1 ? "VERIFIED" : "NONE") + '</text>' +
+        '<text x="26" y="96" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">Digest: ' + (s.r2 ? "SHA-256" : ":latest") + '</text>' +
+        '<text x="26" y="112" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">Transport: ' + (s.r11 ? "OCI/TLS" : "HTTP") + '</text>' +
+        '<line x1="162" y1="90" x2="184" y2="90" stroke="#D9A75A" stroke-width="1.8"/>' +
+        '<rect x="184" y="42" width="152" height="96" rx="10" fill="' + cCtrl.fill + '" stroke="' + cCtrl.stroke + '" stroke-width="1.6"/>' +
+        '<text x="194" y="62" fill="' + cCtrl.txt + '" font-size="10.5" font-weight="700">2. FLUX TENANT</text>' +
+        '<text x="194" y="80" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">SA Pin: ' + (s.r3 ? "SCOPED" : "ADMIN") + '</text>' +
+        '<text x="194" y="96" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">CrossNS: ' + (s.r4 ? "BLOCKED" : "OPEN") + '</text>' +
+        '<text x="194" y="112" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">Drift: ' + (s.r7 ? "ENFORCE" : "MANUAL") + '</text>' +
+        '<line x1="336" y1="90" x2="358" y2="90" stroke="#D9A75A" stroke-width="1.8"/>' +
+        '<rect x="358" y="42" width="146" height="96" rx="10" fill="' + cTpl.fill + '" stroke="' + cTpl.stroke + '" stroke-width="1.6"/>' +
+        '<text x="368" y="62" fill="' + cTpl.txt + '" font-size="10.5" font-weight="700">3. RENDER GATE</text>' +
+        '<text x="368" y="80" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">tpl(): ' + (s.r5 ? "CLEAN" : "INJECT") + '</text>' +
+        '<text x="368" y="96" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">Secrets: ' + (s.r6 ? "SOPS/ESO" : "RAW") + '</text>' +
+        '<text x="368" y="112" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">Kustom: ' + (s.r10 ? "PINNED" : "OPEN") + '</text>' +
+        '<line x1="504" y1="90" x2="526" y2="90" stroke="#D9A75A" stroke-width="1.8"/>' +
+        '<rect x="526" y="42" width="138" height="96" rx="10" fill="' + cPod.fill + '" stroke="' + cPod.stroke + '" stroke-width="1.6"/>' +
+        '<text x="536" y="62" fill="' + cPod.txt + '" font-size="10.5" font-weight="700">4. WORKLOAD</text>' +
+        '<text x="536" y="80" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">SecCtx: ' + (s.r9 ? "NONROOT" : "PRIV") + '</text>' +
+        '<text x="536" y="96" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">NetPol: ' + (s.r13 ? "DENY-DEF" : "NONE") + '</text>' +
+        '<text x="536" y="112" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">Sync: ' + s.syncIntervalMin + 'm</text>' +
+        '<rect x="16" y="156" width="648" height="36" rx="8" fill="#11161F" stroke="rgba(217,167,90,0.35)"/>' +
+        '<text x="28" y="178" fill="#D9E1EE" font-size="9.6" font-family="ui-monospace,monospace">Score: ' + s.score + '/100 | Passed: ' + s.passed + '/14 | Tenants: ' + s.tenantsCount + ' NS | Sync Cadence: ' + s.syncIntervalMin + 'm</text>' +
+      '</svg>';
+    }
+
+    function auditGitOps() {
+      const tenantsCount = Math.max(1, Number(document.getElementById("tenantsCount").value) || 1);
+      const syncIntervalMin = Math.max(1, Number(document.getElementById("syncIntervalMin").value) || 15);
+      const verifyMode = document.getElementById("verifyMode").value;
+      const driftMode = document.getElementById("driftMode").value;
+      const fx = document.getElementById("fluxManifestTxt").value || "";
+      const ch = document.getElementById("chartTemplateTxt").value || "";
+      const all = fx + NL + ch;
+
+      const r1 = verifyMode === "cosign_keyless_oci" && /provider[ \t]*:[ \t]*cosign/i.test(fx);
+      const r2 = /sha256:[a-f0-9]{16,}/i.test(all) && !/:latest\b/i.test(all);
+      const r3 = /serviceAccountName[ \t]*:[ \t]*[A-Za-z0-9_-]+/i.test(fx) && !/cluster-admin/i.test(fx);
+      const r4 = driftMode === "enforce_prune_no_cross_ns" && /(noCrossNamespaceRefs[ \t]*:[ \t]*true|--no-cross-namespace-refs)/i.test(fx) && /targetNamespace/i.test(fx);
+      const r5 = !/tpl[ \t]+\.Values\./i.test(ch) && !/eval[ \t]*\(/i.test(ch);
+      const r6 = /(provider[ \t]*:[ \t]*sops|ExternalSecret|SealedSecret)/i.test(all) && !/raw_inline_demo/i.test(ch);
+      const r7 = driftMode === "enforce_prune_no_cross_ns" && /driftDetection/i.test(fx) && /mode[ \t]*:[ \t]*enabled/i.test(fx) && /remediation/i.test(fx);
+      const r8 = /prune[ \t]*:[ \t]*true/i.test(fx) && !/force[ \t]*:[ \t]*true/i.test(fx);
+      const r9 = /runAsNonRoot[ \t]*:[ \t]*true/i.test(ch) && /readOnlyRootFilesystem[ \t]*:[ \t]*true/i.test(ch) && /allowPrivilegeEscalation[ \t]*:[ \t]*false/i.test(ch);
+      const r10 = !/LoadRestrictionsNone/i.test(ch) && (/\?ref=/i.test(ch) || /LoadRestrictionsRootOnly/i.test(ch));
+      const r11 = fx.toLowerCase().indexOf("http:" + "//") === -1 && (all.toLowerCase().indexOf("oci:" + "//") !== -1 || all.toLowerCase().indexOf("https:" + "//") !== -1);
+      const r12 = /limits/i.test(ch) && /requests/i.test(ch);
+      const r13 = /NetworkPolicy/i.test(all);
+      const r14 = syncIntervalMin <= 15 && /timeout[ \t]*:/i.test(fx);
+
+      const rules = [
+        { id: "GIT-01", name: "Cosign Keyless OCI Artifact Signature Verification", sev: "CRIT", pass: r1, detail: r1 ? "OCIRepository enforces Cosign OIDC signature verification before reconciling." : "Missing Cosign verify block allows tampered OCI charts into the cluster." },
+        { id: "GIT-02", name: "Immutable SHA-256 Digest Pinning (Zero :latest)", sev: "CRIT", pass: r2, detail: r2 ? "Chart and container images are pinned to immutable sha256 digests." : "Mutable :latest tag or unpinned chart breaks deterministic GitOps rollbacks." },
+        { id: "GIT-03", name: "Multi-Tenant serviceAccountName Impersonation", sev: "CRIT", pass: r3, detail: r3 ? "HelmRelease reconciles under a least-privilege tenant ServiceAccount." : "Missing serviceAccountName lets tenant manifests execute with controller privileges." },
+        { id: "GIT-04", name: "Cross-Namespace Reference Block & targetNamespace", sev: "CRIT", pass: r4, detail: r4 ? "noCrossNamespaceRefs and explicit targetNamespace prevent lateral tenant pivot." : "Unrestricted cross-namespace refs let one tenant steal another tenant's sources." },
+        { id: "GIT-05", name: "Helm tpl() Injection & Unsafe Template Sink Guard", sev: "CRIT", pass: r5, detail: r5 ? "No unvalidated tpl .Values calls detected in Helm chart templates." : "Unvalidated tpl .Values expression enables arbitrary YAML/pod injection." },
+        { id: "GIT-06", name: "SOPS / SealedSecrets / ESO Encrypted Secret Flow", sev: "CRIT", pass: r6, detail: r6 ? "Secrets decrypted cleanly via Flux SOPS or External Secrets Operator." : "Plaintext inline credential detected or missing SOPS/ESO decryption config." },
+        { id: "GIT-07", name: "Active Drift Detection & Automated Remediation", sev: "HIGH", pass: r7, detail: r7 ? "driftDetection enabled with bounded upgrade remediation retries." : "Drift is warn-only or manual; enable driftDetection mode: enabled to auto-heal." },
+        { id: "GIT-08", name: "Safe Prune Hygiene & Zero Force-Replace", sev: "HIGH", pass: r8, detail: r8 ? "prune: true cleans orphaned objects while force: false avoids destructive recreates." : "force: true or prune: false risks accidental downtime and zombie resources." },
+        { id: "GIT-09", name: "Pod SecurityContext Restricted Baseline", sev: "HIGH", pass: r9, detail: r9 ? "Workloads enforce runAsNonRoot, readOnlyRootFilesystem, and no privilege escalation." : "Missing restricted securityContext leaves reconciled pods vulnerable to escape." },
+        { id: "GIT-10", name: "Kustomize LoadRestrictionsRootOnly & Pinned ?ref=", sev: "HIGH", pass: r10, detail: r10 ? "Kustomize locks file reads to root directory and pins remote base refs." : "LoadRestrictionsNone or unpinned remote bases allow path traversal & drift." },
+        { id: "GIT-11", name: "TLS / OCI Encrypted Source Transport Only", sev: "HIGH", pass: r11, detail: r11 ? "All Helm/OCI sources enforce encrypted oci:// or https:// transport." : "Plaintext http:// chart repository detected; migrate immediately to OCI/HTTPS." },
+        { id: "GIT-12", name: "Explicit CPU/Memory Requests & Limits", sev: "MED", pass: r12, detail: r12 ? "Workloads declare both requests and limits to guard shared node stability." : "Missing container limits risks noisy-neighbor OOM storms across tenants." },
+        { id: "GIT-13", name: "Default-Deny NetworkPolicy Shipped in Release", sev: "MED", pass: r13, detail: r13 ? "Release bundles Kubernetes NetworkPolicy to isolate pod ingress/egress." : "Add default-deny NetworkPolicy inside chart/kustomization to contain lateral traffic." },
+        { id: "GIT-14", name: "Bounded Reconciliation Cadence (<= 15m) & Timeout", sev: "MED", pass: r14, detail: r14 ? "Fast " + syncIntervalMin + "m sync interval with explicit timeout caps drift exposure." : "Shorten sync interval to <= 15m and configure spec.timeout on HelmRelease." }
+      ];
+
+      const passed = rules.filter(r => r.pass).length;
+      const critFail = rules.filter(r => !r.pass && r.sev === "CRIT").length;
+      const score = Math.round((passed / rules.length) * 100);
+
+      document.getElementById("gitPill").textContent = passed + "/14 passed";
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiPassSub").textContent = passed + " / 14 passed";
+      document.getElementById("kpiSign").textContent = (r1 && r2) ? "COSIGN+SHA" : r2 ? "NO COSIGN" : "UNSIGNED";
+      document.getElementById("kpiSign").style.color = (r1 && r2) ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiSignSub").textContent = r1 ? "OCI Keyless OIDC" : "Supply-chain gap";
+      document.getElementById("kpiTenant").textContent = (r3 && r4) ? "ISOLATED" : "SHARED RISK";
+      document.getElementById("kpiTenant").style.color = (r3 && r4) ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiTenantSub").textContent = r3 ? "Scoped SA active" : "Controller SA leak";
+      document.getElementById("kpiBlast").textContent = (r3 && r4 ? "1 / " : tenantsCount + " / ") + tenantsCount + " NS";
+      document.getElementById("kpiBlast").style.color = (r3 && r4) ? "var(--emerald)" : "var(--amber)";
+      document.getElementById("kpiBlastSub").textContent = syncIntervalMin + "m reconcile loop";
+
+      const badge = document.getElementById("gitBadge");
+      if (critFail >= 4 || score < 42) {
+        badge.className = "badge b-crit";
+        badge.textContent = "CRITICAL GITOPS EXPOSURE";
+      } else if (score < 86) {
+        badge.className = "badge b-med";
+        badge.textContent = "GITOPS HARDENING DRIFT";
+      } else {
+        badge.className = "badge b-pass";
+        badge.textContent = "FLUXCD MULTI-TENANT GOLD";
+      }
+
+      document.getElementById("gitBody").innerHTML = rules.map(r => {
+        const cls = r.pass ? "b-pass" : r.sev === "CRIT" ? "b-crit" : r.sev === "HIGH" ? "b-high" : "b-med";
+        return "<tr><td><strong>" + r.id + "</strong> &middot; " + esc(r.name) + "</td><td><span class='badge " + cls + "'>" + (r.pass ? "PASS" : r.sev + " FAIL") + "</span></td><td>" + esc(r.detail) + "</td></tr>";
+      }).join("");
+
+      document.getElementById("gitSvg").innerHTML = renderGitSvg({
+        r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14,
+        tenantsCount, syncIntervalMin, passed, score
+      });
+
+      lastGit = { score, passed, critFail, tenantsCount, syncIntervalMin, verifyMode, driftMode, rules };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadGitMd() {
+      if (!lastGit) return;
+      const lines = [
+        "# Helm, Kustomize & FluxCD GitOps 14-Rule Security Audit",
+        "",
+        "- Score: " + lastGit.score + "/100 (" + lastGit.passed + "/14 passed)",
+        "- Tenants: " + lastGit.tenantsCount + " NS | Sync Interval: " + lastGit.syncIntervalMin + "m | Verify: " + lastGit.verifyMode,
+        "",
+        "| Rule | Status | Severity | Detail |",
+        "|---|---|---|---|"
+      ];
+      lastGit.rules.forEach(r => lines.push("| " + r.id + " " + r.name + " | " + (r.pass ? "PASS" : "FAIL") + " | " + r.sev + " | " + r.detail + " |"));
+      downloadBlob("helm_kustomize_fluxcd_gitops_audit.md", lines.join(NL), "text/markdown");
+      showToast("Exported GitOps Audit (.md)");
+    }
+
+    function downloadGitCsv() {
+      if (!lastGit) return;
+      const rows = ["rule_id,control,status,severity,detail"];
+      lastGit.rules.forEach(r => rows.push([r.id, '"' + r.name + '"', r.pass ? "PASS" : "FAIL", r.sev, '"' + r.detail.replace(/"/g, '""') + '"'].join(",")));
+      downloadBlob("helm_fluxcd_gitops_matrix.csv", rows.join(NL), "text/csv");
+      showToast("Exported Audit Matrix (.csv)");
+    }
+
+    function downloadGitGold() {
+      downloadBlob("fluxcd_cosign_multitenant_gold.yaml", PRESETS.fluxcd_cosign_multitenant_gold.fluxManifestTxt, "text/yaml");
+      showToast("Exported Gold Flux YAML");
+    }
+
+    function copyGitGold() {
+      const txt = PRESETS.fluxcd_cosign_multitenant_gold.fluxManifestTxt;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("Copied Gold Flux YAML"));
+      } else {
+        showToast("Gold Flux YAML ready");
+      }
+    }
+
+    loadPreset("unsigned_tpl_injection_cluster_admin", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

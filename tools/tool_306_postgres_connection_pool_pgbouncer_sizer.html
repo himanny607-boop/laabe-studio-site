@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline PostgreSQL &amp; PgBouncer Transaction Pooling Connection &amp; RAM Overhead Sizer — Laabe Studio</title>
+  <meta name="description" content="100% offline PostgreSQL and PgBouncer Transaction Pooling sizer calculating max_client_conn, default_pool_size, reserve_pool_size, PostgreSQL max_connections, and direct-vs-pooled RAM savings with copy-ready pgbouncer.ini and an interactive SVG Pooling Comparison Chart.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline PostgreSQL + PgBouncer Transaction Pooling Sizer — Laabe Studio">
+  <meta property="og:description" content="Right-size PgBouncer max_client_conn, default_pool_size, and PostgreSQL backend RAM savings 100% offline with ready-to-copy pgbouncer.ini.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline PostgreSQL Connection Pool and PgBouncer Transaction Pooling max_client_conn default_pool_size and RAM Sizer",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why does PostgreSQL degrade rapidly when thousands of application pods connect directly without PgBouncer?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Every PostgreSQL backend is a separate OS process consuming roughly 8 to 14 MB of RAM plus snapshot and lock-array contention. Beyond 2x to 4x vCPU active backends, context switching and LWLock contention stall throughput while connection RAM starves shared_buffers."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How does PgBouncer Transaction Pooling compress thousands of client connections into dozens of backends?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "In transaction pooling mode, PgBouncer holds lightweight ~2 KB client sockets and assigns a real PostgreSQL backend only for the few milliseconds an active SQL transaction executes, shrinking backend count and connection RAM by 85% to 97%."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this PostgreSQL and PgBouncer sizer transmit cluster sizing specs to any external server?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All connection pool math, pgbouncer.ini config generation, SVG comparison diagrams, and exports run 100% locally in your browser."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 210px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; margin-bottom: 12px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 10px 12px; margin-bottom: 9px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 11.8px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 308 Tools</a>
+        <a href="./tool_305_aws_sap_c02_solutions_architect_pro_readiness_scorer.html">Tool 305: AWS SAP-C02 Scorer</a>
+        <a href="./tool_307_terraform_state_drift_blast_radius_analyzer.html">Tool 307: Terraform Blast Radius</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=pgbouncer_ls109_ls130#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-130 500-Seat Vault ($999) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 306 &middot; 77&times;4 Matrix (v77.0) &middot; PostgreSQL &amp; PgBouncer DBA</span>
+        <span class="pill pill-privacy">Transaction Pooling max_client_conn + default_pool_size + RAM Savings &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline PostgreSQL Connection Pool &amp; <code>PgBouncer</code> Transaction Pooling (<code>max_client_conn</code> / <code>default_pool_size</code>) Sizer</h1>
+      <p>Eliminate PostgreSQL connection-storm OOM kills and LWLock stalls by right-sizing <strong>PgBouncer Transaction Pooling</strong> across Kubernetes pods and serverless workers. Model <strong><code>max_client_conn</code></strong>, <strong><code>default_pool_size</code></strong>, <strong><code>reserve_pool_size</code></strong>, <strong>PostgreSQL <code>max_connections</code></strong>, and exact <strong>Direct vs Pooled RAM savings</strong> with copy-ready <code>pgbouncer.ini</code> on an interactive <strong>SVG Pooling Comparison Chart</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud DBA Privacy:</strong> Production pod counts, PostgreSQL hardware RAM/vCPU specs, and QPS workloads execute 100% locally in browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">TRANSACTION POOLING &middot; RAM SAVINGS &middot; PGBOUNCER.INI GEN &middot; SVG COMPARE</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">PostgreSQL Workload Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('direct_serverless_conn_storm', this)">Serverless Storm: 300 Pods &times; 15 Conns + Session Mode (OOM Risk)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('saas_multi_pod_transaction_pool', this)">SaaS Multi-Pod: 2,000 Clients &rarr; 40 PG Backends (95% RAM Saved)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('high_throughput_nvme_pgbouncer_gold', this)">High-Throughput NVMe: 6,000 Clients &middot; 32 vCPU &middot; Dual PgBouncer (Gold)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Application Concurrency, PostgreSQL Hardware &amp; Pooling Mode</span>
+            <span id="pgPill" class="mono" style="font-size:11px;color:var(--gold-400);">Pool Sizing</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="appPods">Application Pods / Workers</label>
+              <input id="appPods" type="number" min="1" max="5000" step="5" value="300" oninput="sizePg()">
+            </div>
+            <div>
+              <label class="field-lbl" for="connsPerPod">App Pool Connections per Pod</label>
+              <input id="connsPerPod" type="number" min="1" max="200" step="1" value="15" oninput="sizePg()">
+            </div>
+            <div>
+              <label class="field-lbl" for="pgVcpus">PostgreSQL Primary vCPUs</label>
+              <input id="pgVcpus" type="number" min="2" max="256" step="2" value="16" oninput="sizePg()">
+            </div>
+            <div>
+              <label class="field-lbl" for="pgRamGb">PostgreSQL Primary RAM (GB)</label>
+              <input id="pgRamGb" type="number" min="4" max="2048" step="4" value="64" oninput="sizePg()">
+            </div>
+            <div>
+              <label class="field-lbl" for="poolMode">PgBouncer Pool Mode</label>
+              <select id="poolMode" onchange="sizePg()">
+                <option value="transaction">transaction (Recommended &mdash; High Multiplexing)</option>
+                <option value="session">session (1:1 Client Hold &mdash; Minimal Savings)</option>
+                <option value="statement">statement (Ultra-High Multiplex, No Multi-Stmt Tx)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="storageTier">Storage I/O Class</label>
+              <select id="storageTier" onchange="sizePg()">
+                <option value="nvme_ssd">Local NVMe / io2 Block Express</option>
+                <option value="cloud_ebs">gp3 Cloud SSD</option>
+                <option value="hdd_shared">Shared / Throttled Disk</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="perBackendMb">Est. RAM per PG Backend (MB)</label>
+              <input id="perBackendMb" type="number" min="4" max="64" step="1" value="12" oninput="sizePg()">
+            </div>
+            <div>
+              <label class="field-lbl" for="peakQps">Peak SQL Transactions / Sec (TPS)</label>
+              <input id="peakQps" type="number" min="10" max="200000" step="100" value="3200" oninput="sizePg()">
+            </div>
+            <div>
+              <label class="field-lbl" for="avgQueryMs">Avg Active Transaction Time (ms)</label>
+              <input id="avgQueryMs" type="number" min="0.5" max="500" step="0.5" value="6" oninput="sizePg()">
+            </div>
+            <div>
+              <label class="field-lbl" for="pgbProcs">PgBouncer Instances (so_reuseport)</label>
+              <input id="pgbProcs" type="number" min="1" max="16" step="1" value="2" oninput="sizePg()">
+            </div>
+          </div>
+          <label class="field-lbl">Generated Copy-Ready <code>pgbouncer.ini</code> &amp; <code>postgresql.conf</code> Tuning</label>
+          <pre class="code-box" id="pgConfigOut"></pre>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" onclick="downloadPgMd()">Export Sizing Report (.md)</button>
+            <button type="button" class="btn" onclick="downloadPgCsv()">Export Params (.csv)</button>
+            <button type="button" class="btn" onclick="downloadPgIni()">Export pgbouncer.ini</button>
+            <button type="button" class="btn" onclick="copyPgIni()">Copy Config</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Direct vs Pooled Comparison &amp; PostgreSQL Stability Verdict</span>
+            <span id="pgBadge" class="badge b-crit">CONNECTION STORM OOM RISK</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Client &rarr; PG Ratio</div>
+              <div class="kpi-val" id="kpiRatio">0:1</div>
+              <div class="kpi-sub" id="kpiConnSub">0 &rarr; 0 backends</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">default_pool_size</div>
+              <div class="kpi-val" id="kpiPool" style="color:var(--emerald);">0</div>
+              <div class="kpi-sub" id="kpiPoolSub">Per PgBouncer proc</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Direct vs Pooled RAM</div>
+              <div class="kpi-val" id="kpiRam" style="color:var(--sky);">0 GB</div>
+              <div class="kpi-sub" id="kpiRamSub">Saved 0% RAM</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">PG max_connections</div>
+              <div class="kpi-val" id="kpiMaxPg" style="color:var(--gold-400);">0</div>
+              <div class="kpi-sub" id="kpiMaxSub">Incl. superuser/repl</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="pgSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Parameter / Metric</th>
+                  <th>Direct-to-PG</th>
+                  <th>PgBouncer Pooled</th>
+                  <th>DBA Guidance</th>
+                </tr>
+              </thead>
+              <tbody id="pgBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate PostgreSQL Connection Hygiene, Index Bloat &amp; Pool Audits?</h2>
+        <p>Upgrade to <strong>LS-109 PostgreSQL Production DBA &amp; Connection Guard</strong> (offline Python CLI inspecting <code>pg_stat_activity</code>, <code>pgbouncer.ini</code>, WAL checkpoints, and vacuum bloat budgets) &mdash; or unlock our flagship <strong>LS-130 500-Seat Global Enterprise Sovereign Master Vault ($999 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool306_ls109_ls130#products" target="_blank" rel="noopener noreferrer">Unlock LS-130 500-Seat Vault ($999) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool306_ls109#products" target="_blank" rel="noopener noreferrer">Explore LS-109 Postgres Guard</a>
+      </div>
+    </section>
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 306: PostgreSQL &amp; PgBouncer Transaction Pooling Sizer &middot; 100% Offline (77&times;4 Matrix v77.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 308 Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    let lastPg = null;
+
+    const PRESETS = {
+      direct_serverless_conn_storm: { appPods: 300, connsPerPod: 15, pgVcpus: 16, pgRamGb: 64, poolMode: "session", storageTier: "cloud_ebs", perBackendMb: 12, peakQps: 3200, avgQueryMs: 6, pgbProcs: 1 },
+      saas_multi_pod_transaction_pool: { appPods: 80, connsPerPod: 25, pgVcpus: 16, pgRamGb: 64, poolMode: "transaction", storageTier: "nvme_ssd", perBackendMb: 10, peakQps: 4200, avgQueryMs: 4.5, pgbProcs: 2 },
+      high_throughput_nvme_pgbouncer_gold: { appPods: 200, connsPerPod: 30, pgVcpus: 32, pgRamGb: 128, poolMode: "transaction", storageTier: "nvme_ssd", perBackendMb: 10, peakQps: 11500, avgQueryMs: 3.5, pgbProcs: 2 }
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("appPods").value = p.appPods;
+      document.getElementById("connsPerPod").value = p.connsPerPod;
+      document.getElementById("pgVcpus").value = p.pgVcpus;
+      document.getElementById("pgRamGb").value = p.pgRamGb;
+      document.getElementById("poolMode").value = p.poolMode;
+      document.getElementById("storageTier").value = p.storageTier;
+      document.getElementById("perBackendMb").value = p.perBackendMb;
+      document.getElementById("peakQps").value = p.peakQps;
+      document.getElementById("avgQueryMs").value = p.avgQueryMs;
+      document.getElementById("pgbProcs").value = p.pgbProcs;
+      sizePg();
+    }
+
+    function renderPgSvg(s) {
+      const maxConn = Math.max(100, s.totalClients);
+      const wDirC = 220;
+      const wPoolC = Math.max(10, Math.round((s.totalPgPool / maxConn) * 220));
+      const maxRam = Math.max(1, s.directRamGb, s.pgRamGb);
+      const wDirR = Math.min(220, Math.max(12, Math.round((s.directRamGb / maxRam) * 220)));
+      const wPoolR = Math.min(220, Math.max(8, Math.round((s.pooledRamGb / maxRam) * 220)));
+      const dirCol = s.directRamPct > 40 ? "#F87171" : "#FBBF24";
+      const poolCol = s.pooledRamPct <= 15 && s.poolMode !== "session" ? "#4ADE80" : "#FBBF24";
+
+      return '<svg viewBox="0 0 680 212" width="100%" height="212" role="img" aria-label="PostgreSQL Direct vs PgBouncer Pooling Comparison">' +
+        '<rect x="0" y="0" width="680" height="212" rx="8" fill="#0B1017"/>' +
+        '<text x="16" y="22" fill="#F3CF8A" font-size="11.2" font-weight="700" font-family="ui-monospace,monospace">DIRECT POSTGRESQL VS PGBOUNCER POOLING COMPARISON</text>' +
+        '<rect x="16" y="38" width="316" height="122" rx="10" fill="#11161F" stroke="rgba(255,255,255,0.08)"/>' +
+        '<text x="28" y="58" fill="#A6B0C2" font-size="10.2" font-weight="700">ACTIVE POSTGRES BACKEND PROCESSES</text>' +
+        '<text x="28" y="80" fill="#FECACA" font-size="9.5" font-family="ui-monospace,monospace">Direct: ' + s.totalClients.toLocaleString() + ' PG backends</text>' +
+        '<rect x="28" y="86" width="' + wDirC + '" height="18" rx="4" fill="' + dirCol + '"/>' +
+        '<text x="28" y="124" fill="#86EFAC" font-size="9.5" font-family="ui-monospace,monospace">PgBouncer (' + s.poolMode + '): ' + s.totalPgPool.toLocaleString() + ' PG backends</text>' +
+        '<rect x="28" y="130" width="' + wPoolC + '" height="18" rx="4" fill="' + poolCol + '"/>' +
+        '<rect x="348" y="38" width="316" height="122" rx="10" fill="#11161F" stroke="rgba(255,255,255,0.08)"/>' +
+        '<text x="360" y="58" fill="#A6B0C2" font-size="10.2" font-weight="700">CONNECTION RAM OVERHEAD (VS ' + s.pgRamGb + 'GB HOST)</text>' +
+        '<text x="360" y="80" fill="#FECACA" font-size="9.5" font-family="ui-monospace,monospace">Direct RAM: ' + s.directRamGb.toFixed(2) + ' GB (' + s.directRamPct.toFixed(1) + '% of Host)</text>' +
+        '<rect x="360" y="86" width="' + wDirR + '" height="18" rx="4" fill="' + dirCol + '"/>' +
+        '<text x="360" y="124" fill="#86EFAC" font-size="9.5" font-family="ui-monospace,monospace">Pooled RAM: ' + s.pooledRamGb.toFixed(2) + ' GB (' + s.pooledRamPct.toFixed(1) + '% of Host)</text>' +
+        '<rect x="360" y="130" width="' + wPoolR + '" height="18" rx="4" fill="' + poolCol + '"/>' +
+        '<rect x="16" y="170" width="648" height="30" rx="7" fill="rgba(217,167,90,0.09)" stroke="rgba(217,167,90,0.35)"/>' +
+        '<text x="28" y="189" fill="#F3CF8A" font-size="9.8" font-family="ui-monospace,monospace">Compression: ' + s.ratio.toFixed(1) + ':1 | RAM Saved: ' + s.savedRamGb.toFixed(2) + ' GB (' + s.savedPct.toFixed(1) + '%) | Little&apos;s Law Active Concurrency: ' + s.activeConcurrency.toFixed(1) + '</text>' +
+      '</svg>';
+    }
+
+    function sizePg() {
+      const appPods = Math.max(1, Number(document.getElementById("appPods").value) || 10);
+      const connsPerPod = Math.max(1, Number(document.getElementById("connsPerPod").value) || 5);
+      const pgVcpus = Math.max(2, Number(document.getElementById("pgVcpus").value) || 8);
+      const pgRamGb = Math.max(4, Number(document.getElementById("pgRamGb").value) || 32);
+      const poolMode = document.getElementById("poolMode").value;
+      const storageTier = document.getElementById("storageTier").value;
+      const perBackendMb = Math.max(4, Number(document.getElementById("perBackendMb").value) || 10);
+      const peakQps = Math.max(10, Number(document.getElementById("peakQps").value) || 1000);
+      const avgQueryMs = Math.max(0.5, Number(document.getElementById("avgQueryMs").value) || 5);
+      const pgbProcs = Math.max(1, Number(document.getElementById("pgbProcs").value) || 1);
+
+      const totalClients = appPods * connsPerPod;
+      const maxClientConn = Math.ceil((totalClients * 1.25) / pgbProcs / 50) * 50;
+      const ioFactor = storageTier === "nvme_ssd" ? 2.5 : storageTier === "cloud_ebs" ? 2.0 : 1.5;
+      const activeConcurrency = (peakQps * avgQueryMs) / 1000;
+      const cpuOpt = Math.round(pgVcpus * ioFactor);
+      const littleOpt = Math.ceil(activeConcurrency * 1.45);
+      let totalPgPool = poolMode === "session"
+        ? totalClients
+        : Math.max(16, Math.min(pgVcpus * 4, Math.max(cpuOpt, littleOpt)));
+      if (poolMode === "statement") totalPgPool = Math.max(12, Math.round(totalPgPool * 0.8));
+
+      const defaultPoolSize = Math.max(8, Math.ceil(totalPgPool / pgbProcs));
+      const reservePoolSize = Math.max(4, Math.ceil(defaultPoolSize * 0.25));
+      const minPoolSize = Math.max(4, Math.ceil(defaultPoolSize * 0.2));
+      const maxDbConns = (defaultPoolSize + reservePoolSize) * pgbProcs;
+      const pgMaxConns = maxDbConns + 25;
+
+      const directRamGb = (totalClients * perBackendMb) / 1024;
+      const pgbMemGb = (totalClients * 0.0025) / 1024;
+      const pooledRamGb = (totalPgPool * perBackendMb) / 1024 + pgbMemGb;
+      const directRamPct = (directRamGb / pgRamGb) * 100;
+      const pooledRamPct = (pooledRamGb / pgRamGb) * 100;
+      const savedRamGb = Math.max(0, directRamGb - pooledRamGb);
+      const savedPct = directRamGb > 0 ? (savedRamGb / directRamGb) * 100 : 0;
+      const ratio = totalPgPool > 0 ? totalClients / totalPgPool : 1;
+
+      const configTxt = [
+        "[pgbouncer]",
+        "pool_mode = " + poolMode,
+        "listen_port = 6432",
+        "auth_type = scram-sha-256",
+        "auth_file = /etc/pgbouncer/userlist.txt",
+        "max_client_conn = " + maxClientConn,
+        "default_pool_size = " + defaultPoolSize,
+        "min_pool_size = " + minPoolSize,
+        "reserve_pool_size = " + reservePoolSize,
+        "reserve_pool_timeout = 3",
+        "max_db_connections = " + (defaultPoolSize + reservePoolSize),
+        "server_idle_timeout = 300",
+        "server_reset_query = DISCARD ALL",
+        "so_reuseport = " + (pgbProcs > 1 ? 1 : 0),
+        "",
+        "# postgresql.conf matching baseline",
+        "max_connections = " + pgMaxConns,
+        "superuser_reserved_connections = 5",
+        "shared_buffers = " + Math.round(pgRamGb * 0.25) + "GB"
+      ].join(NL);
+
+      document.getElementById("pgConfigOut").textContent = configTxt;
+      document.getElementById("pgPill").textContent = totalClients.toLocaleString() + " -> " + totalPgPool + " PG";
+      document.getElementById("kpiRatio").textContent = ratio.toFixed(1) + ":1";
+      document.getElementById("kpiConnSub").textContent = totalClients.toLocaleString() + " -> " + totalPgPool + " backends";
+      document.getElementById("kpiPool").textContent = String(defaultPoolSize);
+      document.getElementById("kpiPoolSub").textContent = "x" + pgbProcs + " proc (+" + reservePoolSize + " reserve)";
+      document.getElementById("kpiRam").textContent = pooledRamGb.toFixed(2) + " GB";
+      document.getElementById("kpiRam").style.color = pooledRamPct <= 15 ? "var(--emerald)" : pooledRamPct <= 35 ? "var(--amber)" : "var(--rose)";
+      document.getElementById("kpiRamSub").textContent = "Saved " + savedRamGb.toFixed(1) + "GB (" + savedPct.toFixed(0) + "%)";
+      document.getElementById("kpiMaxPg").textContent = String(pgMaxConns);
+      document.getElementById("kpiMaxSub").textContent = "vs " + (totalClients + 25) + " direct";
+
+      const badge = document.getElementById("pgBadge");
+      if (poolMode === "session" || pooledRamPct > 35 || totalPgPool > pgVcpus * 6) {
+        badge.className = "badge b-crit";
+        badge.textContent = "CONNECTION STORM / OOM RISK";
+      } else if (pooledRamPct > 18 || activeConcurrency > totalPgPool) {
+        badge.className = "badge b-med";
+        badge.textContent = "POOL QUEUE PRESSURE WATCH";
+      } else {
+        badge.className = "badge b-pass";
+        badge.textContent = "OPTIMAL TRANSACTION POOLING";
+      }
+
+      const rows = [
+        ["Client Sockets Supported", totalClients.toLocaleString(), (maxClientConn * pgbProcs).toLocaleString() + " cap", "25% burst headroom across " + pgbProcs + " PgBouncer proc(s)"],
+        ["PostgreSQL Backend Processes", totalClients.toLocaleString(), totalPgPool.toLocaleString(), "Keep active PG backends near 2x-4x vCPU (" + (pgVcpus * 2) + "-" + (pgVcpus * 4) + ")"],
+        ["Connection RAM Footprint", directRamGb.toFixed(2) + " GB (" + directRamPct.toFixed(1) + "%)", pooledRamGb.toFixed(2) + " GB (" + pooledRamPct.toFixed(1) + "%)", "Preserves RAM for shared_buffers & OS page cache"],
+        ["Little's Law Active Tx", activeConcurrency.toFixed(1) + " concurrent", totalPgPool + " slots (" + ((activeConcurrency / Math.max(1, totalPgPool)) * 100).toFixed(0) + "% util)", "Target < 75% backend saturation at peak TPS"],
+        ["Prepared Statements Note", "Native session", poolMode === "transaction" ? "PgBouncer 1.21+ protocol" : "Native / Limited", "Enable max_prepared_statements > 0 on PgBouncer 1.21+"]
+      ];
+      document.getElementById("pgBody").innerHTML = rows.map(r =>
+        "<tr><td><strong>" + esc(r[0]) + "</strong></td><td class='mono'>" + esc(r[1]) + "</td><td class='mono' style='color:var(--emerald);'>" + esc(r[2]) + "</td><td>" + esc(r[3]) + "</td></tr>"
+      ).join("");
+
+      document.getElementById("pgSvg").innerHTML = renderPgSvg({
+        totalClients, totalPgPool, directRamGb, pooledRamGb, directRamPct, pooledRamPct,
+        savedRamGb, savedPct, ratio, activeConcurrency, pgRamGb, poolMode
+      });
+
+      lastPg = { totalClients, maxClientConn, totalPgPool, defaultPoolSize, reservePoolSize, pgMaxConns, directRamGb, pooledRamGb, savedRamGb, savedPct, ratio, activeConcurrency, poolMode, configTxt };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadPgMd() {
+      if (!lastPg) return;
+      const lines = [
+        "# PostgreSQL & PgBouncer Transaction Pooling Sizing Report",
+        "",
+        "- Client Connections: " + lastPg.totalClients + " -> Pooled PG Backends: " + lastPg.totalPgPool + " (" + lastPg.ratio.toFixed(1) + ":1 compression)",
+        "- Direct RAM: " + lastPg.directRamGb.toFixed(2) + " GB vs Pooled RAM: " + lastPg.pooledRamGb.toFixed(2) + " GB (Saved " + lastPg.savedRamGb.toFixed(2) + " GB / " + lastPg.savedPct.toFixed(1) + "%)",
+        "- Recommended: max_client_conn=" + lastPg.maxClientConn + ", default_pool_size=" + lastPg.defaultPoolSize + ", reserve_pool_size=" + lastPg.reservePoolSize + ", PG max_connections=" + lastPg.pgMaxConns,
+        "",
+        "```ini",
+        lastPg.configTxt,
+        "```"
+      ];
+      downloadBlob("postgres_pgbouncer_sizing_report.md", lines.join(NL), "text/markdown");
+      showToast("Exported Sizing Report (.md)");
+    }
+
+    function downloadPgCsv() {
+      if (!lastPg) return;
+      const rows = [
+        "metric,value",
+        "pool_mode," + lastPg.poolMode,
+        "total_client_conns," + lastPg.totalClients,
+        "max_client_conn_per_proc," + lastPg.maxClientConn,
+        "default_pool_size," + lastPg.defaultPoolSize,
+        "reserve_pool_size," + lastPg.reservePoolSize,
+        "postgres_max_connections," + lastPg.pgMaxConns,
+        "direct_ram_gb," + lastPg.directRamGb.toFixed(3),
+        "pooled_ram_gb," + lastPg.pooledRamGb.toFixed(3),
+        "ram_saved_pct," + lastPg.savedPct.toFixed(2)
+      ];
+      downloadBlob("postgres_pgbouncer_params.csv", rows.join(NL), "text/csv");
+      showToast("Exported Params (.csv)");
+    }
+
+    function downloadPgIni() {
+      if (!lastPg) return;
+      downloadBlob("pgbouncer.ini", lastPg.configTxt, "text/plain");
+      showToast("Exported pgbouncer.ini");
+    }
+
+    function copyPgIni() {
+      if (!lastPg) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastPg.configTxt).then(() => showToast("Copied pgbouncer.ini"));
+      } else {
+        showToast("pgbouncer.ini ready");
+      }
+    }
+
+    loadPreset("direct_serverless_conn_storm", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>
