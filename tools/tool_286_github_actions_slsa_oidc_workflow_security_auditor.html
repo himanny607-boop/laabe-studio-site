@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline GitHub Actions pull_request_target, SHA Pinning, OIDC &amp; SLSA L3 14-Rule Auditor — Laabe Studio</title>
+  <meta name="description" content="100% offline GitHub Actions workflow supply-chain auditor checking pull_request_target pwn-requests, 40-hex SHA pinning, keyless OIDC federation, Harden-Runner egress, and SLSA Level 3 provenance.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline GitHub Actions SLSA L3 &amp; OIDC Supply-Chain Security Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit GitHub Actions workflows for pull_request_target, SHA pinning, OIDC trust claims, and SLSA L3 provenance 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline GitHub Actions pull_request_target SHA Pinning OIDC and SLSA L3 14-Rule Supply-Chain Auditor",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why is pull_request_target dangerous when combined with actions/checkout of head.sha?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "pull_request_target runs in the base repository context with access to secrets and write permissions. Checking out and executing untrusted fork code allows an attacker to exfiltrate repository secrets or poison releases."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why must third-party GitHub Actions be pinned to a full 40-character commit SHA?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Git version tags like @v4 or branch names like @main are mutable. Pinning to a full 40-hex SHA guarantees immutable code execution even if an upstream action repository is compromised."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this GitHub Actions auditor send workflow YAML to any backend?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All 14 supply-chain checks, SVG pipeline rendering, and Markdown/CSV/YAML exports execute 100% locally in your browser."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .pill-milestone { background: linear-gradient(135deg, rgba(243, 207, 138, 0.28), rgba(217, 167, 90, 0.14)); border-color: rgba(243, 207, 138, 0.78); color: #FDE6B0; box-shadow: 0 0 18px rgba(217, 167, 90, 0.25); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card.gold-glow { border-color: rgba(243, 207, 138, 0.42); box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42), 0 0 28px rgba(217, 167, 90, 0.12); }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 11.6px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 292 Tools</a>
+        <a href="./tool_285_cloudflare_workers_d1_r2_wrangler_security_auditor.html">Tool 285: Cloudflare Workers</a>
+        <a href="./tool_287_1000sku_500seat_global_enterprise_sovereign_roi_calculator.html">Tool 287: 1,000-SKU Sovereign ROI</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=gha_slsa_ls132_ls130#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-130 500-Seat Vault ($999) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 286 &middot; 73&times;4 Matrix (v73.0) &middot; CI/CD Supply-Chain Security</span>
+        <span class="pill pill-privacy">14-Rule GitHub Actions / OIDC / SLSA L3 Audit &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline GitHub Actions <code>pull_request_target</code>, SHA Pinning, OIDC &amp; SLSA L3 14-Rule Supply-Chain Auditor</h1>
+      <p>Detect high-impact CI/CD compromises before merging: catch unsafe <strong><code>pull_request_target</code> pwn-requests</strong>, mutable <code>@v4</code>/<code>@main</code> action tags, <code>run:</code> expression injection, <code>permissions: write-all</code>, missing <strong>keyless OIDC cloud federation</strong>, and missing <strong>SLSA Build Level 3 provenance attestations</strong> on an interactive <strong>SVG CI/CD Defense Pipeline</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud CI/CD Privacy:</strong> Workflow YAML files, OIDC trust policies, and release attestations are audited 100% locally in browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">14 SUPPLY-CHAIN RULES &middot; 40-HEX SHA PINNING &middot; SLSA L3 + OIDC</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">GitHub Actions Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('pwn_request_unpinned_critical', this)">Pwn-Request pull_request_target + write-all + Mutable Tags (Critical)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('partial_oidc_missing_slsa_drift', this)">OIDC + Read Perms Only &mdash; Unpinned Actions &amp; No SLSA L3 (Drift)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('slsa_l3_oidc_zero_trust_gold', this)">40-Hex SHA Pins + Scoped OIDC + Harden-Runner + SLSA L3 (Gold)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Pipeline Profile, Workflow YAML &amp; OIDC Trust Policy</span>
+            <span id="ghaPill" class="mono" style="font-size:11px;color:var(--gold-400);">0/14 passed</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="ghaWorkflows">Active Workflows in Org</label>
+              <input id="ghaWorkflows" type="number" min="1" max="5000" step="1" value="48" oninput="auditGha()">
+            </div>
+            <div>
+              <label class="field-lbl" for="ghaMinutes">Monthly Runner Minutes (k)</label>
+              <input id="ghaMinutes" type="number" min="1" max="50000" step="5" value="260" oninput="auditGha()">
+            </div>
+            <div>
+              <label class="field-lbl" for="ghaEnv">Deployment Environment Gate</label>
+              <select id="ghaEnv" onchange="auditGha()">
+                <option value="prod_protected">Protected Production Env + Reviewers</option>
+                <option value="standard">Unprotected Standard Branch</option>
+                <option value="open">Open Fork / Public PR Trigger</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="ghaSlsa">Target Provenance Standard</label>
+              <select id="ghaSlsa" onchange="auditGha()">
+                <option value="slsa_l3">SLSA Build Level 3 + SBOM Attestation</option>
+                <option value="cosign_only">Cosign Keyless Signing Only</option>
+                <option value="none">Unsigned Build Artifacts</option>
+              </select>
+            </div>
+          </div>
+          <label class="field-lbl" for="wfYaml"><code>.github/workflows/release.yml</code> Snippet</label>
+          <textarea id="wfYaml" spellcheck="false" oninput="auditGha()" style="min-height:175px;margin-bottom:10px;"></textarea>
+          <label class="field-lbl" for="oidcPolicy">Cloud OIDC Trust Policy &amp; Repo Hardening Snippet</label>
+          <textarea id="oidcPolicy" spellcheck="false" oninput="auditGha()" style="min-height:125px;"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadGhaMd()">Export Audit (.md)</button>
+            <button type="button" class="btn" onclick="downloadGhaCsv()">Export Matrix (.csv)</button>
+            <button type="button" class="btn" onclick="downloadGhaGold()">Export Gold Workflow (.yaml)</button>
+            <button type="button" class="btn" onclick="copyGhaGold()">Copy Gold YAML</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. CI/CD Supply-Chain Defense Map &amp; 14-Rule Audit Verdict</span>
+            <span id="ghaBadge" class="badge b-crit">CRITICAL SUPPLY-CHAIN RISK</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Supply Score</div>
+              <div class="kpi-val" id="kpiScore">0/100</div>
+              <div class="kpi-sub" id="kpiPassSub">0 / 14 passed</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">SHA Pinning</div>
+              <div class="kpi-val" id="kpiPin" style="color:var(--rose);font-size:13.5px;">MUTABLE</div>
+              <div class="kpi-sub" id="kpiPinSub">0/0 actions pinned</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">SLSA / OIDC</div>
+              <div class="kpi-val" id="kpiSlsa" style="color:var(--rose);font-size:13.5px;">NONE</div>
+              <div class="kpi-sub" id="kpiOidcSub">Static Creds</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Pwn Risk</div>
+              <div class="kpi-val" id="kpiPwn" style="color:var(--rose);">CRITICAL</div>
+              <div class="kpi-sub" id="kpiMinSub">0k min/mo</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="ghaSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule ID &amp; GitHub Actions Control</th>
+                  <th>Status</th>
+                  <th>Audit Finding &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="ghaBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="cta-box">
+      <div>
+        <h2>Block Mutable Actions, Pwn-Requests &amp; Unattested Builds Across Every Repo?</h2>
+        <p>Upgrade to <strong>LS-132 GitHub Actions SLSA L3 &amp; OIDC Supply-Chain Guard</strong> (zero-dependency offline Python CLI auditing all <code>.github/workflows/*.yml</code> files with deterministic SARIF &amp; PR-gate exit codes) &mdash; or unlock every enterprise toolkit in <strong>LS-130 500-Seat Global Enterprise Sovereign Master Vault ($999 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool286_ls132_ls130#products" target="_blank" rel="noopener noreferrer">Unlock LS-130 500-Seat Vault ($999) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool286_ls132#products" target="_blank" rel="noopener noreferrer">Explore LS-132 SLSA Guard</a>
+      </div>
+    </section>
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 286: GitHub Actions SLSA L3 &amp; OIDC Auditor &middot; 100% Offline (73&times;4 Matrix v73.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 292 Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    let lastGha = null;
+
+    const PRESETS = {
+      pwn_request_unpinned_critical: {
+        ghaWorkflows: 48, ghaMinutes: 260, ghaEnv: "open", ghaSlsa: "none",
+        wfYaml: [
+          'name: Unsafe PR Release',
+          'on:',
+          '  pull_request_target:',
+          '    types: [opened, synchronize]',
+          'permissions: write-all',
+          'jobs:',
+          '  build:',
+          '    runs-on: self-hosted',
+          '    steps:',
+          '      - uses: actions/checkout@v4',
+          '        with:',
+          '          ref: ${{ github.event.pull_request.head.sha }}',
+          '      - name: Echo PR title',
+          '        run: echo "Testing ${{ github.event.pull_request.title }}"',
+          '      - uses: thirdparty/deploy-tool@main',
+          '        env:',
+          '          AWS_STATIC_CRED: ${{ secrets.LEGACY_CLOUD_TOKEN }}'
+        ].join(NL),
+        oidcPolicy: [
+          'trust_subject: "repo:acme/*:*"',
+          'branch_protection: false',
+          'dependabot_sha_updates: false',
+          'artifact_retention_days: 90'
+        ].join(NL)
+      },
+      partial_oidc_missing_slsa_drift: {
+        ghaWorkflows: 64, ghaMinutes: 380, ghaEnv: "standard", ghaSlsa: "cosign_only",
+        wfYaml: [
+          'name: Staging OIDC Build',
+          'on:',
+          '  push:',
+          '    branches: [main]',
+          'permissions:',
+          '  contents: read',
+          '  id-token: write',
+          'jobs:',
+          '  deploy:',
+          '    runs-on: ubuntu-latest',
+          '    timeout-minutes: 45',
+          '    steps:',
+          '      - uses: actions/checkout@v4',
+          '      - uses: aws-actions/configure-aws-credentials@v4',
+          '        with:',
+          '          role-to-assume: arn:aws:iam::123456789012:role/ci-deploy',
+          '      - name: Build artifact',
+          '        run: npm ci && npm run build'
+        ].join(NL),
+        oidcPolicy: [
+          'trust_subject: "repo:acme/core:ref:refs/heads/main"',
+          'branch_protection: true',
+          'dependabot_sha_updates: false',
+          'artifact_retention_days: 30'
+        ].join(NL)
+      },
+      slsa_l3_oidc_zero_trust_gold: {
+        ghaWorkflows: 92, ghaMinutes: 540, ghaEnv: "prod_protected", ghaSlsa: "slsa_l3",
+        wfYaml: [
+          'name: Sovereign SLSA L3 Release',
+          'on:',
+          '  push:',
+          '    tags: ["v*"]',
+          'permissions:',
+          '  contents: read',
+          'concurrency:',
+          '  group: release-${{ github.ref }}',
+          '  cancel-in-progress: true',
+          'jobs:',
+          '  release:',
+          '    runs-on: ubuntu-24.04',
+          '    environment: production',
+          '    timeout-minutes: 30',
+          '    permissions:',
+          '      contents: read',
+          '      id-token: write',
+          '      attestations: write',
+          '    steps:',
+          '      - uses: step-security/harden-runner@91182cccc01eb5fbf05f3538000eb8038697c09c',
+          '        with:',
+          '          egress-policy: block',
+          '      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683',
+          '        with:',
+          '          persist-credentials: false',
+          '      - uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502',
+          '        with:',
+          '          role-to-assume: arn:aws:iam::123456789012:role/prod-oidc-release',
+          '      - name: Build & SBOM',
+          '        env:',
+          '          RELEASE_TAG: ${{ github.ref_name }}',
+          '        run: ./scripts/build_reproducible.sh && syft . -o cyclonedx-json > sbom.cdx.json',
+          '      - uses: actions/attest-build-provenance@c074443f1aee8d4aeeae555aebba3282517141b2',
+          '        with:',
+          '          subject-path: dist/*.tar.gz',
+          '      - uses: actions/attest-sbom@257c367c764c3f3b6a4e509b8421b46a206b81d4',
+          '        with:',
+          '          subject-path: dist/*.tar.gz',
+          '          sbom-path: sbom.cdx.json'
+        ].join(NL),
+        oidcPolicy: [
+          'trust_subject: "repo:acme/sovereign:environment:production"',
+          'required_reviewers: 2',
+          'branch_protection: true',
+          'dependabot_sha_updates: true',
+          'artifact_retention_days: 14'
+        ].join(NL)
+      }
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2300);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("ghaWorkflows").value = p.ghaWorkflows;
+      document.getElementById("ghaMinutes").value = p.ghaMinutes;
+      document.getElementById("ghaEnv").value = p.ghaEnv;
+      document.getElementById("ghaSlsa").value = p.ghaSlsa;
+      document.getElementById("wfYaml").value = p.wfYaml;
+      document.getElementById("oidcPolicy").value = p.oidcPolicy;
+      auditGha();
+    }
+
+    function renderGhaSvg(s) {
+      const c = ok => ok ? "#4ADE80" : "#F87171";
+      const bg = ok => ok ? "rgba(74,222,128,0.14)" : "rgba(248,113,113,0.16)";
+      const box = (x, y, w, h, title, sub, ok) =>
+        '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="8" fill="' + bg(ok) + '" stroke="' + c(ok) + '" stroke-width="1.6"/>' +
+        '<text x="' + (x + 8) + '" y="' + (y + 18) + '" fill="#F5F7FA" font-size="9.2" font-weight="700" font-family="ui-monospace,monospace">' + esc(title) + '</text>' +
+        '<text x="' + (x + 8) + '" y="' + (y + 33) + '" fill="' + c(ok) + '" font-size="8.4" font-family="ui-monospace,monospace">' + esc(sub) + '</text>';
+
+      return '<svg viewBox="0 0 640 208" width="100%" role="img" aria-label="GitHub Actions SLSA L3 and OIDC Supply-Chain Defense Map">' +
+        '<rect width="640" height="208" rx="8" fill="#0B1017"/>' +
+        '<text x="14" y="19" fill="#F3CF8A" font-size="10.8" font-weight="700" font-family="ui-monospace,monospace">GITHUB ACTIONS 5-STAGE SUPPLY-CHAIN DEFENSE PIPELINE (OIDC + SLSA L3)</text>' +
+        box(14, 34, 114, 46, "1. TRIGGER GATE", s.r1 && s.r3 ? "No Pwn/Inject" : "PR Target Risk", s.r1 && s.r3) +
+        '<line x1="128" y1="57" x2="142" y2="57" stroke="#60A5FA" stroke-width="1.5"/>' +
+        box(142, 34, 114, 46, "2. SHA PINNING", s.r2 ? s.pinned + "/" + s.usesTotal + " 40-Hex" : "Mutable Tag!", s.r2) +
+        '<line x1="256" y1="57" x2="270" y2="57" stroke="#60A5FA" stroke-width="1.5"/>' +
+        box(270, 34, 114, 46, "3. RUNNER WALL", s.r10 && s.r13 ? "Harden+Ephemeral" : "Open Egress", s.r10 && s.r13) +
+        '<line x1="384" y1="57" x2="398" y2="57" stroke="#60A5FA" stroke-width="1.5"/>' +
+        box(398, 34, 110, 46, "4. OIDC AUTH", s.r5 && s.r9 ? "Scoped Keyless" : "Static/Wildcard", s.r5 && s.r9) +
+        '<line x1="508" y1="57" x2="520" y2="57" stroke="#60A5FA" stroke-width="1.5"/>' +
+        box(520, 34, 106, 46, "5. SLSA L3", s.r6 && s.r12 ? "Provenance+SBOM" : "Unattested", s.r6 && s.r12) +
+        box(14, 100, 146, 44, "LEAST PERMS", s.r4 ? "contents: read" : "write-all Risk", s.r4) +
+        box(172, 100, 148, 44, "CHECKOUT TOKEN", s.r7 ? "persist: false" : "Token Persisted", s.r7) +
+        box(332, 100, 144, 44, "PROD ENV GATE", s.r8 ? "Reviewers Req." : "Unprotected Env", s.r8) +
+        box(488, 100, 138, 44, "TIMEOUT & CAP", s.r11 && s.r14 ? "Bounded SLA" : "Uncapped Runs", s.r11 && s.r14) +
+        '<rect x="14" y="158" width="612" height="36" rx="7" fill="rgba(217,167,90,0.09)" stroke="rgba(217,167,90,0.4)"/>' +
+        '<text x="26" y="180" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">Org CI: ' + s.ghaWorkflows + ' workflows | ' + s.ghaMinutes + 'k min/mo | SHA Pinned: ' + s.pinned + '/' + s.usesTotal + ' | Passed: ' + s.passed + '/14 | Score: ' + s.score + '/100</text>' +
+      '</svg>';
+    }
+
+    function auditGha() {
+      const ghaWorkflows = Math.max(1, Number(document.getElementById("ghaWorkflows").value) || 1);
+      const ghaMinutes = Math.max(1, Number(document.getElementById("ghaMinutes").value) || 1);
+      const ghaEnv = document.getElementById("ghaEnv").value;
+      const ghaSlsa = document.getElementById("ghaSlsa").value;
+      const wf = document.getElementById("wfYaml").value || "";
+      const oidc = document.getElementById("oidcPolicy").value || "";
+
+      const usesMatches = wf.match(/uses[ \t]*:[ \t]*([^\r\n]+)/gi) || [];
+      const usesTotal = usesMatches.length;
+      const pinned = usesMatches.filter(u => /@[0-9a-f]{40}\b/i.test(u)).length;
+
+      const hasPrt = /pull_request_target/i.test(wf);
+      const hasHeadRef = /pull_request\.head\.(sha|ref)/i.test(wf);
+      const r1 = !(hasPrt && hasHeadRef) && !hasPrt;
+      const r2 = usesTotal > 0 && pinned === usesTotal;
+      const r3 = !/run[ \t]*:[^\r\n]*\$\{\{[ \t]*github\.event\.(pull_request|issue|comment)\./i.test(wf);
+      const r4 = /permissions[ \t]*:/i.test(wf) && /contents[ \t]*:[ \t]*read/i.test(wf) && !/write-all/i.test(wf);
+      const r5 = /id-token[ \t]*:[ \t]*write/i.test(wf) && /(configure-aws-credentials|google-github-actions|azure\/login)/i.test(wf) && !/LEGACY_CLOUD_TOKEN|AWS_STATIC_CRED/i.test(wf);
+      const r6 = /(attest-build-provenance|slsa-github-generator)/i.test(wf) && ghaSlsa === "slsa_l3";
+      const r7 = /persist-credentials[ \t]*:[ \t]*false/i.test(wf);
+      const r8 = /environment[ \t]*:[ \t]*production/i.test(wf) && ghaEnv === "prod_protected";
+      const r9 = /trust_subject[ \t]*:[ \t]*"repo:[^*]+:(environment:production|ref:refs\/heads\/main)"/i.test(oidc);
+      const r10 = /harden-runner/i.test(wf) && /egress-policy[ \t]*:[ \t]*(block|audit)/i.test(wf);
+      const tm = wf.match(/timeout-minutes[ \t]*:[ \t]*([0-9]+)/i);
+      const r11 = Boolean(tm && Number(tm[1]) <= 60) && /concurrency[ \t]*:/i.test(wf);
+      const r12 = /(attest-sbom|cyclonedx|spdx|cosign)/i.test(wf);
+      const r13 = !/runs-on[ \t]*:[ \t]*self-hosted/i.test(wf);
+      const retM = oidc.match(/artifact_retention_days[ \t]*:[ \t]*([0-9]+)/i);
+      const r14 = /dependabot_sha_updates[ \t]*:[ \t]*true/i.test(oidc) && Boolean(retM && Number(retM[1]) <= 30);
+
+      const rules = [
+        { id: "GHA-01", name: "No Unsafe pull_request_target Pwn-Request", sev: "CRIT", pass: r1, detail: r1 ? "Workflow avoids pull_request_target untrusted fork code execution." : "pull_request_target detected with elevated write/secret context." },
+        { id: "GHA-02", name: "100% Full 40-Hex Commit SHA Action Pinning", sev: "CRIT", pass: r2, detail: r2 ? "All " + usesTotal + " third-party actions pinned to immutable 40-char SHAs." : "Only " + pinned + "/" + usesTotal + " actions pinned; mutable tags allow supply-chain hijack." },
+        { id: "GHA-03", name: "Zero Shell Expression Injection in run:", sev: "CRIT", pass: r3, detail: r3 ? "Untrusted PR/issue metadata never interpolated directly into shell run:." : "Direct ${{ github.event... }} interpolation inside run: allows RCE." },
+        { id: "GHA-04", name: "Least-Privilege Top-Level permissions (contents: read)", sev: "CRIT", pass: r4, detail: r4 ? "Minimal contents: read default enforced without write-all." : "permissions: write-all or missing minimal default grants over-privileged tokens." },
+        { id: "GHA-05", name: "Keyless OIDC Cloud Federation (Zero Static Tokens)", sev: "CRIT", pass: r5, detail: r5 ? "Short-lived OIDC JWT federation replaces long-lived cloud credentials." : "Missing id-token: write OIDC exchange or static cloud token detected." },
+        { id: "GHA-06", name: "SLSA Build Level 3 Provenance Attestation", sev: "HIGH", pass: r6, detail: r6 ? "Signed SLSA L3 build provenance attests artifact integrity." : "Missing actions/attest-build-provenance or SLSA L3 generator." },
+        { id: "GHA-07", name: "Checkout persist-credentials: false", sev: "HIGH", pass: r7, detail: r7 ? "GITHUB_TOKEN is purged from .git/config immediately after checkout." : "Missing persist-credentials: false leaves token readable by build scripts." },
+        { id: "GHA-08", name: "Protected Production Environment & Required Reviewers", sev: "HIGH", pass: r8, detail: r8 ? "Production deployment gated by protected environment + reviewers." : "Workflow deploys without protected production environment gate." },
+        { id: "GHA-09", name: "Strict OIDC Subject Claim (Zero Wildcard *)", sev: "HIGH", pass: r9, detail: r9 ? "Cloud IAM trust policy pins exact repo + environment/branch subject." : "Wildcard OIDC subject allows any fork/branch to assume cloud role." },
+        { id: "GHA-10", name: "Runner Egress Firewall (Harden-Runner)", sev: "HIGH", pass: r10, detail: r10 ? "step-security/harden-runner blocks exfiltration to unknown domains." : "No runner egress firewall; compromised dependencies can exfiltrate secrets." },
+        { id: "GHA-11", name: "Job timeout-minutes <= 60 & Concurrency Control", sev: "MED", pass: r11, detail: r11 ? "Bounded timeout and concurrency prevent stuck runner exhaustion." : "Set timeout-minutes <= 60 and concurrency cancellation." },
+        { id: "GHA-12", name: "CycloneDX / SPDX SBOM & Artifact Signing", sev: "MED", pass: r12, detail: r12 ? "Release pipeline emits attested CycloneDX/SPDX SBOM." : "Add SBOM generation and attestation for downstream compliance." },
+        { id: "GHA-13", name: "Ephemeral GitHub-Hosted / Isolated Runners", sev: "MED", pass: r13, detail: r13 ? "Ephemeral clean-VM runners prevent cross-job persistence." : "Persistent self-hosted runner risks lateral movement across jobs." },
+        { id: "GHA-14", name: "Dependabot SHA Auto-Bump & Retention <= 30d", sev: "MED", pass: r14, detail: r14 ? "Automated SHA updates and <=30d artifact retention enforced." : "Enable dependabot_sha_updates and cap artifact_retention_days <= 30." }
+      ];
+
+      const passed = rules.filter(r => r.pass).length;
+      const critFail = rules.filter(r => !r.pass && r.sev === "CRIT").length;
+      const score = Math.round((passed / rules.length) * 100);
+
+      document.getElementById("ghaPill").textContent = passed + "/14 passed";
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiPassSub").textContent = passed + " / 14 passed";
+      document.getElementById("kpiPin").textContent = r2 ? "100% SHA" : "MUTABLE";
+      document.getElementById("kpiPin").style.color = r2 ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiPinSub").textContent = pinned + "/" + usesTotal + " actions pinned";
+      document.getElementById("kpiSlsa").textContent = r6 ? "SLSA L3" : (r5 ? "OIDC ONLY" : "NONE");
+      document.getElementById("kpiSlsa").style.color = r6 ? "var(--emerald)" : (r5 ? "var(--amber)" : "var(--rose)");
+      document.getElementById("kpiOidcSub").textContent = r5 && r9 ? "Scoped OIDC ON" : "OIDC Gap";
+      const pwnTxt = (!r1 || !r3) ? "CRITICAL" : (score >= 86 ? "LOW" : "ELEVATED");
+      document.getElementById("kpiPwn").textContent = pwnTxt;
+      document.getElementById("kpiPwn").style.color = pwnTxt === "LOW" ? "var(--emerald)" : pwnTxt === "ELEVATED" ? "var(--amber)" : "var(--rose)";
+      document.getElementById("kpiMinSub").textContent = ghaMinutes + "k min/mo";
+
+      const badge = document.getElementById("ghaBadge");
+      if (critFail > 0 || score < 55) {
+        badge.className = "badge b-crit";
+        badge.textContent = "CRITICAL SUPPLY-CHAIN RISK";
+      } else if (score < 86) {
+        badge.className = "badge b-med";
+        badge.textContent = "CI/CD HARDENING DRIFT";
+      } else {
+        badge.className = "badge b-pass";
+        badge.textContent = "SLSA L3 ZERO-TRUST GOLD";
+      }
+
+      document.getElementById("ghaBody").innerHTML = rules.map(r => {
+        const cls = r.pass ? "b-pass" : r.sev === "CRIT" ? "b-crit" : r.sev === "HIGH" ? "b-high" : "b-med";
+        return "<tr><td><strong>" + r.id + "</strong> &middot; " + esc(r.name) + "</td><td><span class='badge " + cls + "'>" + (r.pass ? "PASS" : r.sev + " FAIL") + "</span></td><td>" + esc(r.detail) + "</td></tr>";
+      }).join("");
+
+      document.getElementById("ghaSvg").innerHTML = renderGhaSvg({
+        r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14,
+        pinned, usesTotal, ghaWorkflows, ghaMinutes, passed, score
+      });
+
+      lastGha = { score, passed, critFail, pinned, usesTotal, ghaWorkflows, ghaMinutes, rules };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadGhaMd() {
+      if (!lastGha) return;
+      const lines = [
+        "# GitHub Actions SLSA L3 & OIDC 14-Rule Supply-Chain Audit",
+        "",
+        "- Score: " + lastGha.score + "/100 (" + lastGha.passed + "/14 passed) | SHA Pinned: " + lastGha.pinned + "/" + lastGha.usesTotal,
+        "- Org CI Scale: " + lastGha.ghaWorkflows + " workflows | " + lastGha.ghaMinutes + "k runner min/mo",
+        "",
+        "| Rule | Status | Severity | Detail |",
+        "|---|---|---|---|"
+      ];
+      lastGha.rules.forEach(r => lines.push("| " + r.id + " " + r.name + " | " + (r.pass ? "PASS" : "FAIL") + " | " + r.sev + " | " + r.detail + " |"));
+      downloadBlob("github_actions_slsa_oidc_audit.md", lines.join(NL), "text/markdown");
+      showToast("Exported GitHub Actions Audit (.md)");
+    }
+
+    function downloadGhaCsv() {
+      if (!lastGha) return;
+      const rows = ["rule_id,control,status,severity,detail"];
+      lastGha.rules.forEach(r => rows.push([r.id, '"' + r.name + '"', r.pass ? "PASS" : "FAIL", r.sev, '"' + r.detail.replace(/"/g, '""') + '"'].join(",")));
+      downloadBlob("github_actions_slsa_matrix.csv", rows.join(NL), "text/csv");
+      showToast("Exported Rule Matrix (.csv)");
+    }
+
+    function downloadGhaGold() {
+      downloadBlob("release_slsa_l3_gold.yaml", PRESETS.slsa_l3_oidc_zero_trust_gold.wfYaml, "text/yaml");
+      showToast("Exported Gold SLSA L3 Workflow (.yaml)");
+    }
+
+    function copyGhaGold() {
+      const txt = PRESETS.slsa_l3_oidc_zero_trust_gold.wfYaml;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("Copied Gold SLSA L3 Workflow"));
+      } else {
+        showToast("Gold SLSA L3 Workflow ready");
+      }
+    }
+
+    loadPreset("pwn_request_unpinned_critical", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

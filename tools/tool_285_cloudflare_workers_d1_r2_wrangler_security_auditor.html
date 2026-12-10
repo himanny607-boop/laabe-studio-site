@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Cloudflare Workers, D1, R2 &amp; wrangler.toml 14-Rule Security Auditor — Laabe Studio</title>
+  <meta name="description" content="100% offline Cloudflare wrangler.toml, Workers, D1 SQLite parameterized queries, and R2 private bucket 14-rule serverless security auditor with interactive SVG Edge Architecture Defense Map.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Cloudflare Workers, D1, R2 &amp; wrangler.toml Security Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit Cloudflare wrangler.toml, workers_dev WAF bypass, D1 SQLi, R2 privacy, mTLS, and rate limits 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline Cloudflare Workers D1 R2 and wrangler.toml 14-Rule Serverless Security Auditor",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why should production Cloudflare Workers always set workers_dev = false?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Leaving workers_dev = true exposes a direct *.workers.dev hostname that bypasses your custom zone WAF rules, DDoS rate limits, and Cloudflare Access policies."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do you prevent SQL injection in Cloudflare D1 Workers?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Always pass user input via env.DB.prepare('SELECT ... WHERE id = ?').bind(id) instead of concatenating query parameters into SQL strings."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this Cloudflare wrangler.toml auditor transmit configs to any server?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All 14 serverless checks, SVG edge architecture rendering, and Markdown/CSV/TOML exports execute 100% locally in browser memory."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .pill-milestone { background: linear-gradient(135deg, rgba(243, 207, 138, 0.28), rgba(217, 167, 90, 0.14)); border-color: rgba(243, 207, 138, 0.78); color: #FDE6B0; box-shadow: 0 0 18px rgba(217, 167, 90, 0.25); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card.gold-glow { border-color: rgba(243, 207, 138, 0.42); box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42), 0 0 28px rgba(217, 167, 90, 0.12); }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 11.6px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 292 Tools</a>
+        <a href="./tool_284_robots_txt_llms_txt_ai_crawler_policy_generator.html">Tool 284: robots.txt + llms.txt</a>
+        <a href="./tool_286_github_actions_slsa_oidc_workflow_security_auditor.html">Tool 286: GitHub Actions SLSA</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=cf_workers_ls131_ls130#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-130 500-Seat Vault ($999) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 285 &middot; 73&times;4 Matrix (v73.0) &middot; Cloudflare Edge Serverless</span>
+        <span class="pill pill-privacy">14-Rule wrangler.toml / Workers / D1 / R2 Security Audit &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline Cloudflare Workers, D1, R2 &amp; <code>wrangler.toml</code> 14-Rule Serverless Security Auditor</h1>
+      <p>Audit <strong>Cloudflare Workers</strong> (<code>wrangler.toml</code>, <code>workers_dev = false</code>, Secrets Store hygiene, pinned <code>compatibility_date</code>, CPU limits, mTLS bindings, edge rate limiting) alongside <strong>D1 SQLite parameterized queries</strong> and <strong>R2 private bucket policies</strong> across <strong>14 serverless security rules</strong> on an interactive <strong>SVG Edge Architecture Defense Map</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Edge Privacy:</strong> Your <code>wrangler.toml</code> routes, D1 schemas, R2 policies, and Worker handlers stay 100% inside local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">14 WRANGLER + D1 + R2 RULES &middot; EDGE WAF &middot; SVG ARCHITECTURE MAP</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">Cloudflare Serverless Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('exposed_workers_dev_sqli', this)">Exposed workers.dev + D1 SQL Concat + Public r2.dev (Critical)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('partial_staging_drift', this)">Custom Route + D1 Bind Only &mdash; Missing CPU Limit, mTLS &amp; Rate-Limit (Drift)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('cloudflare_zero_trust_gold', this)">Zero-Trust Edge: WAF + D1 Bind + Private R2 + mTLS + Observability (Gold)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Edge Fleet Profile, wrangler.toml &amp; Worker Runtime Policy</span>
+            <span id="cfPill" class="mono" style="font-size:11px;color:var(--gold-400);">0/14 passed</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="cfReqM">Daily Edge Requests (Millions)</label>
+              <input id="cfReqM" type="number" min="0.1" max="5000" step="1" value="18" oninput="auditCf()">
+            </div>
+            <div>
+              <label class="field-lbl" for="cfWorkers">Deployed Workers / Routes</label>
+              <input id="cfWorkers" type="number" min="1" max="500" step="1" value="14" oninput="auditCf()">
+            </div>
+            <div>
+              <label class="field-lbl" for="cfStores">D1 Databases + R2 Buckets</label>
+              <input id="cfStores" type="number" min="1" max="200" step="1" value="8" oninput="auditCf()">
+            </div>
+            <div>
+              <label class="field-lbl" for="cfPosture">Edge Perimeter Posture</label>
+              <select id="cfPosture" onchange="auditCf()">
+                <option value="mtls_waf">Custom Zone + WAF + Origin mTLS</option>
+                <option value="waf_only">Custom Zone + WAF Only</option>
+                <option value="open_workers_dev">Public *.workers.dev Bypass Exposed</option>
+              </select>
+            </div>
+          </div>
+          <label class="field-lbl" for="wranglerTxt"><code>wrangler.toml</code> Configuration Snippet</label>
+          <textarea id="wranglerTxt" spellcheck="false" oninput="auditCf()" style="min-height:152px;margin-bottom:10px;"></textarea>
+          <label class="field-lbl" for="workerTxt">Worker Runtime, D1 Query &amp; R2 Storage Handler Snippet</label>
+          <textarea id="workerTxt" spellcheck="false" oninput="auditCf()" style="min-height:152px;"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadCfMd()">Export Audit (.md)</button>
+            <button type="button" class="btn" onclick="downloadCfCsv()">Export Matrix (.csv)</button>
+            <button type="button" class="btn" onclick="downloadCfToml()">Export Gold wrangler.toml</button>
+            <button type="button" class="btn" onclick="copyCfToml()">Copy Gold Config</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Edge Architecture Defense Map &amp; 14-Rule Audit Verdict</span>
+            <span id="cfBadge" class="badge b-crit">CRITICAL EDGE EXPOSURE</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Edge Score</div>
+              <div class="kpi-val" id="kpiScore">0/100</div>
+              <div class="kpi-sub" id="kpiPassSub">0 / 14 passed</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">D1 + R2 Shield</div>
+              <div class="kpi-val" id="kpiData" style="color:var(--rose);font-size:13.5px;">EXPOSED</div>
+              <div class="kpi-sub" id="kpiDataSub">SQLi / Public R2</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">WAF / Bypass</div>
+              <div class="kpi-val" id="kpiEdge" style="color:var(--rose);font-size:13.5px;">BYPASSED</div>
+              <div class="kpi-sub" id="kpiEdgeSub">workers_dev status</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Blast Surface</div>
+              <div class="kpi-val" id="kpiBlast" style="color:var(--sky);">HIGH</div>
+              <div class="kpi-sub" id="kpiReqSub">0M req/day</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="cfSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule ID &amp; Cloudflare Control</th>
+                  <th>Status</th>
+                  <th>Audit Finding &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="cfBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="cta-box">
+      <div>
+        <h2>Automate Cloudflare Workers, D1, R2 &amp; Edge Policy Audits in CI/CD?</h2>
+        <p>Upgrade to <strong>LS-131 Cloudflare Workers / D1 / R2 Serverless Security Guard</strong> (zero-dependency offline Python CLI scanning every <code>wrangler.toml</code>, D1 migration, R2 bucket binding, and Worker TypeScript AST in milliseconds) &mdash; or unlock our 1,000-SKU flagship <strong>LS-130 500-Seat Global Enterprise Sovereign Master Vault ($999 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool285_ls131_ls130#products" target="_blank" rel="noopener noreferrer">Unlock LS-130 500-Seat Vault ($999) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool285_ls131#products" target="_blank" rel="noopener noreferrer">Explore LS-131 Workers Guard</a>
+      </div>
+    </section>
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 285: Cloudflare Workers/D1/R2 Auditor &middot; 100% Offline (73&times;4 Matrix v73.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 292 Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    let lastCf = null;
+
+    const PRESETS = {
+      exposed_workers_dev_sqli: {
+        cfReqM: 18, cfWorkers: 14, cfStores: 8, cfPosture: "open_workers_dev",
+        wranglerTxt: [
+          'name = "edge-billing-api"',
+          'main = "src/index.ts"',
+          'compatibility_date = "2022-05-01"',
+          'workers_dev = true',
+          '',
+          '[vars]',
+          'STRIPE_SIGNING_TOKEN = "live_hardcoded_demo_placeholder_9988"',
+          'ENV_MODE = "prod"',
+          '',
+          '[[d1_databases]]',
+          'binding = "DB"',
+          'database_name = "prod_ledger"',
+          '',
+          '[[r2_buckets]]',
+          'binding = "ASSETS"',
+          'bucket_name = "public-r2-dev-bucket"',
+          'public_r2_dev = true'
+        ].join(NL),
+        workerTxt: [
+          'export default {',
+          '  async fetch(req, env) {',
+          '    const id = new URL(req.url).searchParams.get("id");',
+          '    // Unsafe string interpolation in D1 SQL',
+          '    const row = await env.DB.prepare("SELECT * FROM invoices WHERE id = " + id).first();',
+          '    if (req.method === "PUT") {',
+          '      await env.ASSETS.put(id, req.body);',
+          '    }',
+          '    return new Response(JSON.stringify(row), {',
+          '      headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Credentials": "true" }',
+          '    });',
+          '  }',
+          '};'
+        ].join(NL)
+      },
+      partial_staging_drift: {
+        cfReqM: 42, cfWorkers: 22, cfStores: 12, cfPosture: "waf_only",
+        wranglerTxt: [
+          'name = "edge-saas-gateway"',
+          'main = "src/index.ts"',
+          'compatibility_date = "2025-02-15"',
+          'compatibility_flags = ["nodejs_compat"]',
+          'workers_dev = false',
+          'routes = [{ pattern = "api.example.com/*", zone_name = "example.com" }]',
+          '',
+          '[vars]',
+          'LOG_LEVEL = "info"',
+          '',
+          '[env.production]',
+          'name = "edge-saas-gateway-prod"',
+          '',
+          '[[d1_databases]]',
+          'binding = "DB"',
+          'database_name = "saas_prod"',
+          'time_travel_enabled = true',
+          '',
+          '[[r2_buckets]]',
+          'binding = "VAULT"',
+          'bucket_name = "tenant-exports-private"',
+          'public_r2_dev = false'
+        ].join(NL),
+        workerTxt: [
+          'export default {',
+          '  async fetch(req, env) {',
+          '    const token = req.headers.get("CF-Access-Jwt-Assertion");',
+          '    if (!token) return new Response("Unauthorized", { status: 401 });',
+          '    const id = new URL(req.url).searchParams.get("id");',
+          '    const row = await env.DB.prepare("SELECT id, plan FROM tenants WHERE id = ?").bind(id).first();',
+          '    return new Response(JSON.stringify(row), {',
+          '      headers: { "Content-Security-Policy": "default-src none", "Strict-Transport-Security": "max-age=63072000" }',
+          '    });',
+          '  }',
+          '};'
+        ].join(NL)
+      },
+      cloudflare_zero_trust_gold: {
+        cfReqM: 120, cfWorkers: 36, cfStores: 18, cfPosture: "mtls_waf",
+        wranglerTxt: [
+          'name = "sovereign-edge-core"',
+          'main = "src/index.ts"',
+          'compatibility_date = "2026-04-01"',
+          'compatibility_flags = ["nodejs_compat", "strict_crypto"]',
+          'workers_dev = false',
+          'routes = [{ pattern = "api.laabe.example/*", zone_name = "laabe.example" }]',
+          '',
+          '[limits]',
+          'cpu_ms = 25',
+          '',
+          '[placement]',
+          'mode = "smart"',
+          '',
+          '[observability]',
+          'enabled = true',
+          'tail_consumers = [{ service = "siem-logpush-worker" }]',
+          '',
+          '[vars]',
+          'SECRETS_BACKEND = "wrangler_secrets_store"',
+          '',
+          '[env.production]',
+          'name = "sovereign-edge-core-prod"',
+          '',
+          '[[mtls_certificates]]',
+          'binding = "ORIGIN_MTLS"',
+          'certificate_id = "cert-prod-01"',
+          '',
+          '[[unsafe.bindings]]',
+          'name = "EDGE_RATELIMIT"',
+          'type = "ratelimit"',
+          '',
+          '[[d1_databases]]',
+          'binding = "DB_READ"',
+          'database_name = "ledger_prod"',
+          'read_replication = "auto"',
+          'time_travel_enabled = true',
+          '',
+          '[[r2_buckets]]',
+          'binding = "VAULT_R2"',
+          'bucket_name = "sovereign-private-r2"',
+          'public_r2_dev = false'
+        ].join(NL),
+        workerTxt: [
+          'const ALLOWED_MIME = new Set(["application/pdf", "application/json", "image/png"]);',
+          'export default {',
+          '  async fetch(req, env) {',
+          '    const { success } = await env.EDGE_RATELIMIT.limit({ key: req.headers.get("CF-Connecting-IP") || "anon" });',
+          '    if (!success) return new Response("Too Many Requests", { status: 429 });',
+          '    const jwt = req.headers.get("CF-Access-Jwt-Assertion");',
+          '    const okSig = await crypto.subtle.verify("HMAC", env.VERIFY_REF, sigBytes, payloadBytes);',
+          '    if (!jwt || !okSig) return new Response("Forbidden", { status: 403 });',
+          '    const id = new URL(req.url).searchParams.get("id");',
+          '    const row = await env.DB_READ.prepare("SELECT id, status FROM orders WHERE id = ?").bind(id).first();',
+          '    if (req.method === "PUT") {',
+          '      const len = Number(req.headers.get("content-length") || 0);',
+          '      const mime = req.headers.get("content-type") || "";',
+          '      if (len > 10485760 || !ALLOWED_MIME.has(mime)) return new Response("Invalid Object", { status: 415 });',
+          '      await env.VAULT_R2.put(id, req.body, { httpMetadata: { contentType: mime } });',
+          '    }',
+          '    return new Response(JSON.stringify(row), {',
+          '      headers: {',
+          '        "Content-Security-Policy": "default-src none; frame-ancestors none",',
+          '        "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",',
+          '        "Access-Control-Allow-Origin": "https://app.laabe.example"',
+          '      }',
+          '    });',
+          '  }',
+          '};'
+        ].join(NL)
+      }
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2300);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("cfReqM").value = p.cfReqM;
+      document.getElementById("cfWorkers").value = p.cfWorkers;
+      document.getElementById("cfStores").value = p.cfStores;
+      document.getElementById("cfPosture").value = p.cfPosture;
+      document.getElementById("wranglerTxt").value = p.wranglerTxt;
+      document.getElementById("workerTxt").value = p.workerTxt;
+      auditCf();
+    }
+
+    function renderCfSvg(s) {
+      const c = ok => ok ? "#4ADE80" : "#F87171";
+      const bg = ok => ok ? "rgba(74,222,128,0.14)" : "rgba(248,113,113,0.16)";
+      const box = (x, y, w, h, title, sub, ok) =>
+        '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="8" fill="' + bg(ok) + '" stroke="' + c(ok) + '" stroke-width="1.6"/>' +
+        '<text x="' + (x + 9) + '" y="' + (y + 18) + '" fill="#F5F7FA" font-size="9.6" font-weight="700" font-family="ui-monospace,monospace">' + esc(title) + '</text>' +
+        '<text x="' + (x + 9) + '" y="' + (y + 33) + '" fill="' + c(ok) + '" font-size="8.6" font-family="ui-monospace,monospace">' + esc(sub) + '</text>';
+
+      return '<svg viewBox="0 0 640 212" width="100%" role="img" aria-label="Cloudflare Workers D1 R2 Edge Defense Map">' +
+        '<rect width="640" height="212" rx="8" fill="#0B1017"/>' +
+        '<text x="14" y="19" fill="#F3CF8A" font-size="10.8" font-weight="700" font-family="ui-monospace,monospace">CLOUDFLARE EDGE SERVERLESS DEFENSE MAP (WRANGLER + WORKERS + D1 + R2)</text>' +
+        box(16, 32, 138, 46, "1. EDGE WAF GATE", s.r1 && s.r9 ? "Custom Route + RL" : "workers.dev / No RL", s.r1 && s.r9) +
+        '<line x1="154" y1="55" x2="178" y2="55" stroke="#60A5FA" stroke-width="1.6"/>' +
+        box(178, 32, 152, 46, "2. WORKER ISOLATE", s.r6 && s.r7 ? "CPU Cap + Auth OK" : "Uncapped / No Auth", s.r6 && s.r7) +
+        '<line x1="330" y1="55" x2="354" y2="55" stroke="#60A5FA" stroke-width="1.6"/>' +
+        box(354, 32, 130, 46, "3. D1 SQLITE", s.r3 && s.r11 ? "Bind + TimeTravel" : "SQLi Risk / No TT", s.r3 && s.r11) +
+        '<line x1="484" y1="55" x2="504" y2="55" stroke="#60A5FA" stroke-width="1.6"/>' +
+        box(504, 32, 120, 46, "4. R2 VAULT", s.r4 && s.r12 ? "Private + MIME Cap" : "Public r2.dev Risk", s.r4 && s.r12) +
+        box(16, 100, 146, 46, "5. SECRETS STORE", s.r2 ? "Zero Vars Leaks" : "Plaintext in [vars]", s.r2) +
+        box(176, 100, 146, 46, "6. ORIGIN mTLS", s.r8 ? "mTLS Cert Bound" : "No Origin mTLS", s.r8) +
+        box(336, 100, 142, 46, "7. HEADERS/CORS", s.r10 ? "Strict CSP + HSTS" : "Wildcard CORS Risk", s.r10) +
+        box(492, 100, 132, 46, "8. LOGPUSH SIEM", s.r14 ? "Observability ON" : "Blind Edge Logs", s.r14) +
+        '<rect x="16" y="162" width="608" height="36" rx="7" fill="rgba(217,167,90,0.09)" stroke="rgba(217,167,90,0.4)"/>' +
+        '<text x="28" y="184" fill="#D9E1EE" font-size="9.5" font-family="ui-monospace,monospace">Fleet: ' + s.cfReqM + 'M req/day | ' + s.cfWorkers + ' Workers | ' + s.cfStores + ' D1/R2 Stores | Passed: ' + s.passed + '/14 | Score: ' + s.score + '/100</text>' +
+      '</svg>';
+    }
+
+    function auditCf() {
+      const cfReqM = Math.max(0.1, Number(document.getElementById("cfReqM").value) || 1);
+      const cfWorkers = Math.max(1, Number(document.getElementById("cfWorkers").value) || 1);
+      const cfStores = Math.max(1, Number(document.getElementById("cfStores").value) || 1);
+      const cfPosture = document.getElementById("cfPosture").value;
+      const w = document.getElementById("wranglerTxt").value || "";
+      const code = document.getElementById("workerTxt").value || "";
+      const all = w + NL + code;
+
+      const r1 = /workers_dev[ \t]*=[ \t]*false/i.test(w) && /routes[ \t]*=/i.test(w) && cfPosture !== "open_workers_dev";
+      const hasPlainVar = /(TOKEN|SIGNING|BEARER|CREDENTIAL)[A-Z0-9_]*[ \t]*=[ \t]*"[^"]{10,}"/i.test(w) && !/SECRETS_BACKEND/i.test(w);
+      const r2 = !hasPlainVar;
+      const r3 = /\.prepare\([^)]*\)[ \t]*\.bind\(/i.test(code) && !/\.prepare\([^)]*\+/i.test(code);
+      const r4 = !/public_r2_dev[ \t]*=[ \t]*true/i.test(w) && !/r2\.dev/i.test(all);
+      const r5 = /compatibility_date[ \t]*=[ \t]*"202[4-9]-/i.test(w);
+      const cpuMatch = w.match(/cpu_ms[ \t]*=[ \t]*([0-9]+)/i);
+      const r6 = Boolean(cpuMatch && Number(cpuMatch[1]) <= 50);
+      const r7 = /(CF-Access-Jwt-Assertion|crypto\.subtle\.verify|ZeroTrust)/i.test(code);
+      const r8 = /mtls_certificates/i.test(w) && cfPosture === "mtls_waf";
+      const r9 = /(ratelimit|EDGE_RATELIMIT|429)/i.test(all);
+      const r10 = /Content-Security-Policy/i.test(code) && /Strict-Transport-Security/i.test(code) && !/Access-Control-Allow-Origin"[ \t]*:[ \t]*"\*"/i.test(code);
+      const r11 = /time_travel_enabled[ \t]*=[ \t]*true/i.test(w) && /(read_replication|DB_READ)/i.test(w);
+      const r12 = /(ALLOWED_MIME|content-length|httpMetadata)/i.test(code);
+      const r13 = /mode[ \t]*=[ \t]*"smart"/i.test(w) && /\[env\.production\]/i.test(w);
+      const r14 = /\[observability\]/i.test(w) && /enabled[ \t]*=[ \t]*true/i.test(w) && /tail_consumers/i.test(w);
+
+      const rules = [
+        { id: "CFW-01", name: "Disable workers_dev & Bind Custom WAF Route", sev: "CRIT", pass: r1, detail: r1 ? "workers_dev=false enforces custom Cloudflare zone & WAF inspection." : "workers_dev=true or missing route allows attackers to bypass WAF rules." },
+        { id: "CFW-02", name: "Zero Hardcoded Credentials in wrangler.toml [vars]", sev: "CRIT", pass: r2, detail: r2 ? "No hardcoded signing tokens detected inside plaintext [vars]." : "Hardcoded token literal found in [vars]; move to wrangler secret put." },
+        { id: "CFW-03", name: "D1 Parameterized Queries (.prepare().bind())", sev: "CRIT", pass: r3, detail: r3 ? "All D1 statements bind parameters safely without SQL concatenation." : "String concatenation inside env.DB.prepare() exposes D1 SQL injection." },
+        { id: "CFW-04", name: "R2 Private Bucket Gate (Zero Public r2.dev)", sev: "CRIT", pass: r4, detail: r4 ? "R2 bucket remains private behind authenticated Worker logic." : "Public r2.dev exposure detected; disable public_r2_dev immediately." },
+        { id: "CFW-05", name: "Modern Pinned compatibility_date (2024+)", sev: "HIGH", pass: r5, detail: r5 ? "Recent compatibility_date locks modern V8 isolate security patches." : "Stale compatibility_date (<2024) misses runtime isolation hardening." },
+        { id: "CFW-06", name: "Bounded Worker CPU Limit ([limits] cpu_ms <= 50)", sev: "HIGH", pass: r6, detail: r6 ? "CPU ceiling caps ReDoS / algorithmic billing spikes per invocation." : "Missing [limits] cpu_ms <= 50 exposes account to CPU exhaustion." },
+        { id: "CFW-07", name: "Inbound Zero-Trust JWT / SubtleCrypto Signature Auth", sev: "HIGH", pass: r7, detail: r7 ? "Edge verifies CF-Access JWT or WebCrypto HMAC before data access." : "Worker lacks inbound Zero-Trust JWT or cryptographic signature check." },
+        { id: "CFW-08", name: "Origin mTLS Certificate Binding ([[mtls_certificates]])", sev: "HIGH", pass: r8, detail: r8 ? "Client certificate mTLS secures Worker-to-origin upstream calls." : "No [[mtls_certificates]] binding or non-mTLS perimeter mode selected." },
+        { id: "CFW-09", name: "Edge Rate Limiting Binding (429 Guard)", sev: "HIGH", pass: r9, detail: r9 ? "Per-IP / per-tenant edge rate limiting blocks credential stuffing." : "Missing Cloudflare Rate Limiting binding or HTTP 429 enforcement." },
+        { id: "CFW-10", name: "Strict CSP, HSTS & Non-Wildcard CORS Headers", sev: "HIGH", pass: r10, detail: r10 ? "Strict CSP, HSTS, and explicit CORS origin lock down browser clients." : "Wildcard CORS or missing CSP/HSTS headers weaken response isolation." },
+        { id: "CFW-11", name: "D1 Time Travel Recovery & Read-Replica Separation", sev: "MED", pass: r11, detail: r11 ? "D1 Time Travel and read replication protect availability & recovery." : "Enable D1 time_travel_enabled and separate read-replica bindings." },
+        { id: "CFW-12", name: "R2 Object Size Cap & MIME Allowlist Validation", sev: "MED", pass: r12, detail: r12 ? "Upload handler enforces byte ceiling and strict MIME allowlist." : "Unvalidated R2 .put() allows arbitrary oversized or executable uploads." },
+        { id: "CFW-13", name: "Smart Placement & Isolated [env.production]", sev: "MED", pass: r13, detail: r13 ? "Smart Placement and isolated production env block staging bleed." : "Configure [placement] mode='smart' and explicit [env.production]." },
+        { id: "CFW-14", name: "Observability Logs & SIEM tail_consumers", sev: "MED", pass: r14, detail: r14 ? "Structured Worker logs stream to tail_consumers for SIEM forensics." : "Enable [observability] and tail_consumers for edge incident visibility." }
+      ];
+
+      const passed = rules.filter(r => r.pass).length;
+      const critFail = rules.filter(r => !r.pass && r.sev === "CRIT").length;
+      const score = Math.round((passed / rules.length) * 100);
+      const dataOk = r3 && r4 && r12;
+      const edgeOk = r1 && r7 && r9;
+      const blast = score >= 86 ? "CONTAINED" : score >= 55 ? "MEDIUM" : "CRITICAL";
+
+      document.getElementById("cfPill").textContent = passed + "/14 passed";
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiPassSub").textContent = passed + " / 14 passed";
+      document.getElementById("kpiData").textContent = dataOk ? "LOCKED" : "EXPOSED";
+      document.getElementById("kpiData").style.color = dataOk ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiDataSub").textContent = r3 ? (r4 ? "D1 Bind + R2 Private" : "R2 Public Exposure") : "D1 SQLi Risk";
+      document.getElementById("kpiEdge").textContent = edgeOk ? "WAF LOCKED" : "BYPASS RISK";
+      document.getElementById("kpiEdge").style.color = edgeOk ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiEdgeSub").textContent = r1 ? "workers_dev=false" : "workers_dev exposed";
+      document.getElementById("kpiBlast").textContent = blast;
+      document.getElementById("kpiBlast").style.color = blast === "CONTAINED" ? "var(--emerald)" : blast === "MEDIUM" ? "var(--amber)" : "var(--rose)";
+      document.getElementById("kpiReqSub").textContent = cfReqM + "M req/day";
+
+      const badge = document.getElementById("cfBadge");
+      if (critFail > 0 || score < 55) {
+        badge.className = "badge b-crit";
+        badge.textContent = "CRITICAL EDGE EXPOSURE";
+      } else if (score < 86) {
+        badge.className = "badge b-med";
+        badge.textContent = "SERVERLESS POLICY DRIFT";
+      } else {
+        badge.className = "badge b-pass";
+        badge.textContent = "ZERO-TRUST EDGE GOLD";
+      }
+
+      document.getElementById("cfBody").innerHTML = rules.map(r => {
+        const cls = r.pass ? "b-pass" : r.sev === "CRIT" ? "b-crit" : r.sev === "HIGH" ? "b-high" : "b-med";
+        return "<tr><td><strong>" + r.id + "</strong> &middot; " + esc(r.name) + "</td><td><span class='badge " + cls + "'>" + (r.pass ? "PASS" : r.sev + " FAIL") + "</span></td><td>" + esc(r.detail) + "</td></tr>";
+      }).join("");
+
+      document.getElementById("cfSvg").innerHTML = renderCfSvg({
+        r1, r2, r3, r4, r6, r7, r8, r9, r10, r11, r12, r14,
+        cfReqM, cfWorkers, cfStores, passed, score
+      });
+
+      lastCf = { score, passed, critFail, blast, cfReqM, cfWorkers, cfStores, cfPosture, rules };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadCfMd() {
+      if (!lastCf) return;
+      const lines = [
+        "# Cloudflare Workers, D1, R2 & wrangler.toml 14-Rule Security Audit",
+        "",
+        "- Score: " + lastCf.score + "/100 (" + lastCf.passed + "/14 passed) | Blast Surface: " + lastCf.blast,
+        "- Edge Fleet: " + lastCf.cfReqM + "M req/day | " + lastCf.cfWorkers + " Workers | " + lastCf.cfStores + " D1/R2 Stores",
+        "",
+        "| Rule | Status | Severity | Detail |",
+        "|---|---|---|---|"
+      ];
+      lastCf.rules.forEach(r => lines.push("| " + r.id + " " + r.name + " | " + (r.pass ? "PASS" : "FAIL") + " | " + r.sev + " | " + r.detail + " |"));
+      downloadBlob("cloudflare_workers_d1_r2_audit.md", lines.join(NL), "text/markdown");
+      showToast("Exported Cloudflare Audit (.md)");
+    }
+
+    function downloadCfCsv() {
+      if (!lastCf) return;
+      const rows = ["rule_id,control,status,severity,detail"];
+      lastCf.rules.forEach(r => rows.push([r.id, '"' + r.name + '"', r.pass ? "PASS" : "FAIL", r.sev, '"' + r.detail.replace(/"/g, '""') + '"'].join(",")));
+      downloadBlob("cloudflare_workers_d1_r2_matrix.csv", rows.join(NL), "text/csv");
+      showToast("Exported Rule Matrix (.csv)");
+    }
+
+    function downloadCfToml() {
+      downloadBlob("wrangler.gold.toml", PRESETS.cloudflare_zero_trust_gold.wranglerTxt, "text/plain");
+      showToast("Exported Gold wrangler.toml");
+    }
+
+    function copyCfToml() {
+      const txt = PRESETS.cloudflare_zero_trust_gold.wranglerTxt;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("Copied Gold wrangler.toml"));
+      } else {
+        showToast("Gold wrangler.toml ready");
+      }
+    }
+
+    loadPreset("exposed_workers_dev_sqli", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

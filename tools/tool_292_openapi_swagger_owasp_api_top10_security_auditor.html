@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline OpenAPI 3.1 / Swagger vs OWASP API Security Top 10 (2023) 12-Rule Auditor — Laabe Studio</title>
+  <meta name="description" content="100% offline OpenAPI 3.1 and Swagger YAML/JSON security auditor aligned to OWASP API Security Top 10 (2023) checking BOLA, BOPLA, broken auth, 429 rate limits, BFLA, SSRF, and RFC 9457 with SVG Defense Matrix.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline OpenAPI 3.1 vs OWASP API Security Top 10 (2023) Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit OpenAPI 3.1/Swagger contracts for BOLA, BOPLA, rate limits, SSRF, and admin scope gaps 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline OpenAPI 3.1 Swagger vs OWASP API Security Top 10 2023 12-Rule Security Auditor",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How does OpenAPI 3.1 help prevent OWASP API3:2023 BOPLA / Mass Assignment?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Setting additionalProperties: false on request schemas and marking privileged attributes such as balance or role as readOnly: true lets API gateways reject unexpected JSON fields before they reach backend ORM binders."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why check both UUID identifiers and explicit ownership rules for API1:2023 BOLA?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Replacing sequential integers with UUIDs stops trivial enumeration, while explicit object-level ownership policies (matching tenant or subject claims from the verified JWT) prevent unauthorized access even if an ID leaks."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this OpenAPI OWASP auditor upload API specifications to any server?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All 12 OWASP API Top 10 checks, SVG shield rendering, and YAML/Markdown/CSV exports execute 100% locally in your browser."
+      }
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .pill-milestone { background: linear-gradient(135deg, rgba(243, 207, 138, 0.28), rgba(217, 167, 90, 0.14)); border-color: rgba(243, 207, 138, 0.78); color: #FDE6B0; box-shadow: 0 0 18px rgba(217, 167, 90, 0.25); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card.gold-glow { border-color: rgba(243, 207, 138, 0.42); box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42), 0 0 28px rgba(217, 167, 90, 0.12); }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 120px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .slider-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; }
+    .slider-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 11.6px; }
+    input[type="range"] { width: 100%; accent-color: #D9A75A; cursor: pointer; }
+
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 292 Tools</a>
+        <a href="./tool_291_sqlite_wal_pragma_concurrency_tuner_calculator.html">Tool 291: SQLite WAL Tuner</a>
+        <a href="./tool_285_cloudflare_workers_d1_r2_wrangler_security_auditor.html">Tool 285: Cloudflare Workers</a>
+        <a href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=nav&utm_campaign=openapi_owasp_ls112_ls130#products" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-130 500-Seat Vault ($999) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 292 &middot; 73&times;4 Matrix (v73.0) &middot; OpenAPI 3.1 &amp; OWASP API Top 10</span>
+        <span class="pill pill-privacy">12-Rule BOLA / BOPLA / Rate-Limit / SSRF Audit &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline OpenAPI 3.1 / Swagger vs <code>OWASP API Security Top 10 (2023)</code> 12-Rule BOLA, BOPLA, Rate-Limit &amp; Auth Auditor</h1>
+      <p>Audit REST OpenAPI 3.1 / Swagger specifications (YAML or JSON) against all <strong>OWASP API Security Top 10 (2023)</strong> failure classes &mdash; catching <strong>API1 BOLA</strong> sequential IDs, <strong>API2 Broken Auth</strong> (<code>security: []</code>), <strong>API3 BOPLA</strong> mass-assignment (missing <code>additionalProperties: false</code>), <strong>API4 missing 429 rate limits</strong>, <strong>API5 open admin routes</strong>, and <strong>API7 webhook SSRF</strong> on an interactive <strong>SVG OWASP API Defense Matrix</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud API Contract Privacy:</strong> Proprietary OpenAPI/Swagger specs, internal routes, and gateway rate-limit policies remain 100% inside local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">OWASP API1-API10 (2023) &middot; 12 RULES &middot; OPENAPI 3.1 &middot; SVG DEFENSE MATRIX</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">OpenAPI Security Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('bola_unauthenticated_openapi_critical', this)">Exposed BOLA + Open /admin + No Rate Limits + Plaintext HTTP (Critical)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('partial_oauth_missing_bopla_ssrf_drift', this)">HTTPS + OAuth2 Only &mdash; Missing BOPLA Strictness, SSRF Guard &amp; RFC 9457 (Drift)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('owasp_api_top10_31_zero_trust_gold', this)">Hardened OpenAPI 3.1: UUID BOLA + OAuth2 Scopes + 429 + SSRF Allowlist (Gold)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. API Fleet Profile, OpenAPI 3.1 Spec &amp; Gateway Policy</span>
+            <span id="apiPill" class="mono" style="font-size:11px;color:var(--gold-400);">0/12 passed</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="apiEndpoints">Total API Operations / Routes</label>
+              <input id="apiEndpoints" type="number" min="1" max="5000" step="5" value="84" oninput="auditApi()">
+            </div>
+            <div>
+              <label class="field-lbl" for="apiClients">External Partner / Client Apps</label>
+              <input id="apiClients" type="number" min="1" max="10000" step="5" value="45" oninput="auditApi()">
+            </div>
+            <div>
+              <label class="field-lbl" for="apiCallsM">Daily API Requests (Millions)</label>
+              <input id="apiCallsM" type="number" min="0.1" max="5000" step="1" value="24" oninput="auditApi()">
+            </div>
+            <div>
+              <label class="field-lbl" for="apiGateway">Edge API Gateway Layer</label>
+              <select id="apiGateway" onchange="auditApi()">
+                <option value="cloudflare_waf">Cloudflare API Shield + Schema Validation</option>
+                <option value="kong_envoy">Kong / Envoy Gateway + JWT Guard</option>
+                <option value="direct_origin">Direct Origin Exposure (No Gateway)</option>
+              </select>
+            </div>
+          </div>
+          <label class="field-lbl" for="specTxt">OpenAPI 3.1 / Swagger Specification (YAML or JSON)</label>
+          <textarea id="specTxt" spellcheck="false" oninput="auditApi()" style="min-height:175px;margin-bottom:10px;"></textarea>
+          <label class="field-lbl" for="gwTxt">API Gateway Rate-Limit, CORS &amp; Upstream Timeout Policy</label>
+          <textarea id="gwTxt" spellcheck="false" oninput="auditApi()" style="min-height:115px;"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="downloadApiMd()">Export OWASP Audit (.md)</button>
+            <button type="button" class="btn" onclick="downloadApiCsv()">Export Matrix (.csv)</button>
+            <button type="button" class="btn" onclick="downloadApiYaml()">Export Hardened OpenAPI (.yaml)</button>
+            <button type="button" class="btn" onclick="copyApiYaml()">Copy Hardened Spec</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. OWASP API Top 10 (2023) Defense Shield &amp; 12-Rule Verdict</span>
+            <span id="apiBadge" class="badge b-crit">CRITICAL OWASP API EXPOSURE</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">OWASP Score</div>
+              <div class="kpi-val" id="kpiScore">0/100</div>
+              <div class="kpi-sub" id="kpiPassSub">0 / 12 passed</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">BOLA / BOPLA</div>
+              <div class="kpi-val" id="kpiBola" style="color:var(--rose);font-size:13.5px;">VULNERABLE</div>
+              <div class="kpi-sub" id="kpiBolaSub">API1 + API3</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Auth / Rate Limit</div>
+              <div class="kpi-val" id="kpiAuth" style="color:var(--rose);font-size:13.5px;">OPEN</div>
+              <div class="kpi-sub" id="kpiRateSub">API2 + API4</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Spec Hygiene</div>
+              <div class="kpi-val" id="kpiSpec" style="color:var(--sky);font-size:13.5px;">LEGACY</div>
+              <div class="kpi-sub" id="kpiCallsSub">0M req/day</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="apiSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule &amp; OWASP API Top 10 (2023) Control</th>
+                  <th>Status</th>
+                  <th>Audit Finding &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="apiBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="cta-box">
+      <div>
+        <h2>Enforce Automated OpenAPI 3.1, WAF &amp; OWASP API Top 10 Gates Before Production?</h2>
+        <p>Upgrade to <strong>LS-112 Edge WAF, Headers &amp; OpenAPI OWASP Security Guard</strong> (zero-dependency offline Python CLI validating OpenAPI specs, BOLA/BOPLA schemas, rate-limit headers, and edge WAF contracts) &mdash; or unlock every enterprise CLI in <strong>LS-130 500-Seat Sovereign Master Vault ($999 One-Time)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool292_ls112_ls130#products" target="_blank" rel="noopener noreferrer">Unlock LS-130 500-Seat Vault ($999) &rarr;</a>
+        <a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=cta&utm_campaign=tool292_ls112#products" target="_blank" rel="noopener noreferrer">Explore LS-112 Edge/API Guard</a>
+      </div>
+    </section>
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 292: OpenAPI 3.1 OWASP API Top 10 Auditor &middot; 100% Offline (73&times;4 Matrix v73.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 292 Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    let lastApi = null;
+
+    const PRESETS = {
+      bola_unauthenticated_openapi_critical: {
+        apiEndpoints: 84, apiClients: 45, apiCallsM: 24, apiGateway: "direct_origin",
+        specTxt: [
+          'swagger: "2.0"',
+          'servers:',
+          '  - url: http://legacy-api.example.com/beta',
+          'paths:',
+          '  /admin/accounts/{id}:',
+          '    get:',
+          '      security: []',
+          '      parameters:',
+          '        - name: id',
+          '          in: path',
+          '          schema: { type: integer }',
+          '        - name: limit',
+          '          in: query',
+          '          schema: { type: integer }',
+          '  /webhooks/register:',
+          '    post:',
+          '      requestBody:',
+          '        content:',
+          '          application/json:',
+          '            schema:',
+          '              type: object',
+          '              properties:',
+          '                callbackUrl: { type: string, format: uri }',
+          '                role: { type: string }'
+        ].join(NL),
+        gwTxt: [
+          'cors_allow_origin: "*"',
+          'rate_limit_429_enabled: false',
+          'upstream_timeout_ms: 0',
+          'rfc9457_problem_json: false'
+        ].join(NL)
+      },
+      partial_oauth_missing_bopla_ssrf_drift: {
+        apiEndpoints: 112, apiClients: 68, apiCallsM: 48, apiGateway: "kong_envoy",
+        specTxt: [
+          'openapi: 3.0.3',
+          'servers:',
+          '  - url: https://api.example.com/v1',
+          'security:',
+          '  - bearerAuth: []',
+          'components:',
+          '  securitySchemes:',
+          '    bearerAuth:',
+          '      type: http',
+          '      scheme: bearer',
+          '      bearerFormat: JWT',
+          'paths:',
+          '  /v1/orders/{id}:',
+          '    get:',
+          '      parameters:',
+          '        - name: id',
+          '          in: path',
+          '          schema: { type: string, format: uuid }',
+          '        - name: limit',
+          '          in: query',
+          '          schema: { type: integer, maximum: 100 }',
+          '      responses:',
+          '        "429": { description: Rate limited }',
+          '  /v1/webhooks:',
+          '    post:',
+          '      requestBody:',
+          '        content:',
+          '          application/json:',
+          '            schema:',
+          '              type: object',
+          '              properties:',
+          '                callbackUrl: { type: string, format: uri }'
+        ].join(NL),
+        gwTxt: [
+          'cors_allow_origin: "https://app.example.com"',
+          'rate_limit_429_enabled: true',
+          'upstream_timeout_ms: 3500',
+          'rfc9457_problem_json: false'
+        ].join(NL)
+      },
+      owasp_api_top10_31_zero_trust_gold: {
+        apiEndpoints: 140, apiClients: 95, apiCallsM: 110, apiGateway: "cloudflare_waf",
+        specTxt: [
+          'openapi: 3.1.0',
+          'servers:',
+          '  - url: https://api.laabe.example/v2',
+          'security:',
+          '  - oauth2: ["orders:read", "orders:write"]',
+          'components:',
+          '  securitySchemes:',
+          '    oauth2:',
+          '      type: oauth2',
+          '      flows:',
+          '        clientCredentials:',
+          '          tokenUrl: https://auth.laabe.example/oauth2/token',
+          '          scopes: { "orders:read": "Read orders", "admin:audit": "Admin audit" }',
+          '  schemas:',
+          '    OrderUpdate:',
+          '      type: object',
+          '      additionalProperties: false',
+          '      properties:',
+          '        note: { type: string, maxLength: 240, pattern: "^[a-zA-Z0-9 _.-]+$" }',
+          '        balance: { type: number, readOnly: true }',
+          '    ProblemDetails:',
+          '      description: RFC 9457 application/problem+json',
+          'paths:',
+          '  /v2/orders/{id}:',
+          '    get:',
+          '      x-bola-ownership: tenant_id_eq_jwt_sub',
+          '      parameters:',
+          '        - name: id',
+          '          in: path',
+          '          schema: { type: string, format: uuid }',
+          '        - name: limit',
+          '          in: query',
+          '          schema: { type: integer, maximum: 50 }',
+          '      responses:',
+          '        "429":',
+          '          headers: { X-RateLimit-Limit: {}, Retry-After: {} }',
+          '  /v2/checkout:',
+          '    post:',
+          '      parameters:',
+          '        - name: Idempotency-Key',
+          '          in: header',
+          '          required: true',
+          '  /v2/admin/audit:',
+          '    get:',
+          '      x-required-role: admin',
+          '      security:',
+          '        - oauth2: ["admin:audit"]',
+          '  /v2/webhooks:',
+          '    post:',
+          '      x-ssrf-allowlist: "hooks.partner.example"',
+          '      requestBody:',
+          '        content:',
+          '          application/json:',
+          '            schema:',
+          '              type: object',
+          '              additionalProperties: false',
+          '              properties:',
+          '                callbackUrl: { type: string, format: uri, maxLength: 256, pattern: "^https://hooks[.]partner[.]example/" }'
+        ].join(NL),
+        gwTxt: [
+          'cors_allow_origin: "https://app.laabe.example"',
+          'rate_limit_429_enabled: true',
+          'upstream_timeout_ms: 2500',
+          'max_items_and_payload_kb: 256',
+          'request_correlation_header: "X-Request-ID"',
+          'rfc9457_problem_json: true',
+          'sunset_deprecation_headers: true'
+        ].join(NL)
+      }
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2300);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("apiEndpoints").value = p.apiEndpoints;
+      document.getElementById("apiClients").value = p.apiClients;
+      document.getElementById("apiCallsM").value = p.apiCallsM;
+      document.getElementById("apiGateway").value = p.apiGateway;
+      document.getElementById("specTxt").value = p.specTxt;
+      document.getElementById("gwTxt").value = p.gwTxt;
+      auditApi();
+    }
+
+    function renderApiSvg(rules, score, gw, callsM) {
+      let cells = "";
+      rules.forEach((r, idx) => {
+        const col = idx % 4;
+        const row = Math.floor(idx / 4);
+        const x = 14 + col * 155;
+        const y = 34 + row * 46;
+        const st = r.pass ? "#4ADE80" : (r.sev === "CRIT" ? "#F87171" : "#FBBF24");
+        const bg = r.pass ? "rgba(74,222,128,0.14)" : (r.sev === "CRIT" ? "rgba(248,113,113,0.16)" : "rgba(251,191,36,0.14)");
+        cells +=
+          '<rect x="' + x + '" y="' + y + '" width="147" height="38" rx="7" fill="' + bg + '" stroke="' + st + '" stroke-width="1.4"/>' +
+          '<text x="' + (x + 8) + '" y="' + (y + 15) + '" fill="#F5F7FA" font-size="8.8" font-weight="700" font-family="ui-monospace,monospace">' + esc(r.tag) + '</text>' +
+          '<text x="' + (x + 8) + '" y="' + (y + 29) + '" fill="' + st + '" font-size="8.2" font-family="ui-monospace,monospace">' + (r.pass ? "PASS" : r.sev + " FAIL") + ' &middot; ' + esc(r.short) + '</text>';
+      });
+
+      return '<svg viewBox="0 0 640 208" width="100%" role="img" aria-label="OWASP API Security Top 10 2023 Defense Matrix">' +
+        '<rect width="640" height="208" rx="8" fill="#0B1017"/>' +
+        '<text x="14" y="19" fill="#F3CF8A" font-size="10.8" font-weight="700" font-family="ui-monospace,monospace">OWASP API SECURITY TOP 10 (2023) &amp; OPENAPI 3.1 DEFENSE SHIELD</text>' +
+        cells +
+        '<text x="14" y="195" fill="#A6B0C2" font-size="9.1" font-family="ui-monospace,monospace">OWASP Score: ' + score + '/100 | Gateway: ' + esc(gw.toUpperCase()) + ' | Traffic: ' + callsM + 'M calls/day</text>' +
+      '</svg>';
+    }
+
+    function auditApi() {
+      const apiEndpoints = Math.max(1, Number(document.getElementById("apiEndpoints").value) || 1);
+      const apiClients = Math.max(1, Number(document.getElementById("apiClients").value) || 1);
+      const apiCallsM = Math.max(0.1, Number(document.getElementById("apiCallsM").value) || 1);
+      const apiGateway = document.getElementById("apiGateway").value;
+      const spec = document.getElementById("specTxt").value || "";
+      const gw = document.getElementById("gwTxt").value || "";
+      const all = spec + NL + gw;
+
+      const r1 = /format[ \t]*:[ \t]*uuid/i.test(spec) && /(x-bola-ownership|x-tenant-scope)/i.test(spec);
+      const r2 = /(bearerAuth|oauth2|openIdConnect)/i.test(spec) && !/security[ \t]*:[ \t]*\[\]/i.test(spec);
+      const r3 = /additionalProperties[ \t]*:[ \t]*false/i.test(spec) && /readOnly[ \t]*:[ \t]*true/i.test(spec);
+      const r4 = /(429|X-RateLimit-Limit)/i.test(spec) && /maximum[ \t]*:[ \t]*[0-9]+/i.test(spec) && /rate_limit_429_enabled[ \t]*:[ \t]*true/i.test(gw);
+      const hasAdmin = /\/admin/i.test(spec);
+      const r5 = !hasAdmin || (/(x-required-role[ \t]*:[ \t]*admin|admin:audit)/i.test(spec) && !/security[ \t]*:[ \t]*\[\]/i.test(spec));
+      const r6 = /Idempotency-Key/i.test(spec);
+      const r7 = /x-ssrf-allowlist/i.test(spec) && /pattern[ \t]*:/i.test(spec);
+      const r8 = /https:[/][/]/i.test(spec) && !/url[ \t]*:[ \t]*http:[/][/]/i.test(spec) && !/cors_allow_origin[ \t]*:[ \t]*"\*"/i.test(gw);
+      const r9 = /openapi[ \t]*:[ \t]*3\.[01]/i.test(spec) && /\/v[1-9]\//i.test(spec) && !/\/beta/i.test(spec);
+      const tM = gw.match(/upstream_timeout_ms[ \t]*:[ \t]*([0-9]+)/i);
+      const r10 = Boolean(tM && Number(tM[1]) > 0 && Number(tM[1]) <= 5000) && /(max_items_and_payload_kb|maxLength)/i.test(all);
+      const r11 = /maxLength[ \t]*:[ \t]*[0-9]+/i.test(spec) && /pattern[ \t]*:/i.test(spec) && /application\/json/i.test(spec);
+      const r12 = (/rfc9457_problem_json[ \t]*:[ \t]*true/i.test(gw) || /problem\+json/i.test(spec)) && /X-Request-ID/i.test(all);
+
+      const rules = [
+        { id: "API-01", tag: "API1 BOLA", short: "UUID+Owner", name: "API1:2023 BOLA — UUID Identifiers & Tenant Ownership", sev: "CRIT", pass: r1, detail: r1 ? "Non-sequential UUIDs and explicit tenant ownership guard protect {id} paths." : "Predictable integer IDs or missing x-bola-ownership expose object hijacking." },
+        { id: "API-02", tag: "API2 AUTH", short: "OAuth2/JWT", name: "API2:2023 Broken Auth — Enforced OAuth2/Bearer Security", sev: "CRIT", pass: r2, detail: r2 ? "Global OAuth2/JWT auth enforced with zero empty security: [] bypasses." : "Empty security: [] override or missing bearer/OAuth2 scheme leaves routes open." },
+        { id: "API-03", tag: "API3 BOPLA", short: "StrictObj", name: "API3:2023 BOPLA — additionalProperties: false & readOnly", sev: "CRIT", pass: r3, detail: r3 ? "Strict schemas reject unexpected JSON keys and protect readOnly fields." : "Missing additionalProperties: false or readOnly exposes mass assignment." },
+        { id: "API-04", tag: "API4 RATE", short: "429+MaxCap", name: "API4:2023 Resource Consumption — 429 & Pagination Caps", sev: "CRIT", pass: r4, detail: r4 ? "HTTP 429 headers and bounded maximum page sizes block scraping & DoS." : "Missing 429 responses or unbounded pagination limit risks resource exhaustion." },
+        { id: "API-05", tag: "API5 BFLA", short: "AdminScope", name: "API5:2023 BFLA — Scoped Admin Function Authorization", sev: "CRIT", pass: r5, detail: r5 ? "Privileged /admin operations enforce explicit admin scope/role claims." : "Unprotected /admin route lacks scoped role authorization." },
+        { id: "API-06", tag: "API6 FLOW", short: "Idempotent", name: "API6:2023 Business Flow — Idempotency-Key Protection", sev: "HIGH", pass: r6, detail: r6 ? "Idempotency-Key header prevents replay and duplicate checkout abuse." : "Add mandatory Idempotency-Key header on state-changing business flows." },
+        { id: "API-07", tag: "API7 SSRF", short: "URI Allow", name: "API7:2023 SSRF — Webhook Callback URI Allowlist", sev: "HIGH", pass: r7, detail: r7 ? "Webhook URI fields enforce strict host pattern & x-ssrf-allowlist." : "Unrestricted format: uri webhook allows SSRF to cloud metadata endpoints." },
+        { id: "API-08", tag: "API8 MISC", short: "HTTPS+CORS", name: "API8:2023 Misconfiguration — HTTPS Servers & Strict CORS", sev: "HIGH", pass: r8, detail: r8 ? "HTTPS-only origins and explicit CORS allowlist enforced." : "Plaintext HTTP server URL or wildcard CORS '*' weakens transport boundary." },
+        { id: "API-09", tag: "API9 INV", short: "OpenAPI3.1", name: "API9:2023 Inventory — Versioned OpenAPI 3.x (Zero Shadow)", sev: "HIGH", pass: r9, detail: r9 ? "Versioned /v1 or /v2 OpenAPI 3.x contract with no shadow /beta route." : "Legacy Swagger 2.0 or unversioned /beta shadow endpoint detected." },
+        { id: "API-10", tag: "API10 CONS", short: "TimeoutCap", name: "API10:2023 Unsafe Consumption — Timeout & Payload Caps", sev: "HIGH", pass: r10, detail: r10 ? "Upstream timeout <=5000ms and payload size caps bound downstream blast." : "Missing upstream_timeout_ms <=5000 or payload size ceiling." },
+        { id: "API-11", tag: "INPUT", short: "MaxLen+Reg", name: "Strict String maxLength, Regex Pattern & JSON Content-Type", sev: "MED", pass: r11, detail: r11 ? "Input strings enforce maxLength and character allowlist regex." : "Add maxLength and pattern constraints to prevent oversized payload injection." },
+        { id: "API-12", tag: "RFC 9457", short: "Problem+ID", name: "RFC 9457 Problem Details & X-Request-ID Correlation", sev: "MED", pass: r12, detail: r12 ? "Standardized application/problem+json hides stack traces with correlation ID." : "Enable RFC 9457 error schemas and X-Request-ID audit traceability." }
+      ];
+
+      const passed = rules.filter(r => r.pass).length;
+      const critFail = rules.filter(r => !r.pass && r.sev === "CRIT").length;
+      const score = Math.round((passed / rules.length) * 100);
+
+      document.getElementById("apiPill").textContent = passed + "/12 passed";
+      document.getElementById("kpiScore").textContent = score + "/100";
+      document.getElementById("kpiPassSub").textContent = passed + " / 12 passed";
+      document.getElementById("kpiBola").textContent = (r1 && r3) ? "SHIELDED" : "VULNERABLE";
+      document.getElementById("kpiBola").style.color = (r1 && r3) ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiBolaSub").textContent = (r1 ? "BOLA OK" : "BOLA Risk") + " / " + (r3 ? "BOPLA OK" : "BOPLA Risk");
+      document.getElementById("kpiAuth").textContent = (r2 && r4) ? "GATED" : "EXPOSED";
+      document.getElementById("kpiAuth").style.color = (r2 && r4) ? "var(--emerald)" : "var(--rose)";
+      document.getElementById("kpiRateSub").textContent = (r2 ? "Auth OK" : "Open Auth") + " / " + (r4 ? "429 ON" : "No 429");
+      document.getElementById("kpiSpec").textContent = r9 ? "OPENAPI 3.x" : "LEGACY";
+      document.getElementById("kpiSpec").style.color = r9 ? "var(--emerald)" : "var(--amber)";
+      document.getElementById("kpiCallsSub").textContent = apiCallsM + "M calls/day";
+
+      const badge = document.getElementById("apiBadge");
+      if (critFail > 0 || score < 55) {
+        badge.className = "badge b-crit";
+        badge.textContent = "CRITICAL OWASP API EXPOSURE";
+      } else if (score < 86) {
+        badge.className = "badge b-med";
+        badge.textContent = "API CONTRACT HARDENING DRIFT";
+      } else {
+        badge.className = "badge b-pass";
+        badge.textContent = "OWASP API TOP 10 GOLD";
+      }
+
+      document.getElementById("apiBody").innerHTML = rules.map(r => {
+        const cls = r.pass ? "b-pass" : r.sev === "CRIT" ? "b-crit" : r.sev === "HIGH" ? "b-high" : "b-med";
+        return "<tr><td><strong>" + r.id + "</strong> &middot; " + esc(r.name) + "</td><td><span class='badge " + cls + "'>" + (r.pass ? "PASS" : r.sev + " FAIL") + "</span></td><td>" + esc(r.detail) + "</td></tr>";
+      }).join("");
+
+      document.getElementById("apiSvg").innerHTML = renderApiSvg(rules, score, apiGateway, apiCallsM);
+      lastApi = { score, passed, critFail, apiEndpoints, apiClients, apiCallsM, apiGateway, rules };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadApiMd() {
+      if (!lastApi) return;
+      const lines = [
+        "# OpenAPI 3.1 vs OWASP API Security Top 10 (2023) 12-Rule Audit",
+        "",
+        "- Score: " + lastApi.score + "/100 (" + lastApi.passed + "/12 passed) | Gateway: " + lastApi.apiGateway,
+        "- API Fleet: " + lastApi.apiEndpoints + " routes | " + lastApi.apiClients + " clients | " + lastApi.apiCallsM + "M req/day",
+        "",
+        "| Rule | Status | Severity | Detail |",
+        "|---|---|---|---|"
+      ];
+      lastApi.rules.forEach(r => lines.push("| " + r.id + " " + r.name + " | " + (r.pass ? "PASS" : "FAIL") + " | " + r.sev + " | " + r.detail + " |"));
+      downloadBlob("openapi_owasp_top10_audit.md", lines.join(NL), "text/markdown");
+      showToast("Exported OWASP API Audit (.md)");
+    }
+
+    function downloadApiCsv() {
+      if (!lastApi) return;
+      const rows = ["rule_id,control,status,severity,detail"];
+      lastApi.rules.forEach(r => rows.push([r.id, '"' + r.name + '"', r.pass ? "PASS" : "FAIL", r.sev, '"' + r.detail.replace(/"/g, '""') + '"'].join(",")));
+      downloadBlob("openapi_owasp_top10_matrix.csv", rows.join(NL), "text/csv");
+      showToast("Exported Rule Matrix (.csv)");
+    }
+
+    function downloadApiYaml() {
+      downloadBlob("openapi_31_owasp_gold.yaml", PRESETS.owasp_api_top10_31_zero_trust_gold.specTxt, "text/yaml");
+      showToast("Exported Hardened OpenAPI 3.1 (.yaml)");
+    }
+
+    function copyApiYaml() {
+      const txt = PRESETS.owasp_api_top10_31_zero_trust_gold.specTxt;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("Copied Hardened OpenAPI 3.1 Spec"));
+      } else {
+        showToast("Hardened OpenAPI 3.1 Spec ready");
+      }
+    }
+
+    loadPreset("bola_unauthenticated_openapi_critical", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>
