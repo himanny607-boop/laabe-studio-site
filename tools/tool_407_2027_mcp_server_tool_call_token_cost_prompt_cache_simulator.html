@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2027 MCP Server Tool-Call Token Cost & Prompt Cache Simulator — Laabe Studio</title>
+  <meta name="description" content="100% offline 2027 Model Context Protocol (MCP) server tool-call token cost, JSON schema bloat, multi-turn replay, and prompt caching ROI simulator.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="2027 MCP Server Tool-Call Token Cost & Prompt Cache Simulator — Laabe Studio">
+  <meta property="og:description" content="Simulate MCP server JSON schema token overhead, multi-turn history replay, and prompt cache hit savings across agent sessions — 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "2027 MCP Server Tool-Call Token Cost & Prompt Cache Simulator",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA;
+      --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .promo-topbar { background: linear-gradient(90deg, rgba(217,167,90,0.22), rgba(20,26,36,0.96) 48%, rgba(74,222,128,0.14)); border-bottom: 1px solid var(--border-gold); padding: 8px 0; font-size: 12.2px; }
+    .promo-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .promo-copy { color: var(--text-primary); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .promo-tag { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; font-weight: 800; font-size: 10.5px; padding: 2px 8px; border-radius: 999px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .promo-links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .promo-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; border: 1px solid var(--border-gold); color: var(--gold-400); background: rgba(217,167,90,0.12); transition: all 0.15s ease; }
+    .promo-btn:hover { background: var(--gold-500); color: #090C11; }
+    .promo-btn.hot { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; }
+    .promo-btn.hot:hover { filter: brightness(1.06); }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.9); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; min-height: 62px; padding: 6px 0; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 15px; font-size: 13.2px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 28px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.96fr 1.04fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus { border-color: var(--border-gold); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 16.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.4px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    th { background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 245px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-sm { padding: 4px 9px; font-size: 11px; }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .sub-head { font-size: 12px; font-weight: 700; color: var(--gold-400); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+  </style>
+</head>
+<body>
+  <div class="promo-topbar">
+    <div class="container promo-inner">
+      <div class="promo-copy">
+        <span class="promo-tag">2027 MCP Engineering Kit</span>
+        <span>Slash MCP agent token bills by 70%+: Grab LS-175 MCP Tool-Cache &amp; Schema Firewall Pro ($29) + Book280!</span>
+      </div>
+      <div class="promo-links">
+        <a class="promo-btn hot" href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer">LS-175 MCP FinOps Kit ($29) &rarr;</a><a class="promo-btn" href="https://www.kobo.com/us/en/search?query=Laabe+Studio" target="_blank" rel="noopener noreferrer">Book280 MCP Architecture (Kobo)</a><a class="promo-btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=tool_407&utm_campaign=tools_suite_v92#products" target="_blank" rel="noopener noreferrer">Stripe Pro Toolkits</a>
+      </div>
+    </div>
+  </div>
+
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 412 Tools</a>
+        <a href="./tool_402_2027_rag_chunk_size_overlap_token_vector_memory_calculator.html">Tool 402: RAG Memory</a><a href="./tool_408_2027_claude_codex_cursor_multi_model_api_spend_watchdog.html">Tool 408: Multi-Model Spend</a><a href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-175 ($29) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 407 &middot; 103&times;4 Matrix (v92.0) &middot; MCP Tool-Call Token &amp; Cache FinOps</span>
+        <span class="pill pill-privacy">Schema Bloat + Prompt Cache SVG &middot; Offline</span>
+      </div>
+      <h1>2027 MCP Server Tool-Call Token Cost & Prompt Cache Simulator</h1>
+      <p>Quantify hidden <strong>MCP server tool-definition token bloat, multi-turn tool payload replay, and prefix prompt-caching ROI</strong> before deploying production AI agents. Audit peak 200k context pressure and export FinOps CSVs &mdash; 100% offline.</p>
+      <div class="privacy-banner">
+        <span><strong>100% Client-Side MCP FinOps Engine:</strong> Zero telemetry, zero prompt uploads. Benchmark tool arrays and cache breakpoints locally.</span>
+        <span class="mono" style="color:var(--emerald);font-size:11.5px;">Laabe Studio v92.0 &middot; Tool 407/412</span>
+      </div>
+    </section>
+
+    <div class="sample-strip">
+      <span class="sample-lbl">Load 2027 MCP Architecture Profile:</span>
+      <button type="button" class="chip-btn active" onclick="loadPreset('coding', this)">IDE Coding Agent (18 MCP Tools)</button>
+      <button type="button" class="chip-btn" onclick="loadPreset('support', this)">Customer Support Agent (8 Tools)</button>
+      <button type="button" class="chip-btn" onclick="loadPreset('swarm', this)">Multi-Agent Research Swarm (36 Tools)</button>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          <span>MCP Tool Schema, Turns &amp; Prompt Cache Inputs</span>
+          <span class="badge b-pass" id="cacheBadge">CACHE OPTIMAL</span>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label class="field-lbl" for="toolCount">Connected MCP Tools Count</label>
+            <input type="number" id="toolCount" value="18" min="1" max="200" step="1" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="schemaTok">Avg JSON Schema Tokens / Tool</label>
+            <input type="number" id="schemaTok" value="420" min="50" max="4000" step="20" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="turnsSess">Avg Tool-Call Turns / Session</label>
+            <input type="number" id="turnsSess" value="10" min="1" max="80" step="1" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="dailySess">Daily Active Agent Sessions</label>
+            <input type="number" id="dailySess" value="220" min="1" max="100000" step="10" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="payloadTok">Avg Tool Output Payload (Tokens/Turn)</label>
+            <input type="number" id="payloadTok" value="1400" min="50" max="50000" step="50" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="outTok">Avg Model Output (Tokens/Turn)</label>
+            <input type="number" id="outTok" value="450" min="20" max="16000" step="25" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="inPrice">Uncached Input Price ($ / 1M tok)</label>
+            <input type="number" id="inPrice" value="3.00" min="0.05" max="60" step="0.1" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="cachePrice">Cached Input Read Price ($ / 1M tok)</label>
+            <input type="number" id="cachePrice" value="0.30" min="0.01" max="20" step="0.05" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="outPrice">Output Token Price ($ / 1M tok)</label>
+            <input type="number" id="outPrice" value="15.00" min="0.1" max="120" step="0.5" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="cacheHit">Prefix Prompt Cache Hit Ratio (%)</label>
+            <input type="number" id="cacheHit" value="84" min="0" max="98" step="2" oninput="recalc()">
+          </div>
+        </div>
+
+        <div class="sub-head">Per-Session &amp; Monthly MCP Token Breakdown</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Cost Driver</th>
+                <th>Tokens / Sess</th>
+                <th>Uncached / Mo</th>
+                <th>Cached / Mo</th>
+              </tr>
+            </thead>
+            <tbody id="mcpTbody"></tbody>
+          </table>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-sm" onclick="copyBrief()">Copy MCP FinOps Config (MD)</button>
+          <button type="button" class="btn btn-sm" onclick="downloadCsv()">Export MCP Cost CSV</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="kpi-grid">
+          <div class="kpi gold">
+            <div class="kpi-lbl">Cached Monthly Spend</div>
+            <div class="kpi-val" id="kCachedMo">$0/mo</div>
+            <div class="kpi-sub" id="kPerSess">$0.000 / session</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">Uncached Baseline</div>
+            <div class="kpi-val" id="kUncachedMo" style="color:var(--rose);">$0/mo</div>
+            <div class="kpi-sub" id="kSchemaPct">Schema bloat: 0%</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">Annual Cache Savings</div>
+            <div class="kpi-val" id="kSaveYr" style="color:var(--emerald);">$0/yr</div>
+            <div class="kpi-sub" id="kSavePct">0% spend cut</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">Peak Context Size</div>
+            <div class="kpi-val" id="kPeakCtx" style="color:var(--sky);">0k</div>
+            <div class="kpi-sub" id="kCtxPct">of 200k window</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Uncached vs Prompt-Cached MCP Spend &amp; Token Share (SVG)</span>
+            <span class="mono" style="font-size:11px;color:var(--text-muted);" id="svgMeta">MCP Schema FinOps</span>
+          </div>
+          <div class="svg-wrap" id="chartWrap"></div>
+          <div class="sub-head">MCP Tool Deferral &amp; Cache-Breakpoint Blueprint</div>
+          <pre class="code-box" id="briefBox"></pre>
+        </div>
+      </div>
+    </div>
+
+    <section class="cta-box">
+      <div>
+        <h2>Ship Production MCP Servers With Hard Token Ceilings</h2>
+        <p>Upgrade to <strong>LS-175 Production MCP Server Tool-Cache, Schema Compressor &amp; Firewall CLI ($29)</strong> + <strong>Book280 The 2027 MCP Production Engineering &amp; Agent FinOps Handbook</strong>.</p>
+      </div>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer">Get LS-175 MCP Kit ($29) &rarr;</a><a class="btn" href="https://www.kobo.com/us/en/search?query=Laabe+Studio" target="_blank" rel="noopener noreferrer">Read Book280 (Kobo)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 407 / 412 (103&times;4 Matrix v92.0) &middot; 100% Offline.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 412 Free Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      coding: { toolCount: 18, schemaTok: 420, turnsSess: 10, dailySess: 220, payloadTok: 1400, outTok: 450, inPrice: 3.00, cachePrice: 0.30, outPrice: 15.00, cacheHit: 84 },
+      support: { toolCount: 8, schemaTok: 320, turnsSess: 5, dailySess: 1800, payloadTok: 650, outTok: 280, inPrice: 1.25, cachePrice: 0.13, outPrice: 5.00, cacheHit: 90 },
+      swarm: { toolCount: 36, schemaTok: 520, turnsSess: 16, dailySess: 160, payloadTok: 2400, outTok: 650, inPrice: 5.00, cachePrice: 0.50, outPrice: 25.00, cacheHit: 78 }
+    };
+
+    let lastBrief = "";
+    let lastRows = [];
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function fmt(n) {
+      return "$" + Math.round(n).toLocaleString("en-US");
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      Object.keys(p).forEach(k => {
+        const el = document.getElementById(k);
+        if (el) el.value = p[k];
+      });
+      recalc();
+    }
+
+    function recalc() {
+      const toolCount = Math.max(1, parseFloat(document.getElementById("toolCount").value) || 1);
+      const schemaTok = Math.max(20, parseFloat(document.getElementById("schemaTok").value) || 400);
+      const turns = Math.max(1, parseFloat(document.getElementById("turnsSess").value) || 1);
+      const dailySess = Math.max(1, parseFloat(document.getElementById("dailySess").value) || 1);
+      const payloadTok = Math.max(20, parseFloat(document.getElementById("payloadTok").value) || 500);
+      const outTok = Math.max(10, parseFloat(document.getElementById("outTok").value) || 300);
+      const inPrice = Math.max(0.01, parseFloat(document.getElementById("inPrice").value) || 3.0);
+      const cachePrice = Math.max(0.005, parseFloat(document.getElementById("cachePrice").value) || 0.3);
+      const outPrice = Math.max(0.05, parseFloat(document.getElementById("outPrice").value) || 15.0);
+      const cacheHit = Math.min(0.98, Math.max(0, (parseFloat(document.getElementById("cacheHit").value) || 0) / 100));
+
+      const sysTok = 1800;
+      const schemaPerTurn = toolCount * schemaTok;
+      const schemaTotalSess = schemaPerTurn * turns;
+      const sysTotalSess = sysTok * turns;
+      // Cumulative conversation growth across turns: triangular sum
+      const historyReplaySess = ((turns * (turns - 1)) / 2) * (payloadTok + outTok);
+      const freshPayloadSess = turns * payloadTok;
+      const totalInputSess = schemaTotalSess + sysTotalSess + historyReplaySess + freshPayloadSess;
+      const totalOutputSess = turns * outTok;
+      const peakCtx = sysTok + schemaPerTurn + turns * (payloadTok + outTok);
+
+      const moSess = dailySess * 30;
+      const uncachedSchemaCost = (schemaTotalSess * moSess / 1e6) * inPrice;
+      const uncachedHistCost = ((sysTotalSess + historyReplaySess) * moSess / 1e6) * inPrice;
+      const freshInCost = (freshPayloadSess * moSess / 1e6) * inPrice;
+      const outputCost = (totalOutputSess * moSess / 1e6) * outPrice;
+      const uncachedTotal = uncachedSchemaCost + uncachedHistCost + freshInCost + outputCost;
+
+      const effPrefixRate = cacheHit * cachePrice + (1 - cacheHit) * (inPrice * 1.25);
+      const cachedSchemaCost = (schemaTotalSess * moSess / 1e6) * effPrefixRate;
+      const cachedHistCost = ((sysTotalSess + historyReplaySess) * moSess / 1e6) * effPrefixRate;
+      const cachedTotal = cachedSchemaCost + cachedHistCost + freshInCost + outputCost;
+
+      const moSave = Math.max(0, uncachedTotal - cachedTotal);
+      const savePct = uncachedTotal > 0 ? (moSave / uncachedTotal) * 100 : 0;
+      const schemaShare = totalInputSess > 0 ? (schemaTotalSess / totalInputSess) * 100 : 0;
+      const perSess = moSess > 0 ? cachedTotal / moSess : 0;
+
+      document.getElementById("kCachedMo").textContent = fmt(cachedTotal) + "/mo";
+      document.getElementById("kPerSess").textContent = "$" + perSess.toFixed(4) + " / session";
+      document.getElementById("kUncachedMo").textContent = fmt(uncachedTotal) + "/mo";
+      document.getElementById("kSchemaPct").textContent = "Schema share: " + schemaShare.toFixed(1) + "% of input";
+      document.getElementById("kSaveYr").textContent = fmt(moSave * 12) + "/yr";
+      document.getElementById("kSavePct").textContent = savePct.toFixed(1) + "% cost reduction";
+      document.getElementById("kPeakCtx").textContent = (peakCtx / 1000).toFixed(1) + "k";
+      document.getElementById("kCtxPct").textContent = ((peakCtx / 200000) * 100).toFixed(1) + "% of 200k window";
+
+      const badge = document.getElementById("cacheBadge");
+      if (schemaShare <= 25 && cacheHit >= 0.75) {
+        badge.className = "badge b-pass";
+        badge.textContent = "MCP CACHE OPTIMAL";
+      } else if (schemaShare <= 45) {
+        badge.className = "badge b-high";
+        badge.textContent = "TRIM TOOL SCHEMAS";
+      } else {
+        badge.className = "badge b-crit";
+        badge.textContent = "SCHEMA BLOAT (" + schemaShare.toFixed(0) + "%)";
+      }
+
+      lastRows = [
+        { name: "MCP Tool Schema Definitions (" + toolCount + " tools)", tok: schemaTotalSess, uncached: uncachedSchemaCost, cached: cachedSchemaCost },
+        { name: "System Prompt & Multi-Turn Replay", tok: sysTotalSess + historyReplaySess, uncached: uncachedHistCost, cached: cachedHistCost },
+        { name: "Fresh Tool Payloads (Uncacheable)", tok: freshPayloadSess, uncached: freshInCost, cached: freshInCost },
+        { name: "Model Output Generation", tok: totalOutputSess, uncached: outputCost, cached: outputCost }
+      ];
+
+      document.getElementById("mcpTbody").innerHTML = lastRows.map(r => `<tr>
+        <td>${r.name}</td>
+        <td class="mono">${Math.round(r.tok).toLocaleString()}</td>
+        <td class="mono" style="color:var(--rose);">${fmt(r.uncached)}</td>
+        <td class="mono" style="color:var(--emerald);">${fmt(r.cached)}</td>
+      </tr>`).join("");
+
+      renderSvg(uncachedTotal, cachedTotal, schemaTotalSess, historyReplaySess + sysTotalSess, freshPayloadSess, totalOutputSess);
+
+      lastBrief = [
+        "# 2027 MCP Server Token Cost & Prompt Cache Audit",
+        `MCP Footprint:   ${toolCount} tools x ${schemaTok} tok = ${schemaPerTurn.toLocaleString()} schema tokens/turn`,
+        `Traffic Volume:  ${dailySess.toLocaleString()} sessions/day x ${turns} turns = ${(moSess * turns).toLocaleString()} tool calls/month`,
+        `Uncached Spend:  ${fmt(uncachedTotal)}/mo -> Prompt-Cached (${Math.round(cacheHit * 100)}% hit): ${fmt(cachedTotal)}/mo`,
+        `Annual Savings:  ${fmt(moSave * 12)}/yr (${savePct.toFixed(1)}% cut) | Peak Context: ${(peakCtx / 1000).toFixed(1)}k tokens`,
+        `Optimization 1:  Pin deterministic tool definitions first in prefix and place cache_control breakpoint after tool array.`,
+        `Optimization 2:  Truncate verbose JSON tool payloads >${Math.round(payloadTok * 0.6)} tokens and lazy-load rarely used MCP servers.`
+      ].join("\n");
+      document.getElementById("briefBox").textContent = lastBrief;
+      document.getElementById("svgMeta").textContent = "Cache Hit: " + Math.round(cacheHit * 100) + "% | Save: " + fmt(moSave) + "/mo";
+    }
+
+    function renderSvg(uncached, cached, sTok, hTok, fTok, oTok) {
+      const W = 620, H = 220;
+      const maxC = Math.max(10, uncached, cached) * 1.18;
+      const wU = Math.max(6, (uncached / maxC) * 350);
+      const wC = Math.max(6, (cached / maxC) * 350);
+      const totT = Math.max(1, sTok + hTok + fTok + oTok);
+      const barW = 540;
+      const ws = (sTok / totT) * barW;
+      const wh = (hTok / totT) * barW;
+      const wf = (fTok / totT) * barW;
+      const wo = (oTok / totT) * barW;
+
+      document.getElementById("chartWrap").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-height:225px;">
+        <text x="16" y="18" fill="#F3CF8A" font-size="11" font-weight="700">MONTHLY MCP INFERENCE COST (UNCACHED VS CACHED)</text>
+        <text x="16" y="46" fill="#D9E1EE" font-size="10.5">Uncached Baseline</text>
+        <rect x="155" y="34" width="${wU.toFixed(1)}" height="18" rx="4" fill="#F87171"/>
+        <text x="${(163 + wU).toFixed(1)}" y="47" fill="#FECACA" font-size="10.5" font-family="monospace">${fmt(uncached)}/mo</text>
+        <text x="16" y="76" fill="#D9E1EE" font-size="10.5">With Prompt Cache</text>
+        <rect x="155" y="64" width="${wC.toFixed(1)}" height="18" rx="4" fill="#4ADE80"/>
+        <text x="${(163 + wC).toFixed(1)}" y="77" fill="#4ADE80" font-size="10.5" font-family="monospace">${fmt(cached)}/mo</text>
+        <text x="16" y="114" fill="#F3CF8A" font-size="11" font-weight="700">PER-SESSION TOKEN COMPOSITION (${Math.round(totT).toLocaleString()} TOKENS)</text>
+        <rect x="16" y="126" width="${ws.toFixed(1)}" height="24" rx="4" fill="#FBBF24"/>
+        <rect x="${(16 + ws).toFixed(1)}" y="126" width="${wh.toFixed(1)}" height="24" fill="#60A5FA"/>
+        <rect x="${(16 + ws + wh).toFixed(1)}" y="126" width="${wf.toFixed(1)}" height="24" fill="#A78BFA"/>
+        <rect x="${(16 + ws + wh + wf).toFixed(1)}" y="126" width="${wo.toFixed(1)}" height="24" rx="4" fill="#4ADE80"/>
+        <text x="16" y="170" fill="#FBBF24" font-size="10">MCP Schemas ${(sTok/totT*100).toFixed(0)}%</text>
+        <text x="160" y="170" fill="#60A5FA" font-size="10">History Replay ${(hTok/totT*100).toFixed(0)}%</text>
+        <text x="320" y="170" fill="#A78BFA" font-size="10">Tool Payloads ${(fTok/totT*100).toFixed(0)}%</text>
+        <text x="468" y="170" fill="#4ADE80" font-size="10">Output ${(oTok/totT*100).toFixed(0)}%</text>
+      </svg>`;
+    }
+
+    function copyBrief() {
+      navigator.clipboard.writeText(lastBrief).then(() => showToast("Copied MCP Token FinOps Audit (MD)"));
+    }
+
+    function downloadCsv() {
+      const header = "cost_driver,tokens_per_session,uncached_monthly_usd,cached_monthly_usd\n";
+      const body = lastRows.map(r => `"${r.name}",${Math.round(r.tok)},${r.uncached.toFixed(2)},${r.cached.toFixed(2)}`).join("\n");
+      const blob = new Blob([header + body], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "2027_mcp_tool_token_cache_audit.csv";
+      a.click();
+      showToast("Exported 2027_mcp_tool_token_cache_audit.csv");
+    }
+
+    loadPreset("coding", document.querySelector(".chip-btn"));
+  </script>
+</body>
+</html>
