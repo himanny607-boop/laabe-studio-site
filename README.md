@@ -1,12 +1,12 @@
-# Laabe Studio — Official Site & 364 Free Offline Tools (91×4 Matrix) + 150 Live Stripe Direct Checkouts
+# Laabe Studio — Official Site & 372 Free Offline Tools (93×4 Matrix) + 150 Live Stripe Direct Checkouts
 
-Official static website and full **364 Free Offline Tools (91×4 Matrix) + 150 Live Stripe Direct Checkouts (incl. LS-130 $999 500-Seat Sovereign Master Vault, LS-143 $129 AI-GPU K8s Flagship & LS-142/LS-143/LS-144)** release (`v86.0`) by **Laabe Studio** (QuanTong Master Inc).
+Official static website and full **372 Free Offline Tools (93×4 Matrix) + 150 Live Stripe Direct Checkouts (incl. LS-130 $999 500-Seat Sovereign Master Vault, LS-143 $129 AI-GPU K8s Flagship & LS-142/LS-143/LS-144)** release (`v87.0`) by **Laabe Studio** (QuanTong Master Inc).
 
 - **Live Website**: https://laabe-studio.pages.dev/
 - **GitHub Pages Mirror**: https://himanny607-boop.github.io/laabe-studio-site/
-- **Free 364 Browser Tools Hub**: https://himanny607-boop.github.io/laabe-studio-site/tools/
+- **Free 372 Browser Tools Hub**: https://himanny607-boop.github.io/laabe-studio-site/tools/
 - **Whop Flagship Store (100 Pro Editions)**: https://whop.com/laabe-studio/
-- **Offline Bundle Download (`v86.0`)**: See [Releases](https://github.com/himanny607-boop/laabe-studio-site/releases/tag/v86.0) for the standalone `Laabe_Studio_Free_SEO_Web_Tools_Suite_v86.0.zip` package.
+- **Offline Bundle Download (`v87.0`)**: See [Releases](https://github.com/himanny607-boop/laabe-studio-site/releases/tag/v87.0) for the standalone `Laabe_Studio_Free_SEO_Web_Tools_Suite_v87.0.zip` package.
 - **Open-Source MIT DevSecOps CLI Mini Suite**: [himanny607-boop/laabe-studio-devsecops-mini](https://github.com/himanny607-boop/laabe-studio-devsecops-mini)
 
 ## Instant Pro Upgrade & Direct Checkout
@@ -23,9 +23,10 @@ Official static website and full **364 Free Offline Tools (91×4 Matrix) + 150 L
 
 ## What Is Included
 
-1. **364 Free Offline Browser Web Tools (`tools/`, 91×4 Matrix)**
-   - 100% client-side HTML/CSS/JS — zero backend calls, zero telemetry, works completely offline in any modern browser (`369` live URLs in dual sitemaps (`sitemap.xml` + `sitemap-cloudflare.xml`)).
-   - New in `v86.0` (`tool_357`–`tool_364` · Wave-71 2027 Peak-Season Expansion): **2027 Tech Job Offer Total Comp, RSU Vesting & Tax Take-Home Comparator**, **Wedding & Home Renovation Contingency Buffer & Vendor Split Calculator**, **GitHub Actions Runner Minutes & CI/CD Concurrency Cost Estimator**, **PostgreSQL / Supabase Multi-Tenant RLS Policy Matrix Offline Verifier**, **Python FastAPI Async Worker Concurrency & Memory Footprint Estimator**, **SaaS Net Revenue Retention (NRR), Churn & Cohort Compounding Simulator**, **IKEA Skadis Pegboard 3D Hook Layout & Filament Weight Planner (SVG)**, and **Small Business Cash Runway, Burn Rate & Break-Even Revenue Simulator**.
+1. **372 Free Offline Browser Web Tools (`tools/`, 93×4 Matrix)**
+   - 100% client-side HTML/CSS/JS — zero backend calls, zero telemetry, works completely offline in any modern browser (`377` live URLs in dual sitemaps (`sitemap.xml` + `sitemap-cloudflare.xml`)).
+   - New in `v87.0` (`tool_365`–`tool_372` · Wave-72 2027 Peak-Season Expansion): **2027 College Semester Weighted GPA & Target Grade Calculator**, **Ecommerce FIFO COGS, Safety Stock & Reorder Point Calculator**, **Multi-Currency Travel Budget & Group Expense Split Calculator**, **Stripe Subscription Dunning Recovery & Saved ARR Simulator**, **SQLite WAL Single-Node Write Throughput & Litestream Replication Estimator**, **API P99 Tail-Latency & Redis/Edge Cache Hit-Ratio Simulator**, **Home Espresso Extraction Ratio, Yield & Cup Cost Calculator**, and **Multi-Store Digital Product Portfolio Valuation & Passive Income Simulator**.
+   - Included from `v86.0` (`tool_357`–`tool_364` · Wave-71 2027 Peak-Season Expansion): **2027 Tech Job Offer Total Comp, RSU Vesting & Tax Take-Home Comparator**, **Wedding & Home Renovation Contingency Buffer & Vendor Split Calculator**, **GitHub Actions Runner Minutes & CI/CD Concurrency Cost Estimator**, **PostgreSQL / Supabase Multi-Tenant RLS Policy Matrix Offline Verifier**, **Python FastAPI Async Worker Concurrency & Memory Footprint Estimator**, **SaaS Net Revenue Retention (NRR), Churn & Cohort Compounding Simulator**, **IKEA Skadis Pegboard 3D Hook Layout & Filament Weight Planner (SVG)**, and **Small Business Cash Runway, Burn Rate & Break-Even Revenue Simulator**.
    - Included from `v85.0` (`tool_349`–`tool_356` · Wave-70 2027 Peak-Season Expansion): **Short-Form Video RPM & TikTok/Shorts Affiliate Commission Calculator**, **Cloudflare Workers/D1/R2 vs AWS Lambda/RDS Monthly Cost Comparator**, **PostgreSQL pgvector HNSW RAM, Index Size & Embedding Cost Calculator**, **2027 Rental Property Cap Rate, Cash-on-Cash ROI & Schedule E Estimator**, **2027 Weekly Family Meal & Grocery Inflation Budget Planner**, **Handheld Gaming Dock & 3D Print Batch Electricity Profit Calculator**, **Content Creator Brand Sponsorship Rate & CPM Pricing Calculator**, and **Indie Product Launch Day Conversion Funnel & First-Sale Target Calculator**.
    - Included from `v84.0` (`tool_325`–`tool_348` · 2027 Peak-Season Launch): **MCP-Guard-Mini** (`.mcp.json` Tool-Poisoning & Permission Auditor), **LLM Token Cost & Prompt Caching Savings Calculator** (Claude/GPT/Gemini), **2027 US Schedule C & S-Corp Self-Employment Tax Savings Estimator**, **2027 Debt Snowball vs Avalanche Payoff Simulator**, **3D Print Filament & Electricity Profit Calculator** (Bambu Lab A1/P1S/X1C · Cults3D/Etsy), **n8n Self-Hosted vs Zapier Annual ROI Calculator**, **ADHD Dopamine Menu & 25/5 Micro-Task Sprint Timer**, and **Royalty-Free Audio Sync Licensing Fee Estimator** (Bandcamp vs Pond5).
    - Included from `v81.0` (`tool_317`–`tool_324`): Cloudflare Workers & Edge WAF Rule Linter + Latency Estimator, NVIDIA H100/B200 MIG & Kubernetes GPU Cost-Per-Token Calculator, Snowflake/BigQuery/Iceberg Lakehouse Dynamic Masking SQL Generator, AI Data Center PUE/Rack Power & Cooling CapEx/OpEx Modeler, Zero Trust Cloudflare Access & mTLS Policy Matrix Builder, Apache Iceberg & Delta Lake Parquet Compaction Cost Simulator, Quant Finance Sharpe/Sortino/Drawdown & Kelly Fraction Calculator, and Multi-Region Active-Active RPO/RTO Database Failover & SLA Calculator.
@@ -34,7 +35,7 @@ Official static website and full **364 Free Offline Tools (91×4 Matrix) + 150 L
    - Browse the complete directory in [`tools/index.html`](./tools/index.html) or directly on [laabe-studio.pages.dev](https://laabe-studio.pages.dev/).
 
 2. **150 Live Stripe Direct Checkouts & 1,180-SKU Catalog (`catalog.json` & `index.html`)**
-   - Full public product catalog featuring **1,180 SKUs across 9 Channels** and **150 / 150 Live Stripe Direct Checkouts**, including the flagship **`LS-130` ($999) 500-Seat Sovereign Master Vault**, **`LS-143` ($129) Autonomous Kubernetes GPU Cluster & NVIDIA MIG Security Guard Pro CLI (AI-GPU Flagship)**, **`LS-142` ($99) Cloudflare Workers, R2 & Edge WAF Security Guard Pro**, **`LS-144` ($89) Snowflake, BigQuery & Iceberg Lakehouse Data Masking Guard Pro**, and **`LS-140` ($129) AI Agent Sandbox & MCP Gateway Enterprise Guard Pro** alongside Laabe Studio's zero-dependency Python 3.11+ offline DevSecOps, FinOps, IaC, Kubernetes, eBPF, Vault, Lakehouse, and Post-Quantum Crypto CLI toolkits.
+   - Full public product catalog featuring **1,191 SKUs across 9 Channels** and **150 / 150 Live Stripe Direct Checkouts**, including the flagship **`LS-130` ($999) 500-Seat Sovereign Master Vault**, **`LS-143` ($129) Autonomous Kubernetes GPU Cluster & NVIDIA MIG Security Guard Pro CLI (AI-GPU Flagship)**, **`LS-142` ($99) Cloudflare Workers, R2 & Edge WAF Security Guard Pro**, **`LS-144` ($89) Snowflake, BigQuery & Iceberg Lakehouse Data Masking Guard Pro**, and **`LS-140` ($129) AI Agent Sandbox & MCP Gateway Enterprise Guard Pro** alongside Laabe Studio's zero-dependency Python 3.11+ offline DevSecOps, FinOps, IaC, Kubernetes, eBPF, Vault, Lakehouse, and Post-Quantum Crypto CLI toolkits.
    - Instant direct checkout and official storefront links on [laabe-studio.pages.dev](https://laabe-studio.pages.dev/).
 
 ## Quick Start (Offline Usage)
@@ -46,15 +47,15 @@ python3 -m http.server 8000
 # Open http://localhost:8000 in your browser
 ```
 
-Or download `Laabe_Studio_Free_SEO_Web_Tools_Suite_v86.0.zip` from the `v86.0` Release, unzip locally, and open `index.html` directly in your browser.
+Or download `Laabe_Studio_Free_SEO_Web_Tools_Suite_v87.0.zip` from the `v87.0` Release, unzip locally, and open `index.html` directly in your browser.
 
 ## Repository Structure
 
 ```text
 .
 ├── index.html       # Laabe Studio official storefront & 150 Live Stripe Direct Checkouts catalog
-├── catalog.json     # Public structured catalog metadata (1,180 SKUs across 9 channels)
-├── tools/           # 364 standalone offline web tools (91×4 Matrix) + tools/index.html (365 files)
+├── catalog.json     # Public structured catalog metadata (1,191 SKUs across 9 channels)
+├── tools/           # 372 standalone offline web tools (93×4 Matrix) + tools/index.html (373 files)
 ├── privacy.html     # Privacy policy
 ├── terms.html       # Terms of service
 ├── refund.html      # Refund policy

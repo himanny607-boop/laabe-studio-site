@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API P99 Tail-Latency &amp; Redis/Edge Cache Hit-Ratio Simulator — Laabe Studio</title>
+  <meta name="description" content="100% offline API P99 tail-latency and Redis/Edge CDN cache hit-ratio simulator. Quantify microservices fan-out tail amplification, DB QPS offload, and P99 SLA compliance.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="API P99 Tail-Latency &amp; Redis/Edge Cache Hit-Ratio Simulator — Laabe Studio">
+  <meta property="og:description" content="Simulate Tail-at-Scale fan-out amplification and compare Uncached Origin vs Redis vs Edge+Redis Hybrid P50/P95/P99 latency against your SLA — 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "API P99 Tail-Latency & Redis/Edge Cache Hit-Ratio Simulator",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA;
+      --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .promo-topbar { background: linear-gradient(90deg, rgba(217,167,90,0.22), rgba(20,26,36,0.96) 48%, rgba(74,222,128,0.14)); border-bottom: 1px solid var(--border-gold); padding: 8px 0; font-size: 12.2px; }
+    .promo-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .promo-copy { color: var(--text-primary); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .promo-tag { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; font-weight: 800; font-size: 10.5px; padding: 2px 8px; border-radius: 999px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .promo-links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .promo-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; border: 1px solid var(--border-gold); color: var(--gold-400); background: rgba(217,167,90,0.12); transition: all 0.15s ease; }
+    .promo-btn:hover { background: var(--gold-500); color: #090C11; }
+    .promo-btn.hot { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; }
+    .promo-btn.hot:hover { filter: brightness(1.06); }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.9); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; min-height: 62px; padding: 6px 0; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 15px; font-size: 13.2px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 28px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.96fr 1.04fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], input[type="range"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input[type="range"] { padding: 4px 0; accent-color: var(--gold-500); border: none; background: transparent; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 16.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 340px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: middle; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 240px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-sm { padding: 4px 9px; font-size: 11px; }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .sub-head { font-size: 12px; font-weight: 700; color: var(--gold-400); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .inline-inp { padding: 5px 7px !important; font-size: 11.4px !important; }
+  </style>
+</head>
+<body>
+  <div class="promo-topbar">
+    <div class="container promo-inner">
+      <div class="promo-copy">
+        <span class="promo-tag">API Latency Pack</span>
+        <span>Crush P99 spikes &amp; cut database spend 70%: Grab Product69 API Tail-Latency &amp; Edge Caching Diagnostic Pack ($9)!</span>
+      </div>
+      <div class="promo-links">
+        <a class="promo-btn hot" href="https://quantong4.gumroad.com/" target="_blank" rel="noopener noreferrer">Product69 API Caching Pack ($9) &rarr;</a>
+        <a class="promo-btn" href="https://buy.stripe.com/5kQbJ3gLt90fbkTee3fQI1I" target="_blank" rel="noopener noreferrer">LS-107 Redis/Valkey Guard (Stripe)</a>
+        <a class="promo-btn" href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer">Whop 100 Pro Tools</a>
+      </div>
+    </div>
+  </div>
+
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 372 Tools</a>
+        <a href="./tool_369_sqlite_wal_single_node_write_throughput_litestream_replication_estimator.html">Tool 369: SQLite WAL</a>
+        <a href="./tool_361_python_fastapi_async_worker_concurrency_memory_footprint_estimator.html">Tool 361: FastAPI Workers</a>
+        <a href="https://quantong4.gumroad.com/" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">Product69 ($9) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 370 &middot; 93&times;4 Matrix (v87.0) &middot; API P99 &amp; Cache Hit Ratio</span>
+        <span class="pill pill-privacy">Fan-Out Tail Amplification + SLA SVG &middot; Offline</span>
+      </div>
+      <h1>API P99 Tail-Latency &amp; Redis/Edge Cache Hit-Ratio Simulator</h1>
+      <p>Every parallel microservice fan-out call multiplies your odds of hitting a slow origin tail. Simulate <strong>Edge CDN + Redis/Valkey multi-tier caching</strong>, calculate exact <strong>Origin DB QPS offload</strong>, and benchmark <strong>P50 / P95 / P99</strong> against your SLA budget — 100% offline.</p>
+      <div class="privacy-banner">
+        <span><strong>100% Client-Side Offline Engine:</strong> Zero login, zero cookies, zero external CDNs, zero telemetry. Everything executes locally in your browser.</span>
+        <span class="mono" style="color:var(--emerald);font-size:11.5px;">Laabe Studio v87.0 &middot; Tool 370/372</span>
+      </div>
+    </section>
+
+    <div class="sample-strip">
+      <span class="sample-lbl">API Traffic Presets:</span>
+      <button type="button" class="chip-btn active" onclick="loadPreset370('ecom', this)">E-Commerce Catalog API (Fan-Out 4)</button>
+      <button type="button" class="chip-btn" onclick="loadPreset370('edge', this)">Public Edge Feed (85% CDN Hit)</button>
+      <button type="button" class="chip-btn" onclick="loadPreset370('micro', this)">Microservices Checkout (Fan-Out 8)</button>
+      <button type="button" class="chip-btn" onclick="loadPreset370('stampede', this)">Cold Cache Stampede Stress</button>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><span>1. Traffic QPS, Fan-Out &amp; Multi-Tier Cache Hit Ratios</span><span class="badge b-pass">Tail-at-Scale Model</span></div>
+        <div class="form-grid">
+          <div><label class="field-lbl">Total API Traffic (QPS)</label><input id="t370Qps" type="number" min="10" step="100" value="2500" oninput="calc370()"></div>
+          <div><label class="field-lbl">Downstream Fan-Out Calls / Req <span id="t370FanVal" class="mono">4 calls</span></label><input id="t370Fan" type="range" min="1" max="12" step="1" value="4" oninput="calc370()"></div>
+          <div><label class="field-lbl">Edge CDN Cache Hit Ratio (%) <span id="t370EdgeVal" class="mono">45%</span></label><input id="t370Edge" type="range" min="0" max="95" step="5" value="45" oninput="calc370()"></div>
+          <div><label class="field-lbl">Redis / Valkey Hit Ratio on Miss (%) <span id="t370RedisVal" class="mono">75%</span></label><input id="t370Redis" type="range" min="0" max="98" step="5" value="75" oninput="calc370()"></div>
+          <div><label class="field-lbl">Edge Hit Latency (ms)</label><input id="t370EdgeMs" type="number" min="1" step="1" value="12" oninput="calc370()"></div>
+          <div><label class="field-lbl">Redis P99 Latency (ms)</label><input id="t370RedisMs" type="number" min="1" step="1" value="8" oninput="calc370()"></div>
+          <div><label class="field-lbl">Origin DB P50 / P99 Latency (ms)</label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+              <input id="t370Orig50" type="number" min="5" step="5" value="55" oninput="calc370()" title="Origin P50">
+              <input id="t370Orig99" type="number" min="10" step="10" value="280" oninput="calc370()" title="Origin P99">
+            </div>
+          </div>
+          <div><label class="field-lbl">Target P99 SLA Budget (ms)</label><input id="t370Sla" type="number" min="20" step="10" value="180" oninput="calc370()"></div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" onclick="export370Csv()">Download Latency CSV</button>
+          <button type="button" class="btn" onclick="copy370Brief()">Copy SRE Tail Report</button>
+          <button type="button" class="btn" onclick="export370Json()">Export JSON</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>2. Effective P50 / P95 / P99 Latency &amp; SLA Comparison SVG</span><span id="t370Badge" class="badge b-pass">SLA PASS</span></div>
+        <div class="kpi-grid">
+          <div class="kpi gold"><div class="kpi-lbl">Hybrid API P99</div><div class="kpi-val" id="k370P99">0 ms</div><div class="kpi-sub" id="k370VsRaw">vs 0 ms no-cache</div></div>
+          <div class="kpi gold"><div class="kpi-lbl">Combined Cache Hit</div><div class="kpi-val" id="k370Hit">0%</div><div class="kpi-sub" id="k370Offload">0% DB offloaded</div></div>
+          <div class="kpi"><div class="kpi-lbl">Origin Miss QPS</div><div class="kpi-val" id="k370OrigQps">0/s</div><div class="kpi-sub" id="k370FanProb">0% req hit origin</div></div>
+          <div class="kpi"><div class="kpi-lbl">Est. Origin Savings</div><div class="kpi-val" id="k370Save">$0/mo</div><div class="kpi-sub">compute avoided</div></div>
+        </div>
+
+        <div class="svg-wrap" id="svg370Wrap"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Architecture</th><th>P50 (ms)</th><th>P95 (ms)</th><th>P99 (ms)</th><th>Origin QPS</th><th>SLA Status</th></tr></thead>
+            <tbody id="tbl370Body"></tbody>
+          </table>
+        </div>
+
+        <pre class="code-box" id="box370Summary"></pre>
+      </div>
+    </div>
+
+    <section class="cta-box">
+      <div>
+        <h2>Ship Sub-100ms APIs: Product69 ($9) on Gumroad</h2>
+        <p>Grab Product69 ($9) for stale-while-revalidate Edge headers, Redis singleflight stampede-lock snippets, and P99 SRE runbooks — or pair with LS-107 Redis/Valkey Security Guard.</p>
+      </div>
+      <div class="btn-row" style="margin-top:0;">
+        <a class="btn btn-primary" href="https://quantong4.gumroad.com/" target="_blank" rel="noopener noreferrer">Get Product69 on Gumroad ($9) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/5kQbJ3gLt90fbkTee3fQI1I" target="_blank" rel="noopener noreferrer">LS-107 Redis/Valkey Guard (Stripe)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 370 of 372 Free Browser Tools (93&times;4 Matrix v87.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 372 Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; <a href="https://quantong4.gumroad.com/" target="_blank" rel="noopener noreferrer">Gumroad</a> &middot; <a href="https://cults3d.com/@laabestudio" target="_blank" rel="noopener noreferrer">Cults3D</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+  <script>
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+    function copyText(txt, msg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast(msg || "Copied!")).catch(() => fallbackCopy(txt, msg));
+      } else {
+        fallbackCopy(txt, msg);
+      }
+    }
+    function fallbackCopy(txt, msg) {
+      const ta = document.createElement("textarea");
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); showToast(msg || "Copied!"); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+    function downloadBlob(filename, content, mime) {
+      const blob = new Blob([content], { type: mime || "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast("Downloaded " + filename);
+    }
+    function escHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function fmtMoney(v) {
+      const n = Number(v) || 0;
+      const sign = n < 0 ? "-" : "";
+      const abs = Math.abs(n);
+      if (abs >= 1e6) return sign + "$" + (abs / 1e6).toFixed(2) + "M";
+      return sign + "$" + abs.toLocaleString("en-US", { minimumFractionDigits: abs < 100 ? 2 : 0, maximumFractionDigits: abs < 100 ? 2 : 0 });
+    }
+    function setActiveChip(btn) {
+      if (!btn) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+    let last370 = {};
+
+    function loadPreset370(key, btn) {
+      setActiveChip(btn);
+      const map = {
+        ecom:     [2500, 4, 45, 75, 12, 8,  55, 280, 180],
+        edge:     [12000, 2, 85, 80, 9,  6,  45, 220, 100],
+        micro:    [1800, 8, 20, 70, 14, 10, 65, 340, 250],
+        stampede: [4000, 5, 10, 25, 15, 12, 95, 520, 200]
+      };
+      const v = map[key] || map.ecom;
+      ["t370Qps","t370Fan","t370Edge","t370Redis","t370EdgeMs","t370RedisMs","t370Orig50","t370Orig99","t370Sla"].forEach((id, i) => {
+        document.getElementById(id).value = v[i];
+      });
+      calc370();
+    }
+
+    function calc370() {
+      const qps = Math.max(1, +document.getElementById("t370Qps").value || 1000);
+      const fan = Math.max(1, +document.getElementById("t370Fan").value || 1);
+      const edgeHit = Math.max(0, Math.min(99, +document.getElementById("t370Edge").value || 0)) / 100;
+      const redisHit = Math.max(0, Math.min(99, +document.getElementById("t370Redis").value || 0)) / 100;
+      const edgeMs = Math.max(1, +document.getElementById("t370EdgeMs").value || 10);
+      const redisMs = Math.max(1, +document.getElementById("t370RedisMs").value || 8);
+      const orig50 = Math.max(5, +document.getElementById("t370Orig50").value || 50);
+      const orig99 = Math.max(orig50, +document.getElementById("t370Orig99").value || 250);
+      const sla = Math.max(10, +document.getElementById("t370Sla").value || 180);
+
+      document.getElementById("t370FanVal").textContent = fan + (fan === 1 ? " call" : " calls");
+      document.getElementById("t370EdgeVal").textContent = Math.round(edgeHit * 100) + "%";
+      document.getElementById("t370RedisVal").textContent = Math.round(redisHit * 100) + "%";
+
+      // Fan-out tail amplification factor: max of N parallel calls shifts effective percentile
+      const fanBoost = 1 + Math.log2(fan) * 0.24;
+      const orig95 = orig50 + (orig99 - orig50) * 0.58;
+
+      // 1. No Cache
+      const ncP50 = orig50 * (1 + Math.log2(fan) * 0.12);
+      const ncP95 = orig95 * fanBoost;
+      const ncP99 = orig99 * fanBoost;
+
+      // 2. Redis Only (edgeHit = 0)
+      const missRedisOnly = 1 - redisHit;
+      const reqHitsOrigRedisOnly = 1 - Math.pow(1 - missRedisOnly, fan);
+      const roP50 = (1 - reqHitsOrigRedisOnly) * (redisMs * 1.4) + reqHitsOrigRedisOnly * (orig50 + redisMs);
+      const roP95 = reqHitsOrigRedisOnly > 0.05 ? (redisMs + orig95 * Math.min(fanBoost, 0.72 + reqHitsOrigRedisOnly * 0.55)) : (redisMs * 1.6);
+      const roP99 = reqHitsOrigRedisOnly > 0.01 ? (redisMs + orig99 * Math.min(fanBoost, 0.65 + reqHitsOrigRedisOnly * 0.55)) : (redisMs * 2.1);
+
+      // 3. Edge + Redis Hybrid
+      const combinedHit = edgeHit + (1 - edgeHit) * redisHit;
+      const missRate = 1 - combinedHit;
+      const reqHitsOrigHybrid = (1 - edgeHit) * (1 - Math.pow(redisHit, fan));
+      const hyP50 = edgeHit >= 0.5 ? edgeMs : (edgeHit * edgeMs + (1 - edgeHit) * ((1 - reqHitsOrigHybrid) * (edgeMs + redisMs) + reqHitsOrigHybrid * (edgeMs + orig50)));
+      const hyP95 = reqHitsOrigHybrid > 0.05 ? (edgeMs + redisMs + orig95 * Math.min(1.1, 0.45 + reqHitsOrigHybrid * 0.7)) : (edgeMs + redisMs * 1.4);
+      const hyP99 = reqHitsOrigHybrid > 0.01 ? (edgeMs + redisMs + orig99 * Math.min(1.15, 0.40 + reqHitsOrigHybrid * 0.75)) : (edgeMs + redisMs * 1.8);
+
+      const rawOrigQps = qps * fan;
+      const hyOrigQps = rawOrigQps * missRate;
+      const savedQps = rawOrigQps - hyOrigQps;
+      const estMonthlySave = (savedQps / 100) * 18.5; // ~$18.5/mo per 100 avoided DB QPS
+
+      document.getElementById("k370P99").textContent = Math.round(hyP99) + " ms";
+      document.getElementById("k370VsRaw").textContent = "vs " + Math.round(ncP99) + " ms uncached";
+      document.getElementById("k370Hit").textContent = (combinedHit * 100).toFixed(1) + "%";
+      document.getElementById("k370Offload").textContent = (combinedHit * 100).toFixed(0) + "% DB calls offloaded";
+      document.getElementById("k370OrigQps").textContent = Math.round(hyOrigQps).toLocaleString() + "/s";
+      document.getElementById("k370FanProb").textContent = (reqHitsOrigHybrid * 100).toFixed(1) + "% req touch origin";
+      document.getElementById("k370Save").textContent = fmtMoney(estMonthlySave) + "/mo";
+
+      const badge = document.getElementById("t370Badge");
+      if (hyP99 <= sla * 0.85) { badge.className = "badge b-pass"; badge.textContent = "SLA PASS (" + Math.round(sla - hyP99) + "ms MARGIN)"; }
+      else if (hyP99 <= sla) { badge.className = "badge b-med"; badge.textContent = "SLA TIGHT PASS"; }
+      else { badge.className = "badge b-crit"; badge.textContent = "SLA BREACH (+" + Math.round(hyP99 - sla) + "ms)"; }
+
+      const tiers = [
+        { name: "No Cache (Origin Only)", p50: ncP50, p95: ncP95, p99: ncP99, oqps: rawOrigQps },
+        { name: "Redis / Valkey Only",    p50: roP50, p95: roP95, p99: roP99, oqps: rawOrigQps * missRedisOnly },
+        { name: "Edge CDN + Redis Hybrid", p50: hyP50, p95: hyP95, p99: hyP99, oqps: hyOrigQps }
+      ];
+      document.getElementById("tbl370Body").innerHTML = tiers.map(t => {
+        const pass = t.p99 <= sla;
+        return `<tr><td><strong>${t.name}</strong></td><td class="mono">${Math.round(t.p50)}</td><td class="mono">${Math.round(t.p95)}</td><td class="mono">${Math.round(t.p99)}</td><td class="mono">${Math.round(t.oqps).toLocaleString()}/s</td><td><span class="badge ${pass ? "b-pass" : "b-crit"}">${pass ? "PASS" : "BREACH"}</span></td></tr>`;
+      }).join("");
+
+      renderSvg370(tiers, sla);
+
+      const brief = [
+        "=== API P99 TAIL-LATENCY & CACHE HIT-RATIO SIMULATION ===",
+        `Traffic & Fan-Out    : ${qps.toLocaleString()} API QPS x ${fan} fan-out = ${rawOrigQps.toLocaleString()} downstream calls/s`,
+        `Cache Stack          : Edge ${(edgeHit*100).toFixed(0)}% + Redis ${(redisHit*100).toFixed(0)}% => Combined ${(combinedHit*100).toFixed(1)}% hit ratio`,
+        `P99 Latency Drop     : ${Math.round(ncP99)} ms (uncached) -> ${Math.round(roP99)} ms (Redis) -> ${Math.round(hyP99)} ms (Hybrid)`,
+        `SLA Target (${sla} ms) : ${hyP99 <= sla ? "PASS" : "BREACH — raise Edge hit rate or reduce fan-out"}`,
+        `Origin Compute Saved : ${Math.round(savedQps).toLocaleString()} DB QPS offloaded (~${fmtMoney(estMonthlySave)}/mo saved)`
+      ].join("\n");
+      document.getElementById("box370Summary").textContent = brief;
+      last370 = { qps, fan, edgeHit, redisHit, combinedHit, sla, hyP99, ncP99, hyOrigQps, estMonthlySave, tiers, brief };
+    }
+
+    function renderSvg370(tiers, sla) {
+      const W = 620, H = 225, padL = 46, padR = 20, padT = 26, padB = 34;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const maxMs = Math.max(sla * 1.25, ...tiers.map(t => t.p99), 50) * 1.08;
+      const yPos = ms => padT + plotH * (1 - ms / maxMs);
+      const gStep = plotW / 3;
+      const bw = 28;
+      let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" xmlns="http://www.w3.org/2000/svg">`;
+      svg += `<text x="${padL}" y="16" fill="#A6B0C2" font-size="11" font-family="monospace">Latency Percentiles (P50 / P95 / P99 ms) vs SLA (${sla} ms)</text>`;
+      tiers.forEach((t, gi) => {
+        const gx = padL + gi * gStep + gStep / 2;
+        const vals = [
+          { lbl: "P50", v: t.p50, col: "#60A5FA" },
+          { lbl: "P95", v: t.p95, col: "#FBBF24" },
+          { lbl: "P99", v: t.p99, col: t.p99 <= sla ? "#4ADE80" : "#F87171" }
+        ];
+        vals.forEach((b, bi) => {
+          const x = gx - (bw * 1.65) + bi * (bw + 6);
+          const y = yPos(b.v);
+          const h = Math.max(2, padT + plotH - y);
+          svg += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" rx="4" fill="${b.col}" opacity="0.88"/>`;
+          svg += `<text x="${(x + bw / 2).toFixed(1)}" y="${(y - 4).toFixed(1)}" fill="#F5F7FA" font-size="9.2" text-anchor="middle" font-family="monospace">${Math.round(b.v)}</text>`;
+        });
+        svg += `<text x="${gx.toFixed(1)}" y="${H - 12}" fill="#A6B0C2" font-size="10" text-anchor="middle" font-family="sans-serif">${escHtml(t.name.split(" (")[0])}</text>`;
+      });
+      const sy = yPos(sla);
+      svg += `<line x1="${padL}" y1="${sy.toFixed(1)}" x2="${W - padR}" y2="${sy.toFixed(1)}" stroke="#F87171" stroke-width="1.8" stroke-dasharray="6,4"/>`;
+      svg += `<text x="${W - padR}" y="${(sy - 5).toFixed(1)}" fill="#F87171" font-size="10" text-anchor="end" font-family="monospace">SLA P99 ${sla}ms</text>`;
+      svg += `</svg>`;
+      document.getElementById("svg370Wrap").innerHTML = svg;
+    }
+
+    function export370Csv() {
+      const lines = ["Architecture,P50_ms,P95_ms,P99_ms,Origin_QPS"];
+      (last370.tiers || []).forEach(t => lines.push(`"${t.name}",${Math.round(t.p50)},${Math.round(t.p95)},${Math.round(t.p99)},${Math.round(t.oqps)}`));
+      downloadBlob("api_p99_tail_latency_sim.csv", lines.join("\n"), "text/csv;charset=utf-8");
+    }
+    function copy370Brief() { copyText(last370.brief || "", "Copied SRE Tail-Latency Report!"); }
+    function export370Json() { downloadBlob("api_p99_tail_latency_sim.json", JSON.stringify(last370, null, 2), "application/json"); }
+    loadPreset370("ecom", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>
