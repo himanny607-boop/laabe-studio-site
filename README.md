@@ -36,8 +36,8 @@ Official static website and full **388 Free Offline Tools (97×4 Matrix) + 150 L
    - Also covers GraphQL Federation & Apollo Router, SPIFFE/SPIRE Workload Identity SVID, Helm/Kustomize/FluxCD GitOps, Terraform State Drift Blast Radius, Cloudflare Workers/D1/R2, GitHub Actions SLSA/OIDC, OpenAPI OWASP API Top 10, EU DORA/NIS2, AWS SAP-C02, CISSP, PostgreSQL PgBouncer & SQLite WAL tuning, Core Web Vitals INP/CLS/LCP SEO conversion impact, and Local AI/LLM tooling.
    - Browse the complete directory in [`tools/index.html`](./tools/index.html) or directly on [laabe-studio.pages.dev](https://laabe-studio.pages.dev/).
 
-2. **150 Live Stripe Direct Checkouts & 1,240-SKU Catalog (`catalog.json` & `index.html`)**
-   - Full public product catalog featuring **1,240 SKUs across 9 Channels** and **150 / 150 Live Stripe Direct Checkouts**, including the flagship **`LS-130` ($999) 500-Seat Sovereign Master Vault**, **`LS-143` ($129) Autonomous Kubernetes GPU Cluster & NVIDIA MIG Security Guard Pro CLI (AI-GPU Flagship)**, **`LS-142` ($99) Cloudflare Workers, R2 & Edge WAF Security Guard Pro**, **`LS-144` ($89) Snowflake, BigQuery & Iceberg Lakehouse Data Masking Guard Pro**, and **`LS-140` ($129) AI Agent Sandbox & MCP Gateway Enterprise Guard Pro** alongside Laabe Studio's zero-dependency Python 3.11+ offline DevSecOps, FinOps, IaC, Kubernetes, eBPF, Vault, Lakehouse, and Post-Quantum Crypto CLI toolkits.
+2. **150 Live Stripe Direct Checkouts & 1,260-SKU Catalog (`catalog.json` & `index.html`)**
+   - Full public product catalog featuring **1,260 SKUs across 9 Channels** and **150 / 150 Live Stripe Direct Checkouts**, including the flagship **`LS-130` ($999) 500-Seat Sovereign Master Vault**, **`LS-143` ($129) Autonomous Kubernetes GPU Cluster & NVIDIA MIG Security Guard Pro CLI (AI-GPU Flagship)**, **`LS-142` ($99) Cloudflare Workers, R2 & Edge WAF Security Guard Pro**, **`LS-144` ($89) Snowflake, BigQuery & Iceberg Lakehouse Data Masking Guard Pro**, and **`LS-140` ($129) AI Agent Sandbox & MCP Gateway Enterprise Guard Pro** alongside Laabe Studio's zero-dependency Python 3.11+ offline DevSecOps, FinOps, IaC, Kubernetes, eBPF, Vault, Lakehouse, and Post-Quantum Crypto CLI toolkits.
    - Instant direct checkout and official storefront links on [laabe-studio.pages.dev](https://laabe-studio.pages.dev/).
 
 ## Quick Start (Offline Usage)
@@ -56,7 +56,7 @@ Or download `Laabe_Studio_Free_SEO_Web_Tools_Suite_v89.0.zip` from the `v89.0` R
 ```text
 .
 ├── index.html       # Laabe Studio official storefront & 150 Live Stripe Direct Checkouts catalog
-├── catalog.json     # Public structured catalog metadata (1,240 SKUs across 9 channels)
+├── catalog.json     # Public structured catalog metadata (1,260 SKUs across 9 channels)
 ├── tools/           # 388 standalone offline web tools (97×4 Matrix) + tools/index.html (389 files)
 ├── privacy.html     # Privacy policy
 ├── terms.html       # Terms of service
