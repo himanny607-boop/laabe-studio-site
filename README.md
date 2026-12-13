@@ -1,12 +1,12 @@
-# Laabe Studio — Official Site & 388 Free Offline Tools (97×4 Matrix) + 150 Live Stripe Direct Checkouts
+# Laabe Studio — Official Site & 404 Free Offline Tools (101×4 Matrix · 400th Milestone) + 150 Live Stripe Direct Checkouts
 
-Official static website and full **388 Free Offline Tools (97×4 Matrix) + 150 Live Stripe Direct Checkouts (incl. LS-130 $999 500-Seat Sovereign Master Vault, LS-143 $129 AI-GPU K8s Flagship & LS-142/LS-143/LS-144)** release (`v89.0`) by **Laabe Studio** (QuanTong Master Inc).
+Official static website and full **404 Free Offline Tools (101×4 Matrix · 400th Milestone) + 150 Live Stripe Direct Checkouts (incl. LS-130 $999 500-Seat Sovereign Master Vault, LS-143 $129 AI-GPU K8s Flagship & LS-142/LS-143/LS-144)** release (`v91.0`) by **Laabe Studio** (QuanTong Master Inc).
 
 - **Live Website**: https://laabe-studio.pages.dev/
 - **GitHub Pages Mirror**: https://himanny607-boop.github.io/laabe-studio-site/
-- **Free 388 Browser Tools Hub**: https://himanny607-boop.github.io/laabe-studio-site/tools/
+- **Free 404 Browser Tools Hub**: https://himanny607-boop.github.io/laabe-studio-site/tools/
 - **Whop Flagship Store (100 Pro Editions)**: https://whop.com/laabe-studio/
-- **Offline Bundle Download (`v89.0`)**: See [Releases](https://github.com/himanny607-boop/laabe-studio-site/releases/tag/v89.0) for the standalone `Laabe_Studio_Free_SEO_Web_Tools_Suite_v89.0.zip` package.
+- **Offline Bundle Download (`v91.0`)**: See [Releases](https://github.com/himanny607-boop/laabe-studio-site/releases/tag/v91.0) for the standalone `Laabe_Studio_Free_SEO_Web_Tools_Suite_v91.0.zip` package.
 - **Open-Source MIT DevSecOps CLI Mini Suite**: [himanny607-boop/laabe-studio-devsecops-mini](https://github.com/himanny607-boop/laabe-studio-devsecops-mini)
 
 ## Instant Pro Upgrade & Direct Checkout
@@ -26,7 +26,7 @@ Official static website and full **388 Free Offline Tools (97×4 Matrix) + 150 L
 1. **388 Free Offline Browser Web Tools (`tools/`, 97×4 Matrix)**
    - 100% client-side HTML/CSS/JS — zero backend calls, zero telemetry, works completely offline in any modern browser (`393` live URLs in dual sitemaps (`sitemap.xml` + `sitemap-cloudflare.xml`)).
    - New in `v87.0` (`tool_365`–`tool_372` · Wave-72 2027 Peak-Season Expansion): **2027 College Semester Weighted GPA & Target Grade Calculator**, **Ecommerce FIFO COGS, Safety Stock & Reorder Point Calculator**, **Multi-Currency Travel Budget & Group Expense Split Calculator**, **Stripe Subscription Dunning Recovery & Saved ARR Simulator**, **SQLite WAL Single-Node Write Throughput & Litestream Replication Estimator**, **API P99 Tail-Latency & Redis/Edge Cache Hit-Ratio Simulator**, **Home Espresso Extraction Ratio, Yield & Cup Cost Calculator**, and **Multi-Store Digital Product Portfolio Valuation & Passive Income Simulator**.
-   - **NEW in `v89.0` (`tool_381`–`tool_388` · Wave-74 2027 High-Search Expansion)**: **Playwright CI Sharding Parallelism & Runner Cost Savings Estimator**, **Kubernetes HPA/VPA Right-Sizing & Spot Instance FinOps Calculator**, **Redis / Valkey Memory Overhead, Fragmentation & Cache Stampede Simulator**, **SQL B-Tree & GIN Composite Index Size & Write-Amplification Estimator**, **2027 Reading & Course Learning Hours Annual Pace Planner**, **2027 Pet Care Annual Vet, Insurance & Food Budget Calculator**, **Dual-Monitor Ergonomic Desk Height & Clamshell Dock Clearance Planner**, and **2027 Personal Wealth & Financial Independence (FI) Number Countdown Simulator**.
+   - **NEW in `v91.0` (`tool_381`–`tool_388` · Wave-74 2027 High-Search Expansion)**: **Playwright CI Sharding Parallelism & Runner Cost Savings Estimator**, **Kubernetes HPA/VPA Right-Sizing & Spot Instance FinOps Calculator**, **Redis / Valkey Memory Overhead, Fragmentation & Cache Stampede Simulator**, **SQL B-Tree & GIN Composite Index Size & Write-Amplification Estimator**, **2027 Reading & Course Learning Hours Annual Pace Planner**, **2027 Pet Care Annual Vet, Insurance & Food Budget Calculator**, **Dual-Monitor Ergonomic Desk Height & Clamshell Dock Clearance Planner**, and **2027 Personal Wealth & Financial Independence (FI) Number Countdown Simulator**.
    - Included from `v88.0` (`tool_373`–`tool_380` · Wave-73 2027 High-Search Expansion)**: **Boutique Agency Retainer Utilization & Effective Hourly Rate Calculator**, **Index ETF & Dividend Portfolio Drift Rebalancer Calculator**, **2027 Subscription Creep Annual Waste & Savings Auditor**, **LLM Eval Pass@k Confidence & Golden Dataset Regression Calculator**, **AWS S3 + CloudFront Egress vs Cloudflare R2 Zero-Egress Savings Estimator**, **OpenTelemetry Log Volume, Sampling & PII Redaction Offline Checker**, **Podcast Audio Bitrate, File Size & Monthly Hosting Bandwidth Calculator**, and **Foldable Travel MagSafe 3D Print Multi-Part Filament & Time Estimator**.
    - Included from `v86.0` (`tool_357`–`tool_364` · Wave-71 2027 Peak-Season Expansion): **2027 Tech Job Offer Total Comp, RSU Vesting & Tax Take-Home Comparator**, **Wedding & Home Renovation Contingency Buffer & Vendor Split Calculator**, **GitHub Actions Runner Minutes & CI/CD Concurrency Cost Estimator**, **PostgreSQL / Supabase Multi-Tenant RLS Policy Matrix Offline Verifier**, **Python FastAPI Async Worker Concurrency & Memory Footprint Estimator**, **SaaS Net Revenue Retention (NRR), Churn & Cohort Compounding Simulator**, **IKEA Skadis Pegboard 3D Hook Layout & Filament Weight Planner (SVG)**, and **Small Business Cash Runway, Burn Rate & Break-Even Revenue Simulator**.
    - Included from `v85.0` (`tool_349`–`tool_356` · Wave-70 2027 Peak-Season Expansion): **Short-Form Video RPM & TikTok/Shorts Affiliate Commission Calculator**, **Cloudflare Workers/D1/R2 vs AWS Lambda/RDS Monthly Cost Comparator**, **PostgreSQL pgvector HNSW RAM, Index Size & Embedding Cost Calculator**, **2027 Rental Property Cap Rate, Cash-on-Cash ROI & Schedule E Estimator**, **2027 Weekly Family Meal & Grocery Inflation Budget Planner**, **Handheld Gaming Dock & 3D Print Batch Electricity Profit Calculator**, **Content Creator Brand Sponsorship Rate & CPM Pricing Calculator**, and **Indie Product Launch Day Conversion Funnel & First-Sale Target Calculator**.
@@ -49,7 +49,7 @@ python3 -m http.server 8000
 # Open http://localhost:8000 in your browser
 ```
 
-Or download `Laabe_Studio_Free_SEO_Web_Tools_Suite_v89.0.zip` from the `v89.0` Release, unzip locally, and open `index.html` directly in your browser.
+Or download `Laabe_Studio_Free_SEO_Web_Tools_Suite_v91.0.zip` from the `v91.0` Release, unzip locally, and open `index.html` directly in your browser.
 
 ## Repository Structure
 
