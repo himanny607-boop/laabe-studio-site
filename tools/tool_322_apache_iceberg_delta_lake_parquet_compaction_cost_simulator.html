@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Apache Iceberg &amp; Delta Lake Parquet Compaction Cost Simulator — Laabe Studio</title>
+  <meta name="description" content="100% offline Apache Iceberg and Delta Lake Parquet small-file compaction cost and query speedup simulator calculating S3/GCS metadata bloat tax, rewrite_data_files &amp; OPTIMIZE compute cost, net monthly ROI, maintenance SQL, and an interactive SVG cost chart.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Apache Iceberg &amp; Delta Lake Parquet Compaction Cost Simulator — Laabe Studio">
+  <meta property="og:description" content="Simulate Iceberg/Delta small-file compaction ROI, object-store API savings, query speedup, and generate rewrite_data_files SQL 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline Apache Iceberg Delta Lake Parquet Compaction Cost Simulator",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 155px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 16.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 240px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .chk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .chk-grid { grid-template-columns: 1fr; } }
+    .chk-item { display: flex; align-items: center; gap: 8px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 7px 10px; font-size: 11.8px; color: var(--text-secondary); cursor: pointer; }
+    .chk-item input { accent-color: var(--gold-500); }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 324 Tools</a>
+        <a href="./tool_319_snowflake_bigquery_iceberg_lakehouse_dynamic_masking_sql_generator.html">Tool 319: Lakehouse Masking SQL</a>
+        <a href="./tool_315_cloud_egress_multi_cdn_r2_s3_bandwidth_arbitrage_estimator.html">Tool 315: Cloud Egress Arbitrage</a>
+        <a href="https://buy.stripe.com/eVq6oJfHpdgv9cL2vlfQI24" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-129 Iceberg/Trino Guard ($89) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 322 &middot; 81&times;4 Matrix (v81.0) &middot; Iceberg &amp; Delta Parquet Compaction</span>
+        <span class="pill pill-privacy">Small-File Tax vs Compaction Compute + Maintenance SQL &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline Apache Iceberg &amp; Delta Lake Parquet Compaction Cost Simulator</h1>
+      <p>Quantify the hidden <strong>small-file bloat tax</strong> in streaming <strong>Apache Iceberg</strong> and <strong>Delta Lake</strong> tables. Simulate S3/GCS <code>GET/LIST</code> request fees, Trino/Spark/Databricks scan overhead, <strong>compaction job compute cost</strong>, snapshot expiration storage savings, and query acceleration &mdash; plus auto-generate <code>rewrite_data_files</code> / <code>OPTIMIZE</code> &amp; <code>VACUUM</code> SQL.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Lakehouse FinOps Privacy:</strong> Table ingestion rates, storage TB, and Spark/Trino unit costs remain strictly in local browser memory.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">SMALL-FILE REDUCTION &middot; QUERY SPEEDUP &middot; ICEBERG / DELTA SQL</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">Lakehouse Table Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('kafka_iceberg', this)">Kafka Streaming -> Iceberg (1.5 MB avg files &middot; 80K/day)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('delta_cdc', this)">CDC Pipeline -> Delta Lake (4 MB avg files &middot; Z-Order)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('healthy_batch', this)">Batch Warehouse Table (96 MB files &middot; Low Gain)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Table Ingestion, File Size &amp; Compaction Parameters</span>
+            <span class="mono" style="font-size:11px;color:var(--gold-400);">Iceberg / Delta FinOps</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="tblFormat">Table Format</label>
+              <select id="tblFormat" onchange="calcCompact()">
+                <option value="iceberg">Apache Iceberg (Spark/Trino rewrite_data_files)</option>
+                <option value="delta">Delta Lake (OPTIMIZE + ZORDER + VACUUM)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="tblIdent">Catalog.Schema.Table Name</label>
+              <input id="tblIdent" type="text" value="prod_catalog.events.clickstream_raw" oninput="calcCompact()">
+            </div>
+            <div>
+              <label class="field-lbl" for="filesPerDay">New Small Files Written / Day</label>
+              <input id="filesPerDay" type="number" min="100" max="5000000" step="1000" value="80000" oninput="calcCompact()">
+            </div>
+            <div>
+              <label class="field-lbl" for="avgSmallMb">Current Avg Small File Size (MB)</label>
+              <input id="avgSmallMb" type="number" min="0.1" max="256" step="0.5" value="1.5" oninput="calcCompact()">
+            </div>
+            <div>
+              <label class="field-lbl" for="targetMb">Target Compacted File Size (MB)</label>
+              <input id="targetMb" type="number" min="64" max="1024" step="32" value="256" oninput="calcCompact()">
+            </div>
+            <div>
+              <label class="field-lbl" for="queriesPerDay">Analytical Table Scans / Day</label>
+              <input id="queriesPerDay" type="number" min="10" max="50000" step="50" value="1200" oninput="calcCompact()">
+            </div>
+            <div>
+              <label class="field-lbl" for="computePerTb">Query Engine Cost ($ / TB Scanned)</label>
+              <input id="computePerTb" type="number" min="0.2" max="15" step="0.25" value="3.50" oninput="calcCompact()">
+            </div>
+            <div>
+              <label class="field-lbl" for="retentionDays">Snapshot Retention Window (Days)</label>
+              <input id="retentionDays" type="number" min="1" max="90" step="1" value="7" oninput="calcCompact()">
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" onclick="downloadSql()">Export Compaction SQL (.sql)</button>
+            <button type="button" class="btn" onclick="copySql()">Copy SQL</button>
+            <button type="button" class="btn" onclick="downloadMemo()">Export FinOps Memo (.md)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Generated Compaction &amp; Snapshot Expiration SQL</span>
+          </div>
+          <pre class="code-box" id="compactSql"></pre>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. File Reduction, Query Speedup &amp; Monthly Net ROI</span>
+            <span id="cmpBadge" class="badge b-pass">HIGH COMPACTION ROI</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Net Monthly Savings</div>
+              <div class="kpi-val" id="kpiNetSave">$0</div>
+              <div class="kpi-sub" id="kpiAnnualSave">$0 / yr net</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">File Count Reduction</div>
+              <div class="kpi-val" id="kpiFileDrop" style="color:var(--emerald);">0%</div>
+              <div class="kpi-sub" id="kpiFileRatio">0 -> 0 files/mo</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Est. Query Speedup</div>
+              <div class="kpi-val" id="kpiSpeedup" style="color:var(--sky);">1.0x</div>
+              <div class="kpi-sub">Footer &amp; IOPS overhead</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Compaction Job Cost</div>
+              <div class="kpi-val" id="kpiJobCost" style="color:var(--amber);">$0/mo</div>
+              <div class="kpi-sub" id="kpiIngestTb">0 TB/mo rewritten</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="cmpSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Cost / Metric Component</th>
+                  <th>Before Compaction</th>
+                  <th>After Compaction</th>
+                  <th>Monthly Delta</th>
+                </tr>
+              </thead>
+              <tbody id="cmpBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Audit Apache Iceberg, Spark, Trino &amp; Databricks Unity Catalog Governance Offline?</h2>
+        <p>Upgrade to <strong>LS-129 Apache Spark, Iceberg &amp; Trino Lakehouse ACL Guard Pro ($89)</strong> or <strong>LS-116 Databricks Unity Catalog &amp; Delta Lake Guard Pro ($99)</strong>, or unlock all 141 enterprise CLIs in <strong>LS-130 500-Seat Sovereign Master Vault ($999)</strong> and our <strong>Whop Flagship Store</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/eVq6oJfHpdgv9cL2vlfQI24" target="_blank" rel="noopener noreferrer">Buy LS-129 Iceberg Guard ($89 Stripe) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/4gM00l9j1gsH74D7PFfQI25" target="_blank" rel="noopener noreferrer">LS-130 500-Seat Vault ($999 Stripe)</a>
+        <a class="btn" href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer">Whop Store (80+ Pro Editions)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 322: Apache Iceberg &amp; Delta Lake Parquet Compaction Cost Simulator &middot; 100% Offline (81&times;4 Matrix v81.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 324 Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    let lastCmp = null;
+
+    const PRESETS = {
+      kafka_iceberg: { tblFormat: "iceberg", tblIdent: "prod_catalog.events.clickstream_raw", filesPerDay: 80000, avgSmallMb: 1.5, targetMb: 256, queriesPerDay: 1200, computePerTb: 3.5, retentionDays: 7 },
+      delta_cdc:     { tblFormat: "delta", tblIdent: "lakehouse.cdc.orders_ledger", filesPerDay: 35000, avgSmallMb: 4.0, targetMb: 256, queriesPerDay: 900, computePerTb: 4.0, retentionDays: 7 },
+      healthy_batch: { tblFormat: "iceberg", tblIdent: "prod_catalog.dw.daily_rollups", filesPerDay: 600, avgSmallMb: 96, targetMb: 256, queriesPerDay: 240, computePerTb: 2.5, retentionDays: 14 }
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      Object.entries(p).forEach(([k, v]) => {
+        const el = document.getElementById(k);
+        if (el) el.value = v;
+      });
+      calcCompact();
+    }
+
+    function renderCmpSvg(beforeUsd, afterUsd, jobUsd) {
+      const W = 680, H = 180, padL = 140, padR = 65, padT = 28, padB = 22;
+      const plotW = W - padL - padR;
+      const maxV = Math.max(100, beforeUsd, afterUsd + jobUsd) * 1.15;
+      const bars = [
+        { label: "Uncompacted Monthly", val: beforeUsd, color: "#F87171" },
+        { label: "Compacted Scan + S3", val: afterUsd, color: "#4ADE80" },
+        { label: "Compaction Compute", val: jobUsd, color: "#FBBF24" },
+        { label: "Total After Compact", val: afterUsd + jobUsd, color: "#60A5FA" }
+      ];
+      const rowH = (H - padT - padB) / bars.length;
+      let out = [
+        `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Iceberg Delta Compaction Monthly Cost Comparison">`,
+        `<rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="#0B1017"/>`,
+        `<text x="${padL}" y="17" fill="#A6B0C2" font-size="10.2" font-weight="700" font-family="ui-monospace, monospace">MONTHLY LAKEHOUSE QUERY + OBJECT-STORE API + COMPACTION COST ($)</text>`
+      ];
+      bars.forEach((b, i) => {
+        const y = padT + i * rowH;
+        const bw = Math.max(4, (b.val / maxV) * plotW);
+        out.push(`<text x="${padL - 8}" y="${(y + rowH * 0.6).toFixed(1)}" text-anchor="end" fill="#A6B0C2" font-size="10" font-family="ui-monospace, monospace">${b.label}</text>`);
+        out.push(`<rect x="${padL}" y="${(y + 3).toFixed(1)}" width="${bw.toFixed(1)}" height="${(rowH * 0.48).toFixed(1)}" rx="3" fill="${b.color}"/>`);
+        out.push(`<text x="${(padL + bw + 6).toFixed(1)}" y="${(y + rowH * 0.6).toFixed(1)}" fill="#F5F7FA" font-size="10" font-family="ui-monospace, monospace">$${Math.round(b.val).toLocaleString()}/mo</text>`);
+      });
+      out.push("</svg>");
+      return out.join("");
+    }
+
+    function calcCompact() {
+      const fmt = document.getElementById("tblFormat").value;
+      const ident = (document.getElementById("tblIdent").value || "prod.db.events").trim();
+      const filesDay = Math.max(10, Number(document.getElementById("filesPerDay").value) || 10000);
+      const smallMb = Math.max(0.1, Number(document.getElementById("avgSmallMb").value) || 2);
+      const targetMb = Math.max(smallMb, Number(document.getElementById("targetMb").value) || 256);
+      const qDay = Math.max(1, Number(document.getElementById("queriesPerDay").value) || 500);
+      const computeTb = Math.max(0.1, Number(document.getElementById("computePerTb").value) || 3.5);
+      const retDays = Math.max(1, Number(document.getElementById("retentionDays").value) || 7);
+
+      const monthlyFilesBefore = filesDay * 30;
+      const monthlyDataMb = monthlyFilesBefore * smallMb;
+      const monthlyDataTb = monthlyDataMb / 1048576;
+      const monthlyFilesAfter = Math.max(30, Math.ceil(monthlyDataMb / targetMb));
+      const reductionPct = ((monthlyFilesBefore - monthlyFilesAfter) / monthlyFilesBefore) * 100;
+
+      // S3 GET cost ($0.0004 per 1,000 GETs) assuming each analytical query reads ~12% of active 30-day partition files
+      const s3GetBefore = ((monthlyFilesBefore * 0.12 * qDay * 30) / 1000) * 0.0004;
+      const s3GetAfter = ((monthlyFilesAfter * 0.12 * qDay * 30) / 1000) * 0.0004;
+
+      // Small-file Parquet footer/metadata + poor row-group pruning amplification factor
+      const smallFilePenalty = Math.min(4.8, 1 + Math.max(0, Math.log2(targetMb / smallMb)) * 0.42);
+      const baseScannedTbMo = monthlyDataTb * 0.08 * qDay * 30;
+      const scanCostBefore = baseScannedTbMo * smallFilePenalty * computeTb;
+      const scanCostAfter = baseScannedTbMo * 1.08 * computeTb;
+
+      // Compaction Spark/Trino rewrite compute (~$18 per TB rewritten) + S3 PUT
+      const compactJobCost = monthlyDataTb * 18 + (monthlyFilesAfter / 1000) * 0.005;
+      const storageSavings = monthlyDataTb * (retDays > 14 ? 0.12 : 0.24) * 23; // Zstd/Snappy better dict compression + expired orphan cleanup
+
+      const totalBefore = s3GetBefore + scanCostBefore + storageSavings;
+      const totalAfter = s3GetAfter + scanCostAfter + compactJobCost;
+      const netMonthlySave = totalBefore - totalAfter;
+      const speedup = Math.max(1.0, smallFilePenalty / 1.08);
+
+      document.getElementById("kpiNetSave").textContent = (netMonthlySave >= 0 ? "$" : "-$") + Math.abs(Math.round(netMonthlySave)).toLocaleString();
+      document.getElementById("kpiAnnualSave").textContent = (netMonthlySave >= 0 ? "$" : "-$") + Math.abs(Math.round(netMonthlySave * 12)).toLocaleString() + " / yr net";
+      document.getElementById("kpiFileDrop").textContent = "-" + reductionPct.toFixed(1) + "%";
+      document.getElementById("kpiFileRatio").textContent = (monthlyFilesBefore / 1000).toFixed(0) + "K -> " + monthlyFilesAfter.toLocaleString() + " files";
+      document.getElementById("kpiSpeedup").textContent = speedup.toFixed(1) + "x";
+      document.getElementById("kpiJobCost").textContent = "$" + Math.round(compactJobCost).toLocaleString() + "/mo";
+      document.getElementById("kpiIngestTb").textContent = monthlyDataTb.toFixed(2) + " TB/mo rewritten";
+
+      const badge = document.getElementById("cmpBadge");
+      if (netMonthlySave > 500) { badge.className = "badge b-pass"; badge.textContent = "HIGH ROI — COMPACT DAILY"; }
+      else if (netMonthlySave > 0) { badge.className = "badge b-med"; badge.textContent = "POSITIVE ROI — COMPACT WEEKLY"; }
+      else { badge.className = "badge b-crit"; badge.textContent = "LOW GAIN — ALREADY SIZED"; }
+
+      const rows = [
+        ["Monthly Parquet Files", monthlyFilesBefore.toLocaleString(), monthlyFilesAfter.toLocaleString(), "-" + reductionPct.toFixed(1) + "%"],
+        ["Object-Store GET API Tax", "$" + Math.round(s3GetBefore).toLocaleString(), "$" + Math.round(s3GetAfter).toLocaleString(), "-$" + Math.round(s3GetBefore - s3GetAfter).toLocaleString()],
+        ["Query Engine Scan Cost", "$" + Math.round(scanCostBefore).toLocaleString(), "$" + Math.round(scanCostAfter).toLocaleString(), "-$" + Math.round(scanCostBefore - scanCostAfter).toLocaleString()],
+        ["Compaction Compute Job", "$0", "$" + Math.round(compactJobCost).toLocaleString(), "+$" + Math.round(compactJobCost).toLocaleString()],
+        ["Net Monthly Cost", "$" + Math.round(totalBefore).toLocaleString(), "$" + Math.round(totalAfter).toLocaleString(), (netMonthlySave >= 0 ? "-$" : "+$") + Math.abs(Math.round(netMonthlySave)).toLocaleString()]
+      ];
+      document.getElementById("cmpBody").innerHTML = rows.map(r => (
+        "<tr><td><strong>" + r[0] + "</strong></td><td class='mono'>" + r[1] + "</td><td class='mono'>" + r[2] + "</td><td class='mono' style='color:var(--gold-400);'>" + r[3] + "</td></tr>"
+      )).join("");
+
+      document.getElementById("cmpSvg").innerHTML = renderCmpSvg(s3GetBefore + scanCostBefore, s3GetAfter + scanCostAfter, compactJobCost);
+
+      const targetBytes = Math.round(targetMb * 1048576);
+      const sql = fmt === "iceberg" ? [
+        "-- Apache Iceberg Maintenance Procedures (Spark SQL)",
+        "CALL prod_catalog.system.rewrite_data_files(",
+        "  table => '" + ident + "',",
+        "  strategy => 'binpack',",
+        "  options => map('target-file-size-bytes', '" + targetBytes + "', 'min-input-files', '5')",
+        ");",
+        "CALL prod_catalog.system.expire_snapshots(",
+        "  table => '" + ident + "',",
+        "  older_than => TIMESTAMPADD(DAY, -" + retDays + ", CURRENT_TIMESTAMP()),",
+        "  retain_last => 5",
+        ");",
+        "CALL prod_catalog.system.remove_orphan_files(table => '" + ident + "');"
+      ].join(NL) : [
+        "-- Delta Lake Compaction, Z-Order & Vacuum (Spark / Databricks SQL)",
+        "ALTER TABLE " + ident + " SET TBLPROPERTIES (",
+        "  'delta.targetFileSize' = '" + targetBytes + "',",
+        "  'delta.autoOptimize.optimizeWrite' = 'true',",
+        "  'delta.autoOptimize.autoCompact' = 'true'",
+        ");",
+        "OPTIMIZE " + ident + " ZORDER BY (event_date, tenant_id);",
+        "VACUUM " + ident + " RETAIN " + (retDays * 24) + " HOURS;"
+      ].join(NL);
+      document.getElementById("compactSql").textContent = sql;
+      lastCmp = { fmt, ident, monthlyFilesBefore, monthlyFilesAfter, reductionPct, speedup, compactJobCost, netMonthlySave, totalBefore, totalAfter, sql };
+    }
+
+    function copySql() {
+      if (!lastCmp) return;
+      navigator.clipboard.writeText(lastCmp.sql).then(() => showToast("Copied Compaction SQL"));
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadSql() {
+      if (!lastCmp) return;
+      downloadBlob(lastCmp.fmt + "_compaction_maintenance.sql", lastCmp.sql, "text/sql");
+      showToast("Exported Compaction SQL (.sql)");
+    }
+
+    function downloadMemo() {
+      if (!lastCmp) return;
+      const lines = [
+        "# Lakehouse Parquet Compaction FinOps Memo",
+        "",
+        `- **Table**: ${lastCmp.ident} (${lastCmp.fmt.toUpperCase()})`,
+        `- **File Reduction**: ${lastCmp.monthlyFilesBefore.toLocaleString()} -> ${lastCmp.monthlyFilesAfter.toLocaleString()} (-${lastCmp.reductionPct.toFixed(1)}%)`,
+        `- **Net Monthly Savings**: $${Math.round(lastCmp.netMonthlySave).toLocaleString()} | **Query Speedup**: ${lastCmp.speedup.toFixed(1)}x | **Compaction Compute**: $${Math.round(lastCmp.compactJobCost).toLocaleString()}/mo`
+      ];
+      downloadBlob("lakehouse_compaction_roi_memo.md", lines.join(NL), "text/markdown");
+      showToast("Exported FinOps Memo (.md)");
+    }
+
+    loadPreset("kafka_iceberg", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

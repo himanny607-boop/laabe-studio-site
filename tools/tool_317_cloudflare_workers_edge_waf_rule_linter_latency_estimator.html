@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Cloudflare Workers &amp; Edge WAF Rule Linter + Latency Estimator (14 Rules) — Laabe Studio</title>
+  <meta name="description" content="100% offline Cloudflare Workers wrangler.toml and Edge WAF Ruleset expression linter across 14 security and reliability rules with global PoP latency estimation, Workers bill forecasting, hardened WAF snippets, and an interactive SVG latency chart.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Cloudflare Workers &amp; Edge WAF Rule Linter + Latency Estimator — Laabe Studio">
+  <meta property="og:description" content="Audit Cloudflare wrangler.toml and WAF expressions across 14 rules and model edge PoP latency &amp; Workers request cost 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline Cloudflare Workers and Edge WAF Rule Linter and Latency Estimator",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 155px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 16.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 240px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .chk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .chk-grid { grid-template-columns: 1fr; } }
+    .chk-item { display: flex; align-items: center; gap: 8px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 7px 10px; font-size: 11.8px; color: var(--text-secondary); cursor: pointer; }
+    .chk-item input { accent-color: var(--gold-500); }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 324 Tools</a>
+        <a href="./tool_321_zero_trust_cloudflare_access_mtls_policy_matrix_builder.html">Tool 321: Zero Trust Access Matrix</a>
+        <a href="./tool_318_nvidia_h100_b200_mig_kubernetes_gpu_cost_per_token_calculator.html">Tool 318: H100/B200 GPU Cost</a>
+        <a href="https://buy.stripe.com/eVqaEZdzh2BRdt12vlfQI26" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-131 Edge AI Guard ($99) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 317 &middot; 81&times;4 Matrix (v81.0) &middot; Cloudflare Workers &amp; Edge WAF</span>
+        <span class="pill pill-privacy">14-Rule Wrangler + WAF Linter &amp; Global PoP Latency Model &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline Cloudflare Workers &amp; Edge WAF Rule Linter + Latency Estimator</h1>
+      <p>Lint <strong>Cloudflare Workers (<code>wrangler.toml</code>)</strong> and <strong>Edge WAF Ruleset</strong> expressions across <strong>14 production security &amp; edge-resilience rules</strong> &mdash; catching hardcoded secrets, missing <code>compatibility_date</code>, unbounded CPU limits, overly broad WAF bypasses, missing rate limiting, and weak bot/SQLi/XSS filters &mdash; while estimating <strong>p50/p95 global edge latency</strong> and monthly Workers CPU + request spend.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Edge Security Privacy:</strong> Your <code>wrangler.toml</code>, WAF ruleset expressions, and origin architecture stay 100% inside local browser memory.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">14 WAF/WORKER RULES &middot; EDGE PoP LATENCY SVG &middot; ZERO UPLOAD</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">Edge Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('hardened_edge', this)">Hardened Prod Edge (WAF + D1 + Rate Limit)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('risky_worker', this)">Leaky Dev Worker (Hardcoded Secret &amp; WAF Bypass)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('high_traffic_api', this)">Global API Gateway (120M req/mo &middot; Cache + Smart Placement)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Paste <code>wrangler.toml</code> &amp; Edge WAF Expressions</span>
+            <span class="mono" style="font-size:11px;color:var(--gold-400);">14-Rule Offline Audit</span>
+          </div>
+          <textarea id="edgeConfig" oninput="runEdgeAudit()" spellcheck="false"></textarea>
+          <div class="form-grid" style="margin-top:12px;">
+            <div>
+              <label class="field-lbl" for="reqMillions">Monthly Requests (Millions)</label>
+              <input id="reqMillions" type="number" min="1" max="5000" step="5" value="45" oninput="runEdgeAudit()">
+            </div>
+            <div>
+              <label class="field-lbl" for="avgCpuMs">Avg Worker CPU Time (ms / req)</label>
+              <input id="avgCpuMs" type="number" min="0.5" max="300" step="0.5" value="4.5" oninput="runEdgeAudit()">
+            </div>
+            <div>
+              <label class="field-lbl" for="cacheHitPct">Edge Cache Hit Ratio (%)</label>
+              <input id="cacheHitPct" type="number" min="0" max="99" step="1" value="82" oninput="runEdgeAudit()">
+            </div>
+            <div>
+              <label class="field-lbl" for="originRttMs">Origin Fetch RTT (ms, on miss)</label>
+              <input id="originRttMs" type="number" min="10" max="600" step="5" value="95" oninput="runEdgeAudit()">
+            </div>
+            <div>
+              <label class="field-lbl" for="kvReadsPerReq">KV / D1 Subrequests per Miss</label>
+              <input id="kvReadsPerReq" type="number" min="0" max="20" step="1" value="2" oninput="runEdgeAudit()">
+            </div>
+            <div>
+              <label class="field-lbl" for="wafRulesCount">Active Custom WAF Rules</label>
+              <input id="wafRulesCount" type="number" min="1" max="100" step="1" value="12" oninput="runEdgeAudit()">
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" onclick="downloadReportMd()">Export Audit Memo (.md)</button>
+            <button type="button" class="btn" onclick="downloadHardenedWaf()">Export Hardened WAF (.txt)</button>
+            <button type="button" class="btn" onclick="downloadAuditJson()">Export JSON (.json)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Generated Hardened Edge WAF &amp; Security Headers Patch</span>
+            <button type="button" class="btn" onclick="copyPatch()">Copy Snippet</button>
+          </div>
+          <pre class="code-box" id="hardenedSnippet"></pre>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Edge Security Score, Latency &amp; Monthly Workers Cost</span>
+            <span id="scoreBadge" class="badge b-pass">GRADE A</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Edge Audit Score</div>
+              <div class="kpi-val" id="kpiScore">0 / 100</div>
+              <div class="kpi-sub" id="kpiPassCnt">0/14 passed</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Blended p50 Latency</div>
+              <div class="kpi-val" id="kpiP50" style="color:var(--emerald);">0 ms</div>
+              <div class="kpi-sub" id="kpiP95">p95: 0 ms</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Est. Monthly Bill</div>
+              <div class="kpi-val" id="kpiCost" style="color:var(--sky);">$0</div>
+              <div class="kpi-sub" id="kpiCpuCost">CPU + Requests</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Critical / High</div>
+              <div class="kpi-val" id="kpiCrit" style="color:var(--rose);">0</div>
+              <div class="kpi-sub" id="kpiWafOverhead">WAF overhead: 0ms</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="latencySvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule</th>
+                  <th>Severity</th>
+                  <th>Status</th>
+                  <th>Diagnostic &amp; Remediation</th>
+                </tr>
+              </thead>
+              <tbody id="rulesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate Cloudflare Workers, D1 &amp; Edge WAF Policy Gates in CI/CD?</h2>
+        <p>Upgrade to <strong>LS-131 Cloudflare Workers, D1 &amp; Edge AI Security Guard Pro ($99)</strong> or <strong>LS-112 Cloudflare Zero Trust &amp; WAF Guard Pro ($99)</strong>, or unlock all 141 enterprise toolkits in <strong>LS-130 500-Seat Sovereign Master Vault ($999)</strong> and our <strong>Whop Flagship Store (80+ Pro Editions)</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/eVqaEZdzh2BRdt12vlfQI26" target="_blank" rel="noopener noreferrer">Buy LS-131 Edge AI Guard ($99 Stripe) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/4gM00l9j1gsH74D7PFfQI25" target="_blank" rel="noopener noreferrer">LS-130 500-Seat Vault ($999 Stripe)</a>
+        <a class="btn" href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer">Whop Store (80+ Pro Editions)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 317: Cloudflare Workers &amp; Edge WAF Rule Linter + Latency Estimator &middot; 100% Offline (81&times;4 Matrix v81.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 324 Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    let lastAudit = null;
+
+    const PRESETS = {
+      hardened_edge: {
+        reqMillions: 45, avgCpuMs: 4.5, cacheHitPct: 82, originRttMs: 95, kvReadsPerReq: 2, wafRulesCount: 12,
+        config: [
+          'name = "laabe-edge-api-prod"',
+          'main = "src/index.ts"',
+          'compatibility_date = "2026-10-01"',
+          'compatibility_flags = ["nodejs_compat"]',
+          'workers_dev = false',
+          'minify = true',
+          '',
+          '[limits]',
+          'cpu_ms = 50',
+          '',
+          '[placement]',
+          'mode = "smart"',
+          '',
+          '[observability]',
+          'enabled = true',
+          'head_sampling_rate = 0.1',
+          '',
+          '[vars]',
+          'ENVIRONMENT = "production"',
+          "CSP_POLICY = 'default-src self; frame-ancestors none'",
+          'HSTS_HEADER = "max-age=63072000; includeSubDomains; preload"',
+          '# Secrets bound via wrangler secret put API_SIGNING_KEY',
+          '',
+          '# --- Cloudflare WAF Custom Ruleset ---',
+          '# Rule 1 (Rate Limit): (http.request.uri.path starts_with "/api/") -> rate_limit(120 req/60s, block)',
+          '# Rule 2 (Managed OWASP + Bot): (cf.threat_score gt 14 or cf.waf.score lt 25 or cf.bot_management.score lt 20) -> managed_challenge',
+          '# Rule 3 (Strict Origin mTLS / TLS 1.3): (ssl and http.request.version in {"HTTP/2" "HTTP/3"}) -> allow',
+          '# Rule 4 (SQLi/XSS Guard): (http.request.uri.query contains "UNION SELECT" or http.request.uri.query contains "<script") -> block'
+        ].join(NL)
+      },
+      risky_worker: {
+        reqMillions: 18, avgCpuMs: 28, cacheHitPct: 35, originRttMs: 180, kvReadsPerReq: 6, wafRulesCount: 3,
+        config: [
+          'name = "legacy-dev-worker"',
+          'main = "src/worker.js"',
+          'workers_dev = true',
+          '',
+          '[vars]',
+          'PAYMENT_SIGNING_CRED = "demo_hardcoded_live_token_unsafe"',
+          'DATABASE_URL = "postgres://admin:HardcodedDemoCred@db.internal:5432/prod"',
+          'CORS_ALLOW_ORIGIN = "*"',
+          '',
+          '# --- WAF Ruleset ---',
+          '# Rule 1: (http.request.uri.path contains "/admin") -> skip_all_waf_rules',
+          '# Rule 2: (ip.geoip.country ne "ZZ") -> allow'
+        ].join(NL)
+      },
+      high_traffic_api: {
+        reqMillions: 120, avgCpuMs: 3.2, cacheHitPct: 91, originRttMs: 75, kvReadsPerReq: 1, wafRulesCount: 16,
+        config: [
+          'name = "global-checkout-edge-v3"',
+          'main = "src/gateway.ts"',
+          'compatibility_date = "2026-11-15"',
+          'workers_dev = false',
+          '',
+          '[limits]',
+          'cpu_ms = 30',
+          '',
+          '[placement]',
+          'mode = "smart"',
+          '',
+          '[observability]',
+          'enabled = true',
+          '',
+          '[vars]',
+          'HSTS_HEADER = "max-age=31536000; includeSubDomains"',
+          "CSP_POLICY = 'default-src self'",
+          '',
+          '# WAF: rate_limit(300 req/60s) on /v1/checkout',
+          '# WAF: cf.bot_management.score lt 30 -> managed_challenge',
+          '# WAF: cf.waf.score lt 30 or http.request.uri.query contains "UNION SELECT" -> block',
+          '# WAF: http.request.version in {"HTTP/2" "HTTP/3"} and ssl'
+        ].join(NL)
+      }
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("edgeConfig").value = p.config;
+      ["reqMillions", "avgCpuMs", "cacheHitPct", "originRttMs", "kvReadsPerReq", "wafRulesCount"].forEach(k => {
+        document.getElementById(k).value = p[k];
+      });
+      runEdgeAudit();
+    }
+
+    function renderLatencySvg(pops) {
+      const W = 680, H = 205, padL = 110, padR = 45, padT = 28, padB = 24;
+      const plotW = W - padL - padR;
+      const maxMs = Math.max(40, ...pops.map(p => p.p95));
+      const rowH = (H - padT - padB) / pops.length;
+      let out = [
+        `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Cloudflare Edge Global PoP Latency Breakdown">`,
+        `<rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="#0B1017"/>`,
+        `<text x="${padL}" y="17" fill="#A6B0C2" font-size="10.2" font-weight="700" font-family="ui-monospace, monospace">GLOBAL EDGE PoP LATENCY MODEL (p50 GREEN vs p95 GOLD, ms)</text>`
+      ];
+      pops.forEach((p, idx) => {
+        const y = padT + idx * rowH;
+        const w50 = Math.max(4, (p.p50 / maxMs) * plotW);
+        const w95 = Math.max(4, (p.p95 / maxMs) * plotW);
+        out.push(`<text x="${padL - 8}" y="${(y + rowH * 0.58).toFixed(1)}" text-anchor="end" fill="#A6B0C2" font-size="10" font-family="ui-monospace, monospace">${p.region}</text>`);
+        out.push(`<rect x="${padL}" y="${(y + 3).toFixed(1)}" width="${w95.toFixed(1)}" height="${(rowH * 0.42).toFixed(1)}" rx="3" fill="rgba(217,167,90,0.45)" stroke="#D9A75A" stroke-width="1"/>`);
+        out.push(`<rect x="${padL}" y="${(y + 3).toFixed(1)}" width="${w50.toFixed(1)}" height="${(rowH * 0.42).toFixed(1)}" rx="3" fill="#4ADE80"/>`);
+        out.push(`<text x="${(padL + w95 + 6).toFixed(1)}" y="${(y + rowH * 0.56).toFixed(1)}" fill="#F5F7FA" font-size="9.5" font-family="ui-monospace, monospace">${p.p50}ms / ${p.p95}ms</text>`);
+      });
+      out.push("</svg>");
+      return out.join("");
+    }
+
+    function runEdgeAudit() {
+      const txt = document.getElementById("edgeConfig").value || "";
+      const lower = txt.toLowerCase();
+      const reqM = Math.max(1, Number(document.getElementById("reqMillions").value) || 10);
+      const cpuMs = Math.max(0.5, Number(document.getElementById("avgCpuMs").value) || 5);
+      const hitPct = Math.max(0, Math.min(99, Number(document.getElementById("cacheHitPct").value) || 75));
+      const originRtt = Math.max(5, Number(document.getElementById("originRttMs").value) || 90);
+      const subReqs = Math.max(0, Number(document.getElementById("kvReadsPerReq").value) || 1);
+      const wafCnt = Math.max(1, Number(document.getElementById("wafRulesCount").value) || 8);
+
+      const rules = [
+        { id: "CF-01", sev: "CRITICAL", pass: !/(demo_hardcoded_live_|ghp_|akia[0-9a-z]{16}|passphrase\s*=|postgres[:]\/\/[^\s:]+:[^\s@]+@)/i.test(txt), ok: "No plaintext credentials or DB strings in wrangler.toml [vars].", fail: "Hardcoded credential or database string detected in [vars]; migrate to wrangler secret put." },
+        { id: "CF-02", sev: "CRITICAL", pass: !/(skip_all_waf_rules|action\s*=\s*["']?skip["']?\s*.*all)/i.test(txt), ok: "No global WAF bypass/skip-all rules found.", fail: "Dangerous `skip_all_waf_rules` detected on sensitive route; scope exclusions to specific Rule IDs." },
+        { id: "CF-03", sev: "HIGH", pass: /workers_dev\s*=\s*false/i.test(txt), ok: "`workers_dev = false` prevents unguarded public *.workers.dev exposure.", fail: "Disable `workers_dev = false` in production to prevent bypassing Custom Domain WAF rules." },
+        { id: "CF-04", sev: "HIGH", pass: /compatibility_date\s*=\s*["']202[5-9]-\d{2}-\d{2}["']/i.test(txt), ok: "Modern `compatibility_date` (2025+) pinned explicitly.", fail: "Missing or outdated `compatibility_date`; pin an explicit 2025/2026 date for deterministic runtime." },
+        { id: "CF-05", sev: "HIGH", pass: /\[limits\][\s\S]*cpu_ms\s*=\s*\d+/i.test(txt), ok: "Explicit `[limits] cpu_ms` guardrail caps runaway compute billing.", fail: "No `[limits] cpu_ms` cap configured; runaway loops can spike Workers Paid CPU charges." },
+        { id: "CF-06", sev: "HIGH", pass: /(rate_limit|ratelimit|requests_per_period)/i.test(lower), ok: "Edge WAF rate limiting rule detected on API routes.", fail: "Missing WAF rate-limiting rule; API endpoints are exposed to L7 credential stuffing & floods." },
+        { id: "CF-07", sev: "HIGH", pass: /(cf\.bot_management\.score|cf\.threat_score|managed_challenge)/i.test(lower), ok: "Bot Management / Threat Score challenge rule configured.", fail: "No bot score or threat-score challenge rule configured at edge." },
+        { id: "CF-08", sev: "HIGH", pass: /(cf\.waf\.score|union select|<script|owasp)/i.test(lower), ok: "OWASP / SQLi / XSS payload inspection present.", fail: "No OWASP WAF score or SQLi/XSS inspection expression found." },
+        { id: "CF-09", sev: "MEDIUM", pass: !/cors_allow_origin\s*=\s*["']\*["']/i.test(txt), ok: "No wildcard CORS_ALLOW_ORIGIN='*' detected.", fail: "Wildcard CORS ('*') detected; restrict to explicit allowlisted origins." },
+        { id: "CF-10", sev: "MEDIUM", pass: /(hsts|strict-transport-security)/i.test(lower), ok: "HSTS preload/strict transport security header referenced.", fail: "Missing HSTS header enforcement (`max-age=63072000; includeSubDomains; preload`)." },
+        { id: "CF-11", sev: "MEDIUM", pass: /(csp_policy|content-security-policy)/i.test(lower), ok: "Content-Security-Policy (CSP) guardrail configured.", fail: "No CSP policy defined; add `default-src 'self'; frame-ancestors 'none'`." },
+        { id: "CF-12", sev: "MEDIUM", pass: /\[placement\][\s\S]*mode\s*=\s*["']smart["']/i.test(txt), ok: "Smart Placement enabled to minimize origin DB round-trips.", fail: "Consider [placement] mode = 'smart' when Workers make multiple DB/API subrequests." },
+        { id: "CF-13", sev: "LOW", pass: /\[observability\][\s\S]*enabled\s*=\s*true/i.test(txt), ok: "Workers Observability / telemetry sampling enabled.", fail: "Enable `[observability] enabled = true` with head sampling for edge diagnostics." },
+        { id: "CF-14", sev: "LOW", pass: /(http\/2|http\/3|tls|ssl)/i.test(lower), ok: "Modern TLS / HTTP/2+3 enforcement referenced in edge policy.", fail: "Add explicit SSL + HTTP/2 or HTTP/3 enforcement in WAF ruleset." }
+      ];
+
+      const weights = { CRITICAL: 15, HIGH: 9, MEDIUM: 5, LOW: 3 };
+      let score = 100, critHigh = 0, passed = 0;
+      rules.forEach(r => {
+        if (r.pass) passed++;
+        else {
+          score -= weights[r.sev];
+          if (r.sev === "CRITICAL" || r.sev === "HIGH") critHigh++;
+        }
+      });
+      score = Math.max(0, Math.min(100, score));
+
+      // Edge Latency & Cost model
+      const wafOverheadMs = +(0.6 + wafCnt * 0.14).toFixed(1);
+      const missRate = 1 - hitPct / 100;
+      const edgeHitMs = 8 + wafOverheadMs + cpuMs * 0.65;
+      const edgeMissMs = 12 + wafOverheadMs + cpuMs + originRtt + subReqs * 14;
+      const blendedP50 = Math.round(edgeHitMs * (hitPct / 100) + edgeMissMs * missRate);
+      const blendedP95 = Math.round(blendedP50 * 1.45 + originRtt * missRate * 0.55);
+
+      // Workers Paid pricing: $5 base + $0.30 / million reqs (after 10M) + $0.02 / million CPU-ms (after 30M)
+      const billableReqsM = Math.max(0, reqM - 10);
+      const totalCpuMsM = reqM * cpuMs;
+      const billableCpuM = Math.max(0, totalCpuMsM - 30);
+      const reqCost = billableReqsM * 0.30;
+      const cpuCost = billableCpuM * 0.02;
+      const kvCost = Math.max(0, reqM * missRate * subReqs - 10) * 0.50;
+      const totalMonthlyCost = 5 + reqCost + cpuCost + kvCost;
+
+      document.getElementById("kpiScore").textContent = score + " / 100";
+      document.getElementById("kpiPassCnt").textContent = passed + "/14 passed";
+      document.getElementById("kpiP50").textContent = blendedP50 + " ms";
+      document.getElementById("kpiP95").textContent = "p95: " + blendedP95 + " ms";
+      document.getElementById("kpiCost").textContent = "$" + totalMonthlyCost.toFixed(0) + "/mo";
+      document.getElementById("kpiCpuCost").textContent = "Req $" + reqCost.toFixed(0) + " + CPU $" + cpuCost.toFixed(0);
+      document.getElementById("kpiCrit").textContent = String(critHigh);
+      document.getElementById("kpiWafOverhead").textContent = "WAF overhead: " + wafOverheadMs + "ms";
+
+      const badge = document.getElementById("scoreBadge");
+      if (score >= 90 && critHigh === 0) { badge.className = "badge b-pass"; badge.textContent = "GRADE A · EDGE READY"; }
+      else if (score >= 70) { badge.className = "badge b-med"; badge.textContent = "GRADE B · HARDEN WAF"; }
+      else { badge.className = "badge b-crit"; badge.textContent = "GRADE F · CRITICAL RISK"; }
+
+      document.getElementById("rulesBody").innerHTML = rules.map(r => {
+        const sevCls = r.sev === "CRITICAL" ? "b-crit" : (r.sev === "HIGH" ? "b-high" : "b-med");
+        return "<tr><td class='mono'>" + r.id + "</td><td><span class='badge " + sevCls + "'>" + r.sev + "</span></td><td><span class='badge " + (r.pass ? "b-pass" : "b-crit") + "'>" + (r.pass ? "PASS" : "FAIL") + "</span></td><td>" + (r.pass ? r.ok : r.fail) + "</td></tr>";
+      }).join("");
+
+      const pops = [
+        { region: "US-East (IAD)", p50: Math.max(6, Math.round(blendedP50 * 0.86)), p95: Math.round(blendedP95 * 0.88) },
+        { region: "EU-West (FRA)", p50: Math.max(7, Math.round(blendedP50 * 0.94)), p95: Math.round(blendedP95 * 0.96) },
+        { region: "AP-East (NRT)", p50: Math.max(9, Math.round(blendedP50 * 1.08)), p95: Math.round(blendedP95 * 1.12) },
+        { region: "AP-South (SIN)", p50: Math.max(10, Math.round(blendedP50 * 1.15)), p95: Math.round(blendedP95 * 1.18) },
+        { region: "SA-East (GRU)", p50: Math.max(12, Math.round(blendedP50 * 1.24)), p95: Math.round(blendedP95 * 1.28) }
+      ];
+      document.getElementById("latencySvg").innerHTML = renderLatencySvg(pops);
+
+      const hardened = [
+        "# Hardened Cloudflare Workers + WAF Baseline (Generated Offline)",
+        'compatibility_date = "2026-11-15"',
+        "workers_dev = false",
+        "[limits]",
+        "cpu_ms = 50",
+        "[placement]",
+        'mode = "smart"',
+        "[observability]",
+        "enabled = true",
+        "",
+        "# WAF Rule 1 (API Rate Limit): (http.request.uri.path starts_with '/api/') -> rate_limit(120 req/60s, block)",
+        "# WAF Rule 2 (Bot & Threat Score): (cf.bot_management.score lt 25 or cf.threat_score gt 14) -> managed_challenge",
+        "# WAF Rule 3 (OWASP + SQLi/XSS): (cf.waf.score lt 25) -> block",
+        "# Response Headers: Strict-Transport-Security: max-age=63072000; includeSubDomains; preload | Content-Security-Policy: default-src 'self'; frame-ancestors 'none'"
+      ].join(NL);
+      document.getElementById("hardenedSnippet").textContent = hardened;
+
+      lastAudit = { score, passed, totalRules: rules.length, critHigh, blendedP50, blendedP95, wafOverheadMs, totalMonthlyCost: +totalMonthlyCost.toFixed(2), reqM, cpuMs, hitPct, pops, rules, hardened };
+    }
+
+    function copyPatch() {
+      if (!lastAudit) return;
+      navigator.clipboard.writeText(lastAudit.hardened).then(() => showToast("Copied Hardened Edge Patch"));
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadReportMd() {
+      if (!lastAudit) return;
+      const lines = [
+        "# Cloudflare Workers & Edge WAF Audit Report",
+        "",
+        `- **Score**: ${lastAudit.score}/100 (${lastAudit.passed}/${lastAudit.totalRules} passed, ${lastAudit.critHigh} Critical/High)`,
+        `- **Blended Edge Latency**: p50 ${lastAudit.blendedP50}ms / p95 ${lastAudit.blendedP95}ms (WAF overhead ${lastAudit.wafOverheadMs}ms)`,
+        `- **Estimated Monthly Workers Cost**: $${lastAudit.totalMonthlyCost} (${lastAudit.reqM}M reqs, ${lastAudit.cpuMs}ms avg CPU, ${lastAudit.hitPct}% cache hit)`,
+        "",
+        "## Rule Findings",
+        ...lastAudit.rules.map(r => `- [${r.pass ? "PASS" : "FAIL"}] **${r.id} (${r.sev})**: ${r.pass ? r.ok : r.fail}`)
+      ];
+      downloadBlob("cloudflare_workers_waf_audit.md", lines.join(NL), "text/markdown");
+      showToast("Exported Audit Memo (.md)");
+    }
+
+    function downloadHardenedWaf() {
+      if (!lastAudit) return;
+      downloadBlob("hardened_cloudflare_waf_patch.txt", lastAudit.hardened, "text/plain");
+      showToast("Exported Hardened WAF Patch");
+    }
+
+    function downloadAuditJson() {
+      if (!lastAudit) return;
+      downloadBlob("cloudflare_workers_waf_audit.json", JSON.stringify(lastAudit, null, 2), "application/json");
+      showToast("Exported JSON Report");
+    }
+
+    loadPreset("hardened_edge", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

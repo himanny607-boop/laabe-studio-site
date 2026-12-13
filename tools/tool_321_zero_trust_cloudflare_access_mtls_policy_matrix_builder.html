@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Zero Trust Cloudflare Access &amp; mTLS Policy Matrix Builder — Laabe Studio</title>
+  <meta name="description" content="100% offline Zero Trust Cloudflare Access and mTLS client-certificate policy matrix builder with 12-rule security scoring, live subject/device/network access evaluation simulator, Terraform HCL &amp; Access JSON generator, and SVG coverage chart.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Zero Trust Cloudflare Access &amp; mTLS Policy Matrix Builder — Laabe Studio">
+  <meta property="og:description" content="Design and verify Zero Trust Cloudflare Access + mTLS policies and export production Terraform HCL 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline Zero Trust Cloudflare Access and mTLS Policy Matrix Builder",
+  "applicationCategory": "SecurityApplication",
+  "operatingSystem": "Any",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 155px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 16.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 240px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .chk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .chk-grid { grid-template-columns: 1fr; } }
+    .chk-item { display: flex; align-items: center; gap: 8px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 7px 10px; font-size: 11.8px; color: var(--text-secondary); cursor: pointer; }
+    .chk-item input { accent-color: var(--gold-500); }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 324 Tools</a>
+        <a href="./tool_317_cloudflare_workers_edge_waf_rule_linter_latency_estimator.html">Tool 317: CF Workers &amp; WAF</a>
+        <a href="./tool_324_multi_region_active_active_rpo_rto_database_failover_sla_calculator.html">Tool 324: Multi-Region DR SLA</a>
+        <a href="https://buy.stripe.com/9B65kFfHp0tJgFd5HxfQI1N" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-112 Zero Trust Guard ($99) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 321 &middot; 81&times;4 Matrix (v81.0) &middot; Zero Trust Access &amp; mTLS Matrix</span>
+        <span class="pill pill-privacy">12-Control Zero Trust Auditor + Terraform HCL Compiler &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline Zero Trust Cloudflare Access &amp; mTLS Policy Matrix Builder</h1>
+      <p>Model and verify <strong>Zero Trust Cloudflare Access</strong> &amp; <strong>mTLS Client Certificate</strong> policies across human operators, contractors, and headless CI/CD service tokens. Audit <strong>12 Zero Trust controls</strong> (WARP device posture, phishing-resistant FIDO2/WebAuthn MFA, mTLS CA pinning, session TTL, geo-fencing, and short-lived SSH certs) and export ready-to-apply <strong>Terraform HCL</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Identity Privacy:</strong> Internal hostnames, IdP groups, mTLS CA IDs, and Zero Trust rulesets never leave your local browser.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">MTLS + WARP POSTURE + FIDO2 &middot; TERRAFORM HCL &middot; DECISION MATRIX</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">Zero Trust Profiles:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('sovereign_prod', this)">Sovereign Prod Admin (mTLS + FIDO2 + WARP + 4h TTL)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('contractor_vpnless', this)">Third-Party Contractor Portal (IdP + Geo + 8h TTL)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('weak_legacy', this)">Legacy Bypass Risk (No mTLS &middot; 30d TTL &middot; Bypass On)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Protected Application &amp; Zero Trust Controls</span>
+            <span class="mono" style="font-size:11px;color:var(--gold-400);">Cloudflare Access + mTLS</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="appDomain">Protected App Hostname</label>
+              <input id="appDomain" type="text" value="admin-vault.internal.example.com" oninput="buildZtMatrix()">
+            </div>
+            <div>
+              <label class="field-lbl" for="idpGroup">Allowed IdP Group (Okta / Entra / Google)</label>
+              <input id="idpGroup" type="text" value="secops-prod-admins@example.com" oninput="buildZtMatrix()">
+            </div>
+            <div>
+              <label class="field-lbl" for="sessionHours">Session Duration (Hours)</label>
+              <input id="sessionHours" type="number" min="1" max="720" step="1" value="4" oninput="buildZtMatrix()">
+            </div>
+            <div>
+              <label class="field-lbl" for="allowedCountries">Allowed ISO Country Codes</label>
+              <input id="allowedCountries" type="text" value="US,CA,GB,DE,JP" oninput="buildZtMatrix()">
+            </div>
+          </div>
+          <div class="chk-grid">
+            <label class="chk-item"><input type="checkbox" id="chkMtls" checked onchange="buildZtMatrix()"> Require mTLS Client Certificate</label>
+            <label class="chk-item"><input type="checkbox" id="chkFido" checked onchange="buildZtMatrix()"> Require FIDO2 / Hardware WebAuthn MFA</label>
+            <label class="chk-item"><input type="checkbox" id="chkWarp" checked onchange="buildZtMatrix()"> Require Managed Device (WARP Posture)</label>
+            <label class="chk-item"><input type="checkbox" id="chkDiskEnc" checked onchange="buildZtMatrix()"> Enforce OS Disk Encryption &amp; CrowdStrike</label>
+            <label class="chk-item"><input type="checkbox" id="chkSvcTok" checked onchange="buildZtMatrix()"> Scoped CI/CD Service Token + Rotation</label>
+            <label class="chk-item"><input type="checkbox" id="chkShortSsh" checked onchange="buildZtMatrix()"> Short-Lived Browser/SSH Certificates</label>
+            <label class="chk-item"><input type="checkbox" id="chkNoBypass" checked onchange="buildZtMatrix()"> Block Global IP/Path Bypass Rules</label>
+            <label class="chk-item"><input type="checkbox" id="chkAuditLog" checked onchange="buildZtMatrix()"> Stream Access Audit Logs to SIEM</label>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" onclick="downloadTf()">Download Terraform HCL (.tf)</button>
+            <button type="button" class="btn" onclick="copyTf()">Copy HCL</button>
+            <button type="button" class="btn" onclick="downloadZtJson()">Export Matrix JSON (.json)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Compiled Cloudflare Access &amp; mTLS Terraform HCL</span>
+          </div>
+          <pre class="code-box" id="tfOut"></pre>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Zero Trust Maturity Score &amp; Live Decision Matrix</span>
+            <span id="ztBadge" class="badge b-pass">ZERO TRUST GRADE A</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Zero Trust Score</div>
+              <div class="kpi-val" id="kpiZtScore">0 / 100</div>
+              <div class="kpi-sub" id="kpiControls">0/12 controls</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Session TTL Risk</div>
+              <div class="kpi-val" id="kpiTtl" style="color:var(--emerald);">4h</div>
+              <div class="kpi-sub" id="kpiTtlNote">Tightly bounded</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Personas Blocked</div>
+              <div class="kpi-val" id="kpiDenyCnt" style="color:var(--sky);">0 / 6</div>
+              <div class="kpi-sub">Adversarial tests</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">mTLS + FIDO2</div>
+              <div class="kpi-val" id="kpiCrypto" style="color:var(--violet);">BOTH ON</div>
+              <div class="kpi-sub">Phishing resistant</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="ztSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Simulated Request Persona</th>
+                  <th>Posture &amp; Cert</th>
+                  <th>Decision</th>
+                  <th>Evaluated Rule Reason</th>
+                </tr>
+              </thead>
+              <tbody id="matrixBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Enforce Cloudflare Zero Trust, SPIFFE/SPIRE mTLS &amp; Tunnel Audits in CI/CD?</h2>
+        <p>Upgrade to <strong>LS-112 Cloudflare Zero Trust &amp; WAF Guard Pro ($99)</strong> or <strong>LS-137 Zero-Trust SPIFFE/SPIRE &amp; Workload Identity Guard Pro ($129)</strong> &mdash; or get all 141 offline security CLIs in <strong>LS-130 500-Seat Sovereign Master Vault ($999)</strong> and our <strong>Whop Flagship Store</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/9B65kFfHp0tJgFd5HxfQI1N" target="_blank" rel="noopener noreferrer">Buy LS-112 Zero Trust ($99 Stripe) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/4gM00l9j1gsH74D7PFfQI25" target="_blank" rel="noopener noreferrer">LS-130 500-Seat Vault ($999 Stripe)</a>
+        <a class="btn" href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer">Whop Store (80+ Pro Editions)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 321: Zero Trust Cloudflare Access &amp; mTLS Policy Matrix Builder &middot; 100% Offline (81&times;4 Matrix v81.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 324 Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    let lastZt = null;
+
+    const PRESETS = {
+      sovereign_prod: { appDomain: "admin-vault.internal.example.com", idpGroup: "secops-prod-admins@example.com", sessionHours: 4, allowedCountries: "US,CA,GB,DE,JP", chkMtls: true, chkFido: true, chkWarp: true, chkDiskEnc: true, chkSvcTok: true, chkShortSsh: true, chkNoBypass: true, chkAuditLog: true },
+      contractor_vpnless: { appDomain: "partner-staging.example.com", idpGroup: "external-qa-contractors@example.com", sessionHours: 8, allowedCountries: "US,CA,GB", chkMtls: false, chkFido: true, chkWarp: true, chkDiskEnc: false, chkSvcTok: true, chkShortSsh: false, chkNoBypass: true, chkAuditLog: true },
+      weak_legacy: { appDomain: "legacy-ops.example.com", idpGroup: "all-employees@example.com", sessionHours: 720, allowedCountries: "", chkMtls: false, chkFido: false, chkWarp: false, chkDiskEnc: false, chkSvcTok: false, chkShortSsh: false, chkNoBypass: false, chkAuditLog: false }
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      ["appDomain", "idpGroup", "sessionHours", "allowedCountries"].forEach(k => document.getElementById(k).value = p[k]);
+      ["chkMtls", "chkFido", "chkWarp", "chkDiskEnc", "chkSvcTok", "chkShortSsh", "chkNoBypass", "chkAuditLog"].forEach(k => document.getElementById(k).checked = p[k]);
+      buildZtMatrix();
+    }
+
+    function renderZtSvg(pillars) {
+      const W = 680, H = 185, padL = 135, padR = 48, padT = 26, padB = 18;
+      const plotW = W - padL - padR;
+      const rowH = (H - padT - padB) / pillars.length;
+      let out = [
+        `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Zero Trust 5-Pillar Coverage Score">`,
+        `<rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="#0B1017"/>`,
+        `<text x="${padL}" y="16" fill="#A6B0C2" font-size="10.2" font-weight="700" font-family="ui-monospace, monospace">ZERO TRUST ARCHITECTURE PILLAR READINESS (%)</text>`
+      ];
+      pillars.forEach((p, idx) => {
+        const y = padT + idx * rowH;
+        const bw = Math.max(4, (p.pct / 100) * plotW);
+        const col = p.pct >= 80 ? "#4ADE80" : (p.pct >= 50 ? "#FBBF24" : "#F87171");
+        out.push(`<text x="${padL - 8}" y="${(y + rowH * 0.6).toFixed(1)}" text-anchor="end" fill="#A6B0C2" font-size="10" font-family="ui-monospace, monospace">${p.name}</text>`);
+        out.push(`<rect x="${padL}" y="${(y + 3).toFixed(1)}" width="${plotW}" height="${(rowH * 0.45).toFixed(1)}" rx="3" fill="rgba(255,255,255,0.06)"/>`);
+        out.push(`<rect x="${padL}" y="${(y + 3).toFixed(1)}" width="${bw.toFixed(1)}" height="${(rowH * 0.45).toFixed(1)}" rx="3" fill="${col}"/>`);
+        out.push(`<text x="${(padL + plotW + 6).toFixed(1)}" y="${(y + rowH * 0.6).toFixed(1)}" fill="#F5F7FA" font-size="10" font-family="ui-monospace, monospace">${p.pct}%</text>`);
+      });
+      out.push("</svg>");
+      return out.join("");
+    }
+
+    function buildZtMatrix() {
+      const domain = (document.getElementById("appDomain").value || "app.example.com").trim();
+      const group = (document.getElementById("idpGroup").value || "admins@example.com").trim();
+      const ttlH = Math.max(1, Number(document.getElementById("sessionHours").value) || 24);
+      const countries = (document.getElementById("allowedCountries").value || "").split(",").map(s => s.trim().toUpperCase()).filter(Boolean);
+      const c = {
+        mtls: document.getElementById("chkMtls").checked,
+        fido: document.getElementById("chkFido").checked,
+        warp: document.getElementById("chkWarp").checked,
+        disk: document.getElementById("chkDiskEnc").checked,
+        svc: document.getElementById("chkSvcTok").checked,
+        ssh: document.getElementById("chkShortSsh").checked,
+        noBypass: document.getElementById("chkNoBypass").checked,
+        audit: document.getElementById("chkAuditLog").checked
+      };
+
+      const controls = [
+        c.mtls, c.fido, c.warp, c.disk, c.svc, c.ssh, c.noBypass, c.audit,
+        ttlH <= 12, countries.length > 0, !group.toLowerCase().includes("all-employees"), !domain.includes("*")
+      ];
+      const passed = controls.filter(Boolean).length;
+      const score = Math.round((passed / controls.length) * 100);
+
+      const scenarios = [
+        { persona: "Prod Admin (Corp Laptop, US, YubiKey + mTLS)", detail: "WARP+FIDO2+mTLS", ok: true, reason: "Satisfies IdP group, device posture, mTLS & geo policy." },
+        { persona: "Phished Static-Login Operator (No Hardware Key)", detail: "Passphrase + SMS", ok: !c.fido, reason: c.fido ? "BLOCKED by FIDO2/WebAuthn hardware MFA require block." : "ALLOWED — High credential-phishing takeover risk!" },
+        { persona: "Unmanaged BYOD Personal Laptop (No WARP)", detail: "No Device Posture", ok: !c.warp && !c.disk, reason: (c.warp || c.disk) ? "BLOCKED by WARP managed device / EDR posture check." : "ALLOWED — Lateral movement risk from unmanaged endpoint." },
+        { persona: "Stolen Session Cookie Replayed Without mTLS Cert", detail: "Missing Client Cert", ok: !c.mtls, reason: c.mtls ? "BLOCKED at TLS handshake — missing valid mTLS client certificate." : "ALLOWED — Session replay succeeds without mTLS binding!" },
+        { persona: "Offshore Residential Proxy (Unlisted Country)", detail: "Geo: RU / KP", ok: countries.length === 0, reason: countries.length > 0 ? "BLOCKED by Geo-IP allowlist (" + countries.join(",") + ")." : "ALLOWED — No country geofencing configured." },
+        { persona: "Unauthenticated Scanner Probing /admin Bypass", detail: "Direct HTTP Probe", ok: !c.noBypass, reason: c.noBypass ? "BLOCKED — Default-deny Access policy with zero bypass rules." : "ALLOWED — Bypass rule leaks sensitive path!" }
+      ];
+      const deniedCnt = scenarios.filter(s => !s.ok).length;
+
+      document.getElementById("kpiZtScore").textContent = score + " / 100";
+      document.getElementById("kpiControls").textContent = passed + "/12 controls";
+      document.getElementById("kpiTtl").textContent = ttlH + "h";
+      document.getElementById("kpiTtlNote").textContent = ttlH <= 8 ? "Tight Zero Trust TTL" : (ttlH <= 24 ? "Moderate TTL" : "Excessive TTL risk");
+      document.getElementById("kpiDenyCnt").textContent = deniedCnt + " / 5";
+      document.getElementById("kpiCrypto").textContent = (c.mtls && c.fido) ? "BOTH ON" : (c.mtls ? "mTLS ONLY" : (c.fido ? "FIDO2 ONLY" : "NONE"));
+
+      const badge = document.getElementById("ztBadge");
+      if (score >= 90) { badge.className = "badge b-pass"; badge.textContent = "ZERO TRUST GRADE A"; }
+      else if (score >= 65) { badge.className = "badge b-med"; badge.textContent = "PARTIAL ZERO TRUST"; }
+      else { badge.className = "badge b-crit"; badge.textContent = "HIGH EXPOSURE RISK"; }
+
+      document.getElementById("matrixBody").innerHTML = scenarios.map((s, idx) => {
+        const expectedAllow = idx === 0;
+        const safe = expectedAllow ? s.ok : !s.ok;
+        return "<tr><td><strong>" + s.persona + "</strong></td><td class='mono'>" + s.detail + "</td><td><span class='badge " + (safe ? "b-pass" : "b-crit") + "'>" + (s.ok ? "ALLOW" : "DENY") + "</span></td><td>" + s.reason + "</td></tr>";
+      }).join("");
+
+      const pillars = [
+        { name: "Identity & MFA", pct: Math.round(((c.fido ? 50 : 0) + (!group.toLowerCase().includes("all-employees") ? 30 : 0) + (ttlH <= 12 ? 20 : 0))) },
+        { name: "Device Posture", pct: (c.warp ? 55 : 0) + (c.disk ? 45 : 0) },
+        { name: "mTLS & Certs", pct: (c.mtls ? 70 : 0) + (c.ssh ? 30 : 0) },
+        { name: "Network & Geo", pct: (countries.length > 0 ? 50 : 0) + (c.noBypass ? 50 : 0) },
+        { name: "Audit & Tokens", pct: (c.audit ? 55 : 0) + (c.svc ? 45 : 0) }
+      ];
+      document.getElementById("ztSvg").innerHTML = renderZtSvg(pillars);
+
+      const hcl = [
+        '# Generated Offline by Laabe Studio Tool 321 (Cloudflare Access + mTLS)',
+        'resource "cloudflare_zero_trust_access_application" "protected_app" {',
+        '  zone_id                   = var.cloudflare_zone_id',
+        '  name                      = "' + domain + '"',
+        '  domain                    = "' + domain + '"',
+        '  type                      = "self_hosted"',
+        '  session_duration          = "' + ttlH + 'h"',
+        '  auto_redirect_to_identity = true',
+        '  http_only_cookie_attribute = true',
+        '  same_site_cookie_attribute = "strict"',
+        '}',
+        '',
+        'resource "cloudflare_zero_trust_access_policy" "allow_verified_admins" {',
+        '  application_id = cloudflare_zero_trust_access_application.protected_app.id',
+        '  zone_id        = var.cloudflare_zone_id',
+        '  name           = "Zero-Trust Verified Admins"',
+        '  precedence     = 1',
+        '  decision       = "allow"',
+        '  include {',
+        '    email_domain = ["' + (group.split("@")[1] || "example.com") + '"]',
+        '  }',
+        '  require {',
+        c.mtls ? '    certificate = true' : '    # WARNING: enable certificate = true for mTLS',
+        c.fido ? '    auth_method = "hwk"' : '    # WARNING: enable auth_method = "hwk" (FIDO2)',
+        c.warp ? '    device_posture = [var.warp_posture_id]' : '    # WARNING: add WARP device_posture',
+        countries.length ? '    geo = [' + countries.map(x => '"' + x + '"').join(', ') + ']' : '    # WARNING: add geo allowlist',
+        '  }',
+        '}'
+      ].join(NL);
+      document.getElementById("tfOut").textContent = hcl;
+      lastZt = { domain, group, ttlH, countries, controls: c, score, passed, deniedCnt, hcl };
+    }
+
+    function copyTf() {
+      if (!lastZt) return;
+      navigator.clipboard.writeText(lastZt.hcl).then(() => showToast("Copied Terraform HCL"));
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadTf() {
+      if (!lastZt) return;
+      downloadBlob("cloudflare_zero_trust_access_mtls.tf", lastZt.hcl, "text/plain");
+      showToast("Downloaded Terraform HCL (.tf)");
+    }
+
+    function downloadZtJson() {
+      if (!lastZt) return;
+      downloadBlob("zero_trust_policy_matrix.json", JSON.stringify(lastZt, null, 2), "application/json");
+      showToast("Exported Matrix (.json)");
+    }
+
+    loadPreset("sovereign_prod", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline AI Data Center PUE, Rack Power &amp; Cooling CapEx/OpEx Modeler — Laabe Studio</title>
+  <meta name="description" content="100% offline AI data center PUE, high-density rack power (air vs direct liquid cooling 15-140 kW/rack), electrical utility OpEx, mechanical cooling CapEx, CO2e footprint, and 5-year TCO modeler with an interactive SVG TCO &amp; PUE curve.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline AI Data Center PUE, Rack Power &amp; Cooling CapEx/OpEx Modeler — Laabe Studio">
+  <meta property="og:description" content="Model AI cluster rack density, PUE cooling overhead, 5-year CapEx/OpEx TCO, and $/kW-month colocation economics 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline AI Data Center PUE Rack Power Cooling CapEx OpEx Modeler",
+  "applicationCategory": "FinanceApplication",
+  "operatingSystem": "Any",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 155px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 16.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 240px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .chk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .chk-grid { grid-template-columns: 1fr; } }
+    .chk-item { display: flex; align-items: center; gap: 8px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 7px 10px; font-size: 11.8px; color: var(--text-secondary); cursor: pointer; }
+    .chk-item input { accent-color: var(--gold-500); }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 324 Tools</a>
+        <a href="./tool_318_nvidia_h100_b200_mig_kubernetes_gpu_cost_per_token_calculator.html">Tool 318: H100/B200 GPU Cost</a>
+        <a href="./tool_323_quant_finance_sharpe_sortino_drawdown_kelly_fraction_calculator.html">Tool 323: Quant Sharpe &amp; Kelly</a>
+        <a href="https://buy.stripe.com/eVq3cx3YH6S72On0ndfQI1w" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-95 CloudFinOps ($99) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 320 &middot; 81&times;4 Matrix (v81.0) &middot; AI Data Center PUE &amp; Cooling TCO</span>
+        <span class="pill pill-privacy">Air vs Liquid Cooling CapEx/OpEx + PUE Sensitivity + Carbon &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline AI Data Center PUE, Rack Power &amp; Cooling CapEx/OpEx Modeler</h1>
+      <p>Model high-density <strong>AI GPU Data Center</strong> infrastructure across <strong>Air Cooling (20&ndash;35 kW/rack)</strong> and <strong>Direct-to-Chip Liquid Cooling (60&ndash;140 kW/rack)</strong>. Forecast total facility MW, <strong>PUE cooling tax</strong>, build CapEx (<code>$/MW</code>), annual utility OpEx, <strong>effective $/kW-month</strong>, 5-year TCO, and annual carbon emissions (<code>tCO2e</code>) on an interactive <strong>SVG 5-Year TCO &amp; PUE Chart</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Infra CFO Privacy:</strong> Facility MW sizing, industrial electricity tariffs, and CapEx budgets stay 100% locally in your browser.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">AIR vs DLC LIQUID COOLING &middot; 5-YEAR TCO SVG &middot; $/KW-MONTH</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">Data Center Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('gb200_liquid', this)">NVL72 Liquid-Cooled Pod (120 kW/rack &middot; PUE 1.14)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('h100_air_colo', this)">Air-Cooled H100 Hall (35 kW/rack &middot; PUE 1.42)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('enterprise_edge', this)">Enterprise AI Edge Suite (20 kW/rack &middot; PUE 1.58)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Rack Power, PUE, Tariff &amp; Cooling Architecture</span>
+            <span class="mono" style="font-size:11px;color:var(--gold-400);">5-Year Facility Model</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="rackCount">Active AI Compute Racks</label>
+              <input id="rackCount" type="number" min="1" max="5000" step="4" value="64" oninput="calcDc()">
+            </div>
+            <div>
+              <label class="field-lbl" for="kwPerRack">IT Load per Rack (kW)</label>
+              <input id="kwPerRack" type="number" min="5" max="200" step="5" value="120" oninput="calcDc()">
+            </div>
+            <div>
+              <label class="field-lbl" for="pueVal">Design Facility PUE (1.05 &ndash; 2.00)</label>
+              <input id="pueVal" type="number" min="1.05" max="2.10" step="0.02" value="1.14" oninput="calcDc()">
+            </div>
+            <div>
+              <label class="field-lbl" for="loadFactorPct">Average IT Load Factor (%)</label>
+              <input id="loadFactorPct" type="number" min="20" max="100" step="2" value="84" oninput="calcDc()">
+            </div>
+            <div>
+              <label class="field-lbl" for="kwhRate">Electricity Tariff ($ / kWh)</label>
+              <input id="kwhRate" type="number" min="0.02" max="0.45" step="0.005" value="0.075" oninput="calcDc()">
+            </div>
+            <div>
+              <label class="field-lbl" for="capexPerMwM">Facility Build CapEx ($M / IT MW)</label>
+              <input id="capexPerMwM" type="number" min="2" max="25" step="0.5" value="11.5" oninput="calcDc()">
+            </div>
+            <div>
+              <label class="field-lbl" for="coolingMaintPct">Annual Facility Maint &amp; Staff (% CapEx)</label>
+              <input id="coolingMaintPct" type="number" min="1" max="15" step="0.5" value="4.5" oninput="calcDc()">
+            </div>
+            <div>
+              <label class="field-lbl" for="gridCo2">Grid Carbon Intensity (gCO2e / kWh)</label>
+              <input id="gridCo2" type="number" min="10" max="900" step="10" value="320" oninput="calcDc()">
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" onclick="downloadDcMd()">Export CFO Facility Memo (.md)</button>
+            <button type="button" class="btn" onclick="downloadDcCsv()">Export PUE Sensitivity (.csv)</button>
+            <button type="button" class="btn" onclick="downloadDcJson()">Export Model (.json)</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Total Facility MW, 5-Year TCO &amp; PUE Cooling Tax</span>
+            <span id="dcBadge" class="badge b-pass">LIQUID-COOLED OPTIMAL</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Facility Power (MW)</div>
+              <div class="kpi-val" id="kpiMw">0.00 MW</div>
+              <div class="kpi-sub" id="kpiItMw">IT: 0.00 MW</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">5-Year Total TCO</div>
+              <div class="kpi-val" id="kpiTco5" style="color:var(--sky);">$0M</div>
+              <div class="kpi-sub" id="kpiKwMo">$0 / kW-mo</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Annual Power OpEx</div>
+              <div class="kpi-val" id="kpiPowerYr" style="color:var(--emerald);">$0M</div>
+              <div class="kpi-sub" id="kpiCoolTax">Cooling tax: $0M/yr</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Annual Carbon</div>
+              <div class="kpi-val" id="kpiCarbon" style="color:var(--amber);">0 kt</div>
+              <div class="kpi-sub">tCO2e / year</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="dcSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>PUE Scenario</th>
+                  <th>Facility MW</th>
+                  <th>Annual Power ($)</th>
+                  <th>Cooling Tax ($/yr)</th>
+                  <th>5-Yr TCO ($M)</th>
+                </tr>
+              </thead>
+              <tbody id="dcBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Eliminate Cloud &amp; AI Infrastructure Spend Waste Across AWS, GCP &amp; Kubernetes?</h2>
+        <p>Upgrade to <strong>LS-95 CloudFinOps WasteGuard Pro ($99)</strong> or <strong>LS-120 Multi-Cloud FinOps &amp; Kubernetes CostGuard Pro ($129)</strong> &mdash; or unlock all 141 enterprise CLIs in <strong>LS-130 500-Seat Sovereign Master Vault ($999)</strong> and our <strong>Whop Flagship Store</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/eVq3cx3YH6S72On0ndfQI1w" target="_blank" rel="noopener noreferrer">Buy LS-95 CloudFinOps ($99 Stripe) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/4gM00l9j1gsH74D7PFfQI25" target="_blank" rel="noopener noreferrer">LS-130 500-Seat Vault ($999 Stripe)</a>
+        <a class="btn" href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer">Whop Store (80+ Pro Editions)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 320: AI Data Center PUE, Rack Power &amp; Cooling CapEx/OpEx Modeler &middot; 100% Offline (81&times;4 Matrix v81.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 324 Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    let lastDc = null;
+
+    const PRESETS = {
+      gb200_liquid:    { rackCount: 64, kwPerRack: 120, pueVal: 1.14, loadFactorPct: 84, kwhRate: 0.075, capexPerMwM: 11.5, coolingMaintPct: 4.5, gridCo2: 320 },
+      h100_air_colo:   { rackCount: 120, kwPerRack: 35, pueVal: 1.42, loadFactorPct: 78, kwhRate: 0.095, capexPerMwM: 9.2, coolingMaintPct: 5.0, gridCo2: 380 },
+      enterprise_edge: { rackCount: 24, kwPerRack: 20, pueVal: 1.58, loadFactorPct: 68, kwhRate: 0.13, capexPerMwM: 10.5, coolingMaintPct: 5.5, gridCo2: 410 }
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      Object.entries(p).forEach(([k, v]) => {
+        const el = document.getElementById(k);
+        if (el) el.value = v;
+      });
+      calcDc();
+    }
+
+    function renderDcSvg(scenarios, curPue) {
+      const W = 680, H = 205, padL = 62, padR = 24, padT = 26, padB = 30;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const maxTco = Math.max(1, ...scenarios.map(s => s.tco5M)) * 1.15;
+      const barW = Math.floor(plotW / scenarios.length) - 18;
+      let out = [
+        `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="5-Year AI Data Center TCO by PUE">`,
+        `<rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="#0B1017"/>`,
+        `<text x="${padL}" y="16" fill="#A6B0C2" font-size="10.2" font-weight="700" font-family="ui-monospace, monospace">5-YEAR TCO ($M) BY PUE: CAPEX (BLUE) + 5Y POWER &amp; MAINT OPEX (GOLD)</text>`
+      ];
+      scenarios.forEach((s, i) => {
+        const x = padL + i * (plotW / scenarios.length) + 10;
+        const hTotal = (s.tco5M / maxTco) * plotH;
+        const hCap = (s.capexM / maxTco) * plotH;
+        const hOp = Math.max(2, hTotal - hCap);
+        const yTop = padT + plotH - hTotal;
+        const isCur = Math.abs(s.pue - curPue) < 0.04;
+        out.push(`<rect x="${x.toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW}" height="${hOp.toFixed(1)}" rx="3" fill="${isCur ? '#F3CF8A' : '#D9A75A'}"/>`);
+        out.push(`<rect x="${x.toFixed(1)}" y="${(yTop + hOp).toFixed(1)}" width="${barW}" height="${hCap.toFixed(1)}" rx="3" fill="#60A5FA"/>`);
+        out.push(`<text x="${(x + barW / 2).toFixed(1)}" y="${(yTop - 5).toFixed(1)}" text-anchor="middle" fill="#F5F7FA" font-size="9.5" font-weight="700" font-family="ui-monospace, monospace">$${s.tco5M.toFixed(1)}M</text>`);
+        out.push(`<text x="${(x + barW / 2).toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="${isCur ? '#4ADE80' : '#768298'}" font-size="9.5" font-family="ui-monospace, monospace">PUE ${s.pue.toFixed(2)}</text>`);
+      });
+      out.push("</svg>");
+      return out.join("");
+    }
+
+    function calcDc() {
+      const racks = Math.max(1, Number(document.getElementById("rackCount").value) || 32);
+      const kwRack = Math.max(5, Number(document.getElementById("kwPerRack").value) || 80);
+      const pue = Math.max(1.03, Number(document.getElementById("pueVal").value) || 1.2);
+      const lf = Math.max(10, Math.min(100, Number(document.getElementById("loadFactorPct").value) || 80)) / 100;
+      const kwhRate = Math.max(0.01, Number(document.getElementById("kwhRate").value) || 0.08);
+      const capexPerMwM = Math.max(1, Number(document.getElementById("capexPerMwM").value) || 10);
+      const maintPct = Math.max(0.5, Number(document.getElementById("coolingMaintPct").value) || 4.5) / 100;
+      const gridCo2 = Math.max(0, Number(document.getElementById("gridCo2").value) || 320);
+
+      const itKw = racks * kwRack;
+      const itMw = itKw / 1000;
+      const capexM = itMw * capexPerMwM;
+      const maintYrUsd = capexM * 1e6 * maintPct;
+
+      const evalPue = (p) => {
+        const facMw = itMw * p;
+        const annualKwh = facMw * 1000 * lf * 8760;
+        const itKwh = itMw * 1000 * lf * 8760;
+        const powerYrUsd = annualKwh * kwhRate;
+        const coolTaxYrUsd = (annualKwh - itKwh) * kwhRate;
+        const tco5M = capexM + ((powerYrUsd + maintYrUsd) * 5) / 1e6;
+        const co2Tonnes = (annualKwh * gridCo2) / 1e6;
+        const usdPerKwMo = ((capexM * 1e6 / 60) + (powerYrUsd + maintYrUsd) / 12) / Math.max(1, itKw);
+        return { pue: p, facMw, powerYrUsd, coolTaxYrUsd, tco5M, co2Tonnes, capexM, usdPerKwMo };
+      };
+
+      const cur = evalPue(pue);
+      document.getElementById("kpiMw").textContent = cur.facMw.toFixed(2) + " MW";
+      document.getElementById("kpiItMw").textContent = "IT Load: " + itMw.toFixed(2) + " MW";
+      document.getElementById("kpiTco5").textContent = "$" + cur.tco5M.toFixed(1) + "M";
+      document.getElementById("kpiKwMo").textContent = "$" + Math.round(cur.usdPerKwMo) + " / IT kW-mo";
+      document.getElementById("kpiPowerYr").textContent = "$" + (cur.powerYrUsd / 1e6).toFixed(2) + "M";
+      document.getElementById("kpiCoolTax").textContent = "Cooling tax: $" + (cur.coolTaxYrUsd / 1e6).toFixed(2) + "M/yr";
+      document.getElementById("kpiCarbon").textContent = (cur.co2Tonnes / 1000).toFixed(1) + " kt";
+
+      const badge = document.getElementById("dcBadge");
+      if (pue <= 1.20) { badge.className = "badge b-pass"; badge.textContent = "HYPERSCALE LIQUID-COOLED"; }
+      else if (pue <= 1.45) { badge.className = "badge b-med"; badge.textContent = "MODERN AIR / HYBRID"; }
+      else { badge.className = "badge b-crit"; badge.textContent = "HIGH PUE COOLING TAX"; }
+
+      const pueList = [1.08, 1.15, 1.25, 1.40, 1.55, 1.70];
+      if (!pueList.some(v => Math.abs(v - pue) < 0.03)) pueList.push(+pue.toFixed(2));
+      pueList.sort((a, b) => a - b);
+      const scenarios = pueList.map(evalPue);
+
+      document.getElementById("dcBody").innerHTML = scenarios.map(s => (
+        "<tr><td class='mono'>" + s.pue.toFixed(2) + (Math.abs(s.pue - pue) < 0.03 ? " ★" : "") + "</td><td class='mono'>" + s.facMw.toFixed(2) + " MW</td><td class='mono'>$" + Math.round(s.powerYrUsd).toLocaleString() + "</td><td class='mono' style='color:var(--amber);'>$" + Math.round(s.coolTaxYrUsd).toLocaleString() + "</td><td class='mono'>$" + s.tco5M.toFixed(2) + "M</td></tr>"
+      )).join("");
+
+      document.getElementById("dcSvg").innerHTML = renderDcSvg(scenarios, pue);
+      lastDc = { racks, kwRack, itMw, pue, lf, kwhRate, capexM, cur, scenarios };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadDcMd() {
+      if (!lastDc) return;
+      const c = lastDc.cur;
+      const lines = [
+        "# AI Data Center PUE, Power & 5-Year TCO Memo",
+        "",
+        `- **Compute Fleet**: ${lastDc.racks} racks @ ${lastDc.kwRack} kW/rack = **${lastDc.itMw.toFixed(2)} MW IT** | **${c.facMw.toFixed(2)} MW Facility** (PUE ${lastDc.pue.toFixed(2)})`,
+        `- **CapEx**: $${lastDc.capexM.toFixed(2)}M | **Annual Power OpEx**: $${(c.powerYrUsd / 1e6).toFixed(2)}M (Cooling Tax: $${(c.coolTaxYrUsd / 1e6).toFixed(2)}M/yr)`,
+        `- **5-Year TCO**: **$${c.tco5M.toFixed(2)}M** ($${Math.round(c.usdPerKwMo)} / IT kW-month) | **Carbon**: ${Math.round(c.co2Tonnes).toLocaleString()} tCO2e/yr`
+      ];
+      downloadBlob("ai_datacenter_pue_tco_memo.md", lines.join(NL), "text/markdown");
+      showToast("Exported CFO Memo (.md)");
+    }
+
+    function downloadDcCsv() {
+      if (!lastDc) return;
+      const rows = ["pue,facility_mw,annual_power_usd,cooling_tax_usd,tco_5yr_musd,annual_co2_tonnes"];
+      lastDc.scenarios.forEach(s => rows.push([s.pue.toFixed(2), s.facMw.toFixed(3), Math.round(s.powerYrUsd), Math.round(s.coolTaxYrUsd), s.tco5M.toFixed(3), Math.round(s.co2Tonnes)].join(",")));
+      downloadBlob("ai_datacenter_pue_sensitivity.csv", rows.join(NL), "text/csv");
+      showToast("Exported Sensitivity (.csv)");
+    }
+
+    function downloadDcJson() {
+      if (!lastDc) return;
+      downloadBlob("ai_datacenter_tco_model.json", JSON.stringify(lastDc, null, 2), "application/json");
+      showToast("Exported Model (.json)");
+    }
+
+    loadPreset("gb200_liquid", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

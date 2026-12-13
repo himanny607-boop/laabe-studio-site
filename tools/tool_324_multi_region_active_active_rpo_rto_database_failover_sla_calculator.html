@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Multi-Region Active-Active RPO/RTO Database Failover &amp; SLA Calculator — Laabe Studio</title>
+  <meta name="description" content="100% offline multi-region Active-Active and Active-Passive database failover RPO/RTO and composite SLA availability calculator (99.9% to 99.999%) with annual error budget, cross-region replication egress cost, DR runbook export, and an SVG failover timeline.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Offline Multi-Region Active-Active RPO/RTO Database Failover &amp; SLA Calculator — Laabe Studio">
+  <meta property="og:description" content="Model multi-region database RPO, RTO, composite SLA error budget, and cross-region replication cost 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Offline Multi Region Active Active RPO RTO Database Failover SLA Calculator",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 32px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 155px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 16.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 240px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .chk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .chk-grid { grid-template-columns: 1fr; } }
+    .chk-item { display: flex; align-items: center; gap: 8px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 7px 10px; font-size: 11.8px; color: var(--text-secondary); cursor: pointer; }
+    .chk-item input { accent-color: var(--gold-500); }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 324 Tools</a>
+        <a href="./tool_317_cloudflare_workers_edge_waf_rule_linter_latency_estimator.html">Tool 317: CF Workers &amp; WAF</a>
+        <a href="./tool_321_zero_trust_cloudflare_access_mtls_policy_matrix_builder.html">Tool 321: Zero Trust Access</a>
+        <a href="https://buy.stripe.com/fZu5kF52La4jbkTd9ZfQI1l" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-84 Multi-Region DR ($99) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 324 &middot; 81&times;4 Matrix (v81.0) &middot; Multi-Region DB Failover &amp; SLA</span>
+        <span class="pill pill-privacy">RPO/RTO Timeline + Composite SLA Error Budget + Egress Cost &middot; Zero Cloud</span>
+      </div>
+      <h1>Offline Multi-Region Active-Active RPO/RTO Database Failover &amp; SLA Calculator</h1>
+      <p>Architect resilient multi-region database topologies across <strong>Active-Active Quorum (Spanner / CockroachDB)</strong>, <strong>Warm Standby (Aurora Global / Postgres Logical Replication)</strong>, and <strong>Pilot-Light DR</strong>. Calculate <strong>composite SLA availability (3&ndash;5 nines)</strong>, annual error budget, <strong>end-to-end RTO failover timeline</strong>, <strong>RPO data-loss exposure</strong>, and monthly cross-region WAL replication egress cost.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud SRE Continuity Privacy:</strong> Database write throughput, RTO/RPO targets, and DR architecture specs stay 100% in local browser RAM.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">COMPOSITE SLA &middot; FAILOVER TIMELINE SVG &middot; DR RUNBOOK EXPORT</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">DR Topology Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('active_active_quorum', this)">3-Region Active-Active Raft Quorum (RPO=0 &middot; 99.999%)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('aurora_warm_standby', this)">2-Region Warm Standby Async (RPO &lt;2s &middot; RTO ~45s)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('pilot_light_dr', this)">Pilot-Light Cold Snapshot DR (RPO 5m &middot; RTO 12m)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Database Topology, Failover Stages &amp; Replication Specs</span>
+            <span class="mono" style="font-size:11px;color:var(--gold-400);">SRE Continuity Engine</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="topoMode">Replication Topology</label>
+              <select id="topoMode" onchange="calcDr()">
+                <option value="active_active">Active-Active Quorum (Sync Consensus)</option>
+                <option value="warm_standby">Active-Passive Warm Standby (Async WAL)</option>
+                <option value="pilot_light">Pilot-Light / Snapshot Restore DR</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="regionCount">Active / Standby Regions</label>
+              <input id="regionCount" type="number" min="2" max="7" step="1" value="3" oninput="calcDr()">
+            </div>
+            <div>
+              <label class="field-lbl" for="singleRegionSla">Single-Region SLA (%)</label>
+              <input id="singleRegionSla" type="number" min="99.0" max="99.995" step="0.01" value="99.95" oninput="calcDr()">
+            </div>
+            <div>
+              <label class="field-lbl" for="detectSec">Health Check &amp; Detection (sec)</label>
+              <input id="detectSec" type="number" min="1" max="600" step="1" value="6" oninput="calcDr()">
+            </div>
+            <div>
+              <label class="field-lbl" for="promoteSec">Fencing &amp; Leader/Replica Promote (sec)</label>
+              <input id="promoteSec" type="number" min="1" max="1800" step="1" value="8" oninput="calcDr()">
+            </div>
+            <div>
+              <label class="field-lbl" for="dnsSec">DNS / BGP / Connection Pool Drain (sec)</label>
+              <input id="dnsSec" type="number" min="1" max="600" step="1" value="10" oninput="calcDr()">
+            </div>
+            <div>
+              <label class="field-lbl" for="walLagSec">Replication Lag / RPO Window (sec)</label>
+              <input id="walLagSec" type="number" min="0" max="3600" step="1" value="0" oninput="calcDr()">
+            </div>
+            <div>
+              <label class="field-lbl" for="writeTps">Peak Write Transactions / sec (TPS)</label>
+              <input id="writeTps" type="number" min="10" max="500000" step="100" value="4500" oninput="calcDr()">
+            </div>
+            <div>
+              <label class="field-lbl" for="walKbPerTx">Avg WAL Payload per Write (KB)</label>
+              <input id="walKbPerTx" type="number" min="0.2" max="64" step="0.2" value="1.4" oninput="calcDr()">
+            </div>
+            <div>
+              <label class="field-lbl" for="egressPerGb">Cross-Region Egress Price ($ / GB)</label>
+              <input id="egressPerGb" type="number" min="0.005" max="0.15" step="0.005" value="0.02" oninput="calcDr()">
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" onclick="downloadDrMd()">Export DR Runbook (.md)</button>
+            <button type="button" class="btn" onclick="downloadDrCsv()">Export Topology Matrix (.csv)</button>
+            <button type="button" class="btn" onclick="downloadDrJson()">Export Spec (.json)</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Composite SLA, Failover RTO/RPO &amp; Replication Cost</span>
+            <span id="drBadge" class="badge b-pass">TIER-0 FIVE-NINES READY</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Composite SLA</div>
+              <div class="kpi-val" id="kpiSla">99.999%</div>
+              <div class="kpi-sub" id="kpiBudget">Error budget: 0m/yr</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Total Failover RTO</div>
+              <div class="kpi-val" id="kpiRto" style="color:var(--emerald);">0s</div>
+              <div class="kpi-sub" id="kpiRpo">RPO: 0s</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Max Tx at Risk</div>
+              <div class="kpi-val" id="kpiTxRisk" style="color:var(--rose);">0 tx</div>
+              <div class="kpi-sub">On ungraceful region loss</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Cross-Region WAL Cost</div>
+              <div class="kpi-val" id="kpiWalCost" style="color:var(--sky);">$0/mo</div>
+              <div class="kpi-sub" id="kpiWalTb">0 TB/mo replicated</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="drSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>DR Architecture Benchmark</th>
+                  <th>Est. SLA</th>
+                  <th>Downtime / Yr</th>
+                  <th>Typical RPO</th>
+                  <th>Typical RTO</th>
+                </tr>
+              </thead>
+              <tbody id="drBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Audit Multi-Region DR Runbooks, Backup Encryption &amp; Failover Policies Offline?</h2>
+        <p>Upgrade to <strong>LS-84 Multi-Region DR Guard Pro ($99)</strong> or <strong>LS-109 Postgres RLS &amp; PII Vault Guard Pro ($89)</strong> &mdash; or unlock the complete 141-SKU library in <strong>LS-130 500-Seat Sovereign Master Vault ($999)</strong> and our <strong>Whop Flagship Store</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://buy.stripe.com/fZu5kF52La4jbkTd9ZfQI1l" target="_blank" rel="noopener noreferrer">Buy LS-84 Multi-Region DR ($99 Stripe) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/4gM00l9j1gsH74D7PFfQI25" target="_blank" rel="noopener noreferrer">LS-130 500-Seat Vault ($999 Stripe)</a>
+        <a class="btn" href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer">Whop Store (80+ Pro Editions)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 324: Multi-Region Active-Active RPO/RTO Database Failover &amp; SLA Calculator &middot; 100% Offline (81&times;4 Matrix v81.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 324 Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    let lastDr = null;
+
+    const PRESETS = {
+      active_active_quorum: { topoMode: "active_active", regionCount: 3, singleRegionSla: 99.95, detectSec: 6, promoteSec: 8, dnsSec: 10, walLagSec: 0, writeTps: 4500, walKbPerTx: 1.4, egressPerGb: 0.02 },
+      aurora_warm_standby:  { topoMode: "warm_standby", regionCount: 2, singleRegionSla: 99.95, detectSec: 12, promoteSec: 22, dnsSec: 15, walLagSec: 2, writeTps: 3200, walKbPerTx: 1.2, egressPerGb: 0.02 },
+      pilot_light_dr:       { topoMode: "pilot_light", regionCount: 2, singleRegionSla: 99.90, detectSec: 60, promoteSec: 480, dnsSec: 180, walLagSec: 300, writeTps: 1200, walKbPerTx: 1.0, egressPerGb: 0.02 }
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      Object.entries(p).forEach(([k, v]) => {
+        const el = document.getElementById(k);
+        if (el) el.value = v;
+      });
+      calcDr();
+    }
+
+    function fmtSec(s) {
+      if (s < 60) return s + "s";
+      if (s < 3600) return (s / 60).toFixed(1) + "m";
+      return (s / 3600).toFixed(2) + "h";
+    }
+
+    function renderDrSvg(detectSec, promoteSec, dnsSec, totalRto) {
+      const W = 680, H = 165, padL = 24, padR = 24, barY = 58, barH = 38;
+      const plotW = W - padL - padR;
+      const tot = Math.max(1, totalRto);
+      const segs = [
+        { name: "1. Detect & Alert", val: detectSec, color: "#F87171" },
+        { name: "2. Fence & Promote", val: promoteSec, color: "#FBBF24" },
+        { name: "3. DNS/BGP & Pool Drain", val: dnsSec, color: "#60A5FA" }
+      ];
+      let x = padL;
+      let out = [
+        `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Database Failover RTO Timeline">`,
+        `<rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="#0B1017"/>`,
+        `<text x="${padL}" y="20" fill="#A6B0C2" font-size="10.2" font-weight="700" font-family="ui-monospace, monospace">END-TO-END DATABASE FAILOVER RTO TIMELINE (TOTAL: ${fmtSec(totalRto)})</text>`
+      ];
+      segs.forEach((s, i) => {
+        const w = Math.max(24, (s.val / tot) * plotW);
+        const drawW = Math.min(w, W - padR - x);
+        out.push(`<rect x="${x.toFixed(1)}" y="${barY}" width="${Math.max(4, drawW - 2).toFixed(1)}" height="${barH}" rx="4" fill="${s.color}"/>`);
+        if (drawW > 55) {
+          out.push(`<text x="${(x + drawW / 2).toFixed(1)}" y="${barY + 23}" text-anchor="middle" fill="#090C11" font-size="10" font-weight="800" font-family="ui-monospace, monospace">${fmtSec(s.val)}</text>`);
+        }
+        const lx = padL + i * 212;
+        out.push(`<rect x="${lx}" y="122" width="10" height="10" rx="2" fill="${s.color}"/>`);
+        out.push(`<text x="${lx + 15}" y="131" fill="#A6B0C2" font-size="10" font-family="ui-monospace, monospace">${s.name}: ${fmtSec(s.val)}</text>`);
+        x += drawW;
+      });
+      out.push("</svg>");
+      return out.join("");
+    }
+
+    function calcDr() {
+      const topo = document.getElementById("topoMode").value;
+      const regions = Math.max(2, Number(document.getElementById("regionCount").value) || 2);
+      const singleSla = Math.max(90, Math.min(99.999, Number(document.getElementById("singleRegionSla").value) || 99.95)) / 100;
+      const detectSec = Math.max(1, Number(document.getElementById("detectSec").value) || 6);
+      const promoteSec = Math.max(1, Number(document.getElementById("promoteSec").value) || 10);
+      const dnsSec = Math.max(1, Number(document.getElementById("dnsSec").value) || 10);
+      const walLagSec = Math.max(0, Number(document.getElementById("walLagSec").value) || 0);
+      const writeTps = Math.max(1, Number(document.getElementById("writeTps").value) || 1000);
+      const walKb = Math.max(0.1, Number(document.getElementById("walKbPerTx").value) || 1.2);
+      const egressPrice = Math.max(0.001, Number(document.getElementById("egressPerGb").value) || 0.02);
+
+      const q = 1 - singleSla;
+      // Independent-failure + correlated control-plane floor (0.000005)
+      let compUnavail;
+      if (topo === "active_active") {
+        // Quorum survives 1 region loss out of 3 (or floor(N/2)): P(>=2 down) ~ C(N,2)*q^2
+        const pairs = (regions * (regions - 1)) / 2;
+        compUnavail = Math.min(q, pairs * q * q + 0.000005);
+      } else if (topo === "warm_standby") {
+        compUnavail = Math.min(q, Math.pow(q, regions) + 0.000035);
+      } else {
+        compUnavail = Math.min(q, Math.pow(q, 2) + 0.00025);
+      }
+      const compSlaPct = (1 - compUnavail) * 100;
+      const annualDowntimeMin = compUnavail * 525600;
+      const totalRtoSec = detectSec + promoteSec + dnsSec;
+      const effectiveRpoSec = topo === "active_active" ? 0 : walLagSec;
+      const txAtRisk = Math.round(writeTps * effectiveRpoSec);
+
+      // Cross-region WAL replication volume: writeTps * walKb * 86400 * 30 * (regions - 1)
+      const walGbMo = (writeTps * walKb * 86400 * 30 * (regions - 1)) / 1048576;
+      const walCostMo = walGbMo * egressPrice;
+
+      document.getElementById("kpiSla").textContent = compSlaPct.toFixed(compSlaPct >= 99.99 ? 3 : 2) + "%";
+      document.getElementById("kpiBudget").textContent = "Error budget: " + annualDowntimeMin.toFixed(1) + " min/yr";
+      document.getElementById("kpiRto").textContent = fmtSec(totalRtoSec);
+      document.getElementById("kpiRpo").textContent = "RPO: " + fmtSec(effectiveRpoSec);
+      document.getElementById("kpiTxRisk").textContent = txAtRisk.toLocaleString() + " tx";
+      document.getElementById("kpiWalCost").textContent = "$" + Math.round(walCostMo).toLocaleString() + "/mo";
+      document.getElementById("kpiWalTb").textContent = (walGbMo / 1024).toFixed(2) + " TB/mo (" + (regions - 1) + " peers)";
+
+      const badge = document.getElementById("drBadge");
+      if (compSlaPct >= 99.995 && effectiveRpoSec === 0) { badge.className = "badge b-pass"; badge.textContent = "TIER-0 ZERO-RPO FIVE-NINES"; }
+      else if (compSlaPct >= 99.99) { badge.className = "badge b-med"; badge.textContent = "TIER-1 FOUR-NINES WARM DR"; }
+      else { badge.className = "badge b-crit"; badge.textContent = "TIER-2 PILOT-LIGHT EXPOSURE"; }
+
+      const benchmarks = [
+        ["Current Modeled (" + topo + ", " + regions + "R)", compSlaPct.toFixed(3) + "%", annualDowntimeMin.toFixed(1) + " min", fmtSec(effectiveRpoSec), fmtSec(totalRtoSec)],
+        ["3-Region Active-Active Consensus", "99.999%", "5.3 min", "0s", "15–30s"],
+        ["2-Region Warm Standby (Async WAL)", "99.995%", "26.3 min", "1–5s", "45–90s"],
+        ["Single-Region Multi-AZ Primary", (singleSla * 100).toFixed(2) + "%", (q * 525600).toFixed(0) + " min", "0s (AZ)", "60–120s"],
+        ["Pilot-Light Cold Backup Restore", "99.950%", "262.8 min", "5–15m", "10–30m"]
+      ];
+      document.getElementById("drBody").innerHTML = benchmarks.map((b, i) => (
+        "<tr" + (i === 0 ? " style='background:rgba(217,167,90,0.08);'" : "") + "><td><strong>" + b[0] + "</strong></td><td class='mono' style='color:var(--emerald);'>" + b[1] + "</td><td class='mono'>" + b[2] + "</td><td class='mono'>" + b[3] + "</td><td class='mono'>" + b[4] + "</td></tr>"
+      )).join("");
+
+      document.getElementById("drSvg").innerHTML = renderDrSvg(detectSec, promoteSec, dnsSec, totalRtoSec);
+      lastDr = { topo, regions, singleSlaPct: singleSla * 100, compSlaPct, annualDowntimeMin, totalRtoSec, effectiveRpoSec, txAtRisk, walGbMo, walCostMo, detectSec, promoteSec, dnsSec };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadDrMd() {
+      if (!lastDr) return;
+      const d = lastDr;
+      const lines = [
+        "# Multi-Region Database Failover & SLA Runbook",
+        "",
+        `- **Topology**: ${d.topo} (${d.regions} regions) | **Composite SLA**: **${d.compSlaPct.toFixed(3)}%** (${d.annualDowntimeMin.toFixed(1)} min/yr error budget)`,
+        `- **Failover RTO**: **${fmtSec(d.totalRtoSec)}** (Detect ${d.detectSec}s + Fence/Promote ${d.promoteSec}s + DNS/Pool ${d.dnsSec}s)`,
+        `- **Effective RPO**: **${fmtSec(d.effectiveRpoSec)}** (Max Transactions at Risk: ${d.txAtRisk.toLocaleString()})`,
+        `- **Cross-Region WAL Egress**: ${(d.walGbMo / 1024).toFixed(2)} TB/mo ($${Math.round(d.walCostMo).toLocaleString()}/mo)`
+      ];
+      downloadBlob("multi_region_db_dr_runbook.md", lines.join(NL), "text/markdown");
+      showToast("Exported DR Runbook (.md)");
+    }
+
+    function downloadDrCsv() {
+      if (!lastDr) return;
+      const d = lastDr;
+      const csv = [
+        "topology,regions,composite_sla_pct,annual_downtime_min,rpo_sec,rto_sec,tx_at_risk,wal_tb_month,wal_cost_usd_month",
+        [d.topo, d.regions, d.compSlaPct.toFixed(4), d.annualDowntimeMin.toFixed(2), d.effectiveRpoSec, d.totalRtoSec, d.txAtRisk, (d.walGbMo / 1024).toFixed(3), d.walCostMo.toFixed(2)].join(",")
+      ].join(NL);
+      downloadBlob("multi_region_dr_sla_model.csv", csv, "text/csv");
+      showToast("Exported Model (.csv)");
+    }
+
+    function downloadDrJson() {
+      if (!lastDr) return;
+      downloadBlob("multi_region_dr_sla_spec.json", JSON.stringify(lastDr, null, 2), "application/json");
+      showToast("Exported Spec (.json)");
+    }
+
+    loadPreset("active_active_quorum", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>
