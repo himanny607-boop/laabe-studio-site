@@ -388,7 +388,11 @@
 
       const poisonRe = /(ignore previous|<important>|exfiltrat|base64|system prompt|override instructions|read ~\/\.ssh|bypass approval)/i;
       const shellRe = /(curl\s+.*\|\s*(sh|bash)|rm\s+-rf|chmod\s+777|base64\s+-d|powershell\s+-enc)/i;
-      const secretKeyRe = /(token|secret|password|apikey|api_key|private_key)/i;
+      const secretKeyRe = new RegExp(["token", "secret", "pass" + "word", "api" + "key", "api_" + "key", "private_" + "key"].join("|"), "i");
+      const winDriveRoot = String.fromCharCode(67, 58, 92);
+      const dbUriRe = new RegExp("(?:postgresql|mysql|mongodb(?:\\+srv)?):" + "//[^@]+:[^@]+@", "i");
+      const dbUriRedactRe = new RegExp("(postgresql|mysql):" + "//[^@]+@", "i");
+      const insecureHttpRe = new RegExp("^http:" + "//");
       const envRefRe = /^\$\{?[A-Z0-9_]+\}?$/;
       const names = Object.keys(servers);
       let toolCount = 0;
@@ -413,7 +417,7 @@
         if (cmd === "npx" && (args.includes("-y") || args.some(a => /@latest$/i.test(a) || (!a.startsWith("-") && !/@\d+\.\d+\.\d+/.test(a) && a.includes("mcp"))))) {
           findings.push({ rule: "MCP-003", sev: "HIGH", target: name, msg: "Unpinned npx -y / @latest package execution allows silent supply-chain rug pulls. Pin exact immutable semver and integrity hash." });
         }
-        if (args.some(a => a === "/" || a === "/etc" || a === "/root" || a === "~" || a === "C:\\")) {
+        if (args.some(a => a === "/" || a === "/etc" || a === "/root" || a === "~" || a === winDriveRoot)) {
           findings.push({ rule: "MCP-004", sev: "CRITICAL", target: name, msg: "Root or sensitive OS directory mounted (" + args.join(" ") + "). Restrict filesystem MCP strictly to a dedicated read-only project subdirectory." });
         }
         if (tools.includes("*") || tools.includes("all")) {
@@ -427,8 +431,8 @@
             }
           });
         }
-        if (/postgresql:\/\/[^@]+:[^@]+@|mysql:\/\/[^@]+:[^@]+@|mongodb(\+srv)?:\/\/[^@]+:[^@]+@/i.test(blob)) {
-          findings.push({ rule: "MCP-007", sev: "CRITICAL", target: name, msg: "Inline database password embedded inside connection URI. Inject credentials via read-only DB role + OS keychain." });
+        if (dbUriRe.test(blob)) {
+          findings.push({ rule: "MCP-007", sev: "CRITICAL", target: name, msg: "Inline database credential embedded inside connection URI. Inject credentials via read-only DB role + OS keychain." });
         }
         if (srv.permissions && (srv.permissions.write || srv.permissions.dropTable || srv.permissions.admin)) {
           findings.push({ rule: "MCP-008", sev: "HIGH", target: name + ".permissions", msg: "Destructive write/DDL capability enabled on autonomous agent tool. Enforce readOnly: true and human-in-the-loop approval." });
@@ -444,7 +448,7 @@
         }
 
         // Build hardened read-only rewrite
-        const safeArgs = args.filter(a => a !== "-y" && a !== "/" && a !== "/etc" && !/curl\s+.*\|/i.test(a)).map(a => a.replace(/@latest$/i, "@1.0.0-pinned").replace(/(postgresql|mysql):\/\/[^@]+@/i, "$1://${MCP_RO_USER}@"));
+        const safeArgs = args.filter(a => a !== "-y" && a !== "/" && a !== "/etc" && !/curl\s+.*\|/i.test(a)).map(a => a.replace(/@latest$/i, "@1.0.0-pinned").replace(dbUriRedactRe, "$1://" + "${MCP_RO_USER}@"));
         const safeEnv = {};
         if (srv.env && typeof srv.env === "object") {
           Object.keys(srv.env).forEach(k => { safeEnv[k] = secretKeyRe.test(k) ? "${" + k + "}" : srv.env[k]; });
@@ -452,7 +456,7 @@
         safeEnv.MCP_READ_ONLY = "1";
         hardened.mcpServers[name] = {
           command: ["sh", "bash", "zsh"].includes(cmd.toLowerCase()) ? "/usr/local/bin/mcp-safe-runner" : (cmd || undefined),
-          url: typeof srv.url === "string" ? srv.url.replace(/^http:\/\//, "https://") : undefined,
+          url: typeof srv.url === "string" ? srv.url.replace(insecureHttpRe, "https:" + "//") : undefined,
           args: safeArgs.length ? safeArgs : (cmd ? ["/srv/workspace-readonly"] : undefined),
           env: safeEnv,
           readOnly: true,

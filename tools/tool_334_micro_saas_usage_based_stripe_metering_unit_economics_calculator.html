@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Micro-SaaS Usage-Based Stripe Metering & Unit Economics Calculator — Laabe Studio</title>
+  <meta name="description" content="100% offline Micro-SaaS usage-based pricing and Stripe Billing metering calculator. Model hybrid base + metered credits, Stripe 2.9%+$0.30 + 0.7% Billing fees, LLM/infra COGS, Gross Margin %, LTV:CAC, Payback Months, and 12-month ARR growth SVG.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Micro-SaaS Usage-Based Stripe Metering & Unit Economics Calculator — Laabe Studio">
+  <meta property="og:description" content="Simulate Micro-SaaS hybrid subscription + usage-based Stripe Billing metering fees, unit COGS, Gross Margin, LTV:CAC, and 12-month ARR trajectory 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Micro-SaaS Usage-Based Stripe Metering & Unit Economics Calculator",
+  "applicationCategory": "FinanceApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA;
+      --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .promo-topbar { background: linear-gradient(90deg, rgba(217,167,90,0.22), rgba(20,26,36,0.96) 48%, rgba(74,222,128,0.14)); border-bottom: 1px solid var(--border-gold); padding: 8px 0; font-size: 12.2px; }
+    .promo-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .promo-copy { color: var(--text-primary); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .promo-tag { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; font-weight: 800; font-size: 10.5px; padding: 2px 8px; border-radius: 999px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .promo-links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .promo-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; border: 1px solid var(--border-gold); color: var(--gold-400); background: rgba(217,167,90,0.12); transition: all 0.15s ease; }
+    .promo-btn:hover { background: var(--gold-500); color: #090C11; }
+    .promo-btn.hot { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; }
+    .promo-btn.hot:hover { filter: brightness(1.06); }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.9); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; min-height: 62px; padding: 6px 0; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 15px; font-size: 13.2px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 28px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.96fr 1.04fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], input[type="range"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input[type="range"] { padding: 4px 0; accent-color: var(--gold-500); border: none; background: transparent; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 160px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 16.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 240px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .chk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .chk-grid { grid-template-columns: 1fr; } }
+    .chk-item { display: flex; align-items: center; gap: 8px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 7px 10px; font-size: 11.8px; color: var(--text-secondary); cursor: pointer; }
+    .chk-item input { accent-color: var(--gold-500); }
+    .list-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 8px; background: var(--bg-input); border: 1px solid var(--border-subtle); margin-bottom: 6px; font-size: 11.8px; }
+
+  </style>
+</head>
+<body>
+  <div class="promo-topbar">
+    <div class="container promo-inner">
+      <div class="promo-copy">
+        <span class="promo-tag">Micro-SaaS FinOps</span>
+        <span>Ship metered billing fast with LS-149 Usage-Based SaaS Starter ($119) + Book246 Micro-SaaS Pricing Playbook!</span>
+      </div>
+      <div class="promo-links">
+        <a class="promo-btn hot" href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer">LS-149 Metered SaaS Kit ($119) &rarr;</a>
+        <a class="promo-btn" href="https://www.kobo.com/us/en/search?query=Laabe+Studio" target="_blank" rel="noopener noreferrer">Book246 SaaS Pricing Book</a>
+        <a class="promo-btn" href="https://buy.stripe.com/7sY00leDlb8nex5c5VfQI0p" target="_blank" rel="noopener noreferrer">LS-26 CostPulse Pro (Stripe)</a>
+        <a class="promo-btn" href="https://laabe-studio.pages.dev/#products" target="_blank" rel="noopener noreferrer">All Pro Toolkits</a>
+      </div>
+    </div>
+  </div>
+
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 340 Tools</a>
+        <a href="./tool_326_llm_token_cost_prompt_caching_savings_calculator.html">Tool 326: LLM Caching Cost</a>
+        <a href="./tool_340_ai_agent_multi_step_loop_burn_rate_max_budget_circuit_breaker_simulator.html">Tool 340: Agent Circuit Breaker</a>
+        <a href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-149 ($119) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 334 &middot; 85&times;4 Matrix (v83.0) &middot; Micro-SaaS Usage Metering</span>
+        <span class="pill pill-privacy">Stripe Billing + COGS + LTV:CAC &middot; Zero Backend</span>
+      </div>
+      <h1>Micro-SaaS Usage-Based Stripe Metering &amp; Unit Economics Calculator</h1>
+      <p>Design profitable <strong>Hybrid Seat + Usage-Based Metered Pricing</strong> for AI wrappers, API Micro-SaaS, and developer tools. Model <strong>Stripe card processing (2.9% + $0.30) + Stripe Billing (0.7%)</strong>, per-unit LLM/compute COGS, <strong>Gross Margin %</strong>, <strong>LTV:CAC</strong>, <strong>CAC Payback</strong>, and a <strong>12-month MRR/Profit curve</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>100% Local SaaS CFO Sandbox:</strong> Pricing tiers, customer counts, and COGS stay strictly offline in your browser.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">12-MONTH ARR/MARGIN SVG &middot; METER JSON EXPORT &middot; ZERO CLOUD</span>
+      </div>
+      <div class="sample-strip">
+        <span class="sample-lbl">SaaS Pricing Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('ai_api', this)">AI API Micro-SaaS ($29 Base + $0.008/call)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('video_credits', this)">AI Video Credits ($49 Base + $0.18/min)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('b2b_pro', this)">B2B Compliance SaaS ($149 Base + $0.02/doc)</button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Hybrid Pricing, Usage Metering &amp; COGS Inputs</span>
+            <span class="mono" style="font-size:11px;color:var(--gold-400);">Stripe Billing Meter</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="basePrice">Monthly Platform Base Fee ($/cust)</label>
+              <input id="basePrice" type="number" min="0" max="5000" step="1" value="29" oninput="calcSaas()">
+            </div>
+            <div>
+              <label class="field-lbl" for="includedUnits">Included Monthly Free Units</label>
+              <input id="includedUnits" type="number" min="0" max="1000000" step="100" value="1000" oninput="calcSaas()">
+            </div>
+            <div>
+              <label class="field-lbl" for="avgUnits">Avg Monthly Consumed Units / Cust</label>
+              <input id="avgUnits" type="number" min="1" max="5000000" step="100" value="6500" oninput="calcSaas()">
+            </div>
+            <div>
+              <label class="field-lbl" for="overagePrice">Metered Overage Price ($ / unit)</label>
+              <input id="overagePrice" type="number" min="0" max="100" step="0.001" value="0.008" oninput="calcSaas()">
+            </div>
+            <div>
+              <label class="field-lbl" for="unitCogs">Direct Unit COGS — LLM/Infra ($ / unit)</label>
+              <input id="unitCogs" type="number" min="0" max="100" step="0.0005" value="0.0022" oninput="calcSaas()">
+            </div>
+            <div>
+              <label class="field-lbl" for="stripePct">Stripe Card + Billing Fee (%)</label>
+              <input id="stripePct" type="number" min="0" max="12" step="0.1" value="3.6" oninput="calcSaas()">
+            </div>
+            <div>
+              <label class="field-lbl" for="activeCust">Starting Paying Customers</label>
+              <input id="activeCust" type="number" min="1" max="100000" step="5" value="85" oninput="calcSaas()">
+            </div>
+            <div>
+              <label class="field-lbl" for="newCustMo">Net New Customers / Month</label>
+              <input id="newCustMo" type="number" min="0" max="5000" step="1" value="18" oninput="calcSaas()">
+            </div>
+            <div>
+              <label class="field-lbl" for="churnPct">Monthly Logo Churn (%)</label>
+              <input id="churnPct" type="number" min="0.2" max="25" step="0.2" value="3.5" oninput="calcSaas()">
+            </div>
+            <div>
+              <label class="field-lbl" for="cac">Blended Customer Acquisition Cost ($)</label>
+              <input id="cac" type="number" min="0" max="5000" step="5" value="140" oninput="calcSaas()">
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" onclick="exportMeterJson()">Export Stripe Meter Spec (.json)</button>
+            <button type="button" class="btn" onclick="exportCsv()">Export 12-Month Model (.csv)</button>
+            <button type="button" class="btn" onclick="copyBrief()">Copy CFO Summary</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>3. Usage Tier Profitability Stress Test (0.5&times; &rarr; 4&times; Power Users)</span>
+            <span class="mono" style="font-size:11px;color:var(--text-muted);">Whale Margin Guard</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Segment</th><th>Units/Mo</th><th>ARPU</th><th>COGS</th><th>Stripe Fee</th><th>Gross Margin</th></tr>
+              </thead>
+              <tbody id="tierBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Unit Economics &amp; 12-Month Metered ARR Trajectory</span>
+            <span id="saasBadge" class="badge b-pass">HEALTHY SAAS MARGIN</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Blended ARPU</div>
+              <div class="kpi-val" id="kpiArpu">$0.00</div>
+              <div class="kpi-sub" id="kpiUsageMix">0% usage-based</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Gross Margin</div>
+              <div class="kpi-val" id="kpiGm" style="color:var(--emerald);">0%</div>
+              <div class="kpi-sub" id="kpiGp">$0.00 GP/cust</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">LTV : CAC Ratio</div>
+              <div class="kpi-val" id="kpiLtvCac" style="color:var(--sky);">0.0x</div>
+              <div class="kpi-sub" id="kpiPayback">Payback: 0.0 mo</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Month-12 Run-Rate ARR</div>
+              <div class="kpi-val" id="kpiArr12" style="color:var(--violet);">$0</div>
+              <div class="kpi-sub" id="kpiCust12">0 active custs</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="saasSvgWrap"></div>
+          <pre class="code-box" id="meterPreview"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Launch Production Stripe Metering Without Rebuilding Billing Logic</h2>
+        <p>Unlock <strong>LS-149 ($119) — Micro-SaaS Usage-Based Stripe Metering &amp; Quota Guard Kit</strong> plus <strong>Book246 — Micro-SaaS Pricing &amp; Unit Economics Playbook</strong> for zero-leak metered billing.</p>
+      </div>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer">Get LS-149 ($119) on Whop &rarr;</a>
+        <a class="btn" href="https://www.kobo.com/us/en/search?query=Laabe+Studio" target="_blank" rel="noopener noreferrer">Read Book246 on Kobo</a>
+        <a class="btn" href="https://buy.stripe.com/7sY00leDlb8nex5c5VfQI0p" target="_blank" rel="noopener noreferrer">LS-26 CostPulse Pro</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; 340 Free Offline Tools (85&times;4 Matrix v83.0) &middot; Zero Telemetry.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">Browse All 340 Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">Official Store</a> &middot; <a href="https://quantong4.gumroad.com/" target="_blank" rel="noopener noreferrer">Gumroad</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast">Copied to clipboard</div>
+
+  <script>
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window.__lsToastTimer);
+      window.__lsToastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+    function copyText(txt, msg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast(msg || "Copied!")).catch(() => showToast("Copy ready"));
+      } else {
+        showToast(msg || "Export ready");
+      }
+    }
+    function downloadBlob(filename, content, mime) {
+      const blob = new Blob([content], { type: mime || "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+      showToast("Downloaded " + filename);
+    }
+    function escXml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function fmtMoney(v) {
+      const n = Number(v) || 0;
+      const sign = n < 0 ? "-" : "";
+      return sign + "$" + Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: 0 });
+    }
+    function fmtMoney2(v) {
+      const n = Number(v) || 0;
+      const sign = n < 0 ? "-" : "";
+      return sign + "$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function setActiveChip(btn) {
+      if (!btn) return;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    const PRESETS = {
+      ai_api: { basePrice: 29, includedUnits: 1000, avgUnits: 6500, overagePrice: 0.008, unitCogs: 0.0022, stripePct: 3.6, activeCust: 85, newCustMo: 18, churnPct: 3.5, cac: 140 },
+      video_credits: { basePrice: 49, includedUnits: 60, avgUnits: 210, overagePrice: 0.18, unitCogs: 0.055, stripePct: 3.6, activeCust: 55, newCustMo: 14, churnPct: 4.5, cac: 180 },
+      b2b_pro: { basePrice: 149, includedUnits: 2500, avgUnits: 12000, overagePrice: 0.02, unitCogs: 0.003, stripePct: 3.6, activeCust: 32, newCustMo: 8, churnPct: 1.8, cac: 420 }
+    };
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      setActiveChip(btn);
+      Object.keys(p).forEach(k => {
+        const el = document.getElementById(k);
+        if (el) el.value = p[k];
+      });
+      calcSaas();
+    }
+
+    function unitCalc(basePrice, includedUnits, units, overagePrice, unitCogs, stripePct) {
+      const billable = Math.max(0, units - includedUnits);
+      const usageRev = billable * overagePrice;
+      const arpu = basePrice + usageRev;
+      const cogs = units * unitCogs;
+      const stripeFee = arpu > 0 ? arpu * (stripePct / 100) + 0.30 : 0;
+      const gp = arpu - cogs - stripeFee;
+      const gmPct = arpu > 0 ? (gp / arpu) * 100 : 0;
+      return { units, billable, usageRev, arpu, cogs, stripeFee, gp, gmPct };
+    }
+
+    function calcSaas() {
+      const basePrice = Math.max(0, Number(document.getElementById("basePrice").value) || 0);
+      const includedUnits = Math.max(0, Number(document.getElementById("includedUnits").value) || 0);
+      const avgUnits = Math.max(1, Number(document.getElementById("avgUnits").value) || 1);
+      const overagePrice = Math.max(0, Number(document.getElementById("overagePrice").value) || 0);
+      const unitCogs = Math.max(0, Number(document.getElementById("unitCogs").value) || 0);
+      const stripePct = Math.max(0, Number(document.getElementById("stripePct").value) || 3.6);
+      const activeCust = Math.max(1, Number(document.getElementById("activeCust").value) || 1);
+      const newCustMo = Math.max(0, Number(document.getElementById("newCustMo").value) || 0);
+      const churnPct = Math.max(0.2, Number(document.getElementById("churnPct").value) || 3.5);
+      const cac = Math.max(0, Number(document.getElementById("cac").value) || 0);
+
+      const u = unitCalc(basePrice, includedUnits, avgUnits, overagePrice, unitCogs, stripePct);
+      const ltv = u.gp > 0 ? u.gp / (churnPct / 100) : 0;
+      const ltvCac = cac > 0 ? ltv / cac : 99;
+      const payback = u.gp > 0 ? cac / u.gp : 99;
+      const usageMix = u.arpu > 0 ? (u.usageRev / u.arpu) * 100 : 0;
+
+      const months = [];
+      let cust = activeCust;
+      for (let m = 1; m <= 12; m++) {
+        const mrr = cust * u.arpu;
+        const grossProfit = cust * u.gp;
+        const acqSpend = newCustMo * cac;
+        months.push({ month: m, cust: Math.round(cust), mrr, arr: mrr * 12, grossProfit, netContrib: grossProfit - acqSpend });
+        cust = Math.max(1, cust * (1 - churnPct / 100) + newCustMo);
+      }
+      const m12 = months[months.length - 1];
+      window.__saasState = { u, ltv, ltvCac, payback, months, basePrice, includedUnits, overagePrice, unitCogs, stripePct };
+
+      document.getElementById("kpiArpu").textContent = fmtMoney2(u.arpu);
+      document.getElementById("kpiUsageMix").textContent = usageMix.toFixed(0) + "% metered revenue";
+      document.getElementById("kpiGm").textContent = u.gmPct.toFixed(1) + "%";
+      document.getElementById("kpiGm").style.color = u.gmPct >= 70 ? "var(--emerald)" : (u.gmPct >= 50 ? "var(--amber)" : "var(--rose)");
+      document.getElementById("kpiGp").textContent = fmtMoney2(u.gp) + " GP / cust";
+      document.getElementById("kpiLtvCac").textContent = (cac > 0 ? ltvCac.toFixed(1) + "x" : "Organic");
+      document.getElementById("kpiPayback").textContent = "Payback: " + (u.gp > 0 ? payback.toFixed(1) + " mo" : "N/A");
+      document.getElementById("kpiArr12").textContent = fmtMoney(m12.arr);
+      document.getElementById("kpiCust12").textContent = m12.cust + " active custs";
+
+      const badge = document.getElementById("saasBadge");
+      if (u.gmPct >= 72 && ltvCac >= 3) {
+        badge.textContent = "ELITE SAAS ECONOMICS";
+        badge.className = "badge b-pass";
+      } else if (u.gmPct >= 55 && ltvCac >= 2) {
+        badge.textContent = "SOLID — OPTIMIZE COGS";
+        badge.className = "badge b-med";
+      } else {
+        badge.textContent = "MARGIN COMPRESSION RISK";
+        badge.className = "badge b-crit";
+      }
+
+      const segs = [
+        ["Light (0.5x)", Math.round(avgUnits * 0.5)],
+        ["Included Cap", includedUnits],
+        ["Average (1.0x)", avgUnits],
+        ["Power (2.5x)", Math.round(avgUnits * 2.5)],
+        ["Whale (4.0x)", Math.round(avgUnits * 4.0)]
+      ];
+      document.getElementById("tierBody").innerHTML = segs.map(s => {
+        const x = unitCalc(basePrice, includedUnits, s[1], overagePrice, unitCogs, stripePct);
+        const col = x.gmPct >= 70 ? "var(--emerald)" : (x.gmPct >= 50 ? "var(--amber)" : "var(--rose)");
+        return "<tr><td>" + escXml(s[0]) + "</td><td class='mono'>" + s[1].toLocaleString() + "</td><td class='mono'>" + fmtMoney2(x.arpu) + "</td><td class='mono'>" + fmtMoney2(x.cogs) + "</td><td class='mono'>" + fmtMoney2(x.stripeFee) + "</td><td class='mono' style='color:" + col + ";'>" + x.gmPct.toFixed(1) + "%</td></tr>";
+      }).join("");
+
+      const spec = {
+        meter_event_name: "laabe_api_usage_unit",
+        aggregation: { formula: "sum" },
+        pricing_model: {
+          currency: "usd",
+          recurring_interval: "month",
+          base_fee_usd: basePrice,
+          included_free_units: includedUnits,
+          overage_unit_price_usd: overagePrice,
+          estimated_unit_cogs_usd: unitCogs
+        },
+        guardrails: {
+          target_gross_margin_pct: Number(u.gmPct.toFixed(2)),
+          ltv_cac_ratio: Number(ltvCac.toFixed(2)),
+          cac_payback_months: Number(payback.toFixed(2))
+        }
+      };
+      document.getElementById("meterPreview").textContent = JSON.stringify(spec, null, 2);
+      renderSaasSvg(months);
+    }
+
+    function renderSaasSvg(months) {
+      const W = 620, H = 220, padL = 56, padR = 20, padT = 22, padB = 30;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const maxMrr = Math.max(1000, Math.max.apply(null, months.map(m => m.mrr)) * 1.15);
+      const barW = plotW / months.length - 8;
+      let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="12-Month Metered MRR and Gross Profit">';
+      months.forEach((m, i) => {
+        const x = padL + i * (plotW / months.length) + 4;
+        const hMrr = (m.mrr / maxMrr) * plotH;
+        const hGp = (Math.max(0, m.grossProfit) / maxMrr) * plotH;
+        svg += '<rect x="' + x.toFixed(1) + '" y="' + (padT + plotH - hMrr).toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + hMrr.toFixed(1) + '" rx="3" fill="rgba(96,165,250,0.38)"/>';
+        svg += '<rect x="' + (x + 3).toFixed(1) + '" y="' + (padT + plotH - hGp).toFixed(1) + '" width="' + Math.max(4, barW - 6).toFixed(1) + '" height="' + hGp.toFixed(1) + '" rx="3" fill="#4ADE80"/>';
+        svg += '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle" fill="#8B96AA" font-size="9.5" font-family="monospace">M' + m.month + '</text>';
+      });
+      svg += '<text x="' + padL + '" y="14" fill="#60A5FA" font-size="10" font-family="monospace">Blue: Monthly MRR</text>';
+      svg += '<text x="' + (padL + 135) + '" y="14" fill="#4ADE80" font-size="10" font-family="monospace">Green: Monthly Gross Profit</text>';
+      svg += '<text x="6" y="' + (padT + 8) + '" fill="#8B96AA" font-size="9.5" font-family="monospace">' + fmtMoney(maxMrr) + '</text>';
+      svg += '<text x="6" y="' + (padT + plotH) + '" fill="#8B96AA" font-size="9.5" font-family="monospace">$0</text>';
+      svg += '</svg>';
+      document.getElementById("saasSvgWrap").innerHTML = svg;
+    }
+
+    function exportMeterJson() {
+      downloadBlob("stripe_usage_meter_spec.json", document.getElementById("meterPreview").textContent, "application/json");
+    }
+    function exportCsv() {
+      const s = window.__saasState;
+      const rows = ["month,active_customers,mrr_usd,arr_usd,gross_profit_usd,net_contribution_usd"];
+      s.months.forEach(m => rows.push([m.month, m.cust, m.mrr.toFixed(2), m.arr.toFixed(2), m.grossProfit.toFixed(2), m.netContrib.toFixed(2)].join(",")));
+      downloadBlob("micro_saas_12mo_unit_economics.csv", rows.join("\n"), "text/csv");
+    }
+    function copyBrief() {
+      const s = window.__saasState;
+      const m12 = s.months[11];
+      copyText("Micro-SaaS Unit Economics: ARPU " + fmtMoney2(s.u.arpu) + " | Gross Margin " + s.u.gmPct.toFixed(1) + "% | LTV:CAC " + s.ltvCac.toFixed(1) + "x | M12 ARR " + fmtMoney(m12.arr), "Copied CFO summary!");
+    }
+
+    calcSaas();
+
+  </script>
+</body>
+</html>
