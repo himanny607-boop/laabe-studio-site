@@ -1,12 +1,12 @@
-# Laabe Studio — Official Site & 324 Free Offline Tools (81×4 Matrix) + 144 Live Stripe Direct Checkouts
+# Laabe Studio — Official Site & 332 Free Offline Tools (83×4 Matrix) + 144 Live Stripe Direct Checkouts
 
-Official static website and full **324 Free Offline Tools (81×4 Matrix) + 144 Live Stripe Direct Checkouts (incl. LS-130 $999 500-Seat Sovereign Master Vault, LS-143 $129 AI-GPU K8s Flagship & LS-142/LS-143/LS-144)** release (`v81.0`) by **Laabe Studio** (QuanTong Master Inc).
+Official static website and full **332 Free Offline Tools (83×4 Matrix) + 144 Live Stripe Direct Checkouts (incl. LS-130 $999 500-Seat Sovereign Master Vault, LS-143 $129 AI-GPU K8s Flagship & LS-142/LS-143/LS-144)** release (`v82.0`) by **Laabe Studio** (QuanTong Master Inc).
 
 - **Live Website**: https://laabe-studio.pages.dev/
 - **GitHub Pages Mirror**: https://himanny607-boop.github.io/laabe-studio-site/
-- **Free 324 Browser Tools Hub**: https://himanny607-boop.github.io/laabe-studio-site/tools/
+- **Free 332 Browser Tools Hub**: https://himanny607-boop.github.io/laabe-studio-site/tools/
 - **Whop Flagship Store (100 Pro Editions)**: https://whop.com/laabe-studio/
-- **Offline Bundle Download (`v81.0`)**: See [Releases](https://github.com/himanny607-boop/laabe-studio-site/releases/tag/v81.0) for the standalone `Laabe_Studio_Free_SEO_Web_Tools_Suite_v81.0.zip` package.
+- **Offline Bundle Download (`v82.0`)**: See [Releases](https://github.com/himanny607-boop/laabe-studio-site/releases/tag/v82.0) for the standalone `Laabe_Studio_Free_SEO_Web_Tools_Suite_v82.0.zip` package.
 - **Open-Source MIT DevSecOps CLI Mini Suite**: [himanny607-boop/laabe-studio-devsecops-mini](https://github.com/himanny607-boop/laabe-studio-devsecops-mini)
 
 ## Instant Pro Upgrade & Direct Checkout
@@ -23,15 +23,16 @@ Official static website and full **324 Free Offline Tools (81×4 Matrix) + 144 L
 
 ## What Is Included
 
-1. **324 Free Offline Browser Web Tools (`tools/`, 81×4 Matrix)**
-   - 100% client-side HTML/CSS/JS — zero backend calls, zero telemetry, works completely offline in any modern browser (`329` live URLs in `sitemap.xml`).
-   - New in `v81.0` (`tool_317`–`tool_324`): Cloudflare Workers & Edge WAF Rule Linter + Latency Estimator, NVIDIA H100/B200 MIG & Kubernetes GPU Cost-Per-Token Calculator, Snowflake/BigQuery/Iceberg Lakehouse Dynamic Masking SQL Generator, AI Data Center PUE/Rack Power & Cooling CapEx/OpEx Modeler, Zero Trust Cloudflare Access & mTLS Policy Matrix Builder, Apache Iceberg & Delta Lake Parquet Compaction Cost Simulator, Quant Finance Sharpe/Sortino/Drawdown & Kelly Fraction Calculator, and Multi-Region Active-Active RPO/RTO Database Failover & SLA Calculator.
+1. **332 Free Offline Browser Web Tools (`tools/`, 83×4 Matrix)**
+   - 100% client-side HTML/CSS/JS — zero backend calls, zero telemetry, works completely offline in any modern browser (`337` live URLs in dual sitemaps (`sitemap.xml` + `sitemap-cloudflare.xml`)).
+   - New in `v82.0` (`tool_325`–`tool_332` · 2027 Peak-Season Launch): **MCP-Guard-Mini** (`.mcp.json` Tool-Poisoning & Permission Auditor), **LLM Token Cost & Prompt Caching Savings Calculator** (Claude/GPT/Gemini), **2027 US Schedule C & S-Corp Self-Employment Tax Savings Estimator**, **2027 Debt Snowball vs Avalanche Payoff Simulator**, **3D Print Filament & Electricity Profit Calculator** (Bambu Lab A1/P1S/X1C · Cults3D/Etsy), **n8n Self-Hosted vs Zapier Annual ROI Calculator**, **ADHD Dopamine Menu & 25/5 Micro-Task Sprint Timer**, and **Royalty-Free Audio Sync Licensing Fee Estimator** (Bandcamp vs Pond5).
+   - Included from `v81.0` (`tool_317`–`tool_324`): Cloudflare Workers & Edge WAF Rule Linter + Latency Estimator, NVIDIA H100/B200 MIG & Kubernetes GPU Cost-Per-Token Calculator, Snowflake/BigQuery/Iceberg Lakehouse Dynamic Masking SQL Generator, AI Data Center PUE/Rack Power & Cooling CapEx/OpEx Modeler, Zero Trust Cloudflare Access & mTLS Policy Matrix Builder, Apache Iceberg & Delta Lake Parquet Compaction Cost Simulator, Quant Finance Sharpe/Sortino/Drawdown & Kelly Fraction Calculator, and Multi-Region Active-Active RPO/RTO Database Failover & SLA Calculator.
    - Included from `v79.0` (`tool_309`–`tool_316`): OpenTelemetry Collector Span PII Redaction Linter, MCP Tool Schema Least-Privilege Permission Auditor, Envoy/Kong API Gateway Rate-Limit & Burst Calculator, SaaS Magic Number / CAC Payback / NRR Unit Economics Calculator, Kubernetes HPA & Cluster Autoscaler Monthly Cost Modeler, CycloneDX/SPDX SBOM Dependency Diff & License Risk Inspector, Cloud Egress Multi-CDN (R2/S3) Bandwidth Arbitrage Estimator, and LLM Prompt Caching Token & Context Window ROI Latency Simulator.
    - Also covers GraphQL Federation & Apollo Router, SPIFFE/SPIRE Workload Identity SVID, Helm/Kustomize/FluxCD GitOps, Terraform State Drift Blast Radius, Cloudflare Workers/D1/R2, GitHub Actions SLSA/OIDC, OpenAPI OWASP API Top 10, EU DORA/NIS2, AWS SAP-C02, CISSP, PostgreSQL PgBouncer & SQLite WAL tuning, Core Web Vitals INP/CLS/LCP SEO conversion impact, and Local AI/LLM tooling.
    - Browse the complete directory in [`tools/index.html`](./tools/index.html) or directly on [laabe-studio.pages.dev](https://laabe-studio.pages.dev/).
 
-2. **144 Live Stripe Direct Checkouts & 1,073-SKU Catalog (`catalog.json` & `index.html`)**
-   - Full public product catalog featuring **1,073 SKUs across 9 Channels** and **144 / 144 Live Stripe Direct Checkouts**, including the flagship **`LS-130` ($999) 500-Seat Sovereign Master Vault**, **`LS-143` ($129) Autonomous Kubernetes GPU Cluster & NVIDIA MIG Security Guard Pro CLI (AI-GPU Flagship)**, **`LS-142` ($99) Cloudflare Workers, R2 & Edge WAF Security Guard Pro**, **`LS-144` ($89) Snowflake, BigQuery & Iceberg Lakehouse Data Masking Guard Pro**, and **`LS-140` ($129) AI Agent Sandbox & MCP Gateway Enterprise Guard Pro** alongside Laabe Studio's zero-dependency Python 3.11+ offline DevSecOps, FinOps, IaC, Kubernetes, eBPF, Vault, Lakehouse, and Post-Quantum Crypto CLI toolkits.
+2. **144 Live Stripe Direct Checkouts & 1,080-SKU Catalog (`catalog.json` & `index.html`)**
+   - Full public product catalog featuring **1,080 SKUs across 9 Channels** and **144 / 144 Live Stripe Direct Checkouts**, including the flagship **`LS-130` ($999) 500-Seat Sovereign Master Vault**, **`LS-143` ($129) Autonomous Kubernetes GPU Cluster & NVIDIA MIG Security Guard Pro CLI (AI-GPU Flagship)**, **`LS-142` ($99) Cloudflare Workers, R2 & Edge WAF Security Guard Pro**, **`LS-144` ($89) Snowflake, BigQuery & Iceberg Lakehouse Data Masking Guard Pro**, and **`LS-140` ($129) AI Agent Sandbox & MCP Gateway Enterprise Guard Pro** alongside Laabe Studio's zero-dependency Python 3.11+ offline DevSecOps, FinOps, IaC, Kubernetes, eBPF, Vault, Lakehouse, and Post-Quantum Crypto CLI toolkits.
    - Instant direct checkout and official storefront links on [laabe-studio.pages.dev](https://laabe-studio.pages.dev/).
 
 ## Quick Start (Offline Usage)
@@ -43,20 +44,20 @@ python3 -m http.server 8000
 # Open http://localhost:8000 in your browser
 ```
 
-Or download `Laabe_Studio_Free_SEO_Web_Tools_Suite_v81.0.zip` from the `v81.0` Release, unzip locally, and open `index.html` directly in your browser.
+Or download `Laabe_Studio_Free_SEO_Web_Tools_Suite_v82.0.zip` from the `v82.0` Release, unzip locally, and open `index.html` directly in your browser.
 
 ## Repository Structure
 
 ```text
 .
 ├── index.html       # Laabe Studio official storefront & 144 Live Stripe Direct Checkouts catalog
-├── catalog.json     # Public structured catalog metadata (1,073 SKUs across 9 channels)
-├── tools/           # 324 standalone offline web tools (81×4 Matrix) + tools/index.html (325 files)
+├── catalog.json     # Public structured catalog metadata (1,080 SKUs across 9 channels)
+├── tools/           # 332 standalone offline web tools (83×4 Matrix) + tools/index.html (333 files)
 ├── privacy.html     # Privacy policy
 ├── terms.html       # Terms of service
 ├── refund.html      # Refund policy
 ├── robots.txt       # Dual-sitemap crawler rules (GitHub Pages + Cloudflare Pages)
-└── sitemap.xml      # Full XML sitemap (329 URLs)
+└── sitemap.xml      # Full XML sitemap (337 URLs, GitHub Pages) + sitemap-cloudflare.xml (337 URLs)
 ```
 
 ## License & Legal

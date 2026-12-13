@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D Print Filament &amp; Electricity Profit Calculator (Bambu Lab A1/P1S/X1C &middot; Cults3D/Etsy) — Laabe Studio</title>
+  <meta name="description" content="100% offline 3D printing unit-economics calculator for Bambu Lab A1, A1 Mini, P1S, and X1C printers. Calculate filament weight, AMS purge poop waste, kWh electricity cost, nozzle wear, and Etsy vs Cults3D vs Payhip net profit margins.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="3D Print Filament &amp; Electricity Profit Calculator (Bambu Lab A1/P1S/X1C &middot; Cults3D/Etsy) — Laabe Studio">
+  <meta property="og:description" content="Calculate Bambu Lab A1/P1S/X1C filament, AMS waste, electricity, and Etsy/Cults3D net profit margins 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "3D Print Filament and Electricity Profit Calculator for Bambu Lab Cults3D and Etsy",
+  "applicationCategory": "FinanceApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .promo-topbar { background: linear-gradient(90deg, rgba(217,167,90,0.22), rgba(20,26,36,0.96) 48%, rgba(74,222,128,0.14)); border-bottom: 1px solid var(--border-gold); padding: 8px 0; font-size: 12.2px; }
+    .promo-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .promo-copy { color: var(--text-primary); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .promo-tag { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; font-weight: 800; font-size: 10.5px; padding: 2px 8px; border-radius: 999px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .promo-links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .promo-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; border: 1px solid var(--border-gold); color: var(--gold-400); background: rgba(217,167,90,0.12); transition: all 0.15s ease; }
+    .promo-btn:hover { background: var(--gold-500); color: #090C11; }
+    .promo-btn.hot { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; }
+    .promo-btn.hot:hover { filter: brightness(1.06); }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.9); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; min-height: 62px; padding: 6px 0; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 15px; font-size: 13.2px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 28px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.96fr 1.04fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 220px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 16.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 240px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .chk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .chk-grid { grid-template-columns: 1fr; } }
+    .chk-item { display: flex; align-items: center; gap: 8px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 7px 10px; font-size: 11.8px; color: var(--text-secondary); cursor: pointer; }
+    .chk-item input { accent-color: var(--gold-500); }
+    .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .menu-grid { grid-template-columns: 1fr; } }
+    .menu-col { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 11px; }
+    .menu-col h3 { font-size: 12px; color: var(--gold-400); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .task-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 7px; background: var(--bg-input); border: 1px solid var(--border-subtle); margin-bottom: 6px; font-size: 12px; }
+    .task-item.done span { text-decoration: line-through; color: var(--text-muted); }
+
+  </style>
+</head>
+<body>
+  <div class="promo-topbar">
+    <div class="container promo-inner">
+      <div class="promo-copy">
+        <span class="promo-tag">2027 Peak Launch</span>
+        <span>Unboxed a Bambu Lab A1/P1S/X1C or Mac Mini M4? Grab our No-Supports .3MF + STL Models!</span>
+      </div>
+      <div class="promo-links">
+        <a class="promo-btn hot" href="https://cults3d.com/en/users/laabestudio" target="_blank" rel="noopener noreferrer">Cults3D Paid STLs &rarr;</a>
+          <a class="promo-btn" href="https://makerworld.com/en/@laabestudio" target="_blank" rel="noopener noreferrer">MakerWorld @laabestudio</a>
+          <a class="promo-btn" href="https://payhip.com/LaabeStudio" target="_blank" rel="noopener noreferrer">Payhip Print-Farm License</a>
+          <a class="promo-btn" href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer">Whop Store</a>
+      </div>
+    </div>
+  </div>
+
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 332 Tools</a>
+        <a href="./tool_327_2027_us_schedule_c_scorp_self_employment_tax_savings_estimator.html">Tool 327: 2027 US Tax Estimator</a>
+        <a href="./tool_332_royalty_free_audio_sync_licensing_fee_estimator.html">Tool 332: Audio Sync Estimator</a>
+        <a href="https://cults3d.com/en/users/laabestudio" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">Cults3D STL Catalog &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 329 &middot; 83&times;4 Matrix (v82.0) &middot; 3D Print Farm &middot; Bambu Lab Profit</span>
+        <span class="pill pill-privacy">A1 / P1S / X1C Wattage + Cults3D/Etsy Fee Matrix &middot; Zero Cloud</span>
+      </div>
+      <h1>3D Print Filament &amp; Electricity Profit Calculator (Bambu Lab A1 / P1S / X1C)</h1>
+      <p>Price physical 3D prints and STL files profitably. Select your <strong>Bambu Lab A1 / A1 Mini / P1S / X1C</strong> profile, enter part weight, <strong>AMS color-change waste %</strong>, print hours, and electricity rate to compute true landed unit cost, machine depreciation, and exact net margin across <strong>Etsy Physical, Cults3D Digital STL, Payhip, and Local Print Farm Wholesale</strong>.</p>
+      <div class="privacy-banner">
+        <span><strong>Zero-Cloud Print Farm Privacy:</strong> Spool costs, kWh rates, and SKU profit margins stay 100% offline inside your browser.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">BAMBU LAB PROFILES &middot; COST STACK SVG &middot; CHANNEL MARGIN TABLE</span>
+      </div>
+            <div class="sample-strip">
+        <span class="sample-lbl">2027 Bestseller Print Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('mac_mini_m4', this)">Mac Mini M4 Under-Desk Mount (P1S &middot; 145g PETG)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('a1_nozzle_case', this)">Bambu A1 Hotend &amp; Nozzle Case (A1 Mini &middot; 82g PLA)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('gaming_tower', this)">All-in-One Headphone + Controller Tower (X1C &middot; 310g AMS)</button>
+      </div>
+    </section>
+
+        <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Printer Profile, Spool Cost, Print Time &amp; Sale Price</span>
+            <span class="mono" style="font-size:11px;color:var(--gold-400);">3D Print Unit Economics</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="printerModel">Printer Wattage Profile</label>
+              <select id="printerModel" onchange="applyPrinterWatts()">
+                <option value="125">Bambu Lab P1S (Avg 125W PLA/PETG)</option>
+                <option value="95">Bambu Lab A1 (Avg 95W)</option>
+                <option value="65">Bambu Lab A1 Mini (Avg 65W)</option>
+                <option value="145">Bambu Lab X1C (Avg 145W Enclosed)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl" for="partGrams">Part Filament Weight (grams)</label>
+              <input id="partGrams" type="number" min="5" max="5000" step="5" value="145" oninput="calc3d()">
+            </div>
+            <div>
+              <label class="field-lbl" for="wastePct">AMS Purge / Failure Waste (%)</label>
+              <input id="wastePct" type="number" min="0" max="80" step="1" value="10" oninput="calc3d()">
+            </div>
+            <div>
+              <label class="field-lbl" for="spoolUsd">Filament Spool Price ($ per 1kg)</label>
+              <input id="spoolUsd" type="number" min="8" max="90" step="1" value="20" oninput="calc3d()">
+            </div>
+            <div>
+              <label class="field-lbl" for="printHours">Total Print Time (hours)</label>
+              <input id="printHours" type="number" min="0.2" max="120" step="0.25" value="3.5" oninput="calc3d()">
+            </div>
+            <div>
+              <label class="field-lbl" for="kwhRate">Electricity Rate ($ / kWh)</label>
+              <input id="kwhRate" type="number" min="0.05" max="0.80" step="0.01" value="0.18" oninput="calc3d()">
+            </div>
+            <div>
+              <label class="field-lbl" for="deprPerHr">Printer Depreciation + Nozzle Wear ($/hr)</label>
+              <input id="deprPerHr" type="number" min="0.05" max="5" step="0.05" value="0.35" oninput="calc3d()">
+            </div>
+            <div>
+              <label class="field-lbl" for="packShipUsd">Box, Label &amp; Hardware Inserts ($)</label>
+              <input id="packShipUsd" type="number" min="0" max="25" step="0.25" value="1.50" oninput="calc3d()">
+            </div>
+            <div>
+              <label class="field-lbl" for="salePrice">Physical Print Sale Price ($ on Etsy)</label>
+              <input id="salePrice" type="number" min="2" max="500" step="1" value="24.99" oninput="calc3d()">
+            </div>
+            <div>
+              <label class="field-lbl" for="stlPrice">Digital STL / .3MF Price ($ on Cults3D)</label>
+              <input id="stlPrice" type="number" min="0.99" max="99" step="0.5" value="4.99" oninput="calc3d()">
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" onclick="download3dMd()">Export Margin Sheet (.md)</button>
+            <button type="button" class="btn" onclick="download3dCsv()">Export Channel Matrix (.csv)</button>
+            <button type="button" class="btn" onclick="download3dJson()">Export JSON</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Unit Cost Breakdown &amp; Multi-Channel Profit Margin</span>
+            <span id="p3dBadge" class="badge b-pass">HIGH MARGIN SKU</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-lbl">True Print COGS</div>
+              <div class="kpi-val" id="kpiCogs" style="color:var(--amber);">$0.00</div>
+              <div class="kpi-sub" id="kpiFilKwh">Fil: $0 | Elec: $0</div>
+            </div>
+            <div class="kpi gold">
+              <div class="kpi-lbl">Etsy Net Profit / Unit</div>
+              <div class="kpi-val" id="kpiEtsyNet">$0.00</div>
+              <div class="kpi-sub" id="kpiEtsyMargin">0% net margin</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Profit per Printer Hour</div>
+              <div class="kpi-val" id="kpiHrProfit" style="color:var(--emerald);">$0.00/hr</div>
+              <div class="kpi-sub" id="kpi100Mo">100 units: $0/mo</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Cults3D STL Net (80%)</div>
+              <div class="kpi-val" id="kpiStlNet" style="color:var(--sky);">$0.00</div>
+              <div class="kpi-sub">Zero COGS digital scale</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="p3dSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Sales Channel</th>
+                  <th>Price</th>
+                  <th>Platform Fees</th>
+                  <th>Unit COGS</th>
+                  <th>Net Profit (Margin)</th>
+                </tr>
+              </thead>
+              <tbody id="p3dBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Launch Ready-to-Print 2027 Desk &amp; Bambu Lab Bestsellers Without CAD Delay?</h2>
+        <p>Explore our <strong>No-Supports Parametric STL + Pre-Sliced .3MF Catalog on Cults3D &amp; MakerWorld</strong>, or grab the <strong>Commercial Print-Farm License Bundle on Payhip</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://cults3d.com/en/users/laabestudio" target="_blank" rel="noopener noreferrer">Browse Cults3D Models &rarr;</a>
+        <a class="btn" href="https://makerworld.com/en/@laabestudio" target="_blank" rel="noopener noreferrer">MakerWorld @laabestudio</a>
+        <a class="btn" href="https://payhip.com/LaabeStudio" target="_blank" rel="noopener noreferrer">Commercial License (Payhip)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 329: 3D Print Filament &amp; Electricity Profit Calculator &middot; 100% Offline (83&times;4 Matrix v82.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 332 Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    let last3d = null;
+
+    const PRESETS = {
+      mac_mini_m4:    { printerModel: "125", partGrams: 145, wastePct: 10, spoolUsd: 20, printHours: 3.5, kwhRate: 0.18, deprPerHr: 0.35, packShipUsd: 1.50, salePrice: 24.99, stlPrice: 4.99 },
+      a1_nozzle_case: { printerModel: "65",  partGrams: 82,  wastePct: 8,  spoolUsd: 18, printHours: 2.0, kwhRate: 0.18, deprPerHr: 0.25, packShipUsd: 1.10, salePrice: 16.99, stlPrice: 2.99 },
+      gaming_tower:   { printerModel: "145", partGrams: 310, wastePct: 18, spoolUsd: 22, printHours: 7.5, kwhRate: 0.18, deprPerHr: 0.45, packShipUsd: 2.40, salePrice: 39.99, stlPrice: 5.49 }
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      Object.entries(PRESETS[key]).forEach(([k, v]) => { const el = document.getElementById(k); if (el) el.value = v; });
+      calc3d();
+    }
+
+    function applyPrinterWatts() { calc3d(); }
+
+    function render3dSvg(fil, elec, depr, pack, fees, net, total) {
+      const W = 680, H = 155, padL = 20, barW = 640;
+      const segs = [
+        { name: "Filament", val: fil, col: "#60A5FA" },
+        { name: "Elec+Depr", val: elec + depr, col: "#A78BFA" },
+        { name: "Pack/HW", val: pack, col: "#FBBF24" },
+        { name: "Etsy Fees", val: fees, col: "#F87171" },
+        { name: "Net Profit", val: Math.max(0, net), col: "#4ADE80" }
+      ];
+      const denom = Math.max(0.01, total);
+      let x = padL;
+      let out = [
+        `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="3D Print Unit Economics Stack">`,
+        `<rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="#0B1017"/>`,
+        `<text x="${padL}" y="22" fill="#A6B0C2" font-size="10.2" font-weight="700" font-family="ui-monospace, monospace">ETSY PHYSICAL PRINT REVENUE SPLIT ($${total.toFixed(2)} SALE PRICE)</text>`
+      ];
+      segs.forEach((s, i) => {
+        const w = Math.max(6, (s.val / denom) * barW);
+        const drawW = Math.min(w, W - 20 - x);
+        out.push(`<rect x="${x.toFixed(1)}" y="40" width="${Math.max(3, drawW - 2).toFixed(1)}" height="36" rx="4" fill="${s.col}"/>`);
+        const lx = padL + i * 128;
+        out.push(`<rect x="${lx}" y="102" width="10" height="10" rx="2" fill="${s.col}"/>`);
+        out.push(`<text x="${lx + 14}" y="111" fill="#E2E8F0" font-size="9.8" font-family="ui-monospace, monospace">${s.name}</text>`);
+        out.push(`<text x="${lx + 14}" y="128" fill="${s.col}" font-size="10.5" font-weight="800" font-family="ui-monospace, monospace">$${s.val.toFixed(2)}</text>`);
+        x += drawW;
+      });
+      out.push("</svg>");
+      return out.join("");
+    }
+
+    function calc3d() {
+      const watts = Number(document.getElementById("printerModel").value) || 125;
+      const grams = Math.max(1, Number(document.getElementById("partGrams").value) || 100);
+      const waste = Math.max(0, Number(document.getElementById("wastePct").value) || 0) / 100;
+      const spool = Math.max(1, Number(document.getElementById("spoolUsd").value) || 20);
+      const hrs = Math.max(0.1, Number(document.getElementById("printHours").value) || 2);
+      const kwh = Math.max(0.01, Number(document.getElementById("kwhRate").value) || 0.18);
+      const deprHr = Math.max(0, Number(document.getElementById("deprPerHr").value) || 0.35);
+      const pack = Math.max(0, Number(document.getElementById("packShipUsd").value) || 0);
+      const price = Math.max(1, Number(document.getElementById("salePrice").value) || 20);
+      const stlPrice = Math.max(0.5, Number(document.getElementById("stlPrice").value) || 4.99);
+
+      const effGrams = grams * (1 + waste);
+      const filCost = (effGrams / 1000) * spool;
+      const elecCost = (watts / 1000) * hrs * kwh;
+      const deprCost = hrs * deprHr;
+      const cogs = filCost + elecCost + deprCost + pack;
+
+      // Etsy US fees: $0.20 listing + 6.5% transaction + 3% + $0.25 processing
+      const etsyFee = 0.20 + price * 0.065 + (price * 0.03 + 0.25);
+      const etsyNet = price - cogs - etsyFee;
+      const etsyMargin = (etsyNet / price) * 100;
+      const profitPerHr = etsyNet / hrs;
+
+      // Direct / Payhip physical (5% + Stripe 2.9% + $0.30)
+      const directFee = price * 0.079 + 0.30;
+      const directNet = price - cogs - directFee;
+
+      // Cults3D digital STL (80% net after 20% commission)
+      const cultsFee = stlPrice * 0.20;
+      const cultsNet = stlPrice - cultsFee;
+
+      // Payhip digital STL (5% + Stripe 2.9% + $0.30)
+      const payhipStlFee = stlPrice * 0.079 + 0.30;
+      const payhipStlNet = Math.max(0, stlPrice - payhipStlFee);
+
+      document.getElementById("kpiCogs").textContent = "$" + cogs.toFixed(2);
+      document.getElementById("kpiFilKwh").textContent = "Fil: $" + filCost.toFixed(2) + " | Elec: $" + elecCost.toFixed(2);
+      document.getElementById("kpiEtsyNet").textContent = "$" + etsyNet.toFixed(2);
+      document.getElementById("kpiEtsyMargin").textContent = etsyMargin.toFixed(1) + "% net margin";
+      document.getElementById("kpiHrProfit").textContent = "$" + profitPerHr.toFixed(2) + "/hr";
+      document.getElementById("kpi100Mo").textContent = "100 units/mo: $" + Math.round(etsyNet * 100).toLocaleString();
+      document.getElementById("kpiStlNet").textContent = "$" + cultsNet.toFixed(2);
+
+      const badge = document.getElementById("p3dBadge");
+      if (etsyMargin >= 55) { badge.className = "badge b-pass"; badge.textContent = "STRONG PRINT-FARM MARGIN (" + etsyMargin.toFixed(0) + "%)"; }
+      else if (etsyMargin >= 35) { badge.className = "badge b-med"; badge.textContent = "HEALTHY MARGIN (" + etsyMargin.toFixed(0) + "%)"; }
+      else { badge.className = "badge b-crit"; badge.textContent = "UNDERPRICED — RAISE PRICE"; }
+
+      document.getElementById("p3dSvg").innerHTML = render3dSvg(filCost, elecCost, deprCost, pack, etsyFee, etsyNet, price);
+      const channels = [
+        ["Etsy Physical Print", price, etsyFee, cogs, etsyNet],
+        ["Payhip / Direct Physical", price, directFee, cogs, directNet],
+        ["Cults3D Digital STL / .3MF (80%)", stlPrice, cultsFee, 0, cultsNet],
+        ["Payhip Digital STL / .3MF", stlPrice, payhipStlFee, 0, payhipStlNet]
+      ];
+      document.getElementById("p3dBody").innerHTML = channels.map((c, i) => {
+        const m = (c[4] / Math.max(0.01, c[1])) * 100;
+        return `<tr${i === 0 ? " style='background:rgba(217,167,90,0.08);'" : ""}><td><strong>${c[0]}</strong></td><td class="mono">$${c[1].toFixed(2)}</td><td class="mono" style="color:var(--rose);">$${c[2].toFixed(2)}</td><td class="mono">$${c[3].toFixed(2)}</td><td class="mono" style="color:var(--emerald);">$${c[4].toFixed(2)} (${m.toFixed(1)}%)</td></tr>`;
+      }).join("");
+
+      last3d = { watts, effGrams, filCost, elecCost, deprCost, pack, cogs, price, etsyFee, etsyNet, etsyMargin, profitPerHr, stlPrice, cultsNet };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function download3dMd() {
+      if (!last3d) return;
+      const d = last3d;
+      const lines = [
+        "# 3D Print Filament, Electricity & Profit Sheet",
+        "",
+        `- **Printer Load**: ${d.watts}W | **Effective Filament**: ${d.effGrams.toFixed(1)}g ($${d.filCost.toFixed(2)}) | **Electricity**: $${d.elecCost.toFixed(2)}`,
+        `- **Total Print COGS**: $${d.cogs.toFixed(2)} | **Etsy Net Profit**: **$${d.etsyNet.toFixed(2)}** (${d.etsyMargin.toFixed(1)}% margin, $${d.profitPerHr.toFixed(2)}/hr)`,
+        `- **Cults3D Digital STL Net (80%)**: **$${d.cultsNet.toFixed(2)}** per download (0 physical COGS)`
+      ];
+      downloadBlob("3d_print_profit_sheet.md", lines.join(NL), "text/markdown");
+      showToast("Exported Margin Sheet (.md)");
+    }
+
+    function download3dCsv() {
+      if (!last3d) return;
+      const d = last3d;
+      const csv = [
+        "watts,effective_grams,filament_usd,electricity_usd,depreciation_usd,cogs_usd,etsy_price,etsy_net_usd,etsy_margin_pct,cults3d_stl_net_usd",
+        [d.watts, d.effGrams.toFixed(1), d.filCost.toFixed(2), d.elecCost.toFixed(2), d.deprCost.toFixed(2), d.cogs.toFixed(2), d.price.toFixed(2), d.etsyNet.toFixed(2), d.etsyMargin.toFixed(2), d.cultsNet.toFixed(2)].join(",")
+      ].join(NL);
+      downloadBlob("3d_print_profit.csv", csv, "text/csv");
+      showToast("Exported CSV");
+    }
+
+    function download3dJson() {
+      if (!last3d) return;
+      downloadBlob("3d_print_profit.json", JSON.stringify(last3d, null, 2), "application/json");
+      showToast("Exported JSON");
+    }
+
+    loadPreset("mac_mini_m4", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>

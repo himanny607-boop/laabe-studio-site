@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>n8n Self-Hosted vs Zapier Annual ROI Calculator — Laabe Studio</title>
+  <meta name="description" content="100% offline annual ROI and 3-year TCO calculator comparing self-hosted n8n on VPS/Docker vs Zapier and Make.com task-based pricing for AI Agent workflows, with break-even days, SVG spend curve, and hardened Docker Compose snippet.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="n8n Self-Hosted vs Zapier Annual ROI Calculator — Laabe Studio">
+  <meta property="og:description" content="Compare self-hosted n8n VPS costs vs Zapier and Make.com annual task bills with 3-year ROI chart 100% offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "n8n Self Hosted vs Zapier Annual ROI Calculator",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA; --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .promo-topbar { background: linear-gradient(90deg, rgba(217,167,90,0.22), rgba(20,26,36,0.96) 48%, rgba(74,222,128,0.14)); border-bottom: 1px solid var(--border-gold); padding: 8px 0; font-size: 12.2px; }
+    .promo-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .promo-copy { color: var(--text-primary); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .promo-tag { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; font-weight: 800; font-size: 10.5px; padding: 2px 8px; border-radius: 999px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .promo-links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .promo-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; border: 1px solid var(--border-gold); color: var(--gold-400); background: rgba(217,167,90,0.12); transition: all 0.15s ease; }
+    .promo-btn:hover { background: var(--gold-500); color: #090C11; }
+    .promo-btn.hot { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; }
+    .promo-btn.hot:hover { filter: brightness(1.06); }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.9); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; min-height: 62px; padding: 6px 0; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 15px; font-size: 13.2px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 28px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.96fr 1.04fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    textarea { width: 100%; min-height: 220px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; color: #E2E8F0; font-family: var(--font-mono); font-size: 11.4px; line-height: 1.48; padding: 12px; resize: vertical; outline: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 16.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.3px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th { position: sticky; top: 0; background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; z-index: 2; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 240px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .chk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .chk-grid { grid-template-columns: 1fr; } }
+    .chk-item { display: flex; align-items: center; gap: 8px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 7px 10px; font-size: 11.8px; color: var(--text-secondary); cursor: pointer; }
+    .chk-item input { accent-color: var(--gold-500); }
+    .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .menu-grid { grid-template-columns: 1fr; } }
+    .menu-col { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 11px; }
+    .menu-col h3 { font-size: 12px; color: var(--gold-400); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .task-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 7px; background: var(--bg-input); border: 1px solid var(--border-subtle); margin-bottom: 6px; font-size: 12px; }
+    .task-item.done span { text-decoration: line-through; color: var(--text-muted); }
+
+  </style>
+</head>
+<body>
+  <div class="promo-topbar">
+    <div class="container promo-inner">
+      <div class="promo-copy">
+        <span class="promo-tag">2027 Peak Launch</span>
+        <span>Migrating off Zapier? Grab 15 Ready-to-Import n8n + AI Agent JSON Blueprints &amp; VPS Hardening Pack!</span>
+      </div>
+      <div class="promo-links">
+        <a class="promo-btn hot" href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer">Whop n8n + AI Packs ($19+) &rarr;</a>
+          <a class="promo-btn" href="https://buy.stripe.com/cNi5kF0MvfoDbkTee3fQI05" target="_blank" rel="noopener noreferrer">LS-01 Multi-Agent Starter ($39)</a>
+          <a class="promo-btn" href="https://buy.stripe.com/9B6fZjbr9gsHcoXd9ZfQI22" target="_blank" rel="noopener noreferrer">LS-127 Workflow Guard (Stripe)</a>
+          <a class="promo-btn" href="https://ko-fi.com/laabestudio" target="_blank" rel="noopener noreferrer">Ko-fi Automation Kits</a>
+      </div>
+    </div>
+  </div>
+
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 332 Tools</a>
+        <a href="./tool_325_mcp_guard_mini_json_poisoning_permission_auditor.html">Tool 325: MCP-Guard-Mini</a>
+        <a href="./tool_326_llm_token_cost_prompt_caching_savings_calculator.html">Tool 326: LLM Cost &amp; Cache</a>
+        <a href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">Whop n8n Blueprints &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 330 &middot; 83&times;4 Matrix (v82.0) &middot; n8n Self-Hosted vs Zapier &middot; Annual ROI</span>
+        <span class="pill pill-privacy">3-Year TCO Curve + Break-Even Days + Docker Snippet &middot; Zero Cloud</span>
+      </div>
+      <h1>n8n Self-Hosted vs Zapier Annual ROI Calculator</h1>
+      <p>Multi-step AI Agent workflows burn Zapier task quotas fast. Model your exact monthly workflow runs, average steps per execution, VPS hosting, backups, and setup time to compare <strong>Self-Hosted n8n (Docker)</strong> vs <strong>Zapier</strong> vs <strong>Make.com</strong> across a 36-month horizon &mdash; with break-even days and a production Docker Compose baseline.</p>
+      <div class="privacy-banner">
+        <span><strong>100% Local Automation FinOps Privacy:</strong> Task volumes, agency client counts, and infrastructure budgets never leave your local browser.</span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--emerald);">3-YEAR TCO SVG &middot; PAYBACK DAYS &middot; DOCKER COMPOSE BASELINE</span>
+      </div>
+            <div class="sample-strip">
+        <span class="sample-lbl">Automation Scale Presets:</span>
+        <button type="button" class="chip-btn active" onclick="loadPreset('agency_ai', this)">AI Automation Agency (25k Runs &times; 6 Steps = 150k Tasks/Mo)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('solo_saas', this)">Solo SaaS Founder (6k Runs &times; 5 Steps = 30k Tasks/Mo)</button>
+        <button type="button" class="chip-btn" onclick="loadPreset('ecom_ops', this)">High-Volume E-Com Sync (80k Runs &times; 8 Steps = 640k Tasks/Mo)</button>
+      </div>
+    </section>
+
+        <section class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Workflow Volume, Step Count &amp; Self-Hosting Specs</span>
+            <span class="mono" style="font-size:11px;color:var(--gold-400);">Automation TCO Engine</span>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="runsMo">Workflow Executions / Month</label>
+              <input id="runsMo" type="number" min="100" max="2000000" step="500" value="25000" oninput="calcN8n()">
+            </div>
+            <div>
+              <label class="field-lbl" for="stepsPerRun">Avg Steps / Nodes per Execution</label>
+              <input id="stepsPerRun" type="number" min="2" max="50" step="1" value="6" oninput="calcN8n()">
+            </div>
+            <div>
+              <label class="field-lbl" for="zapPer1k">Zapier Effective Cost ($ per 1,000 Tasks)</label>
+              <input id="zapPer1k" type="number" min="2" max="35" step="0.5" value="10.5" oninput="calcN8n()">
+            </div>
+            <div>
+              <label class="field-lbl" for="makePer1k">Make.com Effective Cost ($ per 1,000 Ops)</label>
+              <input id="makePer1k" type="number" min="0.5" max="10" step="0.1" value="1.15" oninput="calcN8n()">
+            </div>
+            <div>
+              <label class="field-lbl" for="vpsMo">Self-Hosted VPS + Backup + Domain ($ / Mo)</label>
+              <input id="vpsMo" type="number" min="5" max="500" step="2" value="24" oninput="calcN8n()">
+            </div>
+            <div>
+              <label class="field-lbl" for="setupHrs">One-Time Migration &amp; Hardening Setup (Hours)</label>
+              <input id="setupHrs" type="number" min="1" max="80" step="1" value="6" oninput="calcN8n()">
+            </div>
+            <div>
+              <label class="field-lbl" for="maintHrsMo">Monthly Maintenance / Updates (Hours)</label>
+              <input id="maintHrsMo" type="number" min="0" max="20" step="0.5" value="1.5" oninput="calcN8n()">
+            </div>
+            <div>
+              <label class="field-lbl" for="engRate">Internal Engineering Value ($ / Hour)</label>
+              <input id="engRate" type="number" min="15" max="300" step="5" value="65" oninput="calcN8n()">
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" onclick="downloadN8nMd()">Export ROI Report (.md)</button>
+            <button type="button" class="btn" onclick="downloadN8nCsv()">Export 3-Yr TCO (.csv)</button>
+            <button type="button" class="btn" onclick="downloadCompose()">Download docker-compose.yml</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">
+            <span>3. Hardened Self-Hosted n8n Docker Compose Baseline</span>
+            <span class="mono" style="font-size:11px;color:var(--emerald);">Postgres + Queue Mode Ready</span>
+          </div>
+          <pre class="code-box" id="composeBox"></pre>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>2. Annual Savings, Payback Period &amp; 3-Year TCO</span>
+            <span id="n8nBadge" class="badge b-pass">MASSIVE ROI</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi gold">
+              <div class="kpi-lbl">Year-1 Net Savings</div>
+              <div class="kpi-val" id="kpiYr1Save">$0/yr</div>
+              <div class="kpi-sub" id="kpiRoiPct">0% Year-1 ROI</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Zapier Monthly Bill</div>
+              <div class="kpi-val" id="kpiZapMo" style="color:var(--rose);">$0/mo</div>
+              <div class="kpi-sub" id="kpiTasksMo">0k tasks/mo</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Self-Hosted n8n (All-In)</div>
+              <div class="kpi-val" id="kpiN8nMo" style="color:var(--emerald);">$0/mo</div>
+              <div class="kpi-sub">VPS + maintenance time</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-lbl">Migration Payback</div>
+              <div class="kpi-val" id="kpiPayback" style="color:var(--sky);">0 days</div>
+              <div class="kpi-sub" id="kpi3YrSave">3-Yr Saved: $0</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="n8nSvg"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Platform</th>
+                  <th>Monthly Cost</th>
+                  <th>Year 1 Total</th>
+                  <th>3-Year TCO</th>
+                  <th>Vs Zapier (3-Yr)</th>
+                </tr>
+              </thead>
+              <tbody id="n8nBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-box">
+      <div>
+        <h2>Deploy Production n8n + AI Agent Workflows in 15 Minutes Without Building From Scratch?</h2>
+        <p>Grab our <strong>15 Ready-to-Import n8n + AI Agent + MCP JSON Blueprints ($24 on Whop)</strong>, <strong>LS-01 Local AI Multi-Agent Starter ($39)</strong>, or <strong>LS-127 Workflow Security Guard Pro</strong>.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-primary" href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer">Whop n8n Blueprints ($19+) &rarr;</a>
+        <a class="btn" href="https://buy.stripe.com/cNi5kF0MvfoDbkTee3fQI05" target="_blank" rel="noopener noreferrer">LS-01 Multi-Agent Starter ($39)</a>
+        <a class="btn" href="https://buy.stripe.com/9B6fZjbr9gsHcoXd9ZfQI22" target="_blank" rel="noopener noreferrer">LS-127 Workflow Guard (Stripe)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 330: n8n Self-Hosted vs Zapier Annual ROI Calculator &middot; 100% Offline (83&times;4 Matrix v82.0).</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 332 Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a> &middot; Contact: quantong100001@gmail.com</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NL = String.fromCharCode(10);
+    let lastN8n = null;
+
+    const PRESETS = {
+      agency_ai: { runsMo: 25000, stepsPerRun: 6, zapPer1k: 10.5, makePer1k: 1.15, vpsMo: 24, setupHrs: 6, maintHrsMo: 1.5, engRate: 65 },
+      solo_saas: { runsMo: 6000,  stepsPerRun: 5, zapPer1k: 12.0, makePer1k: 1.25, vpsMo: 14, setupHrs: 4, maintHrsMo: 1.0, engRate: 55 },
+      ecom_ops:  { runsMo: 80000, stepsPerRun: 8, zapPer1k: 8.5,  makePer1k: 0.95, vpsMo: 65, setupHrs: 12, maintHrsMo: 3.0, engRate: 85 }
+    };
+
+    const COMPOSE_TEMPLATE = [
+      "services:",
+      "  n8n:",
+      "    image: docker.n8n.io/n8nio/n8n:1.80.3",
+      "    restart: unless-stopped",
+      "    ports:",
+      "      - '127.0.0.1:5678:5678'",
+      "    environment:",
+      "      - DB_TYPE=postgresdb",
+      "      - DB_POSTGRESDB_HOST=postgres",
+      "      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}",
+      "      - N8N_SECURE_COOKIE=true",
+      "      - EXECUTIONS_DATA_PRUNE=true",
+      "      - EXECUTIONS_DATA_MAX_AGE=168",
+      "    volumes:",
+      "      - n8n_data:/home/node/.n8n",
+      "  postgres:",
+      "    image: postgres:16-alpine",
+      "    restart: unless-stopped",
+      "    environment:",
+      "      - POSTGRES_USER=${PG_USER}",
+      "      - POSTGRES_PASSWORD=${PG_PASS}",
+      "      - POSTGRES_DB=n8n",
+      "    volumes:",
+      "      - pg_data:/var/lib/postgresql/data",
+      "volumes:",
+      "  n8n_data:",
+      "  pg_data:"
+    ].join(NL);
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2100);
+    }
+
+    function loadPreset(key, btn) {
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      Object.entries(PRESETS[key]).forEach(([k, v]) => { const el = document.getElementById(k); if (el) el.value = v; });
+      calcN8n();
+    }
+
+    function fmtUsd(v) { return "$" + Math.round(v).toLocaleString(); }
+
+    function renderN8nSvg(zapMo, makeMo, n8nMo, setupCost) {
+      const W = 680, H = 185, padL = 58, padR = 24, padT = 30, padB = 34;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const maxY = Math.max(100, zapMo * 36);
+      const makeLine = (mo, init) => {
+        const pts = [];
+        for (let m = 0; m <= 36; m += 3) {
+          const x = padL + (m / 36) * plotW;
+          const y = padT + (1 - (init + mo * m) / maxY) * plotH;
+          pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+        }
+        return pts.join(" ");
+      };
+      return [
+        `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="3-Year Automation Cumulative Cost">`,
+        `<rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="#0B1017"/>`,
+        `<text x="${padL}" y="19" fill="#A6B0C2" font-size="10.2" font-weight="700" font-family="ui-monospace, monospace">36-MONTH CUMULATIVE TCO: ZAPIER (RED) vs MAKE (GOLD) vs SELF-HOSTED N8N (GREEN)</text>`,
+        `<line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="rgba(255,255,255,0.14)"/>`,
+        `<polyline fill="none" stroke="#F87171" stroke-width="2.6" points="${makeLine(zapMo, 0)}"/>`,
+        `<polyline fill="none" stroke="#F3CF8A" stroke-width="2.2" stroke-dasharray="5,4" points="${makeLine(makeMo, 0)}"/>`,
+        `<polyline fill="none" stroke="#4ADE80" stroke-width="2.8" points="${makeLine(n8nMo, setupCost)}"/>`,
+        `<text x="${padL}" y="${H - 10}" fill="#768298" font-size="9.5" font-family="ui-monospace, monospace">Month 0</text>`,
+        `<text x="${W - padR}" y="${H - 10}" text-anchor="end" fill="#4ADE80" font-size="9.5" font-family="ui-monospace, monospace">36-Mo: Zapier ${fmtUsd(zapMo*36)} vs n8n ${fmtUsd(setupCost + n8nMo*36)}</text>`,
+        `</svg>`
+      ].join("");
+    }
+
+    function calcN8n() {
+      const runsMo = Math.max(10, Number(document.getElementById("runsMo").value) || 10000);
+      const steps = Math.max(1, Number(document.getElementById("stepsPerRun").value) || 5);
+      const zapPer1k = Math.max(0.5, Number(document.getElementById("zapPer1k").value) || 10);
+      const makePer1k = Math.max(0.1, Number(document.getElementById("makePer1k").value) || 1.15);
+      const vpsMo = Math.max(1, Number(document.getElementById("vpsMo").value) || 24);
+      const setupHrs = Math.max(0, Number(document.getElementById("setupHrs").value) || 6);
+      const maintHrs = Math.max(0, Number(document.getElementById("maintHrsMo").value) || 1.5);
+      const engRate = Math.max(10, Number(document.getElementById("engRate").value) || 65);
+
+      const tasksMo = runsMo * steps;
+      const zapMo = Math.max(29.99, (tasksMo / 1000) * zapPer1k);
+      const makeMo = Math.max(10.59, (tasksMo / 1000) * makePer1k);
+      const n8nMo = vpsMo + maintHrs * engRate;
+      const setupCost = setupHrs * engRate;
+
+      const yr1Zap = zapMo * 12;
+      const yr1N8n = setupCost + n8nMo * 12;
+      const yr1Save = yr1Zap - yr1N8n;
+      const yr3Save = zapMo * 36 - (setupCost + n8nMo * 36);
+      const roiPct = yr1N8n > 0 ? (yr1Save / yr1N8n) * 100 : 0;
+      const monthlyDelta = zapMo - n8nMo;
+      const paybackDays = monthlyDelta > 0 ? Math.max(1, Math.round((setupCost / monthlyDelta) * 30)) : 999;
+
+      document.getElementById("kpiYr1Save").textContent = (yr1Save >= 0 ? "+" : "-") + fmtUsd(Math.abs(yr1Save)) + "/yr";
+      document.getElementById("kpiRoiPct").textContent = roiPct.toFixed(0) + "% Year-1 ROI";
+      document.getElementById("kpiZapMo").textContent = fmtUsd(zapMo) + "/mo";
+      document.getElementById("kpiTasksMo").textContent = Math.round(tasksMo / 1000).toLocaleString() + "k tasks/mo";
+      document.getElementById("kpiN8nMo").textContent = fmtUsd(n8nMo) + "/mo";
+      document.getElementById("kpiPayback").textContent = paybackDays < 999 ? paybackDays + " days" : "N/A";
+      document.getElementById("kpi3YrSave").textContent = "3-Yr Saved: " + fmtUsd(yr3Save);
+
+      const badge = document.getElementById("n8nBadge");
+      if (yr1Save >= 2000) { badge.className = "badge b-pass"; badge.textContent = "MIGRATE NOW (PAYBACK " + paybackDays + "D)"; }
+      else if (yr1Save > 0) { badge.className = "badge b-med"; badge.textContent = "POSITIVE ROI (+" + fmtUsd(yr1Save) + "/YR)"; }
+      else { badge.className = "badge b-high"; badge.textContent = "LOW VOLUME — STAY SAAS"; }
+
+      document.getElementById("n8nSvg").innerHTML = renderN8nSvg(zapMo, makeMo, n8nMo, setupCost);
+      document.getElementById("composeBox").textContent = COMPOSE_TEMPLATE;
+
+      const rows = [
+        ["Self-Hosted n8n (VPS + Ops)", fmtUsd(n8nMo), fmtUsd(yr1N8n), fmtUsd(setupCost + n8nMo * 36), "Saves " + fmtUsd(yr3Save)],
+        ["Make.com (Operations Tier)", fmtUsd(makeMo), fmtUsd(makeMo * 12), fmtUsd(makeMo * 36), "Saves " + fmtUsd(zapMo * 36 - makeMo * 36)],
+        ["Zapier (Task-Based SaaS)", fmtUsd(zapMo), fmtUsd(yr1Zap), fmtUsd(zapMo * 36), "Baseline"]
+      ];
+      document.getElementById("n8nBody").innerHTML = rows.map((r, i) => (
+        `<tr${i === 0 ? " style='background:rgba(217,167,90,0.09);'" : ""}><td><strong>${r[0]}</strong></td><td class="mono">${r[1]}</td><td class="mono">${r[2]}</td><td class="mono" style="color:var(--emerald);">${r[3]}</td><td class="mono" style="color:var(--gold-400);">${r[4]}</td></tr>`
+      )).join("");
+
+      lastN8n = { runsMo, steps, tasksMo, zapMo, makeMo, n8nMo, setupCost, yr1Save, yr3Save, roiPct, paybackDays };
+    }
+
+    function downloadBlob(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function downloadN8nMd() {
+      if (!lastN8n) return;
+      const d = lastN8n;
+      const lines = [
+        "# n8n Self-Hosted vs Zapier Annual ROI Analysis",
+        "",
+        `- **Workload**: ${d.runsMo.toLocaleString()} runs/mo x ${d.steps} steps = **${d.tasksMo.toLocaleString()} tasks/mo**`,
+        `- **Zapier Monthly**: ${fmtUsd(d.zapMo)} vs **Self-Hosted n8n All-In**: ${fmtUsd(d.n8nMo)} (+ ${fmtUsd(d.setupCost)} one-time setup)`,
+        `- **Year-1 Net Savings**: **${fmtUsd(d.yr1Save)}** (${d.roiPct.toFixed(0)}% ROI) | **Payback**: **${d.paybackDays} days** | **3-Year Savings**: **${fmtUsd(d.yr3Save)}**`
+      ];
+      downloadBlob("n8n_vs_zapier_roi.md", lines.join(NL), "text/markdown");
+      showToast("Exported ROI Report (.md)");
+    }
+
+    function downloadN8nCsv() {
+      if (!lastN8n) return;
+      const d = lastN8n;
+      const csv = [
+        "runs_mo,steps,tasks_mo,zapier_mo,make_mo,n8n_allin_mo,setup_usd,yr1_savings_usd,yr3_savings_usd,payback_days",
+        [d.runsMo, d.steps, d.tasksMo, d.zapMo.toFixed(2), d.makeMo.toFixed(2), d.n8nMo.toFixed(2), d.setupCost.toFixed(2), d.yr1Save.toFixed(2), d.yr3Save.toFixed(2), d.paybackDays].join(",")
+      ].join(NL);
+      downloadBlob("n8n_vs_zapier_tco.csv", csv, "text/csv");
+      showToast("Exported CSV");
+    }
+
+    function downloadCompose() {
+      downloadBlob("docker-compose.n8n.yml", COMPOSE_TEMPLATE, "text/yaml");
+      showToast("Downloaded docker-compose.n8n.yml");
+    }
+
+    loadPreset("agency_ai", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>
