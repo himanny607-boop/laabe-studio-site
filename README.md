@@ -4,8 +4,20 @@ Official static website and full **316 Free Offline Tools (79×4 Matrix) + 141 L
 
 - **Live Website**: https://laabe-studio.pages.dev/
 - **GitHub Pages Mirror**: https://himanny607-boop.github.io/laabe-studio-site/
+- **Free 316 Browser Tools Hub**: https://himanny607-boop.github.io/laabe-studio-site/tools/
+- **Whop Flagship Store (80+ Pro Editions)**: https://whop.com/laabe-studio/
 - **Offline Bundle Download (`v79.0`)**: See [Releases](https://github.com/himanny607-boop/laabe-studio-site/releases/tag/v79.0) for the standalone `Laabe_Studio_Free_SEO_Web_Tools_Suite_v79.0.zip` package.
 - **Open-Source MIT DevSecOps CLI Mini Suite**: [himanny607-boop/laabe-studio-devsecops-mini](https://github.com/himanny607-boop/laabe-studio-devsecops-mini)
+
+## Instant Pro Upgrade & Direct Checkout
+
+| Edition | Scope & Commercial License | Direct Checkout |
+|---|---|---|
+| **Whop Flagship Store** | **80+ Instant-Download Pro Editions** — Complete DevSecOps, FinOps, Cloud & AI Toolkits | [**Browse All 80+ Pro SKUs →**](https://whop.com/laabe-studio/) |
+| **`LS-140` (`$129`)** | **AI Agent Sandbox & MCP Gateway Enterprise Guard Pro** — Schema pinning, sandbox isolation & SARIF 2.1.0 | [**Instant Checkout (`$129`) →**](https://buy.stripe.com/3cIfZjfHp2BR2On6LBfQI2f) |
+| **`LS-137` (`$129`)** | **Zero-Trust SPIFFE/SPIRE & Workload Identity Guard Pro** — X.509/JWT-SVID & trust-domain enforcement | [**Instant Checkout (`$129`) →**](https://buy.stripe.com/8x28wR2UD4JZ60zfi7fQI2c) |
+| **`LS-139` (`$99`)** | **OpenTelemetry & Observability PII Vault Guard Pro** — Span/log PII redaction & OTLP collector hardening | [**Instant Checkout (`$99`) →**](https://buy.stripe.com/00w8wR0Mvdgv88H3zpfQI2e) |
+| **`LS-130` (`$999`)** | **500-Seat Global Enterprise Security Suite** — Sovereign Master Vault, multi-org policies & 500-seat license | [**Enterprise Checkout (`$999`) →**](https://buy.stripe.com/4gM00l9j1gsH74D7PFfQI25) |
 
 ## What Is Included
 
