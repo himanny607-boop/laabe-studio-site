@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2027 OAuth2 / OIDC JWT Refresh Token Rotation & Session Risk Auditor — Laabe Studio</title>
+  <meta name="description" content="100% offline 2027 OAuth 2.1 / OIDC JWT access token TTL, refresh token rotation, reuse detection, PKCE S256, and session hijack risk auditor with hardened auth policy JSON.">
+  <meta property="og:title" content="2027 OAuth2 / OIDC JWT Refresh Token Rotation & Session Risk Auditor — Laabe Studio">
+  <meta property="og:description" content="Score OAuth2/OIDC JWT session hijack exposure, refresh token rotation, PKCE S256, cookie flags, and export hardened auth policy JSON offline.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "2027 OAuth2 / OIDC JWT Refresh Token Rotation & Session Risk Auditor",
+  "applicationCategory": "SecurityApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Laabe Studio (QuanTong Master Inc)"
+  }
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA;
+      --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .promo-topbar { background: linear-gradient(90deg, rgba(217,167,90,0.22), rgba(20,26,36,0.96) 48%, rgba(74,222,128,0.14)); border-bottom: 1px solid var(--border-gold); padding: 8px 0; font-size: 12.2px; }
+    .promo-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .promo-copy { color: var(--text-primary); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .promo-tag { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; font-weight: 800; font-size: 10.5px; padding: 2px 8px; border-radius: 999px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .promo-links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .promo-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; border: 1px solid var(--border-gold); color: var(--gold-400); background: rgba(217,167,90,0.12); transition: all 0.15s ease; }
+    .promo-btn:hover { background: var(--gold-500); color: #090C11; }
+    .promo-btn.hot { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; }
+    .promo-btn.hot:hover { filter: brightness(1.06); }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.9); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; gap: 12px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+    .brand-mark { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #1E2532, #0C1018); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-weight: 800; font-size: 13px; }
+    .nav-links { display: flex; align-items: center; gap: 12px; font-size: 12.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .hero { padding: 24px 0 14px; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); }
+    .pill-privacy { background: rgba(74, 222, 128, 0.12); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero h1 { font-size: clamp(23px, 3.2vw, 35px); font-weight: 800; letter-spacing: -0.025em; margin-bottom: 8px; }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 14.2px; }
+    .privacy-banner { margin: 12px 0 14px; padding: 10px 14px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.28); font-size: 12.4px; color: #D1FAE5; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .preset-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.03); color: var(--text-secondary); font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.14); }
+    .grid-2 { display: grid; grid-template-columns: 0.96fr 1.04fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select, textarea { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    textarea { resize: vertical; line-height: 1.45; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 16.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.4px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    th { background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 245px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-sm { padding: 4px 9px; font-size: 11px; }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .sub-head { font-size: 12px; font-weight: 700; color: var(--gold-400); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+  </style>
+</head>
+<body>
+  <div class="promo-topbar">
+    <div class="container promo-inner">
+      <div class="promo-copy">
+        <span class="promo-tag">2027 OAUTH 2.1 & JWT SESSION GUARD</span>
+        <span>Eliminate silent refresh-token replay and localStorage XSS token theft before SOC-2 pentest: Grab LS-203 OAuth2/OIDC Rotation Guard ($19) + HT01 Enterprise DevSecOps Bundle!</span>
+      </div>
+      <div class="promo-links">
+        <a class="promo-btn hot" href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer">LS-203 OAuth2 Guard ($19) &rarr;</a><a class="promo-btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=tool_479&utm_campaign=tools_suite_v101_ht01#products" target="_blank" rel="noopener noreferrer">HT01 DevSecOps Bundle &rarr;</a><a class="promo-btn" href="https://buy.stripe.com/14A28tan55O32On2vlfQI1k" target="_blank" rel="noopener noreferrer">LS-83 TokenLeakGuard ($99)</a>
+      </div>
+    </div>
+  </div>
+
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 484 Tools</a>
+        <a href="./tool_478_2027_edge_waf_rate_limit_burst_bot_mitigation_cost_estimator.html">Edge WAF Cost (#478)</a><a href="./tool_480_2027_nginx_envoy_tls_keepalive_worker_connections_sizing_calculator.html">Nginx/Envoy TLS (#480)</a><a href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-203 ($19) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 479 &middot; 121&times;4 Matrix (v101.0) &middot; OAuth 2.1 / OIDC &amp; JWT Sessions</span>
+        <span class="pill pill-privacy">100% Offline &middot; Zero Telemetry</span>
+      </div>
+      <h1>2027 OAuth2 / OIDC JWT Refresh Token Rotation &amp; Session Risk Auditor</h1>
+      <p>Score OAuth 2.1 & OIDC session hijack blast radius across JWT signing algorithm, access & refresh token TTLs, refresh token rotation with reuse detection, browser storage posture, PKCE S256, and DPoP sender-constraining.</p>
+      <div class="privacy-banner">
+        <span><strong>100% Local-First Auth Security Auditor:</strong> Never paste production secrets to third-party sites — all OAuth/JWT policy scoring runs locally in your browser.</span>
+        <span class="mono" style="color:var(--emerald);font-size:11.5px;">Laabe Studio v101.0 &middot; Tool 479/484</span>
+      </div>
+    </section>
+
+    <div class="preset-bar">
+      <button type="button" class="chip-btn active" onclick="loadPreset('modern_bff', this)">Modern BFF (HttpOnly + Rotation)</button>
+      <button type="button" class="chip-btn" onclick="loadPreset('fapi2', this)">FAPI 2.0 Financial Grade (DPoP)</button>
+      <button type="button" class="chip-btn" onclick="loadPreset('spa_legacy', this)">Legacy SPA localStorage (Crit)</button>
+      <button type="button" class="chip-btn" onclick="loadPreset('mobile_pkce', this)">Native Mobile PKCE S256</button>
+    </div>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-title">
+          <span>OAuth2 / OIDC Token &amp; Session Posture</span>
+          <button type="button" class="btn btn-sm" onclick="resetDefaults()">Reset</button>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label class="field-lbl" for="accessTtlMin">JWT Access Token TTL (Minutes)</label>
+            <input type="number" id="accessTtlMin" value="15" min="1" max="43200" step="1" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="refreshTtlDays">Refresh Token Absolute TTL (Days)</label>
+            <input type="number" id="refreshTtlDays" value="14" min="1" max="365" step="1" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="rotationMode">Refresh Token Rotation &amp; Reuse Detection</label>
+            <select id="rotationMode" onchange="recalc()"><option value="rotate_revoke" selected>Rotate + Family Revocation on Reuse</option><option value="rotate_only">Rotate Without Reuse Revocation</option><option value="static">Static Reusable Refresh Token</option></select>
+          </div>
+          <div>
+            <label class="field-lbl" for="storageMode">Client Token Storage Mechanism</label>
+            <select id="storageMode" onchange="recalc()"><option value="bff_cookie" selected>BFF HttpOnly + Secure + SameSite=Lax</option><option value="memory_only">In-Memory Only + Silent Refresh</option><option value="localstorage">Browser localStorage / sessionStorage</option></select>
+          </div>
+          <div>
+            <label class="field-lbl" for="jwtAlg">JWT Signing Algorithm</label>
+            <select id="jwtAlg" onchange="recalc()"><option value="EdDSA" selected>EdDSA / ES256 (Asymmetric JWKS)</option><option value="RS256">RS256 (Asymmetric 2048-bit+)</option><option value="HS256">HS256 (Shared Symmetric Secret)</option></select>
+          </div>
+          <div>
+            <label class="field-lbl" for="pkceMode">OAuth 2.1 PKCE Enforcement</label>
+            <select id="pkceMode" onchange="recalc()"><option value="s256" selected>Mandatory PKCE S256 (OAuth 2.1)</option><option value="optional">Optional / Plain Challenge</option><option value="none">Disabled / Implicit Flow</option></select>
+          </div>
+          <div>
+            <label class="field-lbl" for="senderConstrained">Sender Constraining (DPoP / mTLS)</label>
+            <select id="senderConstrained" onchange="recalc()"><option value="dpop">RFC 9449 DPoP / mTLS Bound</option><option value="bearer" selected>Standard Bearer Token</option></select>
+          </div>
+          <div>
+            <label class="field-lbl" for="activeSessions">Concurrent Active User Sessions</label>
+            <input type="number" id="activeSessions" value="25000" min="10" max="10000000" step="500" oninput="recalc()">
+          </div>
+        </div>
+        <div class="sub-head">Generated OAuth 2.1 / OIDC Hardened Policy (JSON)</div>
+        <pre class="code-box" id="outputSnippet">Calculating...</pre>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" onclick="copySnippet()">Copy Auth Policy JSON</button>
+          <button type="button" class="btn" onclick="downloadPrimary()">Download oauth2-session-policy.json</button>
+          <button type="button" class="btn" onclick="downloadJSON()">Download JSON</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title">
+          <span>Session Hijack Risk Score &amp; Replay Exposure</span>
+          <span class="badge b-pass" id="statusBadge">READY</span>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi gold">
+            <div class="kpi-lbl">Session Risk Score</div>
+            <div class="kpi-val" id="k1">—</div>
+            <div class="kpi-sub" id="k1s">0 (safest) – 100 (crit)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">Security Grade</div>
+            <div class="kpi-val" id="k2" style="color:var(--emerald);">—</div>
+            <div class="kpi-sub" id="k2s">OAuth 2.1 compliance</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">Stolen Token Window</div>
+            <div class="kpi-val" id="k3" style="color:var(--sky);">—</div>
+            <div class="kpi-sub" id="k3s">Unrevoked replay span</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">Daily Rotations</div>
+            <div class="kpi-val" id="k4" style="color:var(--amber);">—</div>
+            <div class="kpi-sub" id="k4s">Token store write ops</div>
+          </div>
+        </div>
+        <div class="sub-head">5-Vector OAuth2 / JWT Session Risk Breakdown (0–20 Each)</div>
+        <div class="svg-wrap" id="svgChart"></div>
+        <div class="sub-head">OAuth 2.1, OIDC &amp; Refresh Rotation Audit Controls</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Auth Control</th><th>Current Config</th><th>Risk Pts</th><th>Status</th><th>OAuth 2.1 Hardening Step</th></tr></thead>
+            <tbody id="auditBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="cta-box">
+      <div>
+        <h2>Harden OAuth 2.1 & JWT Pipelines with LS-203 ($19) + HT01 Bundle</h2>
+        <p>Automate JWKS key-rotation checks, refresh-family reuse detection alerts, and CI OAuth security gates with LS-203 OAuth2/OIDC Rotation Guard ($19) & HT01 DevSecOps Bundle.</p>
+      </div>
+      <div class="btn-row" style="margin-top:0;">
+        <a class="btn btn-primary" href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer">Get LS-203 ($19) on Whop &rarr;</a><a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=tool_479&utm_campaign=tools_suite_v101_ht01#products" target="_blank" rel="noopener noreferrer">Explore HT01 Bundle &rarr;</a><a class="btn" href="https://buy.stripe.com/14A28tan55O32On2vlfQI1k" target="_blank" rel="noopener noreferrer">LS-83 TokenLeakGuard ($99)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; 2026–2027 Laabe Studio (QuanTong Master Inc). 100% Client-Side &middot; Zero Backend &middot; Zero Telemetry.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 484 Free Tools (v101.0)</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">Official Storefront</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast">Copied!</div>
+
+  <script>
+    var lastExportText = '';
+    var lastExportJson = {};
+
+    function $(id) { return document.getElementById(id); }
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function fmtUsd(v) {
+      var n = Number(v) || 0;
+      var sign = n < 0 ? '-' : '';
+      return sign + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
+    function fmtUsd2(v) {
+      var n = Number(v) || 0;
+      var sign = n < 0 ? '-' : '';
+      return sign + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function fmtNum(v, d) {
+      return (Number(v) || 0).toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+    }
+    function badgeHtml(level, text) {
+      var cls = level === 'CRIT' ? 'b-crit' : (level === 'HIGH' ? 'b-high' : 'b-pass');
+      return '<span class="badge ' + cls + '">' + esc(text || level) + '</span>';
+    }
+    function showToast(msg) {
+      var el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window._tId);
+      window._tId = setTimeout(function () { el.classList.remove('show'); }, 2200);
+    }
+    function copySnippet() {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastExportText).then(function () { showToast('Copied to clipboard'); });
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = lastExportText;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Copied to clipboard');
+      }
+    }
+    function triggerDownload(filename, content, mime) {
+      var blob = new Blob([content], { type: mime });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 800);
+      showToast('Downloaded ' + filename);
+    }
+    function setActiveChip(btn) {
+      var chips = document.querySelectorAll('.chip-btn');
+      for (var i = 0; i < chips.length; i++) chips[i].classList.remove('active');
+      if (btn) btn.classList.add('active');
+    }
+    function renderBarSvg(title, rows, unitSuffix) {
+      var w = 620;
+      var barH = 26;
+      var gap = 14;
+      var topPad = 32;
+      var leftPad = 178;
+      var rightPad = 96;
+      var maxBarW = w - leftPad - rightPad;
+      var maxVal = 1;
+      for (var i = 0; i < rows.length; i++) {
+        if (Math.abs(rows[i].val) > maxVal) maxVal = Math.abs(rows[i].val);
+      }
+      var h = topPad + rows.length * (barH + gap) + 14;
+      var out = [];
+      out.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" width="100%" style="display:block;max-height:260px;">');
+      out.push('<rect width="' + w + '" height="' + h + '" rx="8" fill="#0B1017"/>');
+      out.push('<text x="14" y="20" fill="#F3CF8A" font-size="11.5" font-weight="700" font-family="ui-monospace,monospace">' + esc(title) + '</text>');
+      for (var j = 0; j < rows.length; j++) {
+        var r = rows[j];
+        var y = topPad + j * (barH + gap);
+        var bw = Math.max(4, Math.round((Math.abs(r.val) / maxVal) * maxBarW));
+        out.push('<text x="14" y="' + (y + 17) + '" fill="#CBD5E1" font-size="11" font-family="system-ui,sans-serif">' + esc(r.label) + '</text>');
+        out.push('<rect x="' + leftPad + '" y="' + (y + 3) + '" width="' + maxBarW + '" height="' + (barH - 6) + '" rx="5" fill="#151D2B"/>');
+        out.push('<rect x="' + leftPad + '" y="' + (y + 3) + '" width="' + bw + '" height="' + (barH - 6) + '" rx="5" fill="' + r.color + '"/>');
+        out.push('<text x="' + (leftPad + maxBarW + 8) + '" y="' + (y + 17) + '" fill="' + r.color + '" font-size="11" font-weight="700" font-family="ui-monospace,monospace">' + esc(r.display || (fmtNum(r.val, 1) + (unitSuffix || ''))) + '</text>');
+      }
+      out.push('</svg>');
+      return out.join('');
+    }
+    var PRESETS = {
+      modern_bff:  { accessTtlMin: 15,  refreshTtlDays: 14, rotationMode: 'rotate_revoke', storageMode: 'bff_cookie',   jwtAlg: 'EdDSA', pkceMode: 's256',     senderConstrained: 'bearer', activeSessions: 25000 },
+      fapi2:       { accessTtlMin: 5,   refreshTtlDays: 7,  rotationMode: 'rotate_revoke', storageMode: 'bff_cookie',   jwtAlg: 'EdDSA', pkceMode: 's256',     senderConstrained: 'dpop',   activeSessions: 120000 },
+      spa_legacy:  { accessTtlMin: 180, refreshTtlDays: 90, rotationMode: 'static',        storageMode: 'localstorage', jwtAlg: 'HS256', pkceMode: 'none',     senderConstrained: 'bearer', activeSessions: 40000 },
+      mobile_pkce: { accessTtlMin: 10,  refreshTtlDays: 30, rotationMode: 'rotate_revoke', storageMode: 'memory_only',  jwtAlg: 'RS256', pkceMode: 's256',     senderConstrained: 'dpop',   activeSessions: 80000 }
+    };
+    function applyPresetData(p) {
+      $('accessTtlMin').value = p.accessTtlMin;
+      $('refreshTtlDays').value = p.refreshTtlDays;
+      $('rotationMode').value = p.rotationMode;
+      $('storageMode').value = p.storageMode;
+      $('jwtAlg').value = p.jwtAlg;
+      $('pkceMode').value = p.pkceMode;
+      $('senderConstrained').value = p.senderConstrained;
+      $('activeSessions').value = p.activeSessions;
+      recalc();
+    }
+    function loadPreset(id, btn) { setActiveChip(btn); applyPresetData(PRESETS[id] || PRESETS.modern_bff); }
+    function resetDefaults() { setActiveChip(document.querySelector('.chip-btn')); applyPresetData(PRESETS.modern_bff); }
+
+    function recalc() {
+      var accMin = Math.max(1, Number($('accessTtlMin').value) || 15);
+      var refDays = Math.max(1, Number($('refreshTtlDays').value) || 14);
+      var rot = $('rotationMode').value;
+      var store = $('storageMode').value;
+      var alg = $('jwtAlg').value;
+      var pkce = $('pkceMode').value;
+      var bound = $('senderConstrained').value;
+      var sessions = Math.max(1, Number($('activeSessions').value) || 1000);
+
+      var dimTtl = Math.min(20, (accMin <= 15 ? 2 : (accMin <= 60 ? 7 : 14)) + (refDays <= 14 ? 1 : (refDays <= 30 ? 3 : 6)));
+      var dimRot = rot === 'rotate_revoke' ? 1 : (rot === 'rotate_only' ? 10 : 20);
+      var dimStore = store === 'bff_cookie' ? 2 : (store === 'memory_only' ? 6 : 20);
+      var dimCrypto = (alg === 'EdDSA' ? 1 : (alg === 'RS256' ? 3 : 11)) + (bound === 'dpop' ? 0 : 4);
+      var dimPkce = pkce === 's256' ? 1 : (pkce === 'optional' ? 11 : 20);
+
+      var risk = Math.min(100, dimTtl + dimRot + dimStore + dimCrypto + dimPkce);
+      var grade = risk <= 18 ? 'A+ (FAPI/OAuth2.1)' : (risk <= 32 ? 'A (Hardened)' : (risk <= 55 ? 'C (Exposed)' : 'F (Critical)'));
+      var replayWindowLabel = rot === 'rotate_revoke' ? (accMin + ' min') : (refDays + ' days');
+      var dailyRotations = Math.round(sessions * Math.min(24, (480 / Math.max(5, accMin))));
+
+      $('k1').textContent = risk + ' / 100';
+      $('k1s').textContent = 'Hardening: ' + (100 - risk) + '/100';
+      $('k2').textContent = grade.split(' ')[0];
+      $('k2s').textContent = grade;
+      $('k3').textContent = replayWindowLabel;
+      $('k3s').textContent = bound === 'dpop' ? 'Sender-constrained (DPoP)' : 'Bearer replay window';
+      $('k4').textContent = fmtNum(dailyRotations, 0);
+      $('k4s').textContent = 'Est. refresh writes/day';
+
+      var st = risk <= 32 ? 'PASS' : (risk <= 58 ? 'HIGH' : 'CRIT');
+      var sb = $('statusBadge');
+      sb.className = 'badge ' + (st === 'CRIT' ? 'b-crit' : (st === 'HIGH' ? 'b-high' : 'b-pass'));
+      sb.textContent = st === 'PASS' ? 'OAUTH 2.1 PASS' : (st === 'HIGH' ? 'HARDEN SESSION' : 'HIJACK RISK CRIT');
+
+      $('svgChart').innerHTML = renderBarSvg('OAuth2 / OIDC Session Risk Vectors (0–20 Each)', [
+        { label: 'Access & Refresh TTL', val: dimTtl, display: dimTtl + '/20', color: dimTtl > 12 ? '#F87171' : '#4ADE80' },
+        { label: 'Refresh Rotation', val: dimRot, display: dimRot + '/20', color: dimRot > 12 ? '#F87171' : '#60A5FA' },
+        { label: 'Client Token Storage', val: dimStore, display: dimStore + '/20', color: dimStore > 12 ? '#F87171' : '#F3CF8A' },
+        { label: 'JWT Alg & DPoP Bound', val: dimCrypto, display: dimCrypto + '/20', color: dimCrypto > 10 ? '#FBBF24' : '#4ADE80' },
+        { label: 'PKCE S256 & Grant', val: dimPkce, display: dimPkce + '/20', color: dimPkce > 10 ? '#F87171' : '#A78BFA' }
+      ]);
+
+      var rows = [
+        ['Access / Refresh TTL', accMin + 'm / ' + refDays + 'd', dimTtl, dimTtl <= 6 ? 'PASS' : (dimTtl <= 12 ? 'HIGH' : 'CRIT'), 'Keep access <= 15m and absolute refresh <= 14–30d'],
+        ['Refresh Rotation', rot, dimRot, dimRot <= 2 ? 'PASS' : (dimRot <= 10 ? 'HIGH' : 'CRIT'), 'Revoke entire token family immediately on reuse'],
+        ['Browser Storage', store, dimStore, dimStore <= 6 ? 'PASS' : 'CRIT', 'Migrate tokens from localStorage to BFF HttpOnly cookies'],
+        ['Signing & Binding', alg + ' + ' + bound.toUpperCase(), dimCrypto, dimCrypto <= 5 ? 'PASS' : (dimCrypto <= 10 ? 'HIGH' : 'CRIT'), 'Use EdDSA/ES256 JWKS and evaluate RFC 9449 DPoP'],
+        ['PKCE Enforcement', pkce.toUpperCase(), dimPkce, dimPkce <= 2 ? 'PASS' : (dimPkce <= 12 ? 'HIGH' : 'CRIT'), 'Require PKCE S256 for all public & confidential clients']
+      ];
+      var html = '';
+      for (var i = 0; i < rows.length; i++) {
+        html += '<tr><td>' + esc(rows[i][0]) + '</td><td class="mono">' + esc(rows[i][1]) + '</td><td class="mono">' + rows[i][2] + '/20</td><td>' + badgeHtml(rows[i][3]) + '</td><td>' + esc(rows[i][4]) + '</td></tr>';
+      }
+      $('auditBody').innerHTML = html;
+
+      var policy = {
+        schema: 'laabe.oauth2-session.v101',
+        oauth_version: '2.1',
+        access_token_ttl_sec: Math.min(900, accMin * 60),
+        refresh_token_ttl_sec: Math.min(14, refDays) * 86400,
+        refresh_token_rotation: true,
+        reuse_detection_action: 'revoke_token_family_and_alert',
+        pkce_code_challenge_method: 'S256',
+        jwt_signing_alg: alg === 'HS256' ? 'EdDSA' : alg,
+        cookie_flags: { httpOnly: true, secure: true, sameSite: 'Lax', path: '/api/auth' },
+        audit_summary: { risk_score: risk, grade: grade, stolen_token_window: replayWindowLabel, est_daily_rotations: dailyRotations }
+      };
+      lastExportText = JSON.stringify(policy, null, 2);
+      lastExportJson = policy;
+      $('outputSnippet').textContent = lastExportText;
+    }
+    function downloadPrimary() { triggerDownload('oauth2-session-policy.json', lastExportText, 'application/json;charset=utf-8'); }
+    function downloadJSON() { triggerDownload('oauth2-risk-audit.json', JSON.stringify(lastExportJson, null, 2), 'application/json;charset=utf-8'); }
+    recalc();
+  </script>
+</body>
+</html>
