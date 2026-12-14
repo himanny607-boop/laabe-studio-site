@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2027 Terraform IaC Drift, Blast Radius & State Lock Auditor — Laabe Studio</title>
+  <meta name="description" content="100% offline 2027 Terraform & OpenTofu IaC drift, blast radius, and remote state lock auditor. Score monolithic state exposure, check S3 native lockfile / DynamoDB locking, and export hardened backend.tf HCL.">
+  <meta property="og:title" content="2027 Terraform IaC Drift, Blast Radius & State Lock Auditor — Laabe Studio">
+  <meta property="og:description" content="Audit Terraform/OpenTofu drift velocity, state blast radius, remote state locking, and prevent_destroy guardrails offline with instant HCL backend export.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "2027 Terraform IaC Drift, Blast Radius & State Lock Auditor",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any (100% Offline Client-Side Browser)",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "description": "100% offline 2027 Terraform & OpenTofu IaC drift, blast radius, and remote state lock auditor. Score monolithic state exposure, check S3 native lockfile / DynamoDB locking, and export hardened backend.tf HCL.",
+  "creator": {
+    "@type": "Organization",
+    "name": "QuanTong Master Inc (Laabe Studio)",
+    "url": "https://laabe-studio.pages.dev/"
+  }
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA;
+      --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .promo-topbar { background: linear-gradient(90deg, rgba(217,167,90,0.22), rgba(20,26,36,0.96) 48%, rgba(74,222,128,0.14)); border-bottom: 1px solid var(--border-gold); padding: 8px 0; font-size: 12.2px; }
+    .promo-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .promo-copy { color: var(--text-primary); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .promo-tag { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; font-weight: 800; font-size: 10.5px; padding: 2px 8px; border-radius: 999px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .promo-links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .promo-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; border: 1px solid var(--border-gold); color: var(--gold-400); background: rgba(217,167,90,0.12); transition: all 0.15s ease; }
+    .promo-btn:hover { background: var(--gold-500); color: #090C11; }
+    .promo-btn.hot { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; }
+    .promo-btn.hot:hover { filter: brightness(1.06); }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.9); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; gap: 12px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+    .brand-mark { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #1E2532, #0C1018); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-weight: 800; font-size: 13px; }
+    .nav-links { display: flex; align-items: center; gap: 12px; font-size: 12.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .hero { padding: 24px 0 14px; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); }
+    .pill-privacy { background: rgba(74, 222, 128, 0.12); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero h1 { font-size: clamp(23px, 3.2vw, 35px); font-weight: 800; letter-spacing: -0.025em; margin-bottom: 8px; }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 14.2px; }
+    .privacy-banner { margin: 12px 0 14px; padding: 10px 14px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.28); font-size: 12.4px; color: #D1FAE5; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .preset-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.03); color: var(--text-secondary); font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.14); }
+    .grid-2 { display: grid; grid-template-columns: 0.96fr 1.04fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select, textarea { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    textarea { resize: vertical; line-height: 1.45; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 16.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.4px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    th { background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 245px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-sm { padding: 4px 9px; font-size: 11px; }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .sub-head { font-size: 12px; font-weight: 700; color: var(--gold-400); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+  </style>
+</head>
+<body>
+  <div class="promo-topbar">
+    <div class="container promo-inner">
+      <div class="promo-copy">
+        <span class="promo-tag">2027 TERRAFORM IAC DRIFT & STATE GUARD</span>
+        <span>Prevent catastrophic terraform destroy incidents and silent cloud drift across multi-account estates: Grab LS-207 Terraform IaC Drift & State Lock Guard ($29) + Book323 Zero-Drift Infrastructure Architecture!</span>
+      </div>
+      <div class="promo-links">
+        <a class="promo-btn hot" href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer">LS-207 Terraform Guard ($29) &rarr;</a><a class="promo-btn" href="https://www.kobo.com/us/en/search?query=Laabe+Studio" target="_blank" rel="noopener noreferrer">Book323 IaC Playbook &rarr;</a><a class="promo-btn" href="https://buy.stripe.com/00w14p0Mva4jagPfi7fQI11" target="_blank" rel="noopener noreferrer">TerraformDriftGuard ($89)</a>
+      </div>
+    </div>
+  </div>
+
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 500 Tools</a>
+        <a href="./tool_494_2027_jwt_jwks_key_rotation_clock_skew_security_checker.html">JWT/JWKS Rotation (#494)</a><a href="./tool_500_2027_500th_milestone_laabe_creator_empire_revenue_mix_roi_simulator.html" style="color:var(--gold-400);font-weight:700;">🏆 Tool #500 Codex</a><a href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-207 ($29) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 493 &middot; 125&times;4 Matrix (v103.0) &middot; Terraform / OpenTofu IaC Guard</span><span class="pill pill-privacy">100% Offline &middot; Zero Telemetry</span>
+      </div>
+      <h1>2027 Terraform IaC Drift, Blast Radius &amp; State Lock Auditor</h1>
+      <p>Quantify Terraform & OpenTofu remote state blast radius, unmanaged ClickOps drift rate, state-locking resilience (S3 native lockfile / DynamoDB), and stateful destroy risk, then export a hardened backend.tf + CI drift-check guardrail.</p>
+      
+      <div class="privacy-banner">
+        <span><strong>100% Local-First IaC Audit Engine:</strong> No terraform.tfstate files, AWS/GCP account IDs, or HCL plans ever leave your browser.</span>
+        <span class="mono" style="color:var(--emerald);font-size:11.5px;">Laabe Studio v103.0 &middot; Tool 493/500</span>
+      </div>
+    </section>
+
+    <div class="preset-bar">
+      <button type="button" class="chip-btn active" onclick="loadPreset('monolith', this)">Monolithic Prod State (High Blast)</button><button type="button" class="chip-btn" onclick="loadPreset('segmented', this)">Segmented Layered State (Hardened)</button><button type="button" class="chip-btn" onclick="loadPreset('clickops', this)">Heavy Console ClickOps Drift</button><button type="button" class="chip-btn" onclick="loadPreset('multiacct', this)">Enterprise Multi-Account IaC</button>
+    </div>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-title">
+          <span>Terraform State Topology &amp; Drift Posture</span>
+          <button type="button" class="btn btn-sm" onclick="resetDefaults()">Reset</button>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label class="field-lbl" for="resources">Resources per State File</label>
+            <input type="number" id="resources" value="420" min="1" max="20000" step="10" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="statefulCount">Stateful Resources (RDS/KMS/S3/VPC)</label>
+            <input type="number" id="statefulCount" value="28" min="0" max="5000" step="1" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="driftedCount">Resources Drifted Since Last Apply</label>
+            <input type="number" id="driftedCount" value="34" min="0" max="10000" step="1" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="stateLock">Remote State Locking Mechanism</label>
+            <select id="stateLock" onchange="recalc()">
+              <option value="s3_native">S3 Native Lockfile (use_lockfile = true)</option>
+              <option value="dynamodb" selected>S3 + DynamoDB Lock Table</option>
+              <option value="none">No State Lock / Local State</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-lbl" for="stateEncrypt">Remote State KMS Encryption &amp; Versioning</label>
+            <select id="stateEncrypt" onchange="recalc()">
+              <option value="kms_ver">KMS CMK + Bucket Versioning</option>
+              <option value="sse_only" selected>SSE-S3 Only (No Versioning)</option>
+              <option value="plain">Unencrypted / Local Disk</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-lbl" for="preventDestroy">prevent_destroy Coverage on Stateful (%)</label>
+            <input type="number" id="preventDestroy" value="45" min="0" max="100" step="5" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="driftCadence">Automated Drift Scan Cadence (Hours)</label>
+            <input type="number" id="driftCadence" value="72" min="1" max="720" step="6" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="ciEnforced">CI/CD Apply Governance</label>
+            <select id="ciEnforced" onchange="recalc()">
+              <option value="oidc_pr">PR Plan + OIDC Apply Only (No Local Apply)</option>
+              <option value="mixed" selected>CI Plan + Occasional Local Apply</option>
+              <option value="local">Developers Run Local Apply</option>
+            </select>
+          </div>
+        </div>
+        <div class="sub-head">Generated Hardened Terraform backend.tf + Drift Guardrail HCL</div>
+        <pre class="code-box" id="outputSnippet">Calculating...</pre>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" onclick="copySnippet()">Copy backend.tf HCL</button>
+          <button type="button" class="btn" onclick="downloadPrimary()">Download backend-guardrail.tf</button>
+          <button type="button" class="btn" onclick="downloadJSON()">Download JSON</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title">
+          <span>IaC Blast Radius Score, Drift Debt &amp; Lock Audit</span>
+          <span class="badge b-pass" id="statusBadge">READY</span>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi gold">
+            <div class="kpi-lbl">Blast Risk Score</div>
+            <div class="kpi-val" id="k1">—</div>
+            <div class="kpi-sub" id="k1s">0 hardened &rarr; 100 critical</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">Drift Ratio</div>
+            <div class="kpi-val" id="k2" style="color:var(--emerald);">—</div>
+            <div class="kpi-sub" id="k2s">Out-of-band ClickOps %</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">Unprotected Stateful</div>
+            <div class="kpi-val" id="k3" style="color:var(--amber);">—</div>
+            <div class="kpi-sub" id="k3s">Missing prevent_destroy</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">Recommended Splits</div>
+            <div class="kpi-val" id="k4" style="color:var(--sky);">—</div>
+            <div class="kpi-sub" id="k4s">Target <=150 res/state</div>
+          </div>
+        </div>
+        <div class="sub-head">Terraform IaC Blast Radius & Drift Risk Breakdown (Weighted Points)</div>
+        <div class="svg-wrap" id="svgChart"></div>
+        <div class="sub-head">Terraform State Lock, Drift &amp; Lifecycle Control Matrix</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>IaC Control</th><th>Current State</th><th>2027 Standard</th><th>Status</th><th>Remediation Action</th></tr></thead>
+            <tbody id="auditBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    
+
+    <section class="cta-box">
+      <div>
+        <h2>Eliminate Terraform Drift &amp; State Lock Collisions with LS-207 ($29) + Book323</h2>
+        <p>Run zero-dependency offline HCL/plan.json drift checks in GitHub Actions, enforce state segmentation rules, and lock down destructive applies with LS-207 ($29) and Book323.</p>
+      </div>
+      <div class="btn-row" style="margin-top:0;">
+        <a class="btn btn-primary" href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer">Get LS-207 ($29) on Whop &rarr;</a><a class="btn" href="https://www.kobo.com/us/en/search?query=Laabe+Studio" target="_blank" rel="noopener noreferrer">Read Book323 on Kobo &rarr;</a><a class="btn" href="https://buy.stripe.com/00w14p0Mva4jagPfi7fQI11" target="_blank" rel="noopener noreferrer">TerraformDriftGuard ($89)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; 2026–2027 Laabe Studio (QuanTong Master Inc). 100% Client-Side &middot; Zero Backend &middot; Zero Telemetry.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 500 Free Tools (v103.0)</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">Official Storefront</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast">Copied!</div>
+
+  <script>
+    var lastExportText = '';
+    var lastExportJson = {};
+
+    function $(id) { return document.getElementById(id); }
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function fmtUsd(v) {
+      var n = Number(v) || 0;
+      var sign = n < 0 ? '-' : '';
+      return sign + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
+    function fmtUsd2(v) {
+      var n = Number(v) || 0;
+      var sign = n < 0 ? '-' : '';
+      return sign + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function fmtNum(v, d) {
+      return (Number(v) || 0).toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+    }
+    function badgeHtml(level, text) {
+      var cls = level === 'CRIT' ? 'b-crit' : (level === 'HIGH' ? 'b-high' : 'b-pass');
+      return '<span class="badge ' + cls + '">' + esc(text || level) + '</span>';
+    }
+    function showToast(msg) {
+      var el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window._tId);
+      window._tId = setTimeout(function () { el.classList.remove('show'); }, 2200);
+    }
+    function copyText(txt, toastMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () { showToast(toastMsg || 'Copied to clipboard'); });
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(toastMsg || 'Copied to clipboard');
+      }
+    }
+    function copySnippet() { copyText(lastExportText, 'Copied to clipboard'); }
+    function triggerDownload(filename, content, mime) {
+      var blob = new Blob([content], { type: mime });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 800);
+      showToast('Downloaded ' + filename);
+    }
+    function setActiveChip(btn) {
+      var chips = document.querySelectorAll('.chip-btn');
+      for (var i = 0; i < chips.length; i++) chips[i].classList.remove('active');
+      if (btn) btn.classList.add('active');
+    }
+    function renderBarSvg(title, rows, unitSuffix) {
+      var w = 620;
+      var barH = 26;
+      var gap = 14;
+      var topPad = 32;
+      var leftPad = 186;
+      var rightPad = 104;
+      var maxBarW = w - leftPad - rightPad;
+      var maxVal = 1;
+      for (var i = 0; i < rows.length; i++) {
+        if (Math.abs(rows[i].val) > maxVal) maxVal = Math.abs(rows[i].val);
+      }
+      var h = topPad + rows.length * (barH + gap) + 14;
+      var out = [];
+      out.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" width="100%" style="display:block;max-height:290px;">');
+      out.push('<rect width="' + w + '" height="' + h + '" rx="8" fill="#0B1017"/>');
+      out.push('<text x="14" y="20" fill="#F3CF8A" font-size="11.5" font-weight="700" font-family="ui-monospace,monospace">' + esc(title) + '</text>');
+      for (var j = 0; j < rows.length; j++) {
+        var r = rows[j];
+        var y = topPad + j * (barH + gap);
+        var bw = Math.max(4, Math.round((Math.abs(r.val) / maxVal) * maxBarW));
+        out.push('<text x="14" y="' + (y + 17) + '" fill="#CBD5E1" font-size="11" font-family="system-ui,sans-serif">' + esc(r.label) + '</text>');
+        out.push('<rect x="' + leftPad + '" y="' + (y + 3) + '" width="' + maxBarW + '" height="' + (barH - 6) + '" rx="5" fill="#151D2B"/>');
+        out.push('<rect x="' + leftPad + '" y="' + (y + 3) + '" width="' + bw + '" height="' + (barH - 6) + '" rx="5" fill="' + r.color + '"/>');
+        out.push('<text x="' + (leftPad + maxBarW + 8) + '" y="' + (y + 17) + '" fill="' + r.color + '" font-size="11" font-weight="700" font-family="ui-monospace,monospace">' + esc(r.display || (fmtNum(r.val, 1) + (unitSuffix || ''))) + '</text>');
+      }
+      out.push('</svg>');
+      return out.join('');
+    }
+    var PRESETS = {
+      monolith:  { resources: 420, statefulCount: 28, driftedCount: 34, stateLock: 'dynamodb',  stateEncrypt: 'sse_only', preventDestroy: 45, driftCadence: 72,  ciEnforced: 'mixed' },
+      segmented: { resources: 95,  statefulCount: 8,  driftedCount: 1,  stateLock: 's3_native', stateEncrypt: 'kms_ver',  preventDestroy: 100, driftCadence: 6,  ciEnforced: 'oidc_pr' },
+      clickops:  { resources: 280, statefulCount: 22, driftedCount: 68, stateLock: 'none',      stateEncrypt: 'plain',    preventDestroy: 15, driftCadence: 336, ciEnforced: 'local' },
+      multiacct: { resources: 180, statefulCount: 16, driftedCount: 9,  stateLock: 's3_native', stateEncrypt: 'kms_ver',  preventDestroy: 85, driftCadence: 24,  ciEnforced: 'oidc_pr' }
+    };
+    function applyPresetData(p) {
+      $('resources').value = p.resources;
+      $('statefulCount').value = p.statefulCount;
+      $('driftedCount').value = p.driftedCount;
+      $('stateLock').value = p.stateLock;
+      $('stateEncrypt').value = p.stateEncrypt;
+      $('preventDestroy').value = p.preventDestroy;
+      $('driftCadence').value = p.driftCadence;
+      $('ciEnforced').value = p.ciEnforced;
+      recalc();
+    }
+    function loadPreset(id, btn) { setActiveChip(btn); applyPresetData(PRESETS[id] || PRESETS.monolith); }
+    function resetDefaults() { setActiveChip(document.querySelector('.chip-btn')); applyPresetData(PRESETS.monolith); }
+
+    function recalc() {
+      var res = Math.max(1, Number($('resources').value) || 1);
+      var stateful = Math.max(0, Math.min(res, Number($('statefulCount').value) || 0));
+      var drifted = Math.max(0, Math.min(res, Number($('driftedCount').value) || 0));
+      var lockMode = $('stateLock').value;
+      var encMode = $('stateEncrypt').value;
+      var pdCov = Math.max(0, Math.min(100, Number($('preventDestroy').value) || 0));
+      var cadence = Math.max(1, Number($('driftCadence').value) || 1);
+      var ciMode = $('ciEnforced').value;
+
+      var driftPct = (drifted / res) * 100;
+      var unprotectedStateful = Math.round(stateful * (1 - pdCov / 100));
+      var recommendedSplits = Math.max(1, Math.ceil(res / 150));
+
+      var sizePts = Math.min(24, res <= 120 ? 3 : Math.round(((res - 120) / 380) * 21 + 3));
+      var driftPts = Math.min(24, Math.round(driftPct * 1.15 + (cadence > 24 ? 5 : 0)));
+      var lockPts = lockMode === 'none' ? 22 : (lockMode === 'dynamodb' ? 4 : 0);
+      var encPts = encMode === 'plain' ? 14 : (encMode === 'sse_only' ? 6 : 0);
+      var statefulPts = Math.min(18, Math.round(unprotectedStateful * 1.1));
+      var ciPts = ciMode === 'local' ? 14 : (ciMode === 'mixed' ? 7 : 0);
+
+      var score = Math.min(100, sizePts + driftPts + lockPts + encPts + statefulPts + ciPts);
+      var sev = score >= 65 ? 'CRIT' : (score >= 35 ? 'HIGH' : 'PASS');
+
+      $('k1').textContent = score + ' / 100';
+      $('k1s').textContent = sev === 'CRIT' ? 'High destroy/corruption risk' : (sev === 'HIGH' ? 'Segment & harden soon' : 'Production hardened');
+      $('k2').textContent = fmtNum(driftPct, 1) + '%';
+      $('k2').style.color = driftPct > 10 ? 'var(--rose)' : (driftPct > 3 ? 'var(--amber)' : 'var(--emerald)');
+      $('k2s').textContent = drifted + ' of ' + res + ' drifted';
+      $('k3').textContent = fmtNum(unprotectedStateful, 0);
+      $('k3s').textContent = pdCov + '% lifecycle guarded';
+      $('k4').textContent = recommendedSplits + ' states';
+      $('k4s').textContent = 'Target <=150 res/state';
+
+      var st = $('statusBadge');
+      st.className = 'badge ' + (sev === 'CRIT' ? 'b-crit' : (sev === 'HIGH' ? 'b-high' : 'b-pass'));
+      st.textContent = sev === 'CRIT' ? 'CRITICAL BLAST RADIUS' : (sev === 'HIGH' ? 'DRIFT WARNING' : 'ZERO-DRIFT READY');
+
+      $('svgChart').innerHTML = renderBarSvg('Terraform Blast Radius & Drift Vector Weights', [
+        { label: 'State Size / Blast', val: sizePts, color: sizePts > 14 ? '#F87171' : '#60A5FA', display: sizePts + ' / 24 pts' },
+        { label: 'ClickOps Drift Debt', val: driftPts, color: driftPts > 12 ? '#F87171' : '#FBBF24', display: driftPts + ' / 24 pts' },
+        { label: 'State Lock & Concurrency', val: lockPts, color: lockPts >= 15 ? '#F87171' : '#4ADE80', display: lockPts + ' / 22 pts' },
+        { label: 'Stateful Destroy Exposure', val: statefulPts, color: statefulPts > 9 ? '#F87171' : '#FBBF24', display: statefulPts + ' / 18 pts' },
+        { label: 'Encryption + CI Apply', val: encPts + ciPts, color: '#A78BFA', display: (encPts + ciPts) + ' / 28 pts' }
+      ], ' pts');
+
+      var rows = [
+        ['State File Segmentation', res + ' resources (' + recommendedSplits + ' splits)', '<= 150 resources/state', res <= 150 ? 'PASS' : (res <= 350 ? 'HIGH' : 'CRIT'), 'Split network, data, and compute layers into isolated remote states'],
+        ['Remote State Locking', lockMode, 'S3 native lockfile or DynamoDB', lockMode === 'none' ? 'CRIT' : 'PASS', 'Enable use_lockfile = true (Terraform >=1.10 / OpenTofu) to block concurrent applies'],
+        ['Drift Detection Velocity', fmtNum(driftPct, 1) + '% / every ' + cadence + 'h', '< 2% drift & <= 24h scan', (driftPct <= 2 && cadence <= 24) ? 'PASS' : (driftPct <= 8 ? 'HIGH' : 'CRIT'), 'Schedule nightly terraform plan -detailed-exitcode with Slack/PagerDuty alert'],
+        ['Stateful prevent_destroy', pdCov + '% (' + unprotectedStateful + ' exposed)', '100% RDS/KMS/S3 guarded', pdCov >= 95 ? 'PASS' : (pdCov >= 60 ? 'HIGH' : 'CRIT'), 'Add lifecycle { prevent_destroy = true } and OPA plan policy blocking deletes'],
+        ['Encryption & CI OIDC Apply', encMode + ' / ' + ciMode, 'KMS CMK + OIDC CI only', (encMode === 'kms_ver' && ciMode === 'oidc_pr') ? 'PASS' : (ciMode === 'local' ? 'CRIT' : 'HIGH'), 'Block local applies via IAM condition; require signed PR plan artifact']
+      ];
+      $('auditBody').innerHTML = rows.map(function (r) {
+        return '<tr><td><strong>' + esc(r[0]) + '</strong></td><td class="mono">' + esc(r[1]) + '</td><td class="mono">' + esc(r[2]) + '</td><td>' + badgeHtml(r[3]) + '</td><td>' + esc(r[4]) + '</td></tr>';
+      }).join('');
+
+      var hcl = [
+        '# Hardened 2027 Terraform / OpenTofu Backend & Drift Guardrail',
+        'terraform {',
+        '  required_version = ">= 1.10.0"',
+        '  backend "s3" {',
+        '    bucket       = "org-prod-tfstate-us-east-1"',
+        '    key          = "layers/data-layer/terraform.tfstate"',
+        '    region       = "us-east-1"',
+        '    encrypt      = true',
+        '    kms_key_id   = "arn:aws:kms:us-east-1:ACCOUNT_ID:alias/tfstate-cmk"',
+        '    use_lockfile = true # Native S3 conditional write lock (no stale lock drift)',
+        '  }',
+        '}',
+        '',
+        '# Recommended Segmentation Plan: split ' + res + ' resources into ' + recommendedSplits + ' isolated state layers',
+        '# Layer 1: foundation-network | Layer 2: stateful-data (prevent_destroy = true) | Layer 3: stateless-compute',
+        '# CI Drift Gate: terraform plan -refresh-only -detailed-exitcode (schedule: every ' + Math.min(24, cadence) + 'h)'
+      ].join('\n');
+
+      lastExportText = hcl;
+      lastExportJson = {
+        tool: 'tool_493_terraform_iac_drift_blast_radius_state_lock_auditor',
+        version: 'v103.0',
+        inputs: { resources: res, statefulCount: stateful, driftedCount: drifted, stateLock: lockMode, stateEncrypt: encMode, preventDestroyPct: pdCov, driftCadenceHours: cadence, ciEnforced: ciMode },
+        outputs: { blastRiskScore: score, severity: sev, driftRatioPct: Number(driftPct.toFixed(2)), unprotectedStateful: unprotectedStateful, recommendedStateSplits: recommendedSplits }
+      };
+      $('outputSnippet').textContent = hcl;
+    }
+
+    function downloadPrimary() { triggerDownload('backend-guardrail.tf', lastExportText, 'text/plain'); }
+    function downloadJSON() { triggerDownload('terraform-drift-audit.json', JSON.stringify(lastExportJson, null, 2), 'application/json'); }
+    recalc();
+  </script>
+</body>
+</html>
