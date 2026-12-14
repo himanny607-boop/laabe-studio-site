@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2027 PostgreSQL, AWS RDS &amp; Snowflake Query Cost &amp; Warehouse Idle Burn Estimator — Laabe Studio</title>
+  <meta name="description" content="100% offline 2027 PostgreSQL AWS RDS & Snowflake query cost and warehouse idle burn estimator with Multi-AZ/IOPS sizing, auto-suspend savings, and SQL FinOps export.">
+  <meta property="og:title" content="2027 PostgreSQL, AWS RDS &amp; Snowflake Query Cost &amp; Warehouse Idle Burn Estimator — Laabe Studio">
+  <meta property="og:description" content="Calculate AWS RDS PostgreSQL and Snowflake warehouse credit burn, auto-suspend idle tax, and annual FinOps savings 100% offline.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "2027 PostgreSQL, AWS RDS & Snowflake Query Cost & Warehouse Idle Burn Estimator",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any (100% Offline Client-Side Browser)",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "description": "100% offline 2027 cloud data FinOps calculator estimating AWS RDS PostgreSQL compute/Multi-AZ/IOPS spend, Snowflake warehouse credit burn, auto-suspend idle waste, unindexed full-scan query tax, and SQL/Terraform savings plan export.",
+  "creator": {
+    "@type": "Organization",
+    "name": "QuanTong Master Inc (Laabe Studio)",
+    "url": "https://laabe-studio.pages.dev/"
+  }
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA;
+      --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .promo-topbar { background: linear-gradient(90deg, rgba(217,167,90,0.22), rgba(20,26,36,0.96) 48%, rgba(74,222,128,0.14)); border-bottom: 1px solid var(--border-gold); padding: 8px 0; font-size: 12.2px; }
+    .promo-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .promo-copy { color: var(--text-primary); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .promo-tag { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; font-weight: 800; font-size: 10.5px; padding: 2px 8px; border-radius: 999px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .promo-links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .promo-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; border: 1px solid var(--border-gold); color: var(--gold-400); background: rgba(217,167,90,0.12); transition: all 0.15s ease; cursor: pointer; }
+    .promo-btn:hover { background: var(--gold-500); color: #090C11; }
+    .promo-btn.hot { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; }
+    .promo-btn.hot:hover { filter: brightness(1.06); }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.9); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; gap: 12px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+    .brand-mark { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #1E2532, #0C1018); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-weight: 800; font-size: 13px; }
+    .nav-links { display: flex; align-items: center; gap: 12px; font-size: 12.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .hero { padding: 24px 0 14px; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); }
+    .pill-privacy { background: rgba(74, 222, 128, 0.12); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero h1 { font-size: clamp(23px, 3.2vw, 35px); font-weight: 800; letter-spacing: -0.025em; margin-bottom: 8px; }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 14.2px; }
+    .privacy-banner { margin: 12px 0 14px; padding: 10px 14px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.28); font-size: 12.4px; color: #D1FAE5; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .preset-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.03); color: var(--text-secondary); font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.14); }
+    .grid, .grid-2 { display: grid; grid-template-columns: 0.96fr 1.04fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid, .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .field-grid, .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .field-grid, .form-grid { grid-template-columns: 1fr; } }
+    .field label, .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select, textarea { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    textarea { resize: vertical; line-height: 1.45; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    .check-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .check-grid { grid-template-columns: 1fr; } }
+    .check-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--bg-input); border: 1px solid var(--border-subtle); font-size: 11.8px; color: var(--text-secondary); cursor: pointer; }
+    .check-item input { width: 15px; height: 15px; accent-color: var(--gold-500); cursor: pointer; }
+    .note-box { margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-sm); background: rgba(217, 167, 90, 0.08); border: 1px solid rgba(217, 167, 90, 0.25); font-size: 12px; color: var(--text-secondary); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 16.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-val.ok { color: var(--emerald); }
+    .kpi-val.warn { color: var(--amber); }
+    .kpi-val.bad { color: var(--rose); }
+    .kpi-val.sky { color: var(--sky); }
+    .kpi-val.gold { color: var(--gold-400); }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .ok { color: var(--emerald); font-weight: 700; }
+    .warn { color: var(--amber); font-weight: 700; }
+    .bad { color: var(--rose); font-weight: 700; }
+    .sky { color: var(--sky); font-weight: 700; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.4px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    th { background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-med { background: rgba(251, 191, 36, 0.18); color: #FDE68A; border: 1px solid rgba(251, 191, 36, 0.44); }
+    .b-info { background: rgba(96, 165, 250, 0.16); color: #BFDBFE; border: 1px solid rgba(96, 165, 250, 0.42); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 245px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-sm { padding: 4px 9px; font-size: 11px; }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .sub-head { font-size: 12px; font-weight: 700; color: var(--gold-400); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .hint-note { font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="promo-topbar">
+    <div class="container promo-inner">
+      <div class="promo-copy">
+        <span class="promo-tag">2027 DATA-STACK FINOPS GUARD</span>
+        <span>Cut AWS RDS PostgreSQL &amp; Snowflake bills by 32%–58% with automated idle-warehouse &amp; slow-query audits: Grab LS-227 ($29) + Book348 Data FinOps Playbook — 20% OFF with NEWYEAR2027!</span>
+      </div>
+      <div class="promo-links">
+        <a class="promo-btn hot" href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer">LS-227 Data FinOps ($29) &rarr;</a><a class="promo-btn" href="https://www.kobo.com/us/en/search?query=Laabe+Studio" target="_blank" rel="noopener noreferrer">Book348 on Kobo</a><button type="button" class="promo-btn" onclick="copyCoupon()">Code: NEWYEAR2027 (20% OFF)</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 548 Tools</a>
+        <a href="./tool_537_2027_multicloud_kubernetes_idle_pod_finops_monthly_savings_estimator.html">K8s Idle FinOps (#537)</a><a href="./tool_544_2027_eu_ai_act_iso_42001_enterprise_risk_tier_compliance_readiness_scorer.html">EU AI Act (#544)</a><a href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-227 ($29) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 545 &middot; 137&times;4 Matrix (v109.0) &middot; PostgreSQL AWS RDS &amp; Snowflake Warehouse FinOps</span>
+        <span class="pill pill-privacy">100% Offline &middot; Zero Telemetry</span>
+      </div>
+      <h1>2027 PostgreSQL, AWS RDS &amp; Snowflake Query Cost &amp; Warehouse Idle Burn Estimator</h1>
+      <p>Pinpoint hidden cloud database waste across your OLTP + analytics stack: model AWS RDS PostgreSQL Multi-AZ compute, gp3/io2 IOPS, and read replicas alongside Snowflake warehouse credit burn, auto-suspend idle leakage, and unindexed full-table scan cost.</p>
+    </section>
+
+    <div class="privacy-banner">
+      <span><strong>Privacy-First Client-Side Engine:</strong> All calculations, SVG charts, and exports execute 100% locally in your browser RAM. Zero cookies, zero trackers, zero server uploads.</span>
+      <span class="mono" style="color:var(--emerald);font-weight:700;">OFFLINE READY &middot; v109.0</span>
+    </div>
+
+    <div class="preset-bar">
+      <button type="button" class="chip-btn active" onclick="applyPreset('series_a', this)">Series-A SaaS (RDS 2XL + SF M)</button><button type="button" class="chip-btn" onclick="applyPreset('analytics_heavy', this)">Analytics Heavy (SF XL Farm)</button><button type="button" class="chip-btn" onclick="applyPreset('fintech_io2', this)">FinTech High-IOPS (RDS io2)</button><button type="button" class="chip-btn" onclick="applyPreset('lean_startup', this)">Lean Startup (RDS L + SF XS)</button>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <div class="card-title">
+          <span>AWS RDS PostgreSQL &amp; Snowflake Warehouse Parameters</span>
+          <span class="mono" style="font-size:11px;color:var(--text-muted);">2027 RDS + SNOWFLAKE CREDIT MODEL</span>
+        </div>
+                <div class="field-grid">
+          <div class="field"><label for="rdsTier">AWS RDS Postgres Instance (us-east-1)</label><select id="rdsTier"><option value="0.26">db.r6g.large ($0.26/hr · 2vCPU/16GB)</option><option value="0.52">db.r6g.xlarge ($0.52/hr · 4vCPU/32GB)</option><option value="1.04" selected>db.r6g.2xlarge ($1.04/hr · 8vCPU/64GB)</option><option value="2.08">db.r6g.4xlarge ($2.08/hr · 16vCPU/128GB)</option><option value="4.16">db.r6g.8xlarge ($4.16/hr · 32vCPU/256GB)</option></select></div>
+          <div class="field"><label for="rdsNodes">Total RDS Nodes (Multi-AZ=2 + Replicas)</label><input id="rdsNodes" type="number" min="1" max="16" step="1" value="3"></div>
+          <div class="field"><label for="rdsGb">RDS Storage Volume (GB)</label><input id="rdsGb" type="number" min="20" max="65536" step="100" value="1500"></div>
+          <div class="field"><label for="rdsIops">Provisioned IOPS (gp3 free &le;3k; io2 billed)</label><input id="rdsIops" type="number" min="3000" max="64000" step="1000" value="8000"></div>
+          <div class="field"><label for="rdsAvgCpu">RDS Avg CPU Utilization (%)</label><input id="rdsAvgCpu" type="number" min="5" max="95" step="5" value="24"></div>
+          <div class="field"><label for="sfSize">Snowflake Warehouse Size (Credits/hr)</label><select id="sfSize"><option value="1">X-Small (1 cr/hr)</option><option value="2">Small (2 cr/hr)</option><option value="4" selected>Medium (4 cr/hr)</option><option value="8">Large (8 cr/hr)</option><option value="16">X-Large (16 cr/hr)</option><option value="32">2X-Large (32 cr/hr)</option></select></div>
+          <div class="field"><label for="sfPrice">Snowflake Edition Credit Price ($)</label><select id="sfPrice"><option value="2">Standard ($2.00 / credit)</option><option value="3" selected>Enterprise ($3.00 / credit)</option><option value="4">Business Critical ($4.00 / credit)</option></select></div>
+          <div class="field"><label for="sfCount">Active Snowflake Warehouses</label><input id="sfCount" type="number" min="0" max="50" step="1" value="3"></div>
+          <div class="field"><label for="sfHrsDay">Billed Hours / Warehouse / Day</label><input id="sfHrsDay" type="number" min="0" max="24" step="1" value="14"></div>
+          <div class="field"><label for="sfAutoSuspend">Current AUTO_SUSPEND Timeout (sec)</label><input id="sfAutoSuspend" type="number" min="60" max="3600" step="60" value="600"></div>
+          <div class="field"><label for="sfIdlePct">Est. Idle / Unpruned Scan Waste (%)</label><input id="sfIdlePct" type="number" min="5" max="85" step="5" value="38"></div>
+          <div class="field"><label for="sfStorageTb">Snowflake Compressed Storage (TB)</label><input id="sfStorageTb" type="number" min="0" max="500" step="1" value="12"></div>
+        </div>
+        <div class="note-box"><strong>Snowflake 60-Second Auto-Suspend &amp; RDS Right-Sizing Rule:</strong> Snowflake bills a <code>60-second</code> minimum per resume and per-second thereafter; setting <code>AUTO_SUSPEND = 600</code> (10 min default) frequently burns <code>25%&ndash;45%</code> idle credits between BI dashboard refreshes. On AWS RDS, instances under <code>30%</code> average CPU are immediate candidates for Graviton right-sizing + 1-Yr RI (<code>~35%</code> off).</div>
+      </section>
+
+      <section class="card">
+        <div class="card-title">
+          <span>Monthly Data-Stack Burn &amp; Annual FinOps Savings</span>
+          <span class="mono" id="statusPill" style="font-size:11px;color:var(--gold-400);">READY</span>
+        </div>
+        <div class="kpi-grid" id="kpiGrid"></div>
+        <div class="sub-head">Monthly Cloud Database Spend: Current vs. Optimized (Inline SVG)</div>
+        <div class="svg-wrap" id="svgWrap"></div>
+        <div class="sub-head">5-Lever PostgreSQL RDS &amp; Snowflake Cost Optimization Action Plan</div>
+        <div class="table-wrap" id="tableWrap"></div>
+        <div class="sub-head">SQL &amp; FinOps Remediation Commands (Snowflake + Postgres)</div>
+        <pre class="code-box" id="exportBox"></pre>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" onclick="copyExport()">Copy SQL FinOps Plan</button>
+          <button type="button" class="btn" onclick="downloadExport('2027_rds_snowflake_finops_remediation.sql', lastExportText, 'text/plain;charset=utf-8')">Download SQL FinOps Plan</button>
+          <button type="button" class="btn" onclick="downloadJson('2027_rds_snowflake_finops_audit.json')">Download JSON Audit</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="cta-box">
+      <div>
+        <h2>Automate PostgreSQL &amp; Snowflake Waste Audits with LS-227 ($29) + Book348</h2>
+        <p>Deploy LS-227 Zero-Dep Python RDS/Snowflake Query Cost &amp; Idle Warehouse Scanner ($29 on Whop) + Book348 Database FinOps Engineering Playbook, or upgrade to LS-120 MultiCloud FinOps Guard Pro ($129) — 20% OFF with NEWYEAR2027.</p>
+      </div>
+      <div class="btn-row" style="margin-top:0;">
+        <a class="btn btn-primary" href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer">Get LS-227 ($29) on Whop &rarr;</a><a class="btn" href="https://www.kobo.com/us/en/search?query=Laabe+Studio" target="_blank" rel="noopener noreferrer">Book348 on Kobo</a><button type="button" class="btn" onclick="copyCoupon()">Copy Code: NEWYEAR2027</button><a class="btn" href="https://buy.stripe.com/5kQ4gBbr9b8n9cL0ndfQI1V" target="_blank" rel="noopener noreferrer">LS-120 FinOps Pro ($129)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; 2026&ndash;2027 Laabe Studio (QuanTong Master Inc). 100% Client-Side &middot; Zero Backend &middot; Zero Telemetry.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 548 Free Tools (v109.0)</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">Official Storefront</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast">Copied!</div>
+
+  <script>
+    var lastExportText = '';
+    var lastExportJson = {};
+
+    function $(id) { return document.getElementById(id); }
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function fmtUsd(v) {
+      var n = Number(v) || 0;
+      var sign = n < 0 ? '-' : '';
+      return sign + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
+    function fmtUsd2(v) {
+      var n = Number(v) || 0;
+      var sign = n < 0 ? '-' : '';
+      return sign + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function fmtCurr(v, sym, dec) {
+      var n = Number(v) || 0;
+      var sign = n < 0 ? '-' : '';
+      var d = dec || 0;
+      return sign + (sym || '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+    }
+    function fmtNum(v, d) {
+      var n = Number(v) || 0;
+      return n.toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+    }
+    function showToast(msg) {
+      var t = $('toast');
+      if (!t) return;
+      t.textContent = msg || 'Done!';
+      t.classList.add('show');
+      setTimeout(function() { t.classList.remove('show'); }, 2200);
+    }
+    function copyRaw(text, msg) {
+      if (!text) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() { showToast(msg || 'Copied!'); });
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(msg || 'Copied!');
+      }
+    }
+    function copyExport() { copyRaw(lastExportText, 'Copied export to clipboard!'); }
+    function copyCoupon() { copyRaw('NEWYEAR2027', 'Copied promo code NEWYEAR2027 (20% OFF)!'); }
+    function downloadExport(filename, content, mime) {
+      var blob = new Blob([content || ''], { type: mime || 'text/plain;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function() { URL.revokeObjectURL(url); }, 600);
+      showToast('Downloaded ' + filename);
+    }
+    function downloadJson(filename) {
+      downloadExport(filename, JSON.stringify(lastExportJson, null, 2), 'application/json;charset=utf-8');
+    }
+    function bindInputs(ids, fn) {
+      ids.forEach(function(id) {
+        var el = $(id);
+        if (!el) return;
+        el.addEventListener('input', fn);
+        el.addEventListener('change', fn);
+      });
+    }
+    function setActivePreset(btn) {
+      document.querySelectorAll('.preset-bar .chip-btn').forEach(function(b) { b.classList.remove('active'); });
+      if (btn) btn.classList.add('active');
+    }
+    function renderBarSvg(items, opts) {
+      var w = 680, h = 235, padL = 68, padR = 20, padT = 26, padB = 46;
+      var innerW = w - padL - padR, innerH = h - padT - padB;
+      var maxVal = 1;
+      items.forEach(function(it) {
+        if (Math.abs(it.value) > maxVal) maxVal = Math.abs(it.value);
+      });
+      maxVal = maxVal * 1.16;
+      var colW = innerW / Math.max(1, items.length);
+      var barW = Math.min(68, Math.max(20, colW * 0.56));
+      var parts = [];
+      parts.push('<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="235" role="img" aria-label="' + esc(opts.ariaLabel || 'Comparison chart') + '">');
+      for (var g = 0; g <= 4; g++) {
+        var gy = padT + (innerH * g / 4);
+        var gv = maxVal * (1 - g / 4);
+        parts.push('<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (w - padR) + '" y2="' + gy.toFixed(1) + '" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3,4"/>');
+        var tickLbl = opts.tickFmt ? opts.tickFmt(gv) : fmtUsd(gv);
+        parts.push('<text x="' + (padL - 8) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" fill="#768298" font-size="10.2" font-family="ui-monospace,monospace">' + esc(tickLbl) + '</text>');
+      }
+      items.forEach(function(it, idx) {
+        var cx = padL + colW * idx + colW / 2;
+        var val = Math.max(0, Number(it.value) || 0);
+        var bh = Math.max(3, (val / maxVal) * innerH);
+        var bx = cx - barW / 2;
+        var by = padT + innerH - bh;
+        parts.push('<rect x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="6" fill="' + esc(it.color || '#D9A75A') + '" opacity="0.92"/>');
+        parts.push('<text x="' + cx.toFixed(1) + '" y="' + (by - 6).toFixed(1) + '" text-anchor="middle" fill="#F5F7FA" font-size="10.5" font-weight="700" font-family="ui-monospace,monospace">' + esc(it.display || fmtUsd(val)) + '</text>');
+        parts.push('<text x="' + cx.toFixed(1) + '" y="' + (h - 22) + '" text-anchor="middle" fill="#A6B0C2" font-size="10.2" font-weight="600">' + esc(it.label) + '</text>');
+        if (it.sub) {
+          parts.push('<text x="' + cx.toFixed(1) + '" y="' + (h - 8) + '" text-anchor="middle" fill="#768298" font-size="9.0">' + esc(it.sub) + '</text>');
+        }
+      });
+      parts.push('</svg>');
+      return parts.join('');
+    }
+
+    var PRESETS = {
+      series_a: { rdsTier: '1.04', rdsNodes: 3, rdsGb: 1500, rdsIops: 8000, rdsAvgCpu: 24, sfSize: '4', sfPrice: '3', sfCount: 3, sfHrsDay: 14, sfAutoSuspend: 600, sfIdlePct: 38, sfStorageTb: 12 },
+      analytics_heavy: { rdsTier: '1.04', rdsNodes: 2, rdsGb: 2000, rdsIops: 6000, rdsAvgCpu: 42, sfSize: '16', sfPrice: '3', sfCount: 4, sfHrsDay: 16, sfAutoSuspend: 900, sfIdlePct: 48, sfStorageTb: 45 },
+      fintech_io2: { rdsTier: '4.16', rdsNodes: 4, rdsGb: 6000, rdsIops: 32000, rdsAvgCpu: 31, sfSize: '8', sfPrice: '4', sfCount: 2, sfHrsDay: 12, sfAutoSuspend: 600, sfIdlePct: 35, sfStorageTb: 25 },
+      lean_startup: { rdsTier: '0.26', rdsNodes: 2, rdsGb: 400, rdsIops: 3000, rdsAvgCpu: 18, sfSize: '1', sfPrice: '2', sfCount: 2, sfHrsDay: 8, sfAutoSuspend: 600, sfIdlePct: 42, sfStorageTb: 3 }
+    };
+
+    function applyPreset(name, btn) {
+      var p = PRESETS[name];
+      if (!p) return;
+      Object.keys(p).forEach(function(k) { if ($(k)) $(k).value = p[k]; });
+      setActivePreset(btn);
+      recalc();
+    }
+
+    function recalc() {
+      var cfg = {
+        rdsHr: Number($('rdsTier').value) || 1.04,
+        rdsNodes: Math.max(1, Math.round(Number($('rdsNodes').value) || 2)),
+        rdsGb: Math.max(20, Number($('rdsGb').value) || 1000),
+        rdsIops: Math.max(3000, Number($('rdsIops').value) || 3000),
+        rdsAvgCpu: Math.max(5, Math.min(95, Number($('rdsAvgCpu').value) || 25)),
+        sfCreditsHr: Number($('sfSize').value) || 4,
+        sfPrice: Number($('sfPrice').value) || 3,
+        sfCount: Math.max(0, Math.round(Number($('sfCount').value) || 2)),
+        sfHrsDay: Math.max(0, Math.min(24, Number($('sfHrsDay').value) || 12)),
+        sfAutoSuspend: Math.max(60, Number($('sfAutoSuspend').value) || 600),
+        sfIdlePct: Math.max(0, Math.min(90, Number($('sfIdlePct').value) || 35)),
+        sfStorageTb: Math.max(0, Number($('sfStorageTb').value) || 10)
+      };
+
+      var rdsComputeMo = cfg.rdsHr * 730 * cfg.rdsNodes;
+      var rdsStorageMo = cfg.rdsGb * 0.115 * Math.min(2, cfg.rdsNodes) + Math.max(0, cfg.rdsIops - 3000) * 0.02 * Math.min(2, cfg.rdsNodes);
+      var rdsTotalMo = rdsComputeMo + rdsStorageMo;
+
+      var sfMonthlyCredits = cfg.sfCreditsHr * cfg.sfCount * cfg.sfHrsDay * 30;
+      var sfComputeMo = sfMonthlyCredits * cfg.sfPrice;
+      var sfStorageMo = cfg.sfStorageTb * 23;
+      var sfTotalMo = sfComputeMo + sfStorageMo;
+
+      var currentTotalMo = rdsTotalMo + sfTotalMo;
+
+      // Savings levers
+      var timeoutRatio = Math.max(0, Math.min(0.45, (cfg.sfAutoSuspend - 60) / 1400));
+      var saveSfSuspend = sfComputeMo * Math.min(cfg.sfIdlePct / 100, timeoutRatio + 0.12);
+      var saveSfQueryPrune = (sfComputeMo - saveSfSuspend) * Math.max(0.08, (cfg.sfIdlePct / 100) * 0.45);
+      var rdsRightsizeRate = cfg.rdsAvgCpu < 30 ? 0.35 : (cfg.rdsAvgCpu < 50 ? 0.18 : 0.0);
+      var saveRdsRightsize = rdsComputeMo * rdsRightsizeRate;
+      var saveRdsRi = (rdsComputeMo - saveRdsRightsize) * 0.32;
+      var saveRdsIops = Math.max(0, (cfg.rdsIops - 3000) * 0.02 * Math.min(2, cfg.rdsNodes)) * 0.40;
+
+      var totalSavingsMo = saveSfSuspend + saveSfQueryPrune + saveRdsRightsize + saveRdsRi + saveRdsIops;
+      var optimizedMo = Math.max(0, currentTotalMo - totalSavingsMo);
+      var savingsPct = currentTotalMo > 0 ? (totalSavingsMo / currentTotalMo) * 100 : 0;
+
+      $('statusPill').textContent = (savingsPct >= 35 ? 'HIGH FINOPS WASTE' : 'MODERATE OPTIMIZATION') + ' · SAVE ' + savingsPct.toFixed(0) + '%';
+
+      $('kpiGrid').innerHTML = [
+        { lbl: 'Current Monthly DB Spend', val: fmtUsd(currentTotalMo) + '/mo', sub: 'RDS ' + fmtUsd(rdsTotalMo) + ' + SF ' + fmtUsd(sfTotalMo), cls: 'bad' },
+        { lbl: 'Recoverable Monthly Waste', val: fmtUsd(totalSavingsMo) + '/mo', sub: savingsPct.toFixed(1) + '% reduction · ' + fmtUsd(totalSavingsMo * 12) + '/yr', cls: 'ok' },
+        { lbl: 'Snowflake Idle Burn', val: fmtUsd(saveSfSuspend + saveSfQueryPrune) + '/mo', sub: fmtNum(sfMonthlyCredits, 0) + ' cr/mo @ $' + cfg.sfPrice + '/cr', cls: 'gold' },
+        { lbl: 'Optimized Monthly Target', val: fmtUsd(optimizedMo) + '/mo', sub: 'Annualized target: ' + fmtUsd(optimizedMo * 12) + '/yr', cls: 'sky' }
+      ].map(function(k) {
+        return '<div class="kpi"><div class="kpi-lbl">' + esc(k.lbl) + '</div><div class="kpi-val ' + k.cls + '">' + esc(k.val) + '</div><div class="kpi-sub">' + esc(k.sub) + '</div></div>';
+      }).join('');
+
+      $('svgWrap').innerHTML = renderBarSvg([
+        { label: 'RDS Compute', sub: cfg.rdsNodes + ' nodes', value: rdsComputeMo, display: fmtUsd(rdsComputeMo), color: '#60A5FA' },
+        { label: 'RDS Storage', sub: cfg.rdsGb + 'GB+IOPS', value: rdsStorageMo, display: fmtUsd(rdsStorageMo), color: '#A78BFA' },
+        { label: 'SF Compute', sub: fmtNum(sfMonthlyCredits, 0) + ' cr', value: sfComputeMo, display: fmtUsd(sfComputeMo), color: '#FBBF24' },
+        { label: 'Total Waste', sub: savingsPct.toFixed(0) + '% cut', value: totalSavingsMo, display: fmtUsd(totalSavingsMo), color: '#F87171' },
+        { label: 'Optimized', sub: 'Post-FinOps', value: optimizedMo, display: fmtUsd(optimizedMo), color: '#4ADE80' }
+      ], { ariaLabel: 'AWS RDS and Snowflake monthly cost breakdown', tickFmt: fmtUsd });
+
+      var levers = [
+        ['1. Snowflake AUTO_SUSPEND = 60s', 'Eliminate ' + cfg.sfAutoSuspend + 's idle tail between BI queries', saveSfSuspend, 'Low (1-line SQL)'],
+        ['2. Snowflake Clustering &amp; Query Pruning', 'Fix full micro-partition scans &amp; warehouse sizing', saveSfQueryPrune, 'Medium'],
+        ['3. AWS RDS Graviton Right-Sizing', 'CPU avg ' + cfg.rdsAvgCpu + '% -> downsize over-provisioned tier', saveRdsRightsize, 'Medium'],
+        ['4. AWS RDS 1-Yr Reserved Instance', 'Commit steady-state baseline compute (~32% off)', saveRdsRi, 'Low (Billing)'],
+        ['5. gp3 IOPS &amp; Index Bloat Cleanup', 'pg_stat_statements + pg_repack to cut excess IOPS', saveRdsIops, 'Low']
+      ];
+      var html = '<table><thead><tr><th>FinOps Optimization Lever</th><th>Action</th><th>Monthly Savings</th><th>Annual Savings</th><th>Effort</th></tr></thead><tbody>';
+      levers.forEach(function(l) {
+        html += '<tr><td><strong>' + l[0] + '</strong></td><td>' + l[1] + '</td><td class="ok">' + fmtUsd(l[2]) + '</td><td class="mono">' + fmtUsd(l[2] * 12) + '</td><td><span class="badge b-info">' + l[3] + '</span></td></tr>';
+      });
+      html += '</tbody></table>';
+      $('tableWrap').innerHTML = html;
+
+      var sql = [
+        '-- 1. Snowflake: Enforce 60s AUTO_SUSPEND & Resource Monitors (Est. Save ' + fmtUsd(saveSfSuspend) + '/mo)',
+        'ALTER WAREHOUSE ANALYTICS_WH SET AUTO_SUSPEND = 60 AUTO_RESUME = TRUE STATEMENT_TIMEOUT_IN_SECONDS = 900;',
+        'CREATE OR REPLACE RESOURCE MONITOR PROD_MONTHLY_GUARD WITH CREDIT_QUOTA = ' + Math.max(100, Math.round(sfMonthlyCredits * 0.72)) + ' TRIGGERS ON 80 PERCENT DO NOTIFY ON 100 PERCENT DO SUSPEND;',
+        '',
+        '-- 2. PostgreSQL (AWS RDS): Find Top 10 Costly Full-Scan Queries via pg_stat_statements',
+        'SELECT queryid, calls, round(total_exec_time::numeric, 1) AS total_ms, rows, left(query, 90) AS sql_preview',
+        'FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 10;',
+        '',
+        '-- 3. Summary: Current ' + fmtUsd(currentTotalMo) + '/mo -> Target ' + fmtUsd(optimizedMo) + '/mo (Save ' + fmtUsd(totalSavingsMo * 12) + '/yr)'
+      ].join('\n');
+      lastExportText = sql;
+      lastExportJson = { tool: 'tool_545_postgres_rds_snowflake_finops', inputs: cfg, currentTotalMo: currentTotalMo, totalSavingsMo: totalSavingsMo, optimizedMo: optimizedMo, annualSavings: totalSavingsMo * 12 };
+      $('exportBox').textContent = sql;
+    }
+
+    bindInputs(['rdsTier', 'rdsNodes', 'rdsGb', 'rdsIops', 'rdsAvgCpu', 'sfSize', 'sfPrice', 'sfCount', 'sfHrsDay', 'sfAutoSuspend', 'sfIdlePct', 'sfStorageTb'], recalc);
+    recalc();
+  </script>
+</body>
+</html>
