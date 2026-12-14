@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2027 Linux TCP Socket Buffer, FD Limit & Kernel Sysctl Tuner — Laabe Studio</title>
+  <meta name="description" content="100% offline 2027 Linux kernel network tuner computing exact Bandwidth-Delay Product (BDP), tcp_rmem/tcp_wmem buffers, BBR congestion control, somaxconn, file-max, and ulimit -n limits.conf configs.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="2027 Linux TCP Socket Buffer, FD Limit & Kernel Sysctl Tuner — Laabe Studio">
+  <meta property="og:description" content="Compute Linux TCP BDP socket buffers, file-descriptor limits, and ready-to-apply /etc/sysctl.d/99-laabe-net.conf offline.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "2027 Linux TCP Socket Buffer, FD Limit & Kernel Sysctl Tuner",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA;
+      --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .promo-topbar { background: linear-gradient(90deg, rgba(217,167,90,0.22), rgba(20,26,36,0.96) 48%, rgba(74,222,128,0.14)); border-bottom: 1px solid var(--border-gold); padding: 8px 0; font-size: 12.2px; }
+    .promo-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .promo-copy { color: var(--text-primary); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .promo-tag { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; font-weight: 800; font-size: 10.5px; padding: 2px 8px; border-radius: 999px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .promo-links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .promo-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; border: 1px solid var(--border-gold); color: var(--gold-400); background: rgba(217,167,90,0.12); transition: all 0.15s ease; }
+    .promo-btn:hover { background: var(--gold-500); color: #090C11; }
+    .promo-btn.hot { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; }
+    .promo-btn.hot:hover { filter: brightness(1.06); }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.9); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; min-height: 62px; padding: 6px 0; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 15px; font-size: 13.2px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 28px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.96fr 1.04fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select, textarea { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    textarea { resize: vertical; line-height: 1.45; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 16.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.4px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    th { background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 245px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-sm { padding: 4px 9px; font-size: 11px; }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .sub-head { font-size: 12px; font-weight: 700; color: var(--gold-400); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+  </style>
+</head>
+<body>
+  <div class="promo-topbar">
+    <div class="container promo-inner">
+      <div class="promo-copy">
+        <span class="promo-tag">2027 Linux Kernel SRE Pack</span>
+        <span>Harden high-concurrency Linux nodes &amp; eliminate SYN drops in 60 seconds: Grab Product78 Linux TCP &amp; Kernel Sysctl Production Pack ($9 on Gumroad)!</span>
+      </div>
+      <div class="promo-links">
+        <a class="promo-btn hot" href="https://quantong4.gumroad.com/" target="_blank" rel="noopener noreferrer">Product78 Linux Sysctl Pack ($9) &rarr;</a><a class="promo-btn" href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer">Whop SRE CLI Suites</a><a class="promo-btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=tool_443&utm_campaign=tools_suite_v96#products" target="_blank" rel="noopener noreferrer">150 Live Stripe Toolkits</a>
+      </div>
+    </div>
+  </div>
+
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 444 Tools</a>
+        <a href="./tool_433_2027_reverse_proxy_tls13_http3_keepalive_upstream_config_builder.html">Tool 433: Reverse Proxy</a><a href="./tool_442_2027_redis_valkey_keyspace_memory_ttl_eviction_estimator.html">Tool 442: Redis/Valkey</a><a href="https://quantong4.gumroad.com/" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">Product78 ($9) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 443 &middot; 111&times;4 Matrix (v96.0) &middot; Linux TCP BDP · FD Limits · Sysctl</span>
+        <span class="pill pill-privacy">sysctl.d & limits.conf · Offline</span>
+      </div>
+      <h1>2027 Linux TCP Socket Buffer, FD Limit & Kernel Sysctl Tuner</h1>
+      <p>Calculate exact <strong>Bandwidth-Delay Product (BDP)</strong> TCP socket buffer sizes (<code>tcp_rmem</code>, <code>tcp_wmem</code>, <code>rmem_max</code>), <strong>BBR + fq qdisc</strong> settings, <code>somaxconn</code> backlog, ephemeral port range, and safe <code>ulimit -n</code> FD ceilings &mdash; preventing kernel OOM under 100k+ concurrent connections.</p>
+      <div class="privacy-banner">
+        <span><strong>100% Offline Linux Kernel Calculator:</strong> Zero server hostnames, link speeds, or sysctl snapshots leave your browser.</span>
+        <span class="mono" style="color:var(--emerald);font-size:11.5px;">Laabe Studio v96.0 &middot; Tool 443/444</span>
+      </div>
+    </section>
+
+    <div class="sample-strip">
+      <span class="sample-lbl">Load 2027 Server Role:</span>
+      <button type="button" class="chip-btn active" onclick="loadPreset('edge', this)">10G Edge Reverse Proxy (50k Conn)</button><button type="button" class="chip-btn" onclick="loadPreset('api', this)">1G Microservice API (15k Conn)</button><button type="button" class="chip-btn" onclick="loadPreset('wan', this)">25G Cross-Region Data Node (120k Conn)</button>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          <span>NIC Link, RTT Latency, Concurrency &amp; Host RAM Inputs</span>
+          <span class="badge b-pass" id="verdictBadge">BDP TUNED</span>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label class="field-lbl" for="linkGbps">NIC Link Bandwidth (Gbps)</label>
+            <select id="linkGbps" onchange="recalc()">
+              <option value="1">1 Gbps (Standard Cloud VPS)</option>
+              <option value="10" selected>10 Gbps (Production Bare-Metal / C7)</option>
+              <option value="25">25 Gbps (High-Throughput Ingress)</option>
+              <option value="40">40 Gbps (Storage / AI Node)</option>
+              <option value="100">100 Gbps (Core Backbone)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-lbl" for="rttMs">Target P95 Round-Trip Latency (RTT ms)</label>
+            <input type="number" id="rttMs" value="45" min="0.5" max="400" step="1" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="conns">Peak Concurrent TCP Sockets</label>
+            <input type="number" id="conns" value="50000" min="500" max="2000000" step="5000" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="hostRamGb">Available Host RAM (GB)</label>
+            <input type="number" id="hostRamGb" value="32" min="1" max="1024" step="2" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="ccAlgo">TCP Congestion Control</label>
+            <select id="ccAlgo" onchange="recalc()">
+              <option value="bbr" selected>bbr + fq (Recommended WAN/Edge)</option>
+              <option value="cubic">cubic + fq_codel (LAN / Datacenter)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-lbl" for="memCapPct">Max Host RAM Allowed for Sockets (%)</label>
+            <input type="number" id="memCapPct" value="25" min="5" max="60" step="5" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="synRate">Peak New Connections / Sec (SYN Rate)</label>
+            <input type="number" id="synRate" value="8000" min="100" max="500000" step="500" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="procCount">Worker Processes Sharing Host</label>
+            <input type="number" id="procCount" value="8" min="1" max="128" step="1" oninput="recalc()">
+          </div>
+        </div>
+        <div class="sub-head">Key Kernel Parameters vs Default Linux Limits</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Sysctl / Limit Key</th><th>Linux Default</th><th>Tuned 2027 Value</th><th>Impact</th></tr>
+            </thead>
+            <tbody id="sysTbody"></tbody>
+          </table>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-sm" onclick="copySysctl()">Copy 99-laabe-net.conf</button>
+          <button type="button" class="btn btn-sm" onclick="downloadCsv()">Export Sysctl Matrix CSV</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="kpi-grid">
+          <div class="kpi gold">
+            <div class="kpi-lbl">Calculated BDP</div>
+            <div class="kpi-val" id="kBdp">0 MB</div>
+            <div class="kpi-sub" id="kBufMax">rmem/wmem max</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">Peak Socket RAM</div>
+            <div class="kpi-val" id="kSockRam" style="color:var(--sky);">0 GB</div>
+            <div class="kpi-sub" id="kRamShare">0% of host RAM</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">Recommended ulimit -n</div>
+            <div class="kpi-val" id="kNofile" style="color:var(--emerald);">0</div>
+            <div class="kpi-sub" id="kFileMax">fs.file-max target</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">somaxconn Backlog</div>
+            <div class="kpi-val" id="kBacklog" style="color:var(--amber);">0</div>
+            <div class="kpi-sub">Prevents SYN drops</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Single-Flow Throughput Ceiling (Default 212KB vs BDP Tuned) &amp; RAM Budget (SVG)</span>
+            <span class="mono" style="font-size:11px;color:var(--text-muted);" id="svgMeta">Linux Kernel 6.x</span>
+          </div>
+          <div class="svg-wrap" id="chartWrap"></div>
+          <div class="sub-head">Production <code>/etc/sysctl.d/99-laabe-net.conf</code> &amp; <code>limits.conf</code></div>
+          <pre class="code-box" id="sysctlBox"></pre>
+        </div>
+      </div>
+    </div>
+
+    <section class="cta-box">
+      <div>
+        <h2>Deploy Battle-Tested Linux Kernel, BBR & FD Hardening Packs Across Your Fleet</h2>
+        <p>Grab <strong>Product78 Linux TCP Socket Buffer, FD Limit &amp; Kernel Sysctl Production Pack ($9 on Gumroad)</strong> with Ansible/systemd drop-ins, eBPF drop monitors, and rollback scripts.</p>
+      </div>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="https://quantong4.gumroad.com/" target="_blank" rel="noopener noreferrer">Get Product78 Sysctl Pack ($9) &rarr;</a><a class="btn" href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer">Browse Whop SRE Toolkits</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 443 / 444 (111&times;4 Matrix v96.0) &middot; 100% Offline.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 444 Free Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      edge: { linkGbps: 10, rttMs: 45, conns: 50000,  hostRamGb: 32,  ccAlgo: "bbr",   memCapPct: 25, synRate: 8000,  procCount: 8 },
+      api:  { linkGbps: 1,  rttMs: 25, conns: 15000,  hostRamGb: 8,   ccAlgo: "bbr",   memCapPct: 25, synRate: 2500,  procCount: 4 },
+      wan:  { linkGbps: 25, rttMs: 90, conns: 120000, hostRamGb: 128, ccAlgo: "bbr",   memCapPct: 30, synRate: 22000, procCount: 16 }
+    };
+    let lastConf = "";
+    let lastRows = [];
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll(".chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      Object.keys(p).forEach(k => { const el = document.getElementById(k); if (el) el.value = p[k]; });
+      recalc();
+    }
+
+    function recalc() {
+      const gbps = Math.max(0.1, parseFloat(document.getElementById("linkGbps").value) || 10);
+      const rttMs = Math.max(0.2, parseFloat(document.getElementById("rttMs").value) || 45);
+      const conns = Math.max(100, parseInt(document.getElementById("conns").value, 10) || 50000);
+      const hostRamGb = Math.max(1, parseFloat(document.getElementById("hostRamGb").value) || 32);
+      const cc = document.getElementById("ccAlgo").value || "bbr";
+      const memCapPct = Math.min(70, Math.max(5, parseFloat(document.getElementById("memCapPct").value) || 25));
+      const synRate = Math.max(50, parseInt(document.getElementById("synRate").value, 10) || 8000);
+      const procs = Math.max(1, parseInt(document.getElementById("procCount").value, 10) || 8);
+
+      // BDP in bytes = (Gbps * 1e9 / 8) * (rttMs / 1000)
+      const bdpBytes = (gbps * 1e9 / 8) * (rttMs / 1000);
+      const bdpMb = bdpBytes / (1024 * 1024);
+
+      // Clamp rmem_max/wmem_max between 4MB and 128MB, target ~1.5x BDP rounded to power-friendly MB
+      const rawBufMaxMb = Math.min(128, Math.max(4, Math.ceil(bdpMb * 1.5)));
+      const bufMaxBytes = rawBufMaxMb * 1024 * 1024;
+      const defaultBuf = 131072; // 128 KB default per socket
+
+      // Average active socket uses ~2x defaultBuf (rx+tx + sk_buff), capped by host RAM budget
+      const estSockRamGb = (conns * (defaultBuf * 2 + 16384)) / (1024 * 1024 * 1024);
+      const ramSharePct = (estSockRamGb / hostRamGb) * 100;
+
+      const nofile = Math.max(65536, Math.ceil((conns * 2.5) / 1024) * 1024);
+      const fileMax = Math.max(524288, nofile * Math.min(8, Math.max(2, Math.ceil(procs / 2))));
+      const somaxconn = Math.min(65535, Math.max(4096, Math.ceil((synRate * 2) / 1024) * 1024));
+      const qdisc = cc === "bbr" ? "fq" : "fq_codel";
+
+      // Single TCP flow theoretical throughput ceiling: window / RTT
+      const defSingleGbps = Math.min(gbps, (212992 * 8) / (rttMs / 1000) / 1e9);
+      const tunedSingleGbps = Math.min(gbps, (bufMaxBytes * 8) / (rttMs / 1000) / 1e9);
+
+      document.getElementById("kBdp").textContent = bdpMb.toFixed(1) + " MB";
+      document.getElementById("kBufMax").textContent = "rmem_max = " + rawBufMaxMb + " MB";
+      document.getElementById("kSockRam").textContent = estSockRamGb.toFixed(2) + " GB";
+      document.getElementById("kRamShare").textContent = ramSharePct.toFixed(1) + "% of " + hostRamGb + "GB RAM";
+      document.getElementById("kNofile").textContent = nofile.toLocaleString("en-US");
+      document.getElementById("kFileMax").textContent = "file-max " + fileMax.toLocaleString("en-US");
+      document.getElementById("kBacklog").textContent = somaxconn.toLocaleString("en-US");
+
+      const badge = document.getElementById("verdictBadge");
+      if (ramSharePct <= memCapPct) { badge.className = "badge b-pass"; badge.textContent = "SAFE KERNEL BUDGET (" + ramSharePct.toFixed(0) + "% RAM)"; }
+      else { badge.className = "badge b-crit"; badge.textContent = "SOCKET RAM > " + memCapPct + "% CAP"; }
+
+      lastRows = [
+        { k: "net.core.rmem_max / wmem_max", def: "212992 (208KB)", val: bufMaxBytes + " (" + rawBufMaxMb + "MB)", note: "Unlocks " + tunedSingleGbps.toFixed(2) + " Gbps/flow" },
+        { k: "net.ipv4.tcp_rmem", def: "4096 131072 6291456", val: `4096 ${defaultBuf} ${bufMaxBytes}`, note: "Autotuning BDP window" },
+        { k: "net.core.somaxconn", def: "4096", val: String(somaxconn), note: "Handles " + synRate + " SYN/s" },
+        { k: "fs.file-max / ulimit -n", def: "1024 soft", val: fileMax + " / " + nofile, note: "2.5x headroom for " + conns + " sockets" },
+        { k: "net.ipv4.tcp_congestion_control", def: "cubic", val: cc + " + " + qdisc, note: "Lower tail latency on WAN" }
+      ];
+      document.getElementById("sysTbody").innerHTML = lastRows.map(r =>
+        `<tr><td class="mono">${r.k}</td><td class="mono" style="color:var(--text-muted);">${r.def}</td><td class="mono" style="color:var(--emerald);">${r.val}</td><td>${r.note}</td></tr>`
+      ).join("");
+
+      renderSvg(gbps, defSingleGbps, tunedSingleGbps, ramSharePct, memCapPct);
+
+      lastConf = [
+        "# /etc/sysctl.d/99-laabe-net.conf — Apply via: sudo sysctl --system",
+        `net.core.default_qdisc = ${qdisc}`,
+        `net.ipv4.tcp_congestion_control = ${cc}`,
+        `net.core.rmem_max = ${bufMaxBytes}`,
+        `net.core.wmem_max = ${bufMaxBytes}`,
+        `net.ipv4.tcp_rmem = 4096 ${defaultBuf} ${bufMaxBytes}`,
+        `net.ipv4.tcp_wmem = 4096 ${defaultBuf} ${bufMaxBytes}`,
+        `net.core.somaxconn = ${somaxconn}`,
+        `net.ipv4.tcp_max_syn_backlog = ${somaxconn}`,
+        "net.core.netdev_max_backlog = 16384",
+        "net.ipv4.ip_local_port_range = 10240 65535",
+        "net.ipv4.tcp_tw_reuse = 1",
+        "net.ipv4.tcp_slow_start_after_idle = 0",
+        `fs.file-max = ${fileMax}`,
+        "",
+        "# /etc/security/limits.d/99-laabe-nofile.conf",
+        `* soft nofile ${nofile}`,
+        `* hard nofile ${nofile}`
+      ].join("\n");
+      document.getElementById("sysctlBox").textContent = lastConf;
+      document.getElementById("svgMeta").textContent = "BDP " + bdpMb.toFixed(1) + "MB | " + cc.toUpperCase() + " | " + nofile.toLocaleString("en-US") + " FDs";
+    }
+
+    function renderSvg(linkG, defG, tunedG, ramPct, capPct) {
+      const W = 620, H = 204;
+      const wDef = Math.max(6, (defG / linkG) * 410);
+      const wTuned = Math.max(8, (tunedG / linkG) * 410);
+      const wRam = Math.min(410, Math.max(6, (ramPct / 100) * 410));
+      const xCap = 128 + (capPct / 100) * 410;
+      document.getElementById("chartWrap").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-height:210px;">
+        <text x="16" y="18" fill="#F3CF8A" font-size="11" font-weight="700">SINGLE-FLOW TCP THROUGHPUT CEILING VS ${linkG} GBPS NIC &amp; SOCKET RAM</text>
+        <text x="16" y="54" fill="#A6B0C2" font-size="10.5">Default 208KB</text>
+        <rect x="128" y="38" width="410" height="22" rx="4" fill="#131B28"/>
+        <rect x="128" y="38" width="${wDef.toFixed(1)}" height="22" rx="4" fill="#F87171"/>
+        <text x="546" y="53" fill="#F87171" font-size="10.5" font-weight="700">${defG.toFixed(2)} G</text>
+        <text x="16" y="96" fill="#A6B0C2" font-size="10.5">BDP Tuned</text>
+        <rect x="128" y="80" width="410" height="22" rx="4" fill="#131B28"/>
+        <rect x="128" y="80" width="${wTuned.toFixed(1)}" height="22" rx="4" fill="#4ADE80"/>
+        <text x="546" y="95" fill="#4ADE80" font-size="10.5" font-weight="700">${tunedG.toFixed(2)} G</text>
+        <text x="16" y="144" fill="#A6B0C2" font-size="10.5">Socket RAM %</text>
+        <rect x="128" y="128" width="410" height="22" rx="4" fill="#131B28"/>
+        <rect x="128" y="128" width="${wRam.toFixed(1)}" height="22" rx="4" fill="${ramPct <= capPct ? '#60A5FA' : '#F87171'}"/>
+        <line x1="${xCap.toFixed(1)}" y1="122" x2="${xCap.toFixed(1)}" y2="156" stroke="#FBBF24" stroke-width="2" stroke-dasharray="3,2"/>
+        <text x="546" y="143" fill="#60A5FA" font-size="10.5" font-weight="700">${ramPct.toFixed(1)}%</text>
+        <text x="16" y="188" fill="#768298" font-size="9.5">Amber dashed line = configured host socket RAM safety cap (${capPct}%).</text>
+      </svg>`;
+    }
+
+    function copySysctl() { navigator.clipboard.writeText(lastConf).then(() => showToast("Copied 99-laabe-net.conf & limits.conf")); }
+    function downloadCsv() {
+      const h = "parameter,linux_default,tuned_value,impact\n";
+      const b = lastRows.map(r => `"${r.k}","${r.def}","${r.val}","${r.note}"`).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([h + b], { type: "text/csv;charset=utf-8;" }));
+      a.download = "2027_linux_tcp_sysctl_tuning.csv";
+      a.click();
+      showToast("Exported 2027_linux_tcp_sysctl_tuning.csv");
+    }
+    loadPreset("edge", document.querySelector(".chip-btn"));
+  </script>
+</body>
+</html>
