@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2027 3D Print Filament Dryer Electricity & Spools Inventory Tracker — Laabe Studio</title>
+  <meta name="description" content="100% offline 2027 3D printing filament dryer electricity cost, moisture-absorption risk (PLA/PETG/TPU/PA-CF), gross-minus-tare spool weight remaining meters, and reorder alert tracker.">
+  <meta property="og:title" content="2027 3D Print Filament Dryer Electricity & Spools Inventory Tracker — Laabe Studio">
+  <meta property="og:description" content="Track 3D print spool net grams & meters remaining (gross minus empty spool tare), compute filament dryer kWh electricity cost, and prevent wet-filament failed prints offline.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "2027 3D Print Filament Dryer Electricity & Spools Inventory Tracker",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Any (100% Offline Client-Side Browser)",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "description": "100% offline 2027 3D printing filament dryer electricity cost, moisture-absorption risk (PLA/PETG/TPU/PA-CF), gross-minus-tare spool weight remaining meters, and reorder alert tracker.",
+  "creator": {
+    "@type": "Organization",
+    "name": "QuanTong Master Inc (Laabe Studio)",
+    "url": "https://laabe-studio.pages.dev/"
+  }
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA;
+      --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .promo-topbar { background: linear-gradient(90deg, rgba(217,167,90,0.22), rgba(20,26,36,0.96) 48%, rgba(74,222,128,0.14)); border-bottom: 1px solid var(--border-gold); padding: 8px 0; font-size: 12.2px; }
+    .promo-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .promo-copy { color: var(--text-primary); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .promo-tag { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; font-weight: 800; font-size: 10.5px; padding: 2px 8px; border-radius: 999px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .promo-links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .promo-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; border: 1px solid var(--border-gold); color: var(--gold-400); background: rgba(217,167,90,0.12); transition: all 0.15s ease; }
+    .promo-btn:hover { background: var(--gold-500); color: #090C11; }
+    .promo-btn.hot { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; }
+    .promo-btn.hot:hover { filter: brightness(1.06); }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.9); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; gap: 12px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+    .brand-mark { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #1E2532, #0C1018); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-weight: 800; font-size: 13px; }
+    .nav-links { display: flex; align-items: center; gap: 12px; font-size: 12.5px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .hero { padding: 24px 0 14px; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); }
+    .pill-privacy { background: rgba(74, 222, 128, 0.12); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero h1 { font-size: clamp(23px, 3.2vw, 35px); font-weight: 800; letter-spacing: -0.025em; margin-bottom: 8px; }
+    .hero p { color: var(--text-secondary); max-width: 960px; font-size: 14.2px; }
+    .privacy-banner { margin: 12px 0 14px; padding: 10px 14px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.28); font-size: 12.4px; color: #D1FAE5; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .preset-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.03); color: var(--text-secondary); font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.14); }
+    .grid-2 { display: grid; grid-template-columns: 0.96fr 1.04fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select, textarea { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    textarea { resize: vertical; line-height: 1.45; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 16.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.4px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    th { background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 245px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-sm { padding: 4px 9px; font-size: 11px; }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .sub-head { font-size: 12px; font-weight: 700; color: var(--gold-400); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+  
+    .b-med { background: rgba(251, 191, 36, 0.18); color: #FDE68A; border: 1px solid rgba(251, 191, 36, 0.44); }
+    .b-info { background: rgba(96, 165, 250, 0.16); color: #BFDBFE; border: 1px solid rgba(96, 165, 250, 0.42); }
+    .hint-note { font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="promo-topbar">
+    <div class="container promo-inner">
+      <div class="promo-copy">
+        <span class="promo-tag">2027 3D PRINT FARM & CULTS3D / MAKERWORLD</span>
+        <span>Stock your print farm with high-margin parametric STL/3MF organizers & commercial rights: Explore MW227–229, HT04 Print Farm Mega Pack & Cults3D @laabestudio!</span>
+      </div>
+      <div class="promo-links">
+        <a class="promo-btn hot" href="https://cults3d.com/@laabestudio" target="_blank" rel="noopener noreferrer">Cults3D @laabestudio &rarr;</a><a class="promo-btn" href="https://makerworld.com/en/@laabestudio" target="_blank" rel="noopener noreferrer">MakerWorld MW227–229 &rarr;</a><a class="promo-btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=tool_516&utm_campaign=tools_suite_v105_ht04#products" target="_blank" rel="noopener noreferrer">HT04 Print Farm Pack &rarr;</a>
+      </div>
+    </div>
+  </div>
+
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--text-muted);font-weight:500;">/ Free SEO Tools</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 516 Tools</a>
+        <a href="./tool_508_2027_3d_print_etsy_cults3d_profit_margin_shipping_fee_calculator.html">3D Profit Calc (#508)</a><a href="./tool_515_2027_micro_saas_mrr_churn_ltv_cac_valuation_multiple_calculator.html">Micro-SaaS Val (#515)</a><a href="https://cults3d.com/@laabestudio" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">Cults3D @laabestudio &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Tool 516 &middot; 129&times;4 Matrix (v105.0) &middot; 3D Print Farm &amp; Filament Drybox</span>
+        <span class="pill pill-privacy">100% Offline &middot; Zero Telemetry</span>
+      </div>
+      <h1>2027 3D Print Filament Dryer Electricity &amp; Spools Inventory Tracker</h1>
+      <p>Calculate exact filament dryer electricity spend per cycle and per month, diagnose moisture absorption risk for PLA, PETG, ABS, ASA, TPU, and Nylon PA-CF at your room humidity, and track net remaining grams &amp; meters across your entire spool shelf using scale gross weight minus empty-spool tare.</p>
+      <div class="privacy-banner">
+        <span><strong>100% Offline Maker & Print Farm Tracker:</strong> No print-farm inventory ledgers, custom supplier pricing, or production SKU counts ever leave your browser.</span>
+        <span class="mono" style="color:var(--emerald);font-size:11.5px;">Laabe Studio v105.0 &middot; Tool 516/516</span>
+      </div>
+    </section>
+
+    <div class="preset-bar">
+      <button type="button" class="chip-btn active" onclick="loadPreset('ams_studio', this)">Bambu AMS 4-Spool PLA/PETG Studio</button><button type="button" class="chip-btn" onclick="loadPreset('eng_nylon', this)">Engineering PA-CF / TPU Workshop</button><button type="button" class="chip-btn" onclick="loadPreset('etsy_farm', this)">8-Spool Etsy Print Farm Shelf</button><button type="button" class="chip-btn" onclick="loadPreset('humid_alert', this)">75% RH Humid Garage Alert</button>
+    </div>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-title">
+          <span>Filament Dryer Power, Humidity &amp; Spool Scale Inventory</span>
+          <button type="button" class="btn btn-sm" onclick="resetDefaults()">Reset</button>
+        </div>
+        
+        <div class="form-grid">
+          <div>
+            <label class="field-lbl" for="dryerWatts">Filament Dryer Rated Power (W)</label>
+            <input type="number" id="dryerWatts" value="145" min="20" max="1200" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="dutyCycle">Heater Duty Cycle After Warmup (%)</label>
+            <input type="number" id="dutyCycle" value="62" min="20" max="100" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="dryHours">Hours per Drying Cycle (h)</label>
+            <input type="number" id="dryHours" value="6" step="0.5" min="1" max="24" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="cyclesPerMo">Drying Cycles per Month</label>
+            <input type="number" id="cyclesPerMo" value="14" min="1" max="120" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="kwhRate">Electricity Rate ($/kWh)</label>
+            <input type="number" id="kwhRate" value="0.18" step="0.01" min="0.04" max="0.90" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="roomRh">Workshop Ambient Humidity (% RH)</label>
+            <input type="number" id="roomRh" value="52" min="10" max="95" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="reorderGrams">Low-Stock Reorder Threshold (g)</label>
+            <input type="number" id="reorderGrams" value="220" min="50" max="600" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="avgPartGrams">Avg Print Job Weight (g)</label>
+            <input type="number" id="avgPartGrams" value="65" min="5" max="800" oninput="recalc()">
+          </div>
+        </div>
+        <label class="field-lbl" for="spoolLines">Spool Lines: <code>Label, Material(PLA/PETG/ABS/ASA/TPU/PA-CF), GrossWeight_g, EmptySpoolTare_g, CostPerKg_USD</code></label>
+        <textarea id="spoolLines" rows="8" oninput="recalc()"></textarea>
+        <div class="hint-note">1.75mm filament density constants: PLA 1.24, PETG 1.27, ABS 1.04, ASA 1.07, TPU 1.21, PA-CF 1.18 g/cm&sup3;. Empty Bambu/eSUN/Polymaker spools typically weigh 140–250g.</div>
+    
+      </section>
+
+      <section class="card">
+        <div class="card-title">
+          <span>Dryer Energy Cost, Spool Net Weight &amp; Reorder Alerts</span>
+          <span class="mono" id="statusPill" style="font-size:11px;color:var(--gold-400);">READY</span>
+        </div>
+        <div class="kpi-grid" id="kpiGrid"></div>
+        <div class="sub-head">Spool Net Remaining Grams &amp; Reorder Threshold (Inline SVG)</div>
+        <div class="svg-wrap" id="svgWrap"></div>
+        <div class="sub-head">Spool-by-Spool Net Grams, Remaining Meters &amp; Reorder Status</div>
+        <div class="table-wrap" id="tableWrap"></div>
+        <div class="sub-head">3D Print Spool Inventory &amp; Dryer Cost Ledger (CSV)</div>
+        <pre class="code-box" id="exportBox"></pre>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" onclick="copyExport()">Copy Inventory CSV</button>
+          <button type="button" class="btn" onclick="downloadExport('2027_3d_filament_spools_inventory.csv', lastExportText, 'text/csv;charset=utf-8')">Download CSV</button>
+          <button type="button" class="btn" onclick="downloadJson('2027_3d_filament_dryer_inventory.json')">Download JSON Audit</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="cta-box">
+      <div>
+        <h2>Monetize Your Dry Spools with MW227–229, HT04 &amp; Cults3D @laabestudio</h2>
+        <p>Turn every dried kilogram of PLA/PETG/PA-CF into high-margin desk organizers, cable docks, and parametric mounts with commercial print-farm rights via MW227–229, HT04 &amp; Cults3D @laabestudio.</p>
+      </div>
+      <div class="btn-row" style="margin-top:0;">
+        <a class="btn btn-primary" href="https://cults3d.com/@laabestudio" target="_blank" rel="noopener noreferrer">Visit Cults3D @laabestudio &rarr;</a><a class="btn" href="https://makerworld.com/en/@laabestudio" target="_blank" rel="noopener noreferrer">Explore MakerWorld MW227–229 &rarr;</a><a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=tool_516&utm_campaign=tools_suite_v105_ht04#products" target="_blank" rel="noopener noreferrer">HT04 Commercial Pack &rarr;</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; 2026–2027 Laabe Studio (QuanTong Master Inc). 100% Client-Side &middot; Zero Backend &middot; Zero Telemetry.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 516 Free Tools (v105.0)</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">Official Storefront</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast">Copied!</div>
+
+  <script>
+    var lastExportText = '';
+    var lastExportJson = {};
+
+    function $(id) { return document.getElementById(id); }
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function fmtUsd(v) {
+      var n = Number(v) || 0;
+      var sign = n < 0 ? '-' : '';
+      return sign + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
+    function fmtUsd2(v) {
+      var n = Number(v) || 0;
+      var sign = n < 0 ? '-' : '';
+      return sign + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function fmtNum(v, d) {
+      var n = Number(v) || 0;
+      return n.toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+    }
+    function showToast(msg) {
+      var t = $('toast');
+      if (!t) return;
+      t.textContent = msg || 'Done!';
+      t.classList.add('show');
+      setTimeout(function() { t.classList.remove('show'); }, 2200);
+    }
+    function copyExport() {
+      if (!lastExportText) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastExportText).then(function() { showToast('Copied output to clipboard!'); });
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = lastExportText;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Copied output to clipboard!');
+      }
+    }
+    function downloadExport(filename, content, mime) {
+      var blob = new Blob([content || ''], { type: mime || 'text/plain;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function() { URL.revokeObjectURL(url); }, 600);
+      showToast('Downloaded ' + filename);
+    }
+    function downloadJson(filename) {
+      downloadExport(filename, JSON.stringify(lastExportJson, null, 2), 'application/json;charset=utf-8');
+    }
+    function setActiveChip(btn) {
+      document.querySelectorAll('.preset-bar .chip-btn').forEach(function(b) { b.classList.remove('active'); });
+      if (btn) btn.classList.add('active');
+    }
+
+    var DENSITY = { 'PLA': 1.24, 'PETG': 1.27, 'ABS': 1.04, 'ASA': 1.07, 'TPU': 1.21, 'PA-CF': 1.18 };
+    var DRY_SPEC = { 'PLA': '50C / 4-6h', 'PETG': '65C / 6h', 'ABS': '70C / 6h', 'ASA': '70C / 6h', 'TPU': '55C / 6-8h', 'PA-CF': '80C / 8-12h' };
+    var HYGRO = { 'PLA': 1, 'ABS': 1.4, 'ASA': 1.4, 'PETG': 2.0, 'TPU': 2.4, 'PA-CF': 3.2 };
+
+    var PRESETS = {
+      ams_studio: {
+        dryerWatts: 145, dutyCycle: 62, dryHours: 6, cyclesPerMo: 12, kwhRate: 0.18, roomRh: 48, reorderGrams: 220, avgPartGrams: 65,
+        lines: [
+          'Matte Charcoal #1, PLA, 940, 250, 19.99',
+          'Gold Silk Accent, PLA, 410, 210, 24.99',
+          'Clear Functional, PETG, 780, 250, 22.99',
+          'Translucent Gray, PETG, 360, 220, 22.99'
+        ].join('\n')
+      },
+      eng_nylon: {
+        dryerWatts: 320, dutyCycle: 72, dryHours: 10, cyclesPerMo: 18, kwhRate: 0.22, roomRh: 55, reorderGrams: 250, avgPartGrams: 95,
+        lines: [
+          'Carbon Mounts, PA-CF, 690, 240, 68.00',
+          'Shock Bumpers 95A, TPU, 520, 200, 34.00',
+          'Outdoor Bracket, ASA, 840, 230, 29.00',
+          'High-Temp Duct, ABS, 390, 210, 24.00'
+        ].join('\n')
+      },
+      etsy_farm: {
+        dryerWatts: 350, dutyCycle: 68, dryHours: 6, cyclesPerMo: 28, kwhRate: 0.16, roomRh: 50, reorderGrams: 250, avgPartGrams: 75,
+        lines: [
+          'Desk Tray Black A, PLA, 1080, 250, 15.50',
+          'Desk Tray Black B, PLA, 420, 250, 15.50',
+          'Warm Ivory Base, PLA, 860, 240, 16.99',
+          'Cable Clip Smoke, PETG, 620, 230, 19.50',
+          'Router Mount White, PETG, 390, 230, 19.50',
+          'Grip Feet 95A, TPU, 480, 200, 31.00',
+          'Drawer Divider Slate, PLA, 950, 250, 16.50',
+          'Logo Badge Gold, PLA, 345, 210, 23.00'
+        ].join('\n')
+      },
+      humid_alert: {
+        dryerWatts: 180, dutyCycle: 75, dryHours: 8, cyclesPerMo: 24, kwhRate: 0.29, roomRh: 76, reorderGrams: 200, avgPartGrams: 60,
+        lines: [
+          'Open Rack PETG, PETG, 720, 230, 23.00',
+          'Unsealed Nylon, PA-CF, 580, 240, 72.00',
+          'Flexible Gasket, TPU, 380, 200, 35.00',
+          'Draft Prototypes, PLA, 610, 220, 18.00'
+        ].join('\n')
+      }
+    };
+    function loadPreset(key, btn) {
+      var p = PRESETS[key] || PRESETS.ams_studio;
+      $('dryerWatts').value = p.dryerWatts;
+      $('dutyCycle').value = p.dutyCycle;
+      $('dryHours').value = p.dryHours;
+      $('cyclesPerMo').value = p.cyclesPerMo;
+      $('kwhRate').value = p.kwhRate;
+      $('roomRh').value = p.roomRh;
+      $('reorderGrams').value = p.reorderGrams;
+      $('avgPartGrams').value = p.avgPartGrams;
+      $('spoolLines').value = p.lines;
+      setActiveChip(btn);
+      recalc();
+    }
+    function resetDefaults() { loadPreset('ams_studio', document.querySelector('.preset-bar .chip-btn')); }
+    function recalc() {
+      var watts = Math.max(10, parseFloat($('dryerWatts').value) || 145);
+      var duty = Math.min(1, Math.max(0.1, (parseFloat($('dutyCycle').value) || 62) / 100));
+      var hrs = Math.max(0.5, parseFloat($('dryHours').value) || 6);
+      var cycles = Math.max(1, parseInt($('cyclesPerMo').value, 10) || 12);
+      var rate = Math.max(0.01, parseFloat($('kwhRate').value) || 0.18);
+      var rh = Math.min(99, Math.max(5, parseFloat($('roomRh').value) || 50));
+      var reorderG = Math.max(20, parseFloat($('reorderGrams').value) || 220);
+      var partG = Math.max(5, parseFloat($('avgPartGrams').value) || 65);
+
+      var kwhPerCycle = (watts * duty * hrs) / 1000;
+      var costPerCycle = kwhPerCycle * rate;
+      var monthlyDryCost = costPerCycle * cycles;
+
+      var spools = [];
+      ($('spoolLines').value || '').split(/\r?\n/).forEach(function(line) {
+        var s = line.trim();
+        if (!s || s.indexOf('#') === 0) return;
+        var p = s.split(',').map(function(x) { return x.trim(); });
+        if (p.length < 4) return;
+        var mat = (p[1] || 'PLA').toUpperCase();
+        var dens = DENSITY[mat] || 1.24;
+        var gross = Math.max(0, parseFloat(p[2]) || 0);
+        var tare = Math.max(0, parseFloat(p[3]) || 220);
+        var priceKg = Math.max(1, parseFloat(p[4]) || 20);
+        var netG = Math.max(0, gross - tare);
+        // 1.75mm cross-section area = pi * (0.0875cm)^2 = 0.024053 cm^2; 1m = 2.4053 cm^3
+        var meters = netG / (dens * 2.4053);
+        var valUsd = (netG / 1000) * priceKg;
+        var jobsLeft = Math.floor(netG / partG);
+        var low = netG <= reorderG;
+        var riskScore = (rh / 50) * (HYGRO[mat] || 1.2);
+        var risk = riskScore >= 2.2 ? 'HIGH' : (riskScore >= 1.3 ? 'MED' : 'LOW');
+        spools.push({ label: p[0], mat: mat, gross: gross, tare: tare, netG: netG, meters: meters, priceKg: priceKg, valUsd: valUsd, jobsLeft: jobsLeft, low: low, risk: risk, drySpec: DRY_SPEC[mat] || '55C / 6h' });
+      });
+
+      var totNetG = spools.reduce(function(a, b) { return a + b.netG; }, 0);
+      var totVal = spools.reduce(function(a, b) { return a + b.valUsd; }, 0);
+      var lowCount = spools.filter(function(x) { return x.low; }).length;
+      var highRiskCount = spools.filter(function(x) { return x.risk === 'HIGH'; }).length;
+
+      $('statusPill').textContent = (highRiskCount > 0 ? (highRiskCount + ' MOISTURE ALERT') : (lowCount > 0 ? (lowCount + ' LOW SPOOLS') : 'SHELF HEALTHY'));
+      $('statusPill').style.color = highRiskCount > 0 ? 'var(--rose)' : (lowCount > 0 ? 'var(--amber)' : 'var(--emerald)');
+
+      $('kpiGrid').innerHTML =
+        '<div class="kpi gold"><div class="kpi-lbl">Dryer Power Cost</div><div class="kpi-val">' + fmtUsd2(costPerCycle) + '/cyc</div><div class="kpi-sub">' + fmtUsd2(monthlyDryCost) + '/mo (' + (kwhPerCycle * cycles).toFixed(1) + ' kWh)</div></div>' +
+        '<div class="kpi"><div class="kpi-lbl">Total Net Filament</div><div class="kpi-val" style="color:var(--sky);">' + (totNetG / 1000).toFixed(2) + ' kg</div><div class="kpi-sub">' + spools.length + ' spools &middot; ' + Math.floor(totNetG / partG) + ' avg parts</div></div>' +
+        '<div class="kpi"><div class="kpi-lbl">Inventory Value</div><div class="kpi-val" style="color:var(--emerald);">' + fmtUsd2(totVal) + '</div><div class="kpi-sub">' + lowCount + ' below ' + reorderG + 'g reorder</div></div>' +
+        '<div class="kpi"><div class="kpi-lbl">Ambient RH Risk</div><div class="kpi-val" style="color:' + (rh >= 60 ? 'var(--rose)' : 'var(--gold-400)') + ';">' + rh + '% RH</div><div class="kpi-sub">' + highRiskCount + ' hygroscopic spool(s)</div></div>';
+
+      // SVG Horizontal Bar Chart of remaining grams per spool with reorder line
+      var rowH = 26, padT = 26, H = padT + Math.max(1, spools.length) * rowH + 22;
+      var maxG = Math.max(1000, reorderG * 2);
+      var threshX = 172 + (reorderG / maxG) * 340;
+      var svg = '<svg viewBox="0 0 620 ' + H + '" width="100%" height="' + H + '" role="img" aria-label="3D Spools Remaining Grams">' +
+        '<text x="10" y="16" fill="#A6B0C2" font-size="10.5" font-family="ui-monospace,monospace">NET REMAINING FILAMENT (GRAMS) — DASHED LINE = REORDER AT ' + reorderG + 'g</text>';
+      spools.forEach(function(sp, i) {
+        var y = padT + i * rowH;
+        var w = Math.min(340, Math.max(4, (sp.netG / maxG) * 340));
+        var col = sp.low ? '#F87171' : (sp.risk === 'HIGH' ? '#FBBF24' : '#4ADE80');
+        svg += '<text x="10" y="' + (y + 15) + '" fill="#F5F7FA" font-size="10.5" font-family="ui-monospace,monospace">' + esc(sp.label.slice(0, 18)) + ' (' + esc(sp.mat) + ')</text>' +
+          '<rect x="172" y="' + (y + 4) + '" width="340" height="14" rx="4" fill="#18202D"/>' +
+          '<rect x="172" y="' + (y + 4) + '" width="' + w.toFixed(1) + '" height="14" rx="4" fill="' + col + '"/>' +
+          '<text x="520" y="' + (y + 15) + '" fill="' + col + '" font-size="10.5" font-weight="700" font-family="ui-monospace,monospace">' + Math.round(sp.netG) + 'g · ' + Math.round(sp.meters) + 'm</text>';
+      });
+      svg += '<line x1="' + threshX.toFixed(1) + '" y1="22" x2="' + threshX.toFixed(1) + '" y2="' + (H - 14) + '" stroke="#F87171" stroke-width="1.5" stroke-dasharray="4 3"/>' +
+        '</svg>';
+      $('svgWrap').innerHTML = svg;
+
+      var th = '<table><thead><tr><th>Spool</th><th>Mat &amp; Dry Temp</th><th>Net g / Meters</th><th>Jobs Left</th><th>Value</th><th>Status</th></tr></thead><tbody>';
+      spools.forEach(function(sp) {
+        var bCls = sp.low ? 'b-crit' : (sp.risk === 'HIGH' ? 'b-high' : 'b-pass');
+        var st = sp.low ? 'REORDER' : (sp.risk === 'HIGH' ? 'DRY NOW' : 'READY');
+        th += '<tr><td><strong>' + esc(sp.label) + '</strong></td><td class="mono">' + esc(sp.mat) + ' (' + esc(sp.drySpec) + ')</td><td class="mono">' + Math.round(sp.netG) + 'g / ' + Math.round(sp.meters) + 'm</td><td class="mono">' + sp.jobsLeft + '</td><td class="mono">' + fmtUsd2(sp.valUsd) + '</td><td><span class="badge ' + bCls + '">' + st + '</span></td></tr>';
+      });
+      th += '</tbody></table>';
+      $('tableWrap').innerHTML = th;
+
+      var csv = 'SpoolLabel,Material,GrossGrams,TareGrams,NetGrams,RemainingMeters,EstJobsLeft,ValueUSD,MoistureRisk,ReorderAlert,DrySpec\n' +
+        spools.map(function(sp) {
+          return ['"' + sp.label.replace(/"/g, '""') + '"', sp.mat, sp.gross, sp.tare, Math.round(sp.netG), Math.round(sp.meters), sp.jobsLeft, sp.valUsd.toFixed(2), sp.risk, sp.low ? 'YES' : 'NO', '"' + sp.drySpec + '"'].join(',');
+        }).join('\n');
+      lastExportText = csv;
+      lastExportJson = { dryer: { watts: watts, dutyCyclePct: Math.round(duty * 100), hoursPerCycle: hrs, kwhPerCycle: Number(kwhPerCycle.toFixed(3)), costPerCycleUsd: Number(costPerCycle.toFixed(3)), monthlyCostUsd: Number(monthlyDryCost.toFixed(2)), ambientRhPct: rh }, inventorySummary: { spoolCount: spools.length, totalNetGrams: Math.round(totNetG), totalValueUsd: Number(totVal.toFixed(2)), lowStockCount: lowCount, highMoistureRiskCount: highRiskCount }, spools: spools };
+      $('exportBox').textContent = csv;
+    }
+    loadPreset('ams_studio', document.querySelector('.preset-bar .chip-btn'));
+    
+  </script>
+</body>
+</html>
