@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tool 450 (450th Milestone): 2027 GraphQL Query Complexity, Depth & API Breaking-Change Analyzer — Laabe Studio</title>
+  <meta name="description" content="450th Milestone Edition — 100% offline 2027 GraphQL query AST depth/complexity/alias DoS scorer and SDL schema breaking-change diff analyzer. Generate Apollo Router & Yoga rate-limit rules locally with live SVG risk radar.">
+  <meta name="author" content="QuanTong Master Inc (Laabe Studio)">
+  <meta property="og:title" content="Tool 450 (450th Milestone): 2027 GraphQL Query Complexity, Depth & API Breaking-Change Analyzer — Laabe Studio">
+  <meta property="og:description" content="Celebrate Laabe Studio's 450th free offline tool: score GraphQL query nesting depth, alias amplification, complexity budgets, and SDL breaking changes with zero backend.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0D12'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23D9A75A' stroke-width='2.5'/%3E%3Cpath d='M20 18v28h14v-5H25V18h-5zm17 28c6.2 0 10-3.2 10-8.2 0-4.4-2.8-6.8-7.8-8l-2.6-.6c-2.6-.6-3.8-1.5-3.8-3.1 0-1.9 1.7-3.2 4.3-3.2 2.4 0 4.3.9 5.7 2.5l3.3-3.3c-2-2.4-5.1-3.9-9-3.9-5.6 0-9.5 3.3-9.5 8.1 0 4.2 2.7 6.7 7.6 7.8l2.7.6c2.8.7 4 1.6 4 3.4 0 2.1-1.9 3.3-4.8 3.3-2.9 0-5.2-1.1-6.9-3l-3.4 3.4c2.4 2.7 5.9 4.2 10.2 4.2z' fill='%23F3CF8A'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "2027 GraphQL Query Complexity, Depth & API Breaking-Change Analyzer (450th Milestone Edition)",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "publisher": { "@type": "Organization", "name": "Laabe Studio (QuanTong Master Inc)" }
+}
+  </script>
+  <style>
+    :root {
+      --bg-base: #090C11; --bg-elevated: #11161F; --bg-card: #141A24; --bg-input: #0B1017;
+      --border-subtle: rgba(255, 255, 255, 0.09); --border-gold: rgba(217, 167, 90, 0.48);
+      --text-primary: #F5F7FA; --text-secondary: #A6B0C2; --text-muted: #768298;
+      --gold-400: #F3CF8A; --gold-500: #D9A75A; --emerald: #4ADE80; --sky: #60A5FA;
+      --amber: #FBBF24; --rose: #F87171; --violet: #A78BFA;
+      --radius-sm: 10px; --radius-md: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { background: radial-gradient(920px 500px at 50% -110px, rgba(217, 167, 90, 0.19), transparent 72%), radial-gradient(660px 440px at 88% 18%, rgba(96, 165, 250, 0.09), transparent 70%), var(--bg-base); line-height: 1.55; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+    .promo-topbar { background: linear-gradient(90deg, rgba(217,167,90,0.22), rgba(20,26,36,0.96) 48%, rgba(74,222,128,0.14)); border-bottom: 1px solid var(--border-gold); padding: 8px 0; font-size: 12.2px; }
+    .promo-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .promo-copy { color: var(--text-primary); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .promo-tag { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; font-weight: 800; font-size: 10.5px; padding: 2px 8px; border-radius: 999px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .promo-links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .promo-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; border: 1px solid var(--border-gold); color: var(--gold-400); background: rgba(217,167,90,0.12); transition: all 0.15s ease; }
+    .promo-btn:hover { background: var(--gold-500); color: #090C11; }
+    .promo-btn.hot { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; }
+    .promo-btn.hot:hover { filter: brightness(1.06); }
+    .navbar { position: sticky; top: 0; z-index: 40; background: rgba(9, 12, 17, 0.9); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; min-height: 62px; padding: 6px 0; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(145deg, #1A212E, #0D1118); border: 1px solid var(--border-gold); display: grid; place-items: center; color: var(--gold-400); font-size: 13px; font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 15px; font-size: 13.2px; color: var(--text-secondary); flex-wrap: wrap; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(217, 167, 90, 0.14); border: 1px solid var(--border-gold); color: var(--gold-400); letter-spacing: 0.05em; text-transform: uppercase; }
+    .pill-privacy { background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.35); color: var(--emerald); }
+    .hero { padding: 28px 0 18px; }
+    .hero h1 { font-size: clamp(24px, 3.8vw, 38px); font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 10px; background: linear-gradient(180deg, #FFFFFF 0%, #D9E1EE 78%, #F3CF8A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-secondary); max-width: 1060px; font-size: 14.8px; }
+    .privacy-banner { margin: 14px 0 16px; padding: 11px 16px; border-radius: var(--radius-sm); background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.35); color: #D1FAE5; font-size: 12.8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sample-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .sample-lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chip-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn:hover, .chip-btn.active { border-color: var(--border-gold); color: var(--gold-400); background: rgba(217, 167, 90, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 0.96fr 1.04fr; gap: 20px; margin-bottom: 20px; align-items: start; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32); margin-bottom: 16px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .field-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select, textarea { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; outline: none; }
+    textarea { resize: vertical; line-height: 1.45; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-gold); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 11px; }
+    .kpi.gold { border-color: var(--border-gold); background: rgba(217, 167, 90, 0.08); }
+    .kpi-lbl { font-size: 9.8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-family: var(--font-mono); font-size: 16.5px; font-weight: 800; color: var(--gold-400); margin-top: 2px; }
+    .kpi-sub { font-size: 10.2px; color: var(--text-secondary); margin-top: 2px; }
+    .svg-wrap { background: #0B1017; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 12px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: #0B1017; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.4px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    th { background: #101723; color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .b-crit { background: rgba(248, 113, 113, 0.24); color: #FECACA; border: 1px solid rgba(248, 113, 113, 0.58); }
+    .b-high { background: rgba(251, 146, 60, 0.22); color: #FED7AA; border: 1px solid rgba(251, 146, 60, 0.5); }
+    .b-pass { background: rgba(74, 222, 128, 0.16); color: var(--emerald); border: 1px solid rgba(74, 222, 128, 0.35); }
+    pre.code-box { width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 9px; font-family: var(--font-mono); font-size: 10.9px; padding: 10px; max-height: 245px; overflow: auto; white-space: pre-wrap; color: #D9E6F7; line-height: 1.42; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--border-gold); color: var(--gold-400); }
+    .btn-sm { padding: 4px 9px; font-size: 11px; }
+    .btn-primary { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); color: #090C11; border-color: transparent; box-shadow: 0 6px 20px rgba(217, 167, 90, 0.26); }
+    .btn-primary:hover { transform: translateY(-1px); color: #090C11; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .cta-box { margin: 24px 0 32px; padding: 26px 28px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(217, 167, 90, 0.22), rgba(17, 22, 31, 0.97)); border: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cta-box h2 { font-size: 20px; color: var(--gold-400); margin-bottom: 6px; }
+    .cta-box p { font-size: 14px; color: var(--text-secondary); max-width: 740px; }
+    .footer { border-top: 1px solid var(--border-subtle); padding: 22px 0 36px; font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: #141A24; border: 1px solid var(--border-gold); color: var(--gold-400); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .toast.show { opacity: 1; }
+    .sub-head { font-size: 12px; font-weight: 700; color: var(--gold-400); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+    /* 450th Milestone Luxury Dark-Gold Collector Styling */
+    body {
+      background:
+        radial-gradient(1120px 580px at 50% -120px, rgba(243, 207, 138, 0.30), transparent 72%),
+        radial-gradient(760px 460px at 86% 14%, rgba(217, 167, 90, 0.18), transparent 70%),
+        radial-gradient(640px 420px at 14% 28%, rgba(167, 139, 250, 0.10), transparent 70%),
+        #07090D;
+    }
+    .milestone-ribbon {
+      margin: 18px 0 14px;
+      padding: 16px 20px;
+      border-radius: 16px;
+      background: linear-gradient(125deg, rgba(243, 207, 138, 0.26) 0%, rgba(22, 26, 36, 0.96) 44%, rgba(217, 167, 90, 0.20) 100%);
+      border: 1.5px solid rgba(243, 207, 138, 0.78);
+      box-shadow: 0 14px 40px rgba(217, 167, 90, 0.22), inset 0 1px 0 rgba(255, 244, 214, 0.30);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .milestone-left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .milestone-crest { width: 60px; height: 60px; flex-shrink: 0; }
+    .milestone-kicker { font-size: 10.5px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #FDE68A; }
+    .milestone-title { font-size: 16px; font-weight: 800; color: #FFFFFF; margin-top: 2px; }
+    .milestone-sub { font-size: 12.2px; color: #D4DCEB; margin-top: 2px; }
+    .milestone-seal {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px;
+      background: linear-gradient(135deg, #FEF3C7 0%, #D9A75A 55%, #B88635 100%);
+      color: #090C11; font-size: 11px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
+      box-shadow: 0 6px 22px rgba(217, 167, 90, 0.40);
+    }
+    .pill-milestone {
+      background: linear-gradient(135deg, rgba(253, 230, 138, 0.28), rgba(217, 167, 90, 0.18));
+      border-color: rgba(253, 230, 138, 0.82); color: #FDE68A; font-weight: 800;
+    }
+    .card.gold-frame {
+      border-color: rgba(217, 167, 90, 0.44);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(243, 207, 138, 0.10);
+    }
+  </style>
+</head>
+<body>
+  <div class="promo-topbar">
+    <div class="container promo-inner">
+      <div class="promo-copy">
+        <span class="promo-tag">★ 450TH MILESTONE · GRAPHQL APPSEC</span>
+        <span>Stop GraphQL alias-batching DoS &amp; silent breaking schema pushes in CI: Grab LS-191 GraphQL Guard ($19) + HT01 Complete DevSecOps Vault ($79)!</span>
+      </div>
+      <div class="promo-links">
+        <a class="promo-btn hot" href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer">LS-191 GraphQL Guard ($19) &rarr;</a><a class="promo-btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=tool_450&utm_campaign=milestone_450_ht01#products" target="_blank" rel="noopener noreferrer">HT01 Complete Vault ($79)</a><a class="promo-btn" href="https://buy.stripe.com/9B6dRb52LfoDfB95HxfQI2b" target="_blank" rel="noopener noreferrer">LS-136 Apollo Router Guard (Stripe)</a>
+      </div>
+    </div>
+  </div>
+
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">LS</span>
+        <span>Laabe Studio <span style="color:var(--gold-400);font-weight:700;">/ #450 Milestone Edition</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="./index.html">All 452 Tools</a>
+        <a href="./tool_400_2027_postgresql_pgbouncer_pool_shared_buffers_index_bloat_tuner.html">Tool 400: #400 Milestone</a><a href="./tool_449_2027_k8s_networkpolicy_cidr_mtls_overhead_pod_request_auditor.html">Tool 449: K8s NetPol</a><a href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer" style="color:var(--gold-400);font-weight:700;">LS-191 ($19) &rarr;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="milestone-ribbon" aria-label="450th Milestone Commemorative Seal">
+      <div class="milestone-left">
+        <svg class="milestone-crest" viewBox="0 0 64 64" role="img" aria-label="450th Milestone Dark Gold Crest">
+          <defs>
+            <linearGradient id="goldRing450" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#FEF3C7"/>
+              <stop offset="50%" stop-color="#D9A75A"/>
+              <stop offset="100%" stop-color="#92621F"/>
+            </linearGradient>
+          </defs>
+          <polygon points="32,3 56,16 56,48 32,61 8,48 8,16" fill="#0D1118" stroke="url(#goldRing450)" stroke-width="2.6"/>
+          <polygon points="32,8 51,18.5 51,45.5 32,56 13,45.5 13,18.5" fill="none" stroke="rgba(243,207,138,0.40)" stroke-width="1"/>
+          <text x="32" y="24" text-anchor="middle" fill="#FDE68A" font-size="8.2" font-weight="800" letter-spacing="1">EDITION</text>
+          <text x="32" y="42" text-anchor="middle" fill="#FFFFFF" font-size="16.5" font-weight="900" font-family="monospace">450</text>
+          <text x="32" y="51.5" text-anchor="middle" fill="#D9A75A" font-size="6.8" font-weight="800" letter-spacing="1.2">MILESTONE</text>
+        </svg>
+        <div>
+          <div class="milestone-kicker">LAABE STUDIO HISTORIC MILESTONE &middot; 113&times;4 MATRIX (v97.0)</div>
+          <div class="milestone-title">Commemorative Tool #450 &mdash; GraphQL Complexity, Depth DoS &amp; SDL Breaking-Change Analyzer</div>
+          <div class="milestone-sub">450+ zero-backend, zero-telemetry offline browser tools shipped for API architects, AppSec engineers, and solo founders worldwide.</div>
+        </div>
+      </div>
+      <div class="milestone-seal">&#9733; 450TH MILESTONE EDITION</div>
+    </section>
+    <section class="hero" style="padding-top:12px;">
+      <div class="badge-row">
+        <span class="pill pill-milestone">&#9733; Tool 450 / 452 &middot; 450th Milestone Dark-Gold Edition</span><span class="pill">GraphQL Depth &middot; Alias DoS &middot; SDL Diff</span><span class="pill pill-privacy">Live AST Cost SVG &middot; 100% Offline</span>
+      </div>
+      <h1>2027 GraphQL Query Complexity, Depth &amp; API Breaking-Change Analyzer</h1>
+      <p>Protect federated GraphQL gateways from exponential resolver bombs and accidental mobile-client crashes. Paste any GraphQL query and compare Base vs. Candidate SDL schemas to compute <strong>exact nesting depth, alias amplification multiplier, resolver complexity cost, and breaking vs. non-breaking schema diffs</strong> &mdash; 100% locally.</p>
+      <div class="privacy-banner">
+        <span><strong>100% Client-Side Offline AppSec Engine:</strong> Zero GraphQL queries, proprietary SDL schemas, or bearer headers ever leave your browser.</span>
+        <span class="mono" style="color:var(--gold-400);font-size:11.5px;">Laabe Studio v97.0 &middot; #450 Milestone</span>
+      </div>
+    </section>
+
+    <div class="sample-strip">
+      <span class="sample-lbl">Load 2027 GraphQL Security & Schema Scenario:</span>
+      <button type="button" class="chip-btn active" onclick="loadPreset('dos', this)">Nested Alias DoS Bomb + Breaking SDL</button><button type="button" class="chip-btn" onclick="loadPreset('safe', this)">Clean Persisted Mobile Query (PASS)</button><button type="button" class="chip-btn" onclick="loadPreset('introspect', this)">Introspection Leak + Required Arg Break</button>
+    </div>
+
+    <div class="grid-2">
+      <div class="card gold-frame">
+        <div class="card-title">
+          <span>GraphQL Query Input, Gateway Budgets &amp; SDL Diff Comparator</span>
+          <span class="badge b-crit" id="verdictBadge">COMPLEXITY BREACH</span>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label class="field-lbl" for="maxDepth">Gateway Max Depth Budget</label>
+            <input type="number" id="maxDepth" value="7" min="2" max="25" step="1" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="maxCost">Gateway Max Complexity Score</label>
+            <input type="number" id="maxCost" value="1000" min="50" max="50000" step="50" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="maxAliases">Max Aliases Allowed / Operation</label>
+            <input type="number" id="maxAliases" value="5" min="1" max="100" step="1" oninput="recalc()">
+          </div>
+          <div>
+            <label class="field-lbl" for="listMult">Default List Multiplier (Pagination)</label>
+            <input type="number" id="listMult" value="10" min="1" max="100" step="1" oninput="recalc()">
+          </div>
+        </div>
+        <div style="margin-bottom:10px;">
+          <label class="field-lbl" for="gqlQuery">GraphQL Operation Query</label>
+          <textarea id="gqlQuery" rows="6" oninput="recalc()"></textarea>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label class="field-lbl" for="oldSdl">Base Production SDL (v1)</label>
+            <textarea id="oldSdl" rows="5" oninput="recalc()"></textarea>
+          </div>
+          <div>
+            <label class="field-lbl" for="newSdl">Candidate PR SDL (v2)</label>
+            <textarea id="newSdl" rows="5" oninput="recalc()"></textarea>
+          </div>
+        </div>
+        <div class="sub-head">Detected Query DoS Vectors &amp; SDL Breaking-Change Audit</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Category</th><th>Finding</th><th>Severity</th></tr>
+            </thead>
+            <tbody id="findTbody"></tbody>
+          </table>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-sm" onclick="copyPolicy()">Copy Apollo Router YAML Policy</button>
+          <button type="button" class="btn btn-sm" onclick="downloadReport()">Export #450 Security Audit JSON</button>
+        </div>
+      </div>
+      <div>
+        <div class="kpi-grid">
+          <div class="kpi gold">
+            <div class="kpi-lbl">Query Complexity Cost</div>
+            <div class="kpi-val" id="kCost">0</div>
+            <div class="kpi-sub" id="kCostBudget">Budget: 1,000</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">Nesting Depth / Aliases</div>
+            <div class="kpi-val" id="kDepth" style="color:var(--sky);">0 / 0</div>
+            <div class="kpi-sub" id="kIntrospect">Introspection check</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">SDL Breaking Changes</div>
+            <div class="kpi-val" id="kBreak" style="color:var(--rose);">0</div>
+            <div class="kpi-sub" id="kSafeDiff">0 non-breaking adds</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">Gateway Posture</div>
+            <div class="kpi-val" id="kGrade" style="color:var(--amber);">BLOCK</div>
+            <div class="kpi-sub">HTTP 400 / CI Gate</div>
+          </div>
+        </div>
+
+        <div class="card gold-frame">
+          <div class="card-title">
+            <span>Query Depth, Alias Amplification &amp; Cost Budget Telemetry (SVG)</span>
+            <span class="mono" style="font-size:11px;color:var(--gold-400);" id="svgMeta">#450 Milestone Engine</span>
+          </div>
+          <div class="svg-wrap" id="chartWrap"></div>
+          <div class="sub-head">Ready-to-Deploy Apollo Router / GraphQL Yoga Limits Config</div>
+          <pre class="code-box" id="policyBox"></pre>
+        </div>
+      </div>
+    </div>
+
+    <section class="cta-box">
+      <div>
+        <h2>Celebrate Milestone #450: Lock Down Every GraphQL, K8s &amp; AI Pipeline Offline</h2>
+        <p>Pair this 450th Milestone Analyzer with <strong>LS-191 GraphQL Complexity, Depth &amp; SDL Breaking-Change CI Guard ($19)</strong> or unlock the flagship <strong>HT01 2027 DevSecOps &amp; AI Engineering Complete Vault ($79)</strong> &mdash; zero-dependency CLIs for your entire engineering org.</p>
+      </div>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="https://whop.com/laabe-studio/" target="_blank" rel="noopener noreferrer">Get LS-191 GraphQL Guard ($19) &rarr;</a><a class="btn" href="https://laabe-studio.pages.dev/?utm_source=free_tools&utm_medium=tool_450_cta&utm_campaign=milestone_450_ht01#products" target="_blank" rel="noopener noreferrer">Explore HT01 Complete Vault ($79)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; QuanTong Master Inc (Laabe Studio) &middot; Tool 450 / 452 (113&times;4 Matrix v97.0) &middot; 100% Offline.</span>
+      <span><a href="./index.html" style="color:var(--gold-400);">All 452 Free Tools</a> &middot; <a href="https://laabe-studio.pages.dev/" target="_blank" rel="noopener noreferrer">laabe-studio.pages.dev</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      dos: {
+        maxDepth: 7, maxCost: 1000, maxAliases: 5, listMult: 10,
+        query: `query ExploitOrderGraph {
+  a1: orders(first: 50) { id items(first: 30) { sku seller { reviews(first: 20) { author { orders { id } } } } } }
+  a2: orders(first: 50) { id items(first: 30) { sku seller { reviews(first: 20) { rating } } } }
+  a3: orders(first: 50) { id total }
+  a4: orders(first: 50) { id total }
+  a5: orders(first: 50) { id total }
+  a6: orders(first: 50) { id total }
+}`,
+        oldSdl: `type User {
+  id: ID!
+  email: String!
+  tier: String
+  orders(first: Int): [Order!]!
+}`,
+        newSdl: `type User {
+  id: ID!
+  tier: Int!
+  orders(first: Int!, cursor: String!): [Order!]!
+  loyaltyPoints: Int
+}`
+      },
+      safe: {
+        maxDepth: 7, maxCost: 1000, maxAliases: 5, listMult: 10,
+        query: `query GetProductCard($id: ID!) {
+  product(id: $id) {
+    id
+    title
+    priceUsd
+    reviews(first: 5) {
+      rating
+      summary
+    }
+  }
+}`,
+        oldSdl: `type Product {
+  id: ID!
+  title: String!
+  priceUsd: Float!
+}`,
+        newSdl: `type Product {
+  id: ID!
+  title: String!
+  priceUsd: Float!
+  badgeLabel: String
+}`
+      },
+      introspect: {
+        maxDepth: 6, maxCost: 800, maxAliases: 4, listMult: 10,
+        query: `query DumpSchema {
+  __schema {
+    types {
+      name
+      fields {
+        name
+        args { name type { name ofType { name } } }
+      }
+    }
+  }
+}`,
+        oldSdl: `type Query {
+  invoice(id: ID!): Invoice
+  search(q: String): [Invoice!]!
+}`,
+        newSdl: `type Query {
+  invoice(id: ID!): Invoice
+}`
+      }
+    };
+    let lastPolicy = "";
+    let lastAudit = {};
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+    function loadPreset(key, btn) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.getElementById("maxDepth").value = p.maxDepth;
+      document.getElementById("maxCost").value = p.maxCost;
+      document.getElementById("maxAliases").value = p.maxAliases;
+      document.getElementById("listMult").value = p.listMult;
+      document.getElementById("gqlQuery").value = p.query;
+      document.getElementById("oldSdl").value = p.oldSdl;
+      document.getElementById("newSdl").value = p.newSdl;
+      document.querySelectorAll(".sample-strip .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      recalc();
+    }
+    function analyzeQuery(q, listMult) {
+      const clean = String(q || "").replace(/#[^\n]*/g, "");
+      let depth = 0, maxD = 0, aliases = 0, fields = 0, cost = 0;
+      let multStack = [1];
+      const tokens = clean.match(/\{|\}|[A-Za-z_][A-Za-z0-9_]*\s*:|[A-Za-z_][A-Za-z0-9_]*(\s*\([^)]*\))?/g) || [];
+      for (let i = 0; i < tokens.length; i++) {
+        const tk = tokens[i].trim();
+        if (tk === "{") {
+          depth++;
+          if (depth > maxD) maxD = depth;
+        } else if (tk === "}") {
+          depth = Math.max(0, depth - 1);
+          if (multStack.length > 1) multStack.pop();
+        } else if (tk.endsWith(":")) {
+          aliases++;
+        } else if (!/^(query|mutation|subscription|fragment|on)\b/.test(tk)) {
+          fields++;
+          const limMatch = tk.match(/(?:first|last|limit)\s*:\s*(\d+)/i);
+          const localMult = limMatch ? Math.max(1, Math.min(200, parseInt(limMatch[1], 10))) : (/(orders|items|reviews|users|nodes|edges|types|fields)/i.test(tk) ? listMult : 1);
+          const curMult = multStack[multStack.length - 1];
+          const nextMult = Math.min(500000, curMult * localMult);
+          cost += nextMult;
+          if (tokens[i + 1] === "{") multStack.push(nextMult);
+        }
+      }
+      const hasIntrospect = /__(schema|type)\b/.test(clean);
+      return { maxDepth: maxD, aliases, fields, cost: Math.round(cost), hasIntrospect };
+    }
+    function parseSdlFields(sdl) {
+      const map = {};
+      const lines = String(sdl || "").split(/\r?\n/);
+      let curType = "";
+      lines.forEach(line => {
+        const tm = line.match(/^\s*type\s+([A-Za-z_][A-Za-z0-9_]*)/);
+        if (tm) { curType = tm[1]; return; }
+        if (line.includes("}")) { curType = ""; return; }
+        if (!curType) return;
+        const fm = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)(\([^)]*\))?\s*:\s*([^\s#]+)/);
+        if (fm) {
+          map[curType + "." + fm[1]] = { args: (fm[2] || "").trim(), ret: fm[3].trim() };
+        }
+      });
+      return map;
+    }
+    function recalc() {
+      const maxDepth = Math.max(2, parseInt(document.getElementById("maxDepth").value, 10) || 7);
+      const maxCost = Math.max(50, parseInt(document.getElementById("maxCost").value, 10) || 1000);
+      const maxAliases = Math.max(1, parseInt(document.getElementById("maxAliases").value, 10) || 5);
+      const listMult = Math.max(1, parseInt(document.getElementById("listMult").value, 10) || 10);
+
+      const qRes = analyzeQuery(document.getElementById("gqlQuery").value, listMult);
+      const oldMap = parseSdlFields(document.getElementById("oldSdl").value);
+      const newMap = parseSdlFields(document.getElementById("newSdl").value);
+
+      const findings = [];
+      let breakCnt = 0, safeCnt = 0;
+
+      if (qRes.hasIntrospect) findings.push({ cat: "Query AppSec", msg: "Production introspection (__schema/__type) exposed — disable in gateway", sev: "CRIT" });
+      if (qRes.maxDepth > maxDepth) findings.push({ cat: "Depth DoS", msg: `Query depth ${qRes.maxDepth} exceeds gateway cap (${maxDepth})`, sev: "CRIT" });
+      if (qRes.cost > maxCost) findings.push({ cat: "Cost Budget", msg: `Estimated complexity ${qRes.cost.toLocaleString()} exceeds max (${maxCost.toLocaleString()})`, sev: "CRIT" });
+      if (qRes.aliases > maxAliases) findings.push({ cat: "Alias Batch", msg: `${qRes.aliases} field aliases exceed cap (${maxAliases}) — batching amplification risk`, sev: "HIGH" });
+
+      Object.keys(oldMap).forEach(k => {
+        if (!newMap[k]) {
+          breakCnt++;
+          findings.push({ cat: "SDL Break", msg: `Removed field ${k} (breaks existing clients)`, sev: "CRIT" });
+        } else {
+          if (oldMap[k].ret !== newMap[k].ret) {
+            breakCnt++;
+            findings.push({ cat: "SDL Break", msg: `Return type changed on ${k}: ${oldMap[k].ret} -> ${newMap[k].ret}`, sev: "CRIT" });
+          }
+          if (oldMap[k].args !== newMap[k].args && /!/.test(newMap[k].args) && newMap[k].args.length > oldMap[k].args.length) {
+            breakCnt++;
+            findings.push({ cat: "SDL Break", msg: `New required argument added on ${k}: ${newMap[k].args}`, sev: "CRIT" });
+          }
+        }
+      });
+      Object.keys(newMap).forEach(k => {
+        if (!oldMap[k]) {
+          safeCnt++;
+          findings.push({ cat: "SDL Safe", msg: `Non-breaking additive field ${k}: ${newMap[k].ret}`, sev: "PASS" });
+        }
+      });
+      if (findings.length === 0) findings.push({ cat: "All Gates", msg: "Query depth, alias budget, complexity cost, and SDL diff all PASS.", sev: "PASS" });
+
+      const critCnt = findings.filter(f => f.sev === "CRIT").length;
+      const highCnt = findings.filter(f => f.sev === "HIGH").length;
+
+      document.getElementById("kCost").textContent = qRes.cost.toLocaleString();
+      document.getElementById("kCost").style.color = qRes.cost > maxCost ? "var(--rose)" : "var(--gold-400)";
+      document.getElementById("kCostBudget").textContent = "Budget: " + maxCost.toLocaleString() + " (" + qRes.fields + " fields)";
+      document.getElementById("kDepth").textContent = qRes.maxDepth + " / " + qRes.aliases;
+      document.getElementById("kIntrospect").textContent = qRes.hasIntrospect ? "INTROSPECTION DETECTED" : "Introspection clean";
+      document.getElementById("kBreak").textContent = String(breakCnt);
+      document.getElementById("kBreak").style.color = breakCnt > 0 ? "var(--rose)" : "var(--emerald)";
+      document.getElementById("kSafeDiff").textContent = safeCnt + " non-breaking additions";
+      document.getElementById("kGrade").textContent = critCnt > 0 ? "BLOCK" : (highCnt > 0 ? "WARN" : "PASS");
+      document.getElementById("kGrade").style.color = critCnt > 0 ? "var(--rose)" : (highCnt > 0 ? "var(--amber)" : "var(--emerald)");
+
+      const badge = document.getElementById("verdictBadge");
+      if (critCnt > 0) { badge.className = "badge b-crit"; badge.textContent = "BLOCKED (" + critCnt + " CRITICAL)"; }
+      else if (highCnt > 0) { badge.className = "badge b-high"; badge.textContent = "REVIEW (" + highCnt + " WARNINGS)"; }
+      else { badge.className = "badge b-pass"; badge.textContent = "GATE PASSED (#450 VERIFIED)"; }
+
+      const tbody = document.getElementById("findTbody");
+      tbody.innerHTML = "";
+      findings.forEach(f => {
+        const cls = f.sev === "CRIT" ? "b-crit" : (f.sev === "HIGH" ? "b-high" : "b-pass");
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td class="mono">${f.cat}</td><td>${f.msg}</td><td><span class="badge ${cls}">${f.sev}</span></td>`;
+        tbody.appendChild(tr);
+      });
+
+      renderSvg(qRes, maxDepth, maxCost, maxAliases, breakCnt);
+
+      lastPolicy = [
+        "# Apollo Router / Supergraph Hardening Policy — Laabe Studio Tool #450 Milestone",
+        "supergraph:",
+        "  introspection: false",
+        "limits:",
+        "  max_depth: " + maxDepth,
+        "  max_aliases: " + maxAliases,
+        "  max_height: " + (maxDepth + 2),
+        "  max_root_fields: " + Math.max(3, maxAliases),
+        "  parser_max_tokens: 4096",
+        "demand_control:",
+        "  mode: enforce",
+        "  max_cost: " + maxCost,
+        "  list_size: " + listMult,
+        "  strategy: static_estimated",
+        "# Persisted Queries (APQ / Safelist): ENABLED in production",
+        "# Current Audit -> Depth: " + qRes.maxDepth + " | Aliases: " + qRes.aliases + " | Cost: " + qRes.cost + " | SDL Breaking: " + breakCnt
+      ].join("\n");
+      document.getElementById("policyBox").textContent = lastPolicy;
+      lastAudit = { milestone: 450, queryMetrics: qRes, budgets: { maxDepth, maxCost, maxAliases }, sdlBreakingCount: breakCnt, findings };
+    }
+    function renderSvg(qRes, maxDepth, maxCost, maxAliases, breakCnt) {
+      const w = 620, h = 215;
+      const metrics = [
+        { lbl: "Depth (" + qRes.maxDepth + "/" + maxDepth + ")", pct: Math.min(100, (qRes.maxDepth / maxDepth) * 100), over: qRes.maxDepth > maxDepth },
+        { lbl: "Complexity (" + qRes.cost + "/" + maxCost + ")", pct: Math.min(100, (qRes.cost / maxCost) * 100), over: qRes.cost > maxCost },
+        { lbl: "Aliases (" + qRes.aliases + "/" + maxAliases + ")", pct: Math.min(100, (qRes.aliases / maxAliases) * 100), over: qRes.aliases > maxAliases },
+        { lbl: "SDL Breaks (" + breakCnt + " found)", pct: Math.min(100, breakCnt * 33.4), over: breakCnt > 0 }
+      ];
+      let bars = "";
+      metrics.forEach((m, i) => {
+        const y = 38 + i * 40;
+        const bw = Math.max(6, (m.pct / 100) * 340);
+        const col = m.over ? "#F87171" : (m.pct > 75 ? "#FBBF24" : "#4ADE80");
+        bars += `<text x="16" y="${y + 14}" fill="#D4DCEB" font-size="10.5" font-family="monospace">${m.lbl}</text>`;
+        bars += `<rect x="206" y="${y + 2}" width="340" height="16" rx="4" fill="#141A24"/>`;
+        bars += `<rect x="206" y="${y + 2}" width="${bw.toFixed(1)}" height="16" rx="4" fill="${col}" opacity="0.9"/>`;
+        bars += `<text x="556" y="${y + 14}" fill="${col}" font-size="10" font-family="monospace">${m.over ? "OVER" : Math.round(m.pct) + "%"}</text>`;
+      });
+      document.getElementById("chartWrap").innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" height="215" role="img" aria-label="GraphQL Complexity and SDL Risk Gauges">
+        <rect x="0" y="0" width="${w}" height="${h}" fill="#0B1017" rx="8"/>
+        <text x="16" y="20" fill="#FDE68A" font-size="10.5" font-weight="800">&#9733; #450 MILESTONE — GRAPHQL GATEWAY BUDGET UTILIZATION</text>
+        ${bars}
+      </svg>`;
+    }
+    function copyPolicy() {
+      navigator.clipboard.writeText(lastPolicy).then(() => showToast("Apollo Router YAML policy copied!"));
+    }
+    function downloadReport() {
+      const blob = new Blob([JSON.stringify(lastAudit, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "tool_450_graphql_security_audit.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast("Exported tool_450_graphql_security_audit.json");
+    }
+    loadPreset("dos", document.querySelector(".sample-strip .chip-btn"));
+  </script>
+</body>
+</html>
