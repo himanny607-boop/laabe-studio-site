@@ -96,3 +96,14 @@ Or download `Laabe_Studio_Free_SEO_Web_Tools_Suite_v92.0.zip` from the `v92.0` R
 ## License & Legal
 
 Copyright © QuanTong Master Inc (Laabe Studio). All rights reserved for brand assets; see individual open-source CLI repositories for MIT-licensed command-line tools.
+
+## 2027 New Year Reset & Specialty Tools (Wave-17 — Free Offline Calculators + Direct Kits)
+
+- **🎁 FREE 2027 Financial & Tax Reset Starter Kit ($0 / Pay What You Want)**: [Download on Ko-fi](https://ko-fi.com/s/0835b20fd5) — 1-Page Printable US Letter Checklist PDF + Starter Excel Sheet
+- **❄️ 2027 Debt Snowball vs. Avalanche Payoff Calculator**: [Launch Free Tool](https://himanny607-boop.github.io/laabe-studio-site/tools/debt-snowball-payoff-calculator-2027/) → Full Planner ($3.99): [Payhip](https://payhip.com/b/N70JI) · [Gumroad](https://quantong4.gumroad.com/l/cfeyax) | Life Reset ($3.99): [Payhip](https://payhip.com/b/FMvzS) · [Gumroad](https://quantong4.gumroad.com/l/qabnqh)
+- **🇺🇸 2027 US 1099, Schedule E & Small Business Tax 3-in-1 ($11.99, Save 33%)**: [Ko-fi](https://ko-fi.com/s/34c0278f35) · [Payhip](https://payhip.com/b/8bo9E)
+- **📦 5-Platform Reseller Fee & 1099-K Calculator**: [Launch Free Tool](https://himanny607-boop.github.io/laabe-studio-site/tools/reseller-5platform-profit-1099k-2027/) → Full Kit `GEM-US-03` ($6.99): [Payhip](https://payhip.com/b/W4uYj)
+- **💉 GLP-1 6-Zone Site Rotation & Protein Planner**: [Launch Free Tool](https://himanny607-boop.github.io/laabe-studio-site/tools/glp1-shot-rotation-protein-2027/) → Full Kit `GEM-US-02` ($5.99): [Payhip](https://payhip.com/b/9O26Q)
+- **🛡️ 5-Min Family Emergency Readiness Scorecard**: [Launch Free Tool](https://himanny607-boop.github.io/laabe-studio-site/tools/emergency-life-binder-scorecard-2027/) → Full Binder `GEM-US-01` ($6.99): [Payhip](https://payhip.com/b/xwsD8)
+- **🇯🇵 退去費用・クロス6年減価償却シミュレーター**: [Launch Free Tool](https://himanny607-boop.github.io/laabe-studio-site/tools/jp-taikyo-6yr-depreciation-2027/) → Full Kit `GEM-JP-02` ($6.49): [Payhip](https://payhip.com/b/zXPYS)
+- **🇯🇵 5分デジタル終活・もしもの備え診断**: [Launch Free Tool](https://himanny607-boop.github.io/laabe-studio-site/tools/jp-digital-shukatsu-check-2027/) → Full Kit `GEM-JP-01` ($6.49): [Payhip](https://payhip.com/b/dOUWG)

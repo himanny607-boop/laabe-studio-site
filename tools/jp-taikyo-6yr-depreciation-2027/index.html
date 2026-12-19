@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>無料：退去費用・クロス6年減価償却シミュレーター（国交省ガイドライン準拠）| Laabe Studio</title>
+<style>
+  :root{--ind:#1e3a5f;--gold:#d97706;--bg:#f8fafc;--card:#fff;--border:#cbd5e1;--muted:#64748b}
+  *{box-sizing:border-box} body{margin:0;font-family:-apple-system,'Hiragino Sans','Meiryo',sans-serif;background:var(--bg);color:#0f172a;line-height:1.6}
+  .wrap{max-width:740px;margin:24px auto;padding:0 16px}
+  .hero{background:var(--ind);color:#fff;padding:26px;border-radius:14px;border-bottom:4px solid var(--gold)}
+  .hero h1{margin:0 0 8px;font-size:21px} .hero p{margin:0;color:#cbd5e1;font-size:13.5px}
+  .pill{display:inline-block;background:rgba(217,119,6,.28);color:#fef3c7;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;margin-bottom:10px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;margin-top:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  label{font-size:13px;font-weight:700;display:block}
+  input,select{width:100%;margin-top:5px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;font-size:14px}
+  .out{margin-top:16px;padding:16px;border-radius:10px;background:#fffbeb;border:1px solid var(--gold)}
+  .big{font-size:24px;font-weight:800;color:#b45309}
+  .cta{background:linear-gradient(135deg,#1e3a5f,#2c5282);color:#fff;padding:20px;border-radius:12px;margin-top:18px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+  .cta a{background:#f59e0b;color:#0f172a;text-decoration:none;padding:11px 18px;border-radius:9px;font-weight:800;font-size:14px}
+  .disc{font-size:11.5px;color:var(--muted);margin-top:12px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="pill">完全無料・登録不要・国土交通省ガイドライン参考計算</div>
+    <h1>退去費用「クロス6年減価償却」即時シミュレーター</h1>
+    <p>管理会社から届いた壁紙・クッションフロアの請求額が「経過年数」を無視していないか、10秒でチェックできます。</p>
+  </div>
+  <div class="card">
+    <div class="grid">
+      <label>入居年数（例：4.5）<input type="number" step="0.5" min="0" id="yrs" value="4" oninput="calc()"></label>
+      <label>見積りの請求金額（円）<input type="number" step="1000" min="0" id="bill" value="80000" oninput="calc()"></label>
+      <label>損耗の原因
+        <select id="cause" onchange="calc()">
+          <option value="normal">日焼け・冷蔵庫裏の黒ずみ・画鋲（通常損耗）</option>
+          <option value="fault" selected>うっかり傷・汚れ（借主の故意・過失）</option>
+        </select>
+      </label>
+    </div>
+    <div class="out" id="res"></div>
+  </div>
+  <div class="cta">
+    <div>
+      <strong style="font-size:15.5px;display:block">そのまま送れる管理会社交渉メール3通＋退去検証Excel完全版</strong>
+      <span style="font-size:13px;color:#cbd5e1">見積り全項目チェックExcel＋入退去写真証拠A4 PDF 6P＋引越相見積比較（買い切り）</span>
+    </div>
+    <a href="https://payhip.com/b/zXPYS" target="_blank" rel="noopener">完全版を見る →</a>
+  </div>
+  <p class="disc">※国土交通省「原状回復をめぐるトラブルとガイドライン」に基づく参考試算です。法的代理ではありません。紛争時は消費者ホットライン188へ。</p>
+</div>
+<script>
+function calc(){
+  const y = Math.max(0, parseFloat(document.getElementById('yrs').value)||0);
+  const b = Math.max(0, parseFloat(document.getElementById('bill').value)||0);
+  const c = document.getElementById('cause').value;
+  let fair = 0, ratio = 0, msg = "";
+  if(c === 'normal'){
+    fair = 0; ratio = 0;
+    msg = "日焼け・家電黒ずみ・画鋲穴などの通常損耗は原則「貸主負担（0円）」です。請求対象から除外を相談してください。";
+  } else {
+    ratio = y >= 6 ? 0.01 : Math.max(0.01, (6 - y) / 6);
+    fair = y >= 6 ? 1 : Math.round(b * ratio);
+    msg = y >= 6
+      ? "入居6年以上経過しているため、クロス・CFの残存価値はガイドライン上ほぼ「1円」です（全額請求は要再計算依頼）。"
+      : `入居${y}年の残存価値目安は約 ${(ratio*100).toFixed(1)}% です。経過年数を考慮した再計算を丁寧に依頼しましょう。`;
+  }
+  const diff = Math.max(0, b - fair);
+  document.getElementById('res').innerHTML =
+    `<div>ガイドライン考慮後の妥当負担目安：<strong>¥${fair.toLocaleString()}</strong></div>` +
+    `<div style="margin-top:6px">減額確認の余地目安：<span class="big">¥${diff.toLocaleString()}</span></div>` +
+    `<p style="margin:8px 0 0;font-size:13px">${msg}</p>`;
+}
+calc();
+</script>
+</body>
+</html>

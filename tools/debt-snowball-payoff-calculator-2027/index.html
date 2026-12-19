@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Free 2027 Debt Snowball vs. Avalanche Payoff Calculator (Offline) | Laabe Studio</title>
+  <meta name="description" content="Free 100% offline 2027 Debt Snowball vs. Debt Avalanche payoff calculator. Compare exact debt-free dates, total interest saved, monthly payoff schedule, and export CSV with zero sign-up." />
+  <link rel="canonical" href="https://himanny607-boop.github.io/laabe-studio-site/tools/debt-snowball-payoff-calculator-2027/" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111a2e;
+      --panel-2: #17233d;
+      --border: #25365a;
+      --text: #eef3ff;
+      --muted: #9eb0d1;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --purple: #a78bfa;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #162447 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 18px 64px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      margin-bottom: 20px; font-size: 13px; color: var(--muted);
+    }
+    .topbar a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .badge {
+      background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 600;
+    }
+    .badge.green { background: rgba(34, 197, 94, 0.14); color: #86efac; border-color: rgba(34, 197, 94, 0.35); }
+    h1 { margin: 0 0 10px; font-size: clamp(26px, 4vw, 38px); line-height: 1.18; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 16px; max-width: 820px; margin: 0 0 24px; }
+    .grid-2 { display: grid; grid-template-columns: 1.25fr 0.95fr; gap: 20px; align-items: start; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      padding: 20px; box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+    }
+    .card h2 { margin: 0 0 14px; font-size: 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { text-align: left; color: var(--muted); font-weight: 600; padding: 8px 6px; border-bottom: 1px solid var(--border); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+    td { padding: 8px 6px; border-bottom: 1px solid rgba(37, 54, 90, 0.55); vertical-align: middle; }
+    input[type="text"], input[type="number"], select {
+      width: 100%; background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 8px; padding: 8px 10px; font-size: 14px; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: 10px; border: 1px solid transparent; padding: 9px 14px; font-size: 13px;
+      font-weight: 700; cursor: pointer; text-decoration: none; transition: transform .12s ease, opacity .12s ease;
+    }
+    .btn:hover { transform: translateY(-1px); opacity: 0.94; }
+    .btn-primary { background: var(--accent); color: #041322; }
+    .btn-green { background: var(--green); color: #052e16; }
+    .btn-amber { background: var(--amber); color: #1c1002; }
+    .btn-purple { background: var(--purple); color: #14082b; }
+    .btn-ghost { background: transparent; border-color: var(--border); color: var(--text); }
+    .btn-del { background: rgba(248, 113, 113, 0.14); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.35); padding: 6px 10px; border-radius: 8px; cursor: pointer; font-weight: 700; }
+    .controls-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px;
+      padding-top: 14px; border-top: 1px solid var(--border);
+    }
+    @media (max-width: 600px) { .controls-row { grid-template-columns: 1fr; } }
+    label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+    .kpi {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+    }
+    .kpi .k-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi .k-val { font-size: 22px; font-weight: 800; margin-top: 4px; color: #fff; }
+    .kpi .k-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .kpi.win { border-color: rgba(34, 197, 94, 0.55); background: rgba(34, 197, 94, 0.08); }
+    .kpi.win .k-val { color: #86efac; }
+    .compare-box {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(167, 139, 250, 0.10));
+      border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 12px; padding: 14px 16px;
+      margin-bottom: 16px; font-size: 14px;
+    }
+    .cta-section {
+      margin-top: 24px; background: linear-gradient(135deg, #132242 0%, #1a1538 100%);
+      border: 1px solid #354c7c; border-radius: 18px; padding: 22px;
+    }
+    .cta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 14px; }
+    .cta-card {
+      background: rgba(11, 17, 32, 0.72); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+    }
+    .cta-card h3 { margin: 0; font-size: 16px; color: #fff; }
+    .cta-card p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+    .price-tag { font-size: 13px; font-weight: 800; color: #86efac; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .schedule-wrap { max-height: 360px; overflow-y: auto; margin-top: 12px; border: 1px solid var(--border); border-radius: 10px; }
+    .footer-nav {
+      margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px;
+    }
+    .footer-nav a {
+      color: #cbd5e1; text-decoration: none; background: var(--panel); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px;
+    }
+    .footer-nav a:hover { border-color: var(--accent); color: var(--accent); }
+    .warn { color: #fca5a5; font-size: 13px; margin-top: 8px; display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div><strong>Laabe Studio</strong> · Free 2027 Personal Finance &amp; Tax Tools</div>
+      <div>
+        <a href="../../index.html">← All Free Tools</a> ·
+        <a href="../budget-2027-calculator/">2027 Budget Planner</a> ·
+        <a href="../us-1099-tax-mileage-calculator/">US 1099 Tax Calc</a>
+      </div>
+    </div>
+
+    <div class="badge-row">
+      <span class="badge green">100% Offline &amp; Private</span>
+      <span class="badge">2027 New Year Reset Edition</span>
+      <span class="badge">Snowball vs. Avalanche Live Comparison</span>
+    </div>
+    <h1>2027 Debt Snowball vs. Avalanche Payoff Calculator</h1>
+    <p class="subtitle">Enter your credit cards, auto loans, or student loans below. Instantly see your exact <strong>debt-free month</strong>, compare <strong>Snowball (smallest balance first)</strong> vs. <strong>Avalanche (highest APR first)</strong>, and export your month-by-month 2027 payoff plan as CSV — zero login required.</p>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>
+          <span>1. Your 2027 Debts</span>
+          <div class="btn-row">
+            <button type="button" class="btn btn-ghost" id="btnReset">Load Sample</button>
+            <button type="button" class="btn btn-primary" id="btnAdd">+ Add Debt</button>
+          </div>
+        </h2>
+        <div style="overflow-x:auto;">
+          <table id="debtTable">
+            <thead>
+              <tr>
+                <th style="min-width:130px;">Debt Name</th>
+                <th style="min-width:95px;">Balance ($)</th>
+                <th style="min-width:75px;">APR (%)</th>
+                <th style="min-width:85px;">Min Pay ($)</th>
+                <th style="width:44px;"></th>
+              </tr>
+            </thead>
+            <tbody id="debtBody"></tbody>
+          </table>
+        </div>
+
+        <div class="controls-row">
+          <label class="field">
+            Extra Monthly Payment ($/mo)
+            <input type="number" id="extraPay" min="0" step="25" value="250" />
+          </label>
+          <label class="field">
+            Schedule Preview Method
+            <select id="viewMethod">
+              <option value="avalanche">Debt Avalanche (Lowest Interest)</option>
+              <option value="snowball">Debt Snowball (Fastest Quick Wins)</option>
+            </select>
+          </label>
+        </div>
+        <div id="warnMsg" class="warn"></div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>2. Debt-Free Forecast</span>
+          <button type="button" class="btn btn-green" id="btnCsv">Export CSV</button>
+        </h2>
+
+        <div class="compare-box" id="compareSummary">Calculating your 2027 payoff roadmap...</div>
+
+        <div class="kpi-grid">
+          <div class="kpi win">
+            <div class="k-label">Avalanche Debt-Free</div>
+            <div class="k-val" id="avaDate">—</div>
+            <div class="k-sub" id="avaSub">—</div>
+          </div>
+          <div class="kpi">
+            <div class="k-label">Snowball Debt-Free</div>
+            <div class="k-val" id="snoDate">—</div>
+            <div class="k-sub" id="snoSub">—</div>
+          </div>
+          <div class="kpi">
+            <div class="k-label">Interest Saved vs. Min-Only</div>
+            <div class="k-val" id="savedVsMin">—</div>
+            <div class="k-sub" id="monthsSavedSub">—</div>
+          </div>
+          <div class="kpi">
+            <div class="k-label">Total Monthly Budget</div>
+            <div class="k-val" id="totalMonthly">—</div>
+            <div class="k-sub" id="totalDebtSub">—</div>
+          </div>
+        </div>
+
+        <h3 style="margin:14px 0 6px; font-size:15px;">Payoff Order &amp; First 36 Months Preview</h3>
+        <div class="schedule-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Total Paid</th>
+                <th>Interest</th>
+                <th>Remaining</th>
+                <th>Paid Off</th>
+              </tr>
+            </thead>
+            <tbody id="schedBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="cta-section">
+      <div class="badge-row">
+        <span class="badge green">Ready-to-Use Excel + Google Sheets + Printable PDF</span>
+        <span class="badge">One-Time Purchase · Zero Monthly Subscription</span>
+      </div>
+      <h2 style="margin:0 0 6px; font-size:22px;">Turn This 2027 Calculation Into Your Daily System</h2>
+      <p style="margin:0; color:var(--muted); font-size:14px;">Keep your full 12-month payoff progress, 52-week savings tracker, and 2027 US tax prep organized offline in Microsoft Excel &amp; Google Sheets. Choose your preferred checkout rail (Ko-fi, Payhip, Gumroad, or Etsy):</p>
+
+            <div style="background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.45);border-radius:12px;padding:14px 16px;margin:14px 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+        <div>
+          <strong style="color:#86efac;">🎁 FREE 2027 Starter Kit ($0 / Pay What You Want):</strong>
+          <span style="color:#e2e8f0;font-size:13.5px;"> 1-Page Printable US Letter Financial &amp; Tax Reset Checklist PDF + Starter Budget &amp; Debt Excel Sheet.</span>
+        </div>
+        <a class="btn btn-green" href="https://ko-fi.com/s/0835b20fd5" target="_blank" rel="noopener">Download Free on Ko-fi ($0)</a>
+      </div>
+
+      <div class="cta-grid">
+        <div class="cta-card">
+          <div>
+            <div class="price-tag">$3.99 · SKU: GMN-TOP7-DEBT</div>
+            <h3>2027 Debt Snowball &amp; Avalanche Planner + 52-Week Savings</h3>
+            <p>Auto-updating multi-debt payoff tracker, visual progress bars, extra-payment simulator, and 52-week emergency fund dashboard.</p>
+          </div>
+          <div class="btn-row">
+            <a class="btn btn-green" href="https://payhip.com/b/N70JI" target="_blank" rel="noopener">Payhip ($3.99)</a>
+            <a class="btn btn-primary" href="https://quantong4.gumroad.com/l/cfeyax" target="_blank" rel="noopener">Gumroad ($3.99)</a>
+            <a class="btn btn-ghost" href="https://www.etsy.com/shop/LaabeStudio" target="_blank" rel="noopener">Etsy Shop</a>
+          </div>
+        </div>
+
+        <div class="cta-card">
+          <div>
+            <div class="price-tag">$3.99 · SKU: GMN-TOP8-LIFERESET</div>
+            <h3>2027 New Year Life Reset &amp; 75-Day Challenge Dashboard</h3>
+            <p>Daily habit streaks, 2027 quarterly goals, wellness &amp; money reset scorecards built for Q1 momentum.</p>
+          </div>
+          <div class="btn-row">
+            <a class="btn btn-green" href="https://payhip.com/b/FMvzS" target="_blank" rel="noopener">Payhip ($3.99)</a>
+            <a class="btn btn-primary" href="https://quantong4.gumroad.com/l/qabnqh" target="_blank" rel="noopener">Gumroad ($3.99)</a>
+          </div>
+        </div>
+
+        <div class="cta-card">
+          <div>
+            <div class="price-tag">$11.99 (Save 33%) · SKU: GMN-BUNDLE-US-TAX-01</div>
+            <h3>2027 US 1099, Schedule E &amp; Small Business Tax 3-in-1</h3>
+            <p>3 complete zero-macro workbooks for US 1099 contractors, landlords, and solo business owners.</p>
+          </div>
+          <div class="btn-row">
+            <a class="btn btn-amber" href="https://ko-fi.com/s/34c0278f35" target="_blank" rel="noopener">Ko-fi ($11.99)</a>
+            <a class="btn btn-green" href="https://payhip.com/b/8bo9E" target="_blank" rel="noopener">Payhip ($11.99)</a>
+          </div>
+        </div>
+
+        <div class="cta-card">
+          <div>
+            <div class="price-tag">$14.99 (Save 56%) · SKU: GMN-BUNDLE-US-01</div>
+            <h3>2027 US Complete Finance, Tax &amp; Life Reset 6-in-1 Bundle</h3>
+            <p>Includes Debt Snowball, 2027 Budget, Life Reset, US 1099 Tax, Bookkeeping P&amp;L, and Wedding/Event Planner in one vault.</p>
+          </div>
+          <div class="btn-row">
+            <a class="btn btn-purple" href="https://ko-fi.com/s/8d0172acbd" target="_blank" rel="noopener">Ko-fi ($14.99)</a>
+            <a class="btn btn-green" href="https://payhip.com/b/JbpAs" target="_blank" rel="noopener">Payhip ($14.99)</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-nav">
+      <a href="../../index.html">🏠 Laabe Studio Hub</a>
+      <a href="../budget-2027-calculator/">💵 2027 Monthly Budget</a>
+      <a href="../us-1099-tax-mileage-calculator/">🇺🇸 US 1099 Tax 2027</a>
+      <a href="../reseller-5platform-profit-1099k-2027/">📦 5-Platform Reseller 1099-K</a>
+      <a href="../glp1-shot-rotation-protein-2027/">💉 GLP-1 Site Rotation</a>
+      <a href="../emergency-life-binder-scorecard-2027/">🛡️ Family Emergency Scorecard</a>
+      <a href="../ap-score-calculator-sub-plans-2027/">🎓 AP® Score Calculator</a>
+      <a href="../jp-kakutei-shinkoku-2027/">🇯🇵 確定申告 2027</a>
+      <a href="../uk-self-assessment-mtd-2027/">🇬🇧 UK MTD 2027</a>
+      <a href="../ca-self-employed-t2125-gst-2027/">🇨🇦 Canada T2125</a>
+      <a href="../au-sole-trader-abn-bas-2027/">🇦🇺 Australia BAS</a>
+    </div>
+  </div>
+
+  <script>
+    const SAMPLE_DEBTS = [
+      { name: "Store Credit Card", balance: 1450, apr: 27.99, minPay: 45 },
+      { name: "Visa Rewards Card", balance: 4800, apr: 22.49, minPay: 120 },
+      { name: "Auto Loan", balance: 11200, apr: 6.90, minPay: 285 },
+      { name: "Student Loan", balance: 6400, apr: 5.50, minPay: 90 }
+    ];
+
+    let debts = JSON.parse(JSON.stringify(SAMPLE_DEBTS));
+    let lastSchedule = [];
+
+    function fmt(n) {
+      return "$" + Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function fmt0(n) {
+      return "$" + Math.round(Number(n || 0)).toLocaleString("en-US");
+    }
+    function addMonthsLabel(monthsFromJan2027) {
+      const d = new Date(2027, 0 + Math.max(0, monthsFromJan2027 - 1), 1);
+      return d.toLocaleString("en-US", { month: "short", year: "numeric" });
+    }
+
+    function simulate(rawDebts, extraMonthly, mode) {
+      const items = rawDebts
+        .filter(d => d.balance > 0 && d.minPay >= 0)
+        .map((d, idx) => ({
+          id: idx,
+          name: d.name || `Debt ${idx + 1}`,
+          bal: Number(d.balance),
+          apr: Number(d.apr) / 100 / 12,
+          minPay: Number(d.minPay)
+        }));
+      if (!items.length) return { months: 0, totalInterest: 0, schedule: [], capped: false, firstWinMonth: 0, firstWinName: "—" };
+
+      const baseBudget = items.reduce((s, d) => s + d.minPay, 0) + Math.max(0, Number(extraMonthly) || 0);
+      let month = 0;
+      let totalInterest = 0;
+      let firstWinMonth = 0;
+      let firstWinName = "—";
+      const schedule = [];
+      const MAX_MONTHS = 480;
+
+      while (items.some(d => d.bal > 0.005) && month < MAX_MONTHS) {
+        month++;
+        let monthInterest = 0;
+        let monthPaid = 0;
+        const paidOffThisMonth = [];
+
+        // Accrue monthly interest
+        for (const d of items) {
+          if (d.bal > 0.005) {
+            const intr = d.bal * d.apr;
+            d.bal += intr;
+            monthInterest += intr;
+          }
+        }
+        totalInterest += monthInterest;
+
+        // Pay minimums first
+        let pool = baseBudget;
+        if (mode === "minonly") {
+          pool = items.reduce((s, d) => s + (d.bal > 0.005 ? d.minPay : 0), 0);
+        }
+
+        for (const d of items) {
+          if (d.bal <= 0.005) continue;
+          const due = Math.min(d.bal, d.minPay, pool);
+          d.bal -= due;
+          pool -= due;
+          monthPaid += due;
+          if (d.bal <= 0.005) {
+            d.bal = 0;
+            paidOffThisMonth.push(d.name);
+            if (!firstWinMonth) { firstWinMonth = month; firstWinName = d.name; }
+          }
+        }
+
+        // Apply remaining rollover + extra to target priority
+        if (pool > 0.005 && mode !== "minonly") {
+          const active = items.filter(d => d.bal > 0.005);
+          if (mode === "snowball") {
+            active.sort((a, b) => a.bal - b.bal || b.apr - a.apr);
+          } else {
+            active.sort((a, b) => b.apr - a.apr || a.bal - b.bal);
+          }
+          for (const d of active) {
+            if (pool <= 0.005) break;
+            const pay = Math.min(d.bal, pool);
+            d.bal -= pay;
+            pool -= pay;
+            monthPaid += pay;
+            if (d.bal <= 0.005) {
+              d.bal = 0;
+              paidOffThisMonth.push(d.name);
+              if (!firstWinMonth) { firstWinMonth = month; firstWinName = d.name; }
+            }
+          }
+        }
+
+        const remaining = items.reduce((s, d) => s + d.bal, 0);
+        schedule.push({
+          month,
+          label: addMonthsLabel(month),
+          paid: monthPaid,
+          interest: monthInterest,
+          remaining,
+          paidOff: paidOffThisMonth.join(", ")
+        });
+      }
+
+      return {
+        months: month,
+        totalInterest,
+        schedule,
+        capped: items.some(d => d.bal > 0.01),
+        firstWinMonth,
+        firstWinName
+      };
+    }
+
+    function renderInputs() {
+      const tb = document.getElementById("debtBody");
+      tb.innerHTML = "";
+      debts.forEach((d, i) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><input type="text" value="${String(d.name).replace(/"/g, "&quot;")}" data-i="${i}" data-k="name" /></td>
+          <td><input type="number" min="0" step="50" value="${d.balance}" data-i="${i}" data-k="balance" /></td>
+          <td><input type="number" min="0" max="99" step="0.1" value="${d.apr}" data-i="${i}" data-k="apr" /></td>
+          <td><input type="number" min="0" step="5" value="${d.minPay}" data-i="${i}" data-k="minPay" /></td>
+          <td><button type="button" class="btn-del" data-del="${i}" title="Remove">×</button></td>
+        `;
+        tb.appendChild(tr);
+      });
+    }
+
+    function recalc() {
+      const extra = Math.max(0, Number(document.getElementById("extraPay").value) || 0);
+      const viewMode = document.getElementById("viewMethod").value;
+      const totalBal = debts.reduce((s, d) => s + Math.max(0, Number(d.balance) || 0), 0);
+      const totalMin = debts.reduce((s, d) => s + Math.max(0, Number(d.minPay) || 0), 0);
+
+      const ava = simulate(debts, extra, "avalanche");
+      const sno = simulate(debts, extra, "snowball");
+      const minOnly = simulate(debts, 0, "minonly");
+
+      const warnEl = document.getElementById("warnMsg");
+      if (ava.capped || sno.capped) {
+        warnEl.style.display = "block";
+        warnEl.textContent = "Note: Monthly payment is too low to cover accruing interest on one or more debts within 40 years. Increase minimum or extra monthly payment.";
+      } else {
+        warnEl.style.display = "none";
+      }
+
+      document.getElementById("avaDate").textContent = ava.capped ? "40+ yrs" : addMonthsLabel(ava.months);
+      document.getElementById("avaSub").textContent = `${ava.months} mo · Interest ${fmt0(ava.totalInterest)}`;
+      document.getElementById("snoDate").textContent = sno.capped ? "40+ yrs" : addMonthsLabel(sno.months);
+      document.getElementById("snoSub").textContent = `${sno.months} mo · Interest ${fmt0(sno.totalInterest)}`;
+
+      const best = viewMode === "snowball" ? sno : ava;
+      const savedInt = Math.max(0, minOnly.totalInterest - best.totalInterest);
+      const savedMo = Math.max(0, minOnly.months - best.months);
+      document.getElementById("savedVsMin").textContent = fmt0(savedInt);
+      document.getElementById("monthsSavedSub").textContent = `${savedMo} months faster than minimums only`;
+
+      document.getElementById("totalMonthly").textContent = fmt0(totalMin + extra);
+      document.getElementById("totalDebtSub").textContent = `Total starting debt: ${fmt0(totalBal)}`;
+
+      const diffInt = sno.totalInterest - ava.totalInterest;
+      const sumBox = document.getElementById("compareSummary");
+      if (totalBal <= 0) {
+        sumBox.innerHTML = "Add at least one debt balance above to calculate your 2027 debt-free date.";
+      } else if (diffInt > 10) {
+        sumBox.innerHTML = `<strong>Avalanche saves ${fmt(diffInt)} more interest</strong> than Snowball (${ava.months} mo vs ${sno.months} mo). Meanwhile, <strong>Snowball</strong> clears your first debt (<em>${sno.firstWinName}</em>) in <strong>month ${sno.firstWinMonth}</strong> for fast motivation.`;
+      } else {
+        sumBox.innerHTML = `<strong>Snowball &amp; Avalanche are virtually tied</strong> (within ${fmt(Math.abs(diffInt))}). Pick <strong>Snowball</strong> to wipe out <em>${sno.firstWinName}</em> in <strong>month ${sno.firstWinMonth}</strong> and build momentum!`;
+      }
+
+      lastSchedule = best.schedule;
+      const sb = document.getElementById("schedBody");
+      sb.innerHTML = "";
+      best.schedule.slice(0, 36).forEach(r => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${r.label}</strong></td>
+          <td>${fmt(r.paid)}</td>
+          <td>${fmt(r.interest)}</td>
+          <td>${fmt(r.remaining)}</td>
+          <td style="color:#86efac; font-weight:600;">${r.paidOff || "—"}</td>
+        `;
+        sb.appendChild(tr);
+      });
+    }
+
+    document.getElementById("debtBody").addEventListener("input", e => {
+      const i = e.target.dataset.i;
+      const k = e.target.dataset.k;
+      if (i === undefined || !k) return;
+      debts[i][k] = k === "name" ? e.target.value : Number(e.target.value);
+      recalc();
+    });
+    document.getElementById("debtBody").addEventListener("click", e => {
+      if (e.target.dataset.del !== undefined) {
+        debts.splice(Number(e.target.dataset.del), 1);
+        renderInputs();
+        recalc();
+      }
+    });
+    document.getElementById("extraPay").addEventListener("input", recalc);
+    document.getElementById("viewMethod").addEventListener("change", recalc);
+    document.getElementById("btnAdd").addEventListener("click", () => {
+      debts.push({ name: `New Debt ${debts.length + 1}`, balance: 1500, apr: 19.99, minPay: 50 });
+      renderInputs();
+      recalc();
+    });
+    document.getElementById("btnReset").addEventListener("click", () => {
+      debts = JSON.parse(JSON.stringify(SAMPLE_DEBTS));
+      document.getElementById("extraPay").value = 250;
+      renderInputs();
+      recalc();
+    });
+    document.getElementById("btnCsv").addEventListener("click", () => {
+      const rows = [["Month_Number", "Month", "Total_Paid_USD", "Interest_USD", "Remaining_Balance_USD", "Debts_Paid_Off"]];
+      lastSchedule.forEach(r => rows.push([r.month, r.label, r.paid.toFixed(2), r.interest.toFixed(2), r.remaining.toFixed(2), `"${r.paidOff}"`]));
+      const csv = rows.map(r => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "Laabe_2027_Debt_Payoff_Schedule.csv";
+      a.click();
+    });
+
+    renderInputs();
+    recalc();
+  </script>
+</body>
+</html>
