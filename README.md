@@ -32,6 +32,7 @@ Official static website and full **412 Free Offline Tools (103×4 Matrix · 1,30
 - 🔥 **2027 US Complete Finance, Tax & Life Reset 6-in-1 Mega-Bundle (`$14.99`, Save 56%)**: [Instant Ko-fi Checkout →](https://ko-fi.com/s/8d0172acbd)
 - 🌍 **2027 Global 10-Country Solo Business Tax Master Vault (`$19.99`, Save 73% — US/UK/CA/AU/DE/FR/ES/IT/NL/JP)**: [Instant Ko-fi Checkout →](https://ko-fi.com/s/111708a0af)
 - 🇯🇵 **2027 日本 確定申告・青色申告・新NISA・家計簿 完全オールインワン10点セット (`¥1,480`, 82% OFF)**: [BOOTH Instant Download →](https://laabe-studio.booth.pm/items/9438409)
+- 🎓 **60-Day AP® 12-Subject Emergency Sub Plans Mega-Bundle (`$29.99`, Save 50%)**: [TpT Mega-Bundle →](https://www.teacherspayteachers.com/Product/60-Day-AP-Emergency-Sub-Plans-Mega-Bundle-All-12-Courses-Worked-Keys-18841808) · [STEM 5-Pack (`$12.99`)](https://www.teacherspayteachers.com/Product/25-Day-AP-STEM-Math-Emergency-Sub-Plans-Bundle-Calc-Stats-Bio-Chem-APES-18841822) · [Humanities 7-Pack (`$17.99`)](https://www.teacherspayteachers.com/Product/35-Day-AP-History-Econ-Gov-Psych-Lang-Sub-Plans-Bundle-7-Courses-Keys-18841836)
 
 ## Instant Pro Upgrade & Direct Checkout
 
