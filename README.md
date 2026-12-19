@@ -17,7 +17,7 @@ Official static website and full **412 Free Offline Tools (103×4 Matrix · 1,30
 | 🇺🇸 **US Budget, Debt & Wedding** | [2027 Budget, Debt Payoff & Wedding Calculator](https://himanny607-boop.github.io/laabe-studio-site/tools/budget-2027-calculator/) | [Etsy Store (2027 Bestsellers)](https://laabestudio.etsy.com) |
 | 🇺🇸 **US 1099 & IRS Mileage** | [US 1099 Tax & Mileage Deduction Calculator](https://himanny607-boop.github.io/laabe-studio-site/tools/us-1099-tax-mileage-calculator/) | [Etsy Store](https://laabestudio.etsy.com) |
 | 🇺🇸 **US Co-Parenting Ledger** | [Co-Parenting Expense Split Calculator](https://himanny607-boop.github.io/laabe-studio-site/tools/coparent-expense-ledger/) | [Etsy Store](https://laabestudio.etsy.com) |
-| 🇯🇵 **Japan 2027 確定申告・家計簿** | [2027 確定申告・青色申告(65/75万)＆住宅ローン控除](https://himanny607-boop.github.io/laabe-studio-site/tools/jp-kakutei-shinkoku-2027/) | [BOOTH Store (10-Tier Ladder)](https://laabestudio.booth.pm/) |
+| 🇯🇵 **Japan 2027 確定申告・家計簿** | [2027 確定申告・青色申告(65/75万)＆住宅ローン控除](https://himanny607-boop.github.io/laabe-studio-site/tools/jp-kakutei-shinkoku-2027/) | [BOOTH Store (10-Tier Ladder)](https://laabe-studio.booth.pm/) |
 | 🇩🇪 **Germany § 19 UStG EÜR** | [Kleinunternehmer-Rechner 2027 (25k / 100k €)](https://himanny607-boop.github.io/laabe-studio-site/tools/de-kleinunternehmer-euer-2027/) | [Ko-fi ($7.49)](https://ko-fi.com/s/c6d8668451) |
 | 🇪🇸 **Spain Autónomos 303/130** | [Calculadora Autónomos 2027 (IVA + IRPF)](https://himanny607-boop.github.io/laabe-studio-site/tools/es-autonomos-iva-irpf-2027/) | [Ko-fi ($7.49)](https://ko-fi.com/s/e3bc6b20d9) · [Payhip](https://payhip.com/b/IMFqQ) |
 | 🇫🇷 **France URSSAF 25,6% & TVA** | [Simulateur Micro-Entrepreneur 2027 (URSSAF & TVA)](https://himanny607-boop.github.io/laabe-studio-site/tools/fr-micro-entrepreneur-urssaf-2027/) | [Ko-fi](https://ko-fi.com/s/414a6a4768) · [Payhip](https://payhip.com/b/1Dsq3) · [Gumroad](https://quantong4.gumroad.com/l/rlrrz) |
@@ -31,7 +31,7 @@ Official static website and full **412 Free Offline Tools (103×4 Matrix · 1,30
 ### 💎 2027 High-Value Master Bundles (Save 56%–82% · One-Time Purchase)
 - 🔥 **2027 US Complete Finance, Tax & Life Reset 6-in-1 Mega-Bundle (`$14.99`, Save 56%)**: [Instant Ko-fi Checkout →](https://ko-fi.com/s/8d0172acbd)
 - 🌍 **2027 Global 10-Country Solo Business Tax Master Vault (`$19.99`, Save 73% — US/UK/CA/AU/DE/FR/ES/IT/NL/JP)**: [Instant Ko-fi Checkout →](https://ko-fi.com/s/111708a0af)
-- 🇯🇵 **2027 日本 確定申告・青色申告・新NISA・家計簿 完全オールインワン10点セット (`¥1,480`, 82% OFF)**: [BOOTH Instant Download →](https://laabestudio.booth.pm/items/9438409)
+- 🇯🇵 **2027 日本 確定申告・青色申告・新NISA・家計簿 完全オールインワン10点セット (`¥1,480`, 82% OFF)**: [BOOTH Instant Download →](https://laabe-studio.booth.pm/items/9438409)
 
 ## Instant Pro Upgrade & Direct Checkout
 
