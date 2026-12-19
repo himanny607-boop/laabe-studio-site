@@ -27,6 +27,12 @@ Official static website and full **412 Free Offline Tools (103×4 Matrix · 1,30
 | 🇮🇹 **Italy Regime Forfettario** | [Partita IVA Forfettario 2027 (85k/100k € & INPS)](https://himanny607-boop.github.io/laabe-studio-site/tools/it-partita-iva-forfettario-2027/) | [Ko-fi ($7.49)](https://ko-fi.com/s/56194a07a6) |
 | 🇳🇱 **Netherlands ZZP & KOR** | [2027 ZZP KOR (€20k), 1.225-Uren & MKB 12,7%](https://himanny607-boop.github.io/laabe-studio-site/tools/nl-zzp-kor-btw-2027/) | [Ko-fi ($7.49)](https://ko-fi.com/s/ce655a7202) |
 
+
+### 💎 2027 High-Value Master Bundles (Save 56%–82% · One-Time Purchase)
+- 🔥 **2027 US Complete Finance, Tax & Life Reset 6-in-1 Mega-Bundle (`$14.99`, Save 56%)**: [Instant Ko-fi Checkout →](https://ko-fi.com/s/8d0172acbd)
+- 🌍 **2027 Global 10-Country Solo Business Tax Master Vault (`$19.99`, Save 73% — US/UK/CA/AU/DE/FR/ES/IT/NL/JP)**: [Instant Ko-fi Checkout →](https://ko-fi.com/s/111708a0af)
+- 🇯🇵 **2027 日本 確定申告・青色申告・新NISA・家計簿 完全オールインワン10点セット (`¥1,480`, 82% OFF)**: [BOOTH Instant Download →](https://laabestudio.booth.pm/items/9438409)
+
 ## Instant Pro Upgrade & Direct Checkout
 
 | Edition | Scope & Commercial License | Direct Checkout |
