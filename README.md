@@ -9,7 +9,7 @@ Official static website and full **412 Free Offline Tools (103×4 Matrix · 1,30
 - **Offline Bundle Download (`v92.0`)**: See [Releases](https://github.com/himanny607-boop/laabe-studio-site/releases/tag/v92.0) for the standalone `Laabe_Studio_Free_SEO_Web_Tools_Suite_v92.0.zip` package.
 - **Open-Source MIT DevSecOps CLI Mini Suite**: [himanny607-boop/laabe-studio-devsecops-mini](https://github.com/himanny607-boop/laabe-studio-devsecops-mini)
 
-## 🌍 2027 Flagship Free Calculators (6 Countries · 9 Offline Browser Tools)
+## 🌍 2027 Flagship Free Calculators (8 Countries · 11 Offline Browser Tools)
 
 | Country / Niche | Free Interactive Calculator (Zero Login) | Matching 2027 Toolkit (One-Time Purchase) |
 |---|---|---|
@@ -18,10 +18,12 @@ Official static website and full **412 Free Offline Tools (103×4 Matrix · 1,30
 | 🇺🇸 **US 1099 & IRS Mileage** | [US 1099 Tax & Mileage Deduction Calculator](https://himanny607-boop.github.io/laabe-studio-site/tools/us-1099-tax-mileage-calculator/) | [Etsy Store](https://laabestudio.etsy.com) |
 | 🇺🇸 **US Co-Parenting Ledger** | [Co-Parenting Expense Split Calculator](https://himanny607-boop.github.io/laabe-studio-site/tools/coparent-expense-ledger/) | [Etsy Store](https://laabestudio.etsy.com) |
 | 🇯🇵 **Japan 2027 確定申告・家計簿** | [2027 確定申告・青色申告(65/75万)＆住宅ローン控除](https://himanny607-boop.github.io/laabe-studio-site/tools/jp-kakutei-shinkoku-2027/) | [BOOTH Store (10-Tier Ladder)](https://laabestudio.booth.pm/) |
-| 🇩🇪 **Germany § 19 UStG EÜR** | [Kleinunternehmer-Rechner 2027 (25k / 100k €)](https://himanny607-boop.github.io/laabe-studio-site/tools/de-kleinunternehmer-euer-2027/) | [Ko-fi Instant Checkout ($7.49)](https://ko-fi.com/s/c6d8668451) |
+| 🇩🇪 **Germany § 19 UStG EÜR** | [Kleinunternehmer-Rechner 2027 (25k / 100k €)](https://himanny607-boop.github.io/laabe-studio-site/tools/de-kleinunternehmer-euer-2027/) | [Ko-fi ($7.49)](https://ko-fi.com/s/c6d8668451) |
 | 🇪🇸 **Spain Autónomos 303/130** | [Calculadora Autónomos 2027 (IVA + IRPF)](https://himanny607-boop.github.io/laabe-studio-site/tools/es-autonomos-iva-irpf-2027/) | [Ko-fi ($7.49)](https://ko-fi.com/s/e3bc6b20d9) · [Payhip](https://payhip.com/b/IMFqQ) |
-| 🇫🇷 **France URSSAF 25,6% & TVA** | [Simulateur Micro-Entrepreneur 2027 (URSSAF & TVA)](https://himanny607-boop.github.io/laabe-studio-site/tools/fr-micro-entrepreneur-urssaf-2027/) | [Ko-fi Instant Checkout ($7.49)](https://ko-fi.com/s/414a6a4768) |
-| 🇬🇧 **UK Self Assessment & MTD** | [UK Self Assessment & HMRC MTD (£50k/£30k/£20k)](https://himanny607-boop.github.io/laabe-studio-site/tools/uk-self-assessment-mtd-2027/) | [Ko-fi Instant Checkout ($7.49)](https://ko-fi.com/s/73f8da793b) |
+| 🇫🇷 **France URSSAF 25,6% & TVA** | [Simulateur Micro-Entrepreneur 2027 (URSSAF & TVA)](https://himanny607-boop.github.io/laabe-studio-site/tools/fr-micro-entrepreneur-urssaf-2027/) | [Ko-fi](https://ko-fi.com/s/414a6a4768) · [Payhip](https://payhip.com/b/1Dsq3) · [Gumroad](https://quantong4.gumroad.com/l/rlrrz) |
+| 🇬🇧 **UK Self Assessment & MTD** | [UK Self Assessment & HMRC MTD (£50k/£30k/£20k)](https://himanny607-boop.github.io/laabe-studio-site/tools/uk-self-assessment-mtd-2027/) | [Ko-fi](https://ko-fi.com/s/73f8da793b) · [Payhip](https://payhip.com/b/pxM7c) · [Gumroad](https://quantong4.gumroad.com/l/mkotxf) |
+| 🇨🇦 **Canada CRA T2125 & GST $30k** | [2027 Canada Self-Employed CPP (11.5%) & GST/HST](https://himanny607-boop.github.io/laabe-studio-site/tools/ca-self-employed-t2125-gst-2027/) | [Ko-fi Instant Checkout ($7.49)](https://ko-fi.com/s/bf0473b769) |
+| 🇦🇺 **Australia FY26–27 BAS & GST** | [FY 2026–27 Australia Sole Trader (15% Cut) & BAS](https://himanny607-boop.github.io/laabe-studio-site/tools/au-sole-trader-abn-bas-2027/) | [Ko-fi Instant Checkout ($7.49)](https://ko-fi.com/s/d9e0b61ccd) |
 
 ## Instant Pro Upgrade & Direct Checkout
 
