@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aid Offer Gap Compare 2027–28 · Laabe Studio</title>
+<style>
+body{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;margin:0;background:#f4f6f9;color:#13294b}
+header{background:#13294b;color:#fff;padding:18px 22px}
+header h1{margin:0;font-size:22px}header p{margin:4px 0 0;color:#cfe0f0;font-size:14px}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:10px;padding:14px 16px;margin:12px 0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid #d5dce5;padding:6px 8px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+thead th{background:#eef3f8}
+input[type=number],input[type=text]{width:100%;box-sizing:border-box;padding:5px;font-size:14px;border:1px solid #b9c4d2;border-radius:5px;text-align:right}
+input[type=text]{text-align:left}
+.bad{color:#b3261e;font-weight:700}.ok{color:#1e7b4f;font-weight:700}
+.row{display:flex;gap:16px;flex-wrap:wrap}.row label{flex:1;min-width:200px;font-size:14px}
+small,.note{color:#555;font-size:12.5px}
+.disc{background:#fff8e1;border:1px solid #f1d27a}
+</style></head><body>
+<header><h1>Aid Offer Gap Compare · 2027–28</h1>
+<p>Compare up to 3 college aid offers: net price, yearly gap, 4-year projection and the new Parent PLUS limits. Runs offline — nothing you type leaves this page.</p></header>
+<main>
+<div class="card">
+<h3 style="margin-top:0">1. Your family</h3>
+<div class="row">
+<label>Family contribution per year (income + savings)<input type="number" id="fam" value="12000" min="0" step="500"></label>
+<label>Annual cost increase (%)<input type="number" id="inc" value="3" min="0" step="0.5"></label>
+<label>Parent PLUS loan fee (%)<input type="number" id="fee" value="4.228" min="0" step="0.001"></label>
+<label>Parent PLUS already borrowed for this child ($)<input type="number" id="prior" value="0" min="0" step="1000"></label>
+</div>
+<div class="row" style="margin-top:10px">
+<label>Interim-exception years left in this plan (0–2)<input type="number" id="excy" value="0" min="0" max="2" step="1"></label>
+<label>Student loan schedule<select id="stat" style="width:100%;padding:5px;font-size:14px"><option value="dep">Dependent student ($5,500 / $6,500 / $7,500 / $7,500 max)</option><option value="ind">Independent, or parent denied PLUS ($9,500 / $10,500 / $12,500 / $12,500 max)</option></select></label>
+</div>
+<p class="note">Limits used: $20,000 per year and $65,000 per student for parents <b>not</b> in the interim exception (StudentAid.gov, checked Dec 19, 2026). Fee 4.228% applies to Direct PLUS loans first disbursed Oct 1, 2020 – before Oct 1, 2027.</p>
+<p class="note"><b>Interim exception:</b> enter how many of the 4 plan years still fall under the old rule (borrow up to COA minus other aid). It lasts the lesser of 3 academic years or the rest of the program, and the new limits apply no later than 2029–30 — so for a plan whose year 1 is 2027–28, at most 2 years (2027–28, 2028–29). A first-time student in fall 2027 does not qualify: enter 0. Years after that use $20,000/yr and what is left of $65,000; this tool conservatively counts exception-year borrowing toward the $65,000.</p>
+</div>
+
+<div class="card">
+<h3 style="margin-top:0">2. Year-1 offers</h3>
+<table id="inputs"><thead><tr><th>Item</th><th>Offer A</th><th>Offer B</th><th>Offer C</th></tr></thead><tbody></tbody></table>
+<p class="note">Gift aid = grants + scholarships only (no loans, no work-study). Student loan: year-1 amount; later years add the annual-limit step-up of the schedule chosen above (dependent: +$1,000 in year 2, +$2,000 in years 3–4; independent/PLUS-denied: +$1,000, +$3,000, +$3,000). Grants are held flat; costs grow by the % above. Leave an offer's COA at 0 to skip it.</p>
+</div>
+
+<div class="card"><h3 style="margin-top:0">3. Results</h3><div id="out"></div></div>
+
+<div class="card disc"><b>Disclaimer.</b> Educational tool only — not financial, tax or legal advice. Results are estimates based on what you enter and on federal rules as published on StudentAid.gov on December 19, 2026; rules, rates and fees change. Confirm amounts with each college's financial aid office and StudentAid.gov before borrowing. From <i>The 2027–28 College Funding Gap Planner</i> (Laabe Studio).</div>
+</main>
+<script>
+"use strict";
+var ROWS=[["name","College name","text",["State U","Lakeview College","Northern State"]],
+["coa","Cost of attendance (COA), incl. indirect costs","number",[32000,78000,52000]],
+["gift","Gift aid (grants + scholarships)","number",[7000,38000,10000]],
+["loan","Student federal Direct Loan (year 1)","number",[5500,5500,5500]],
+["work","Work-study / job earnings per year","number",[2500,3000,0]]];
+var STEPS={dep:[0,1000,2000,2000],ind:[0,1000,3000,3000]}, CAP_YR=20000, CAP_AGG=65000, MAX_EXC=2;
+
+function r2(x){return Math.round(x*100)/100}
+// Pure calculation, used by UI and self-check.
+// excYears: plan years (from year 1) still under the interim exception; status: "dep" or "ind".
+function project(o,fam,incPct,feePct,prior,excYears,status){
+  var STEP=STEPS[status]||STEPS.dep; excYears=Math.max(0,Math.min(MAX_EXC,Math.floor(excYears||0)));
+  var f=1-feePct/100, left=Math.max(0,CAP_AGG-prior), years=[], t={gap:0,borrow:0,deliver:0,unfunded:0};
+  for(var y=0;y<4;y++){
+    var exception=y<excYears;
+    var coa=Math.round(o.coa*Math.pow(1+incPct/100,y));
+    var net=coa-o.gift, loan=o.loan+(o.loan>0?STEP[y]:0);
+    var gap=net-loan-o.work-fam, need=gap>0?gap:0;
+    var gross=need>0?r2(need/f):0;
+    var capYr=exception?Math.max(0,coa-o.gift-loan-o.work):Math.min(CAP_YR,Math.max(0,coa-o.gift-loan-o.work));
+    var b=exception?Math.min(gross,capYr):Math.min(gross,capYr,left);
+    left=Math.max(0,r2(left-b)); // exception-year borrowing also counted toward $65,000 (conservative)
+    var d=r2(b*f), u=r2(need-d); if(u<0)u=0;
+    years.push({y:y+1,coa:coa,net:net,gap:gap,loan:loan,exc:exception,borrow:r2(b),deliver:d,unfunded:u});
+    t.gap+=need;t.borrow+=b;t.deliver+=d;t.unfunded+=u;
+  }
+  for(var k in t)t[k]=r2(t[k]);
+  return {years:years,total:t,aggLeft:left};
+}
+
+function money(x){return (x<0?"−$":"$")+Math.abs(x).toLocaleString("en-US",{minimumFractionDigits:(Math.abs(x)%1?2:0),maximumFractionDigits:2})}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+function build(){
+  var tb=document.querySelector("#inputs tbody");
+  ROWS.forEach(function(r){
+    var tr=document.createElement("tr"), h="<td>"+r[1]+"</td>";
+    for(var i=0;i<3;i++)h+='<td><input type="'+r[2]+'" id="'+r[0]+i+'" value="'+r[3][i]+'"'+(r[2]=="number"?' min="0" step="500"':' maxlength="40"')+'></td>';
+    tr.innerHTML=h;tb.appendChild(tr);
+  });
+  document.querySelectorAll("input,select").forEach(function(e){e.addEventListener("input",render)});
+}
+function num(id){var v=parseFloat(document.getElementById(id).value);return isFinite(v)&&v>0?v:0}
+
+function render(){
+  var fam=num("fam"),inc=num("inc"),fee=num("fee"),prior=num("prior"),excy=Math.min(MAX_EXC,Math.floor(num("excy"))),stat=document.getElementById("stat").value;
+  var html='<table><thead><tr><th></th>',res=[],names=[];
+  for(var i=0;i<3;i++){
+    var o={coa:num("coa"+i),gift:num("gift"+i),loan:num("loan"+i),work:num("work"+i)};
+    if(!o.coa)continue;
+    names.push(esc(document.getElementById("name"+i).value||("Offer "+"ABC"[i])));
+    res.push(project(o,fam,inc,fee,prior,excy,stat));
+  }
+  if(!res.length){document.getElementById("out").innerHTML="<p>Enter at least one COA.</p>";return}
+  names.forEach(function(n){html+="<th>"+n+"</th>"});html+="</tr></thead><tbody>";
+  function row(label,fn,cls){html+="<tr><td>"+label+"</td>";res.forEach(function(r){var v=fn(r);html+='<td'+(cls?' class="'+cls(v)+'"':'')+'>'+(typeof v=="number"?money(v):v)+"</td>"});html+="</tr>"}
+  row("<b>Year-1 net price</b> (COA − gift aid)",function(r){return r.years[0].net});
+  row("<b>Year-1 gap</b>",function(r){return r.years[0].gap},function(v){return v>CAP_YR?"bad":v<=0?"ok":""});
+  for(var y=1;y<4;y++)(function(y){row("Year-"+(y+1)+" gap",function(r){return r.years[y].gap})})(y);
+  row("<b>4-year gap</b> (years with a gap only)",function(r){return r.total.gap},function(v){return v>CAP_AGG?"bad":v<=0?"ok":""});
+  row("Parent PLUS borrowed (gross, 4 yrs)",function(r){return r.total.borrow});
+  row("…delivered to school after fee",function(r){return r.total.deliver});
+  row("<b>Still unfunded after max PLUS</b>",function(r){return r.total.unfunded},function(v){return v>0?"bad":"ok"});
+  html+="</tbody></table>";
+  html+='<p class="note">Gap = COA − gift aid − student loan − work − family contribution. PLUS is limited to the smallest of: the gap ÷ (1 − fee), '+(excy?"COA minus other aid in the first "+excy+" exception year(s), then ":"")+"$20,000 a year, COA minus other aid, and what is left of $65,000"+'. The 4-year gap adds only years with a positive gap (a surplus year does not offset a later shortfall). Red = above a federal limit or unfunded.</p>';
+  html+="<h4>Year-by-year detail</h4><table><thead><tr><th>College / year</th><th>COA</th><th>Net price</th><th>Gap</th><th>PLUS borrowed</th><th>PLUS delivered</th><th>Unfunded</th></tr></thead><tbody>";
+  res.forEach(function(r,i){r.years.forEach(function(x){html+="<tr><td>"+names[i]+" · Y"+x.y+(x.exc?" (exception)":"")+"</td><td>"+money(x.coa)+"</td><td>"+money(x.net)+"</td><td>"+money(x.gap)+"</td><td>"+money(x.borrow)+"</td><td>"+money(x.deliver)+'</td><td class="'+(x.unfunded>0?"bad":"")+'">'+money(x.unfunded)+"</td></tr>"})});
+  html+="</tbody></table>";
+  document.getElementById("out").innerHTML=html;
+}
+
+// Self-check: reproduces the Chen family "Lakeview" example in Chapter 4 of the book.
+(function selfTest(){
+  var fails=0, A=function(c,m){console.assert(c,m);if(!c)fails++};
+  var r=project({coa:78000,gift:38000,loan:5500,work:3000},12000,3,4.228,0,0,"dep");
+  A(r.years.map(function(x){return x.gap}).join()==="19500,20840,22250,24733","gaps");
+  A(r.total.gap===87323,"4yr gap");
+  A(r.total.borrow===65000&&r.aggLeft===0,"aggregate cap");
+  A(r.total.deliver===62251.8,"delivered");
+  A(r.total.unfunded===25071.2,"unfunded");
+  var s=project({coa:32000,gift:7000,loan:5500,work:2500},12000,3,4.228,0,0,"dep");
+  A(s.total.gap===20876,"State U gap");
+  var e=project({coa:78000,gift:38000,loan:5500,work:3000},12000,3,4.228,0,2,"dep");
+  A(e.years[0].borrow===20360.86&&e.years[1].borrow===21760.01&&e.years[0].unfunded===0,"exception years 1-2 = COA-minus-aid rule");
+  A(e.years[2].borrow===20000&&e.years[3].borrow===2879.13,"new caps after exception");
+  var e9=project({coa:78000,gift:38000,loan:5500,work:3000},12000,3,4.228,0,9,"dep");
+  A(e9.years[2].exc===false,"exception clamped to 2 plan years");
+  var ind=project({coa:30000,gift:18395,loan:9500,work:2000},1500,0,4.228,0,0,"ind");
+  A(ind.years.map(function(x){return x.loan}).join()==="9500,10500,12500,12500","independent schedule");
+  A(ind.years[0].gap===-1395,"Rivera option B surplus");
+  window.SELFTEST_OK=(fails===0);
+})();
+build();render();
+document.body.setAttribute("data-selftest",window.SELFTEST_OK?"pass":"fail");
+</script>
+
+<div style="max-width:860px;margin:24px auto;padding:18px 20px;background:#0f172a;border:1px solid #38bdf8;border-radius:14px;color:#f8fafc;font-family:-apple-system,sans-serif;"><div style="font-size:12px;font-weight:800;color:#7dd3fc;letter-spacing:0.04em;">COMPLETE 46-PAGE WORKBOOK (EPUB + 9 PRINTABLE WORKSHEETS + APPEAL LETTER) • SKU: CLD-US-02</div><h3 style="margin:6px 0 6px;font-size:18px;color:#fff;">The 2027–28 College Funding Gap Planner ($9.99)</h3><p style="margin:0 0 12px;font-size:13.5px;color:#cbd5e1;">Navigate the new $20,000/yr ($65,000 lifetime) Parent PLUS limits, decode FAFSA SAI &amp; compare 3 financial aid letters over 4 years.</p><div style="display:flex;flex-wrap:wrap;gap:10px;"><a href="https://payhip.com/b/kFRKE" target="_blank" rel="noopener" style="background:#22c55e;color:#052e16;padding:10px 16px;border-radius:9px;font-weight:800;text-decoration:none;font-size:13.5px;">Get Full Workbook on Payhip ($9.99) →</a><a href="https://payhip.com/b/6MZOl" target="_blank" rel="noopener" style="background:#1e293b;color:#e2e8f0;border:1px solid #475569;padding:10px 16px;border-radius:9px;font-weight:700;text-decoration:none;font-size:13.5px;">Free 2027 Reset Kit ($0)</a></div></div>
+</body></html>

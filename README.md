@@ -118,3 +118,10 @@ Copyright © QuanTong Master Inc (Laabe Studio). All rights reserved for brand a
 - **📓 GoodNotes Weekly Planner 2027 + 24 Stickers**: [Payhip](https://payhip.com/b/05Zzl) · [Gumroad](https://quantong4.gumroad.com/l/rgzivq)
 - **🇩🇪 Haushaltsbuch & Planer Paket 2027 (DE Standard & KOMPLETT)**: [Standard Payhip](https://payhip.com/b/JQ1iO) · [KOMPLETT Payhip](https://payhip.com/b/oiFt6)
 - **💼 2027 US Small Business Bookkeeping & Schedule C ($5.99)**: [Gumroad](https://quantong4.gumroad.com/l/ppszmt) · [Etsy](https://www.etsy.com/listing/4643613264/)
+
+## 2027 Deep-Dive Playbooks & Year-End Calculators (Wave-22 — 5-AI Full Matrix)
+
+- **🚗 2026 IRS Split-Mileage (72.5¢→76¢) & 1040-ES Estimator**: [Launch Free Tool](https://himanny607-boop.github.io/laabe-studio-site/tools/cld-split-mileage-2026/) → Full 66-Page Playbook `CLD-KDP-01` ($6.99): [Payhip](https://payhip.com/b/Sytp8)
+- **🎓 2027–28 College Funding Gap & Parent PLUS Calculator**: [Launch Free Tool](https://himanny607-boop.github.io/laabe-studio-site/tools/cld-college-aid-gap-2027/) → Full 46-Page Workbook `CLD-US-02` ($9.99): [Payhip](https://payhip.com/b/kFRKE)
+- **🇯🇵 2027 新NISA(1,800万) × ふるさと納税上限 × 青色申告65万 同時シミュレーター**: [Launch Free Tool](https://himanny607-boop.github.io/laabe-studio-site/tools/jp-nisa-furusato-blue-return-2027/) → BOOTH 10-Pack (¥1,480): [BOOTH](https://laabe-studio.booth.pm/items/9438409)
+- **🎁 FREE 2027 Financial & Tax Reset Starter Kit ($0)**: [Ko-fi](https://ko-fi.com/s/0835b20fd5) · [Payhip](https://payhip.com/b/6MZOl)
