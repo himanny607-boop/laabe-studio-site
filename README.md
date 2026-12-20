@@ -125,3 +125,6 @@ Copyright © QuanTong Master Inc (Laabe Studio). All rights reserved for brand a
 - **🎓 2027–28 College Funding Gap & Parent PLUS Calculator**: [Launch Free Tool](https://himanny607-boop.github.io/laabe-studio-site/tools/cld-college-aid-gap-2027/) → Full 46-Page Workbook `CLD-US-02` ($9.99): [Payhip](https://payhip.com/b/kFRKE)
 - **🇯🇵 2027 新NISA(1,800万) × ふるさと納税上限 × 青色申告65万 同時シミュレーター**: [Launch Free Tool](https://himanny607-boop.github.io/laabe-studio-site/tools/jp-nisa-furusato-blue-return-2027/) → BOOTH 10-Pack (¥1,480): [BOOTH](https://laabe-studio.booth.pm/items/9438409)
 - **🎁 FREE 2027 Financial & Tax Reset Starter Kit ($0)**: [Ko-fi](https://ko-fi.com/s/0835b20fd5) · [Payhip](https://payhip.com/b/6MZOl)
+- **👶 2027 Trump Account (Sec. 530A) vs. 529 Plan Calculator**: [Launch Free Tool](https://himanny607-boop.github.io/laabe-studio-site/tools/us-trump-account-vs-529-2027/) → 60-Page Guide `CLD-US-01` ($7.99): [Ko-fi](https://ko-fi.com/s/873d8912ab)
+- **🇩🇪 Kleinunternehmer 2027 Praxisleitfaden (59 Seiten, `CLD-DE-01` $6.99)**: [Ko-fi](https://ko-fi.com/s/3c8689e650) · [Kobo/Tolino/D2D](https://books2read.com/u/2XL8X1)
+- **🇫🇷 Micro-entrepreneur 2027 : le guide pratique (66 pages, `CLD-FR-01` $6.99)**: [Ko-fi](https://ko-fi.com/s/dc8f1e3332) · [Kobo/Apple/D2D](https://books2read.com/u/EWAZW0)
