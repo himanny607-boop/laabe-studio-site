@@ -1,0 +1,153 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Free Bilingual CSV Checker for Duplicate SKUs and Missing Translations | Laabe Studio</title>
+<meta name="description" content="Try a five-row product catalog, then check up to 20 rows of your own CSV for duplicate SKUs, missing translations, unknown units and price errors in your browser.">
+<meta name="referrer" content="no-referrer">
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1180px;padding:4vw 3vw;background:#f7f5ef;color:#202f31;font:16px/1.45 system-ui}header,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}header{font-size:13px;font-weight:700;letter-spacing:2px;border-bottom:1px solid #bac3bb;padding-bottom:16px}h1{font-size:clamp(32px,5vw,54px);letter-spacing:-2px;line-height:1.1;margin:28px 0 10px}p{margin:10px 0 18px}button,select,input{font:inherit;max-width:100%}button{padding:10px 16px;border:0;background:#e5ebdf;color:#103932;font-weight:650;border-radius:8px;cursor:pointer}button:disabled{opacity:.5}#run{background:#006052;color:white}section{background:#fff;padding:24px;border-radius:14px;border:1px solid #dadfd5;margin:16px 0}#map{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:22px 0}label{font-weight:600;font-size:14px}select{display:block;width:100%;padding:10px 5px;border:1px solid #b6c4bb;background:white;border-radius:5px;margin-top:5px}strong{font-size:21px}#list{max-height:335px;overflow:auto}article{display:grid;grid-template-columns:100px 1fr 1fr;gap:12px;padding:12px 5px;border-top:1px solid #dde3dc;overflow-wrap:anywhere}article b{color:#a34016}small{color:#526663}#state{color:#006052}footer{padding:12px 0}
+</style>
+<header>LAABE STUDIO　/　FREE<span>IN-BROWSER CHECKS</span></header>
+<h1>Free bilingual CSV checker</h1>
+<p>Check for duplicate SKUs, blank translations, unfamiliar units and price errors before publishing. Use desktop Chrome and a UTF-8 CSV with headers. Your file stays on your device.</p>
+<section id="lesson" style="border-top:4px solid #196455">
+<strong>Five flags in five rows</strong>
+<p>Try each supplier-confirmed correction below. Watch the number of flags change. These fictional edits only affect the sample.</p>
+<div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr))">
+<label><input type=checkbox style="width:auto"> Glass · j17 → J18<br><small>J17 and j17 identify different items. Fixing one ID clears both duplicate flags.</small></label>
+<label><input type=checkbox style="width:auto"> Paper · box → ea, 12.345 → 12.35<br><small>The supplier confirmed a single item and its price. Check both before changing a unit.</small></label>
+<label><input type=checkbox style="width:auto"> Coffee · add Café<br><small>Fill the blank translation. A person still needs to check the wording.</small></label>
+</div><p id="feedback" role="status" style="color:#155747;font-weight:bold"></p></section><section><nav><label>Open CSV　<input type=file id=file accept=".csv,text/csv"></label><button id=demo>Reset example</button></nav>
+<div id=map></div><nav><button id=run>Check catalog</button><small id=source></small><small>Free checks up to 20 records.</small></nav></section>
+<section><nav><strong id=state aria-live=polite></strong><select style="width:auto" id=filter aria-label="Filter results"><option>All issues</option><option>Duplicate SKU</option><option>Missing field</option><option>Invalid price</option><option>Unknown unit</option></select></nav>
+<p id=note></p><div id=list></div></section>
+<section aria-label="Solo edition" style="background:#103932;color:white;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px">
+<div style="flex:1 1 350px"><strong>Need to check your whole catalog?</strong>
+<p style="margin:6px 0">Solo checks up to 10,000 rows per file (5 MB) and exports every flagged issue as JSON. One user, own catalog only.</p>
+<small style="color:#b9dbce">Only the link opens Whop. Your file stays on this device.</small></div>
+<a href="https://whop.com/laabe-studio/catalog-review-solo-offline-bilingual-csv-checker-gpt-pro-01/" rel="noopener noreferrer" referrerpolicy="no-referrer" target="_blank" style="background:#e5f0bb;color:#103932;text-decoration:none;padding:12px 16px;border-radius:8px;font-weight:700">View Solo · $29 once ↗</a></section>
+<footer><small>UTF-8 comma-separated files · 5 MB · 20 data rows · Prices like 0 or 24.95 · Units mm, cm, m, in, ft, g, kg, oz, lb, ea. SKU matching ignores case and outside spaces. Record 1 follows the header. No marketplace validation.</small></footer>
+<script>const required = ["sku", "unit", "title_original", "title_localized", "price"];
+const units = new Set(["mm","cm","m","in","ft","g","kg","oz","lb","ea"]);
+
+function parseCSV(raw) {
+  const text = raw.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  let records = [], row = [], cell = "", quoted = false, closed = false;
+  function endCell() { row.push(cell); cell = ""; closed = false; }
+  function endRow() { endCell(); records.push(row); row = []; }
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (quoted) {
+      if (char !== '"') cell += char;
+      else if (text[i + 1] === '"') { cell += '"'; i++; }
+      else { quoted = false; closed = true; }
+    } else if (char === ",") endCell();
+    else if (char === "\n") endRow();
+    else if (closed) throw Error("Expected a comma, newline or end of file after a closing quote.");
+    else if (char === '"' && cell === "") quoted = true;
+    else if (char === '"') throw Error("Malformed quote in a field.");
+    else cell += char;
+  }
+  if (quoted) throw Error("Unclosed quoted field.");
+  if (cell || row.length || closed) endRow();
+  return records;
+}
+
+function inspect(table) {
+  const [headers, ...rows] = table;
+  if (!headers || !required.every(name => headers.includes(name)) ||
+      new Set(headers).size !== headers.length) throw Error("Required column missing or header duplicated.");
+  if (!rows.length || rows.some(row => row.length !== headers.length))
+    throw Error("No product records, or a record has the wrong number of columns.");
+  const fields = rows.map(row => Object.fromEntries(required.map(name =>
+    [name, row[headers.indexOf(name)].trim()])));
+  const counts = new Map();
+  for (const row of fields) {
+    const key = row.sku.toLowerCase();
+    if (key) counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  const issues = [];
+  fields.forEach((row, index) => {
+    const record = index + 1;
+    const missing = required.filter(name => !row[name]);
+    if (missing.length) issues.push({record, missing});
+    if (counts.get(row.sku.toLowerCase()) > 1) issues.push({record, duplicate_sku: row.sku});
+    if (row.price && (!/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,2})?$/.test(row.price) || !Number.isFinite(Number(row.price))))
+      issues.push({record, invalid_price: row.price});
+    if (row.unit && !units.has(row.unit.toLowerCase()))
+      issues.push({record, unrecognized_unit: row.unit});
+  });
+  return {rows: rows.length, issues};
+}
+
+
+const $=id=>document.getElementById(id)
+const labels=['SKU','Unit','Original title','Translated title','Price']
+let table,report,version=0
+function reset(message){
+ report=null;$('list').replaceChildren();$('note').textContent='';$('state').textContent=message;$('filter').selectedIndex=0
+ if($('export'))$('export').disabled=true
+}
+function clearTable(){reset('Choose a CSV');table=null;$('map').replaceChildren();$('source').textContent='';$('run').disabled=true}
+function load(raw,name){
+ clearTable()
+ const rows=parseCSV(raw),cols=rows[0]?.map(h=>h.trim())
+ if(!cols||cols.some(c=>!c)||new Set(cols).size!==cols.length||cols.length>150)throw Error('Use 1–150 unique, nonempty column names.')
+ if(rows.length<2)throw Error('Add a data row after your header.')
+ if(rows.length>21)throw Error('Free checks 20 rows. Try a smaller sample or use Solo for up to 10,000 rows.')
+ const bad=rows.findIndex(row=>row.length!==cols.length)
+ if(bad>=0)throw Error('Wrong column count in data record '+bad)
+ table=rows;$('source').textContent=name+' · '+(rows.length-1)+' records'
+ required.forEach((key,i)=>{
+ const label=document.createElement('label'),sel=document.createElement('select')
+ label.textContent=labels[i];sel.add(new Option('Choose column',''))
+ cols.forEach((col,n)=>sel.add(new Option(col,String(n))))
+ const match=cols.findIndex(c=>c===key||c===labels[i])
+ if(match>=0)sel.value=String(match)
+ sel.onchange=()=>reset('Columns changed. Run the check again.')
+ label.append(sel);$('map').append(label)})
+ $('run').disabled=false;check()
+}
+function check(){
+ reset('Select five different columns.')
+ const ids=Array.from($('map').querySelectorAll('select'),s=>s.value)
+ if(!table||ids.includes('')||new Set(ids).size!==5)return
+ report=inspect([required,...table.slice(1).map(row=>ids.map(id=>row[id]))])
+ report.mapping=Object.fromEntries(required.map((k,i)=>[k,table[0][ids[i]]]))
+ if($('export'))$('export').disabled=false
+ render()
+}
+function render(){
+ if(!report)return
+ const items=report.issues.map(i=>[i.record,...(i.missing?['Missing field',i.missing.join(', ')]:i.duplicate_sku?['Duplicate SKU',i.duplicate_sku]:i.invalid_price?['Invalid price',i.invalid_price]:['Unknown unit',i.unrecognized_unit])])
+ const filtered=items.filter(r=>!$('filter').selectedIndex||r[1]===$('filter').value)
+ $('state').textContent=report.rows+' records　/　'+new Set(items.map(r=>r[0])).size+' flagged　/　'+items.length+' issues'
+ $('note').textContent=items.length?'Showing '+Math.min(filtered.length,200)+' of '+filtered.length+' matching issues. Correct the source and recheck.':'No issues found under these rules.'
+ $('list').replaceChildren()
+ for(const [n,k,v] of filtered.slice(0,200)){
+ let a=document.createElement('article')
+ for(const [tag,t] of [['span','# '+n],['b',k],['span',v]]){let el=document.createElement(tag);el.textContent=t;a.append(el)}
+ $('list').append(a)}
+}
+$('file').onchange=async e=>{
+ $('lesson').hidden=true; const token=++version,f=e.target.files[0];clearTable();if(!f)return
+ e.target.value=''
+ try{if(f.size>5000000)throw Error('File exceeds 5 MB.')
+ const buf=await f.arrayBuffer();if(token!==version)return
+ load(new TextDecoder('utf-8',{fatal:true}).decode(buf),f.name)
+ }catch(err){if(token===version){clearTable();reset(err.message)}}}
+const beforeRows=["SKU,Unit,Original title,Translated title,Price", "J17,ea,Cup,Tasse,24.00", "j17,ea,Glass,Verre,18.00", "B21,box,Paper,Papier,12.345", "B43,kg,Coffee,,19.00", "D30,cm,Ruler,R\u00e8gle,3.00"],afterRows=["SKU,Unit,Original title,Translated title,Price", "J17,ea,Cup,Tasse,24.00", "J18,ea,Glass,Verre,18.00", "B21,ea,Paper,Papier,12.35", "B43,kg,Coffee,Caf\u00e9,19.00", "D30,cm,Ruler,R\u00e8gle,3.00"]
+const fixes=Array.from($('lesson').querySelectorAll('input'))
+function trySample(){
+ version++
+ const sample=beforeRows.slice()
+ fixes.forEach((el,i)=>{if(el.checked)sample[i+2]=afterRows[i+2]})
+ load(sample.join('\n'),'Example data')
+ const left=$('list').children.length
+ $('feedback').textContent=left?left+' flags left in the example':'All five cleared. Open a copy of your own CSV to check up to 20 rows.'
+}
+fixes.forEach(el=>el.onchange=trySample)
+$('demo').onclick=()=>{fixes.forEach(el=>el.checked=false);$('lesson').hidden=false;trySample()}
+$('map').addEventListener('change',()=>{$('lesson').hidden=true})
+$('filter').onchange=render;$('run').onclick=check
+
+$('demo').click()
+</script>
