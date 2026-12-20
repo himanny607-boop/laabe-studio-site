@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Free Interactive Christmas Card Preview (Tap Envelope, Snowfall &amp; Music) | Laabe Studio</title>
+  <meta name="description" content="Try our 100% offline Interactive Christmas Card live in your browser! Tap to open the wax-sealed envelope, enjoy animated snowfall and music-box Jingle Bells, preview custom names, and grab the shareable single-file HTML card for Christmas 2026." />
+  <link rel="canonical" href="https://himanny607-boop.github.io/laabe-studio-site/tools/christmas-card-interactive-preview-2026/" />
+  <style>
+    :root {
+      --bg: #07131f;
+      --card-red: #991b1b;
+      --card-red-dark: #7f1d1d;
+      --gold: #f59e0b;
+      --gold-light: #fde68a;
+      --cream: #fffbeb;
+      --pine: #064e3b;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --border: rgba(253, 230, 138, 0.25);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Georgia, serif;
+      background: radial-gradient(circle at 50% 12%, #132c47 0%, #07131f 62%, #03080e 100%);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+    #snow {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 1;
+    }
+    .wrap { position: relative; z-index: 2; max-width: 1040px; margin: 0 auto; padding: 24px 18px 64px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 13px; color: var(--muted); margin-bottom: 18px;
+    }
+    .topbar a { color: var(--gold-light); text-decoration: none; font-weight: 600; }
+    .hero { text-align: center; margin-bottom: 24px; }
+    .pill {
+      display: inline-block; padding: 5px 14px; border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.45);
+      color: var(--gold-light); font-family: -apple-system, sans-serif; font-size: 12px; font-weight: 700;
+      letter-spacing: 0.04em; margin-bottom: 10px;
+    }
+    h1 { margin: 0 0 8px; font-size: clamp(26px, 4.4vw, 42px); color: #fff; text-shadow: 0 4px 20px rgba(0,0,0,0.45); }
+    .sub { max-width: 720px; margin: 0 auto; color: var(--muted); font-family: -apple-system, sans-serif; font-size: 15px; line-height: 1.55; }
+
+    .stage-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 22px; align-items: start; margin-top: 22px; }
+    @media (max-width: 860px) { .stage-grid { grid-template-columns: 1fr; } }
+
+    .stage-card {
+      background: rgba(15, 23, 42, 0.72); border: 1px solid var(--border); border-radius: 20px;
+      padding: 24px 20px; backdrop-filter: blur(8px); text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    }
+
+    /* Interactive Envelope */
+    .envelope-wrap {
+      position: relative; width: min(100%, 420px); min-height: 300px;
+      margin: 12px auto 18px; cursor: pointer; perspective: 1000px;
+    }
+    .envelope-closed {
+      background: linear-gradient(145deg, #b91c1c, #7f1d1d);
+      border: 2px solid var(--gold); border-radius: 16px;
+      padding: 46px 24px 36px; position: relative; overflow: hidden;
+      box-shadow: 0 18px 36px rgba(0,0,0,0.45);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .envelope-closed:hover { transform: translateY(-4px); box-shadow: 0 24px 44px rgba(245, 158, 11, 0.22); }
+    .flap {
+      position: absolute; top: 0; left: 0; right: 0; height: 96px;
+      background: linear-gradient(180deg, rgba(254, 243, 199, 0.14), rgba(0,0,0,0.12));
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      border-bottom: 1px solid rgba(253, 230, 138, 0.3);
+    }
+    .seal {
+      width: 68px; height: 68px; border-radius: 50%; margin: 28px auto 16px;
+      background: radial-gradient(circle at 30% 30%, #fde68a, #d97706 70%, #92400e);
+      border: 3px solid #fef3c7; display: flex; align-items: center; justify-content: center;
+      font-size: 28px; box-shadow: 0 6px 18px rgba(0,0,0,0.4); position: relative; z-index: 2;
+    }
+    .tap-hint {
+      font-family: -apple-system, sans-serif; font-size: 14px; font-weight: 700;
+      color: var(--gold-light); letter-spacing: 0.06em; text-transform: uppercase;
+    }
+    .to-preview { font-size: 20px; color: #fff; margin-top: 8px; }
+
+    .letter-open {
+      display: none; background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+      color: #1e293b; border: 3px solid var(--gold); border-radius: 16px;
+      padding: 28px 24px; text-align: left; position: relative;
+      box-shadow: 0 22px 46px rgba(0,0,0,0.5);
+      animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(18px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .letter-open .ornament { text-align: center; font-size: 26px; margin-bottom: 6px; }
+    .letter-open h2 { margin: 0 0 12px; text-align: center; color: #991b1b; font-size: 26px; }
+    .letter-open .salutation { font-weight: 700; color: #064e3b; font-size: 17px; margin-bottom: 10px; }
+    .letter-open .body-msg { font-size: 15.5px; line-height: 1.65; color: #334155; white-space: pre-wrap; margin-bottom: 16px; }
+    .letter-open .signoff { text-align: right; font-weight: 700; color: #991b1b; font-size: 16px; }
+    .envelope-wrap.is-open .envelope-closed { display: none; }
+    .envelope-wrap.is-open .letter-open { display: block; }
+
+    .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      font-family: -apple-system, sans-serif; font-size: 13.5px; font-weight: 800;
+      padding: 10px 16px; border-radius: 10px; border: 1px solid transparent;
+      cursor: pointer; text-decoration: none; transition: transform .12s ease, opacity .12s ease;
+    }
+    .btn:hover { transform: translateY(-1px); opacity: 0.94; }
+    .btn-gold { background: var(--gold); color: #1c1002; }
+    .btn-green { background: #22c55e; color: #052e16; }
+    .btn-pink { background: #ff90e8; color: #111827; }
+    .btn-ghost { background: rgba(255,255,255,0.08); border-color: var(--border); color: #f8fafc; }
+
+    .panel {
+      background: rgba(15, 23, 42, 0.78); border: 1px solid var(--border); border-radius: 20px;
+      padding: 20px; font-family: -apple-system, sans-serif;
+    }
+    .panel h3 { margin: 0 0 12px; font-size: 17px; color: var(--gold-light); }
+    label { display: block; font-size: 12.5px; font-weight: 700; color: var(--muted); margin: 10px 0 4px; }
+    input, textarea {
+      width: 100%; background: #0b1628; border: 1px solid #334155; color: #fff;
+      border-radius: 10px; padding: 9px 11px; font-size: 14px; font-family: inherit;
+    }
+    textarea { min-height: 82px; resize: vertical; }
+    .cta-box {
+      margin-top: 18px; padding: 16px; border-radius: 14px;
+      background: linear-gradient(135deg, rgba(153, 27, 27, 0.45), rgba(6, 78, 59, 0.45));
+      border: 1px solid rgba(245, 158, 11, 0.5);
+    }
+    .cta-box .price { font-size: 13px; font-weight: 800; color: #86efac; margin-bottom: 4px; }
+    .cta-box p { margin: 6px 0 12px; font-size: 13px; color: #e2e8f0; line-height: 1.5; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .upsell-strip {
+      margin-top: 26px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px;
+      font-family: -apple-system, sans-serif;
+    }
+    .u-card {
+      background: rgba(15, 23, 42, 0.78); border: 1px solid #263959; border-radius: 14px; padding: 16px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+    .u-card h4 { margin: 0; font-size: 15px; color: #fff; }
+    .u-card p { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <canvas id="snow"></canvas>
+  <div class="wrap">
+    <div class="topbar">
+      <div><strong>Laabe Studio</strong> · Interactive Digital Holiday Preview</div>
+      <div>
+        <a href="../../index.html">← All 20+ Free Tools</a> ·
+        <a href="../debt-snowball-payoff-calculator-2027/">2027 Debt Snowball Calc</a> ·
+        <a href="https://ko-fi.com/s/0835b20fd5" target="_blank" rel="noopener">Free 2027 Reset Kit ($0)</a>
+      </div>
+    </div>
+
+    <div class="hero">
+      <div class="pill">🎄 CHRISTMAS 2026 LAST-MINUTE DIGITAL GIFT • ZERO SHIPPING • INSTANT SEND</div>
+      <h1>Interactive Christmas Card — Live Tap-to-Open Preview</h1>
+      <p class="sub">Test how your recipients experience our animated single-file HTML Christmas card right here: tap the wax-sealed envelope, enjoy live snowfall &amp; music-box <em>Jingle Bells</em>, customize the message below, then download the complete standalone card pack to text, email, or AirDrop to anyone in seconds.</p>
+    </div>
+
+    <div class="stage-grid">
+      <div class="stage-card">
+        <div class="envelope-wrap" id="envWrap" role="button" tabindex="0" aria-label="Tap to open Christmas envelope">
+          <div class="envelope-closed">
+            <div class="flap"></div>
+            <div class="seal">🎄</div>
+            <div class="tap-hint">✨ Tap Envelope To Open ✨</div>
+            <div class="to-preview" id="envTo">For Sarah &amp; Family</div>
+          </div>
+          <div class="letter-open">
+            <div class="ornament">❄️ ✨ 🎄 ✨ ❄️</div>
+            <h2>Merry Christmas!</h2>
+            <div class="salutation" id="cardTo">Dear Sarah &amp; Family,</div>
+            <div class="body-msg" id="cardMsg">Wishing you warmth, laughter, and cozy winter nights this holiday season — and a bright, calm, and joyful 2027 ahead!</div>
+            <div class="signoff" id="cardFrom">— With love, Alex</div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button type="button" class="btn btn-gold" id="btnToggleEnv">Open / Close Envelope</button>
+          <button type="button" class="btn btn-ghost" id="btnMusic">🔔 Play Music-Box Melody</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>1. Preview Your Custom Message Live</h3>
+        <label for="inTo">Recipient Name</label>
+        <input id="inTo" type="text" value="Sarah & Family" />
+        <label for="inMsg">Holiday Greeting</label>
+        <textarea id="inMsg">Wishing you warmth, laughter, and cozy winter nights this holiday season — and a bright, calm, and joyful 2027 ahead!</textarea>
+        <label for="inFrom">Signed By</label>
+        <input id="inFrom" type="text" value="Alex" />
+
+        <div class="cta-box">
+          <div class="price">🎄 FULL INTERACTIVE CHRISTMAS CARD PACK · INSTANT DOWNLOAD</div>
+          <p>Get the complete customizable single-file HTML card (tap-to-open envelope, snowfall animation, festive music &amp; zero app required) — send unlimited copies to friends, family, or clients by email, WhatsApp, or iMessage!</p>
+          <div class="btn-row">
+            <a class="btn btn-green" href="https://payhip.com/b/KW93C" target="_blank" rel="noopener">Get Full Card on Payhip</a>
+            <a class="btn btn-pink" href="https://quantong4.gumroad.com/l/lpfqpe" target="_blank" rel="noopener">Get Full Card on Gumroad</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="upsell-strip">
+      <div class="u-card">
+        <div>
+          <h4>🎁 Free 2027 New Year Reset Kit ($0 / PWYW)</h4>
+          <p>1-Page Printable US Letter Financial &amp; Tax Reset Checklist PDF + Starter Budget Excel Sheet.</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-green" href="https://ko-fi.com/s/0835b20fd5" target="_blank" rel="noopener">Free Download (Ko-fi)</a>
+        </div>
+      </div>
+
+      <div class="u-card">
+        <div>
+          <h4>📓 GoodNotes Weekly Planner 2027 + 24 Stickers</h4>
+          <p>Hyperlinked digital iPad planner — instant last-minute gift for students &amp; organizers.</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-green" href="https://payhip.com/b/05Zzl" target="_blank" rel="noopener">Payhip ($8.99)</a>
+          <a class="btn btn-pink" href="https://quantong4.gumroad.com/l/rgzivq" target="_blank" rel="noopener">Gumroad ($8.99)</a>
+        </div>
+      </div>
+
+      <div class="u-card">
+        <div>
+          <h4>📸 Professional AI Headshots — Pixel-Locked</h4>
+          <p>Upgrade your 2027 LinkedIn &amp; bio photo while keeping 100% of your real face identity.</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-green" href="https://payhip.com/b/jiP4c" target="_blank" rel="noopener">Payhip</a>
+          <a class="btn btn-pink" href="https://quantong4.gumroad.com/l/professional-ai-headshots" target="_blank" rel="noopener">Gumroad</a>
+        </div>
+      </div>
+
+      <div class="u-card">
+        <div>
+          <h4>💼 2027 US Complete Finance &amp; Tax 6-in-1 ($14.99)</h4>
+          <p>Debt Snowball, 2027 Budget, Life Reset, US 1099 Tax, Bookkeeping &amp; Wedding Planner — Save 56%.</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn-gold" href="https://ko-fi.com/s/8d0172acbd" target="_blank" rel="noopener">Ko-fi</a>
+          <a class="btn btn-green" href="https://payhip.com/b/JbpAs" target="_blank" rel="noopener">Payhip</a>
+          <a class="btn btn-pink" href="https://quantong4.gumroad.com/l/gfsstx" target="_blank" rel="noopener">Gumroad</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 1. Live snowfall canvas
+    const canvas = document.getElementById('snow');
+    const ctx = canvas.getContext('2d');
+    let flakes = [];
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      flakes = Array.from({ length: 75 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: 1.2 + Math.random() * 3,
+        vy: 0.5 + Math.random() * 1.4,
+        vx: -0.4 + Math.random() * 0.8
+      }));
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    function tick() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = 'rgba(255,255,255,0.78)';
+      for (const f of flakes) {
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+        f.y += f.vy;
+        f.x += f.vx;
+        if (f.y > canvas.height) { f.y = -4; f.x = Math.random() * canvas.width; }
+        if (f.x > canvas.width) f.x = 0;
+        if (f.x < 0) f.x = canvas.width;
+      }
+      requestAnimationFrame(tick);
+    }
+    tick();
+
+    // 2. Envelope interaction & live preview bindings
+    const envWrap = document.getElementById('envWrap');
+    const inTo = document.getElementById('inTo');
+    const inMsg = document.getElementById('inMsg');
+    const inFrom = document.getElementById('inFrom');
+
+    function syncText() {
+      const to = inTo.value.trim() || 'Dear Friend';
+      document.getElementById('envTo').textContent = 'For ' + to;
+      document.getElementById('cardTo').textContent = 'Dear ' + to + ',';
+      document.getElementById('cardMsg').textContent = inMsg.value.trim() || 'Wishing you joy and peace this Christmas!';
+      document.getElementById('cardFrom').textContent = '— With love, ' + (inFrom.value.trim() || 'Your Friend');
+    }
+    [inTo, inMsg, inFrom].forEach(el => el.addEventListener('input', syncText));
+    syncText();
+
+    // 3. Offline Web Audio music-box Jingle Bells (zero external files)
+    let audioCtx = null;
+    function playMusicBox() {
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const notes = [
+          [659.25,0.22],[659.25,0.22],[659.25,0.44],
+          [659.25,0.22],[659.25,0.22],[659.25,0.44],
+          [659.25,0.22],[783.99,0.22],[523.25,0.32],[587.33,0.14],[659.25,0.60],
+          [698.46,0.22],[698.46,0.22],[698.46,0.32],[698.46,0.14],
+          [698.46,0.22],[659.25,0.22],[659.25,0.22],[659.25,0.22],
+          [659.25,0.22],[587.33,0.22],[587.33,0.22],[659.25,0.22],[587.33,0.44],[783.99,0.44]
+        ];
+        let t = audioCtx.currentTime + 0.04;
+        for (const [freq, dur] of notes) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.exponentialRampToValueAtTime(0.14, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + dur * 0.95);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + dur);
+          t += dur;
+        }
+      } catch (e) {}
+    }
+
+    function toggleEnvelope() {
+      const opening = !envWrap.classList.contains('is-open');
+      envWrap.classList.toggle('is-open');
+      if (opening) playMusicBox();
+    }
+    envWrap.addEventListener('click', toggleEnvelope);
+    envWrap.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleEnvelope(); } });
+    document.getElementById('btnToggleEnv').addEventListener('click', toggleEnvelope);
+    document.getElementById('btnMusic').addEventListener('click', playMusicBox);
+  </script>
+</body>
+</html>

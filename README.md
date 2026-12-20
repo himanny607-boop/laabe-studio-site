@@ -110,6 +110,7 @@ Copyright © QuanTong Master Inc (Laabe Studio). All rights reserved for brand a
 
 ## Holiday & Digital Lifestyle Picks (Payhip + Gumroad Dual-Rail)
 
+- **🎄 FREE Live Preview — Interactive Christmas Card (Tap Envelope + Snowfall + Music)**: [Try Live in Browser](https://himanny607-boop.github.io/laabe-studio-site/tools/christmas-card-interactive-preview-2026/)
 - **🎄 Interactive Christmas Card (Tap to Open Envelope, Snowfall & Music)**: [Payhip](https://payhip.com/b/KW93C) · [Gumroad](https://quantong4.gumroad.com/l/lpfqpe)
 - **📸 Professional AI Headshots — Pixel-Locked Studio Pack**: [Payhip](https://payhip.com/b/jiP4c) · [Gumroad](https://quantong4.gumroad.com/l/professional-ai-headshots)
 - **📓 GoodNotes Weekly Planner 2027 + 24 Stickers**: [Payhip](https://payhip.com/b/05Zzl) · [Gumroad](https://quantong4.gumroad.com/l/rgzivq)
