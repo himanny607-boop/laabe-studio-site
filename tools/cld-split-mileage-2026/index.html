@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Split-Mileage &amp; Quarterly Estimator — Tax Year 2026 | Laabe Studio</title>
+<style>
+body{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;max-width:720px;margin:0 auto;padding:16px;color:#14213d;background:#f6f8fb}
+header{background:#0b2545;color:#fff;padding:18px 20px;border-radius:10px}
+header small{color:#ffc832;font-weight:700;letter-spacing:1px}
+h1{font-size:1.4em;margin:.3em 0 0}
+form,.out{background:#fff;border-radius:10px;padding:16px 20px;margin-top:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+label{display:block;margin:.7em 0 .2em;font-weight:600}
+input{width:100%;box-sizing:border-box;padding:8px;font-size:1em;border:1px solid #b8c4d6;border-radius:6px}
+.hint{font-size:.85em;color:#555;font-weight:400}
+table{width:100%;border-collapse:collapse}
+td{padding:6px 4px;border-bottom:1px solid #e3e8ef}
+td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+tr.total td{font-weight:700;color:#0b2545}
+.disc{font-size:.82em;color:#444;margin-top:14px;line-height:1.45}
+footer{text-align:center;font-size:.8em;color:#667;margin:18px 0}
+</style>
+</head>
+<body>
+<header><small>FREE TOOL · TAX YEAR 2026 (FILED IN 2027)</small><h1>Split-Mileage &amp; Quarterly Estimator</h1>
+<div>72.5¢ for Jan–Jun miles · 76¢ for Jul–Dec miles</div></header>
+
+<form id="f" oninput="run()" onsubmit="return false">
+<label for="m1">Business miles, Jan 1 – Jun 30, 2026</label><input id="m1" type="number" min="0" step="1" value="9400">
+<label for="m2">Business miles, Jul 1 – Dec 31, 2026</label><input id="m2" type="number" min="0" step="1" value="10600">
+<label for="g">Gross 1099 / self-employment income ($)</label><input id="g" type="number" min="0" step="0.01" value="48000">
+<label for="e">Other business expenses ($) <span class="hint">— phone %, supplies, parking, tolls, fees (not gas/repairs if using mileage)</span></label><input id="e" type="number" min="0" step="0.01" value="1092">
+<label for="t">Qualified tips in the 2026 1099 tip boxes ($) <span class="hint">— 1099-NEC box 1b, 1099-MISC box 13a, 1099-K box 1c; only if your occupation is on the IRS list</span></label><input id="t" type="number" min="0" step="0.01" value="6200">
+</form>
+
+<div class="out" aria-live="polite"><table>
+<tr><td>Mileage, Jan–Jun (× $0.725)</td><td id="o1"></td></tr>
+<tr><td>Mileage, Jul–Dec (× $0.76)</td><td id="o2"></td></tr>
+<tr class="total"><td>Total mileage deduction</td><td id="o3"></td></tr>
+<tr><td>Estimated net profit (Schedule C)</td><td id="o4"></td></tr>
+<tr class="total"><td>Self-employment tax estimate (net × 92.35% × 15.3%)</td><td id="o5"></td></tr>
+<tr><td>Federal income tax estimate (single, standard deduction, tips &amp; QBI deductions)</td><td id="o6"></td></tr>
+<tr class="total"><td>Estimated total federal tax (SE + income)</td><td id="o7"></td></tr>
+<tr><td>As a share of net profit</td><td id="o9"></td></tr>
+<tr class="total"><td>Suggested quarterly set-aside (÷ 4)</td><td id="o8"></td></tr>
+</table>
+<p class="disc"><b>Disclaimer:</b> Educational estimate only — not tax, legal or financial advice. It follows the method in the book: assumes a <b>single filer with no other income</b>, the 2026 standard deduction ($16,100), the 2026 single tax brackets, the tips deduction (capped at $25,000 and at net income after half of SE tax) and a simplified QBI deduction (20% of the lesser of QBI excluding deducted tips, or taxable income before QBI). It does not model W-2 wages, the tips phase-out above $150,000 MAGI, QBI limits above $201,750 of taxable income, other deductions, credits or state tax. Results use exact arithmetic, so they can differ by a dollar or two from the IRS Tax Table. SE tax applies only when net earnings are $400 or more; the Social Security portion is capped at the 2026 wage base of $184,500. Rates: IRS standard mileage rates for 2026 (72.5¢ Jan 1–Jun 30; 76¢ Jul 1–Dec 31). Confirm with current IRS instructions or a licensed professional (CPA/EA) before filing or paying. Everything runs in your browser; nothing is sent or stored.</p></div>
+
+<footer>© 2026 Laabe Studio · From <i>The 1099 &amp; Side-Hustle Tax Playbook 2027</i></footer>
+
+<script>
+var R1 = 0.725, R2 = 0.76, SS_BASE = 184500, STD = 16100, TIP_CAP = 25000;
+var BR = [[12400, 0.10], [50400, 0.12], [105700, 0.22], [201775, 0.24], [256225, 0.32], [640600, 0.35], [Infinity, 0.37]]; // 2026 single
+function bracketTax(ti) { var t = 0, lo = 0; for (var i = 0; i < BR.length && ti > lo; i++) { t += (Math.min(ti, BR[i][0]) - lo) * BR[i][1]; lo = BR[i][0]; } return t; }
+function calc(m1, m2, gross, exp, tips) {
+  var mil1 = m1 * R1, mil2 = m2 * R2, mileage = mil1 + mil2;
+  var net = gross - mileage - exp;
+  var nese = Math.max(0, net) * 0.9235;
+  var se = nese >= 400 ? Math.min(nese, SS_BASE) * 0.124 + nese * 0.029 : 0;
+  var agi = net - se / 2;
+  var tipDed = Math.max(0, Math.min(tips, TIP_CAP, agi));
+  var tiBefore = Math.max(0, agi - STD - tipDed);
+  var qbi = Math.max(0, agi - tipDed);
+  var qbiDed = 0.2 * Math.min(qbi, tiBefore);
+  var inc = bracketTax(Math.max(0, tiBefore - qbiDed));
+  var total = se + inc;
+  return {mil1: mil1, mil2: mil2, mileage: mileage, net: net, se: se, inc: inc, total: total, share: net > 0 ? total / net : 0, quarterly: total / 4};
+}
+function v(id) { var x = parseFloat(document.getElementById(id).value); return isFinite(x) && x > 0 ? x : 0; }
+function $(n) { return (n < 0 ? "\u2212$" : "$") + Math.abs(n).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+function run() {
+  var c = calc(v("m1"), v("m2"), v("g"), v("e"), v("t"));
+  [["o1", c.mil1], ["o2", c.mil2], ["o3", c.mileage], ["o4", c.net], ["o5", c.se], ["o6", c.inc], ["o7", c.total], ["o8", c.quarterly]]
+    .forEach(function (p) { document.getElementById(p[0]).textContent = $(p[1]); });
+  document.getElementById("o9").textContent = (c.share * 100).toFixed(1) + "%";
+}
+run();
+// Self-check: Maya, the book's worked example (Ch. 13): total federal tax about $5,125, 16.0% of net profit.
+(function () {
+  var t = calc(9400, 10600, 48000, 1092, 6200), ok = function (a, b, e) { return Math.abs(a - b) < (e || 0.01); };
+  var checks = [ok(t.mileage, 14871), ok(t.net, 32037), ok(t.se, 4526.68), ok(t.inc, 597.89), ok(t.total, 5125, 1), ok(t.quarterly, 1281.25, 0.5), calc(0, 0, 300, 0, 0).se === 0];
+  checks.forEach(function (c, i) { console.assert(c, "self-check " + i + " failed", t); });
+  document.documentElement.setAttribute("data-selfcheck", checks.every(Boolean) ? "pass" : "fail");
+})();
+</script>
+</body>
+</html>
