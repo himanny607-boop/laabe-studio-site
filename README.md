@@ -107,3 +107,11 @@ Copyright © QuanTong Master Inc (Laabe Studio). All rights reserved for brand a
 - **🛡️ 5-Min Family Emergency Readiness Scorecard**: [Launch Free Tool](https://himanny607-boop.github.io/laabe-studio-site/tools/emergency-life-binder-scorecard-2027/) → Full Binder `GEM-US-01` ($6.99): [Payhip](https://payhip.com/b/xwsD8)
 - **🇯🇵 退去費用・クロス6年減価償却シミュレーター**: [Launch Free Tool](https://himanny607-boop.github.io/laabe-studio-site/tools/jp-taikyo-6yr-depreciation-2027/) → Full Kit `GEM-JP-02` ($6.49): [Payhip](https://payhip.com/b/zXPYS)
 - **🇯🇵 5分デジタル終活・もしもの備え診断**: [Launch Free Tool](https://himanny607-boop.github.io/laabe-studio-site/tools/jp-digital-shukatsu-check-2027/) → Full Kit `GEM-JP-01` ($6.49): [Payhip](https://payhip.com/b/dOUWG)
+
+## Holiday & Digital Lifestyle Picks (Payhip + Gumroad Dual-Rail)
+
+- **🎄 Interactive Christmas Card (Tap to Open Envelope, Snowfall & Music)**: [Payhip](https://payhip.com/b/KW93C) · [Gumroad](https://quantong4.gumroad.com/l/lpfqpe)
+- **📸 Professional AI Headshots — Pixel-Locked Studio Pack**: [Payhip](https://payhip.com/b/jiP4c) · [Gumroad](https://quantong4.gumroad.com/l/professional-ai-headshots)
+- **📓 GoodNotes Weekly Planner 2027 + 24 Stickers**: [Payhip](https://payhip.com/b/05Zzl) · [Gumroad](https://quantong4.gumroad.com/l/rgzivq)
+- **🇩🇪 Haushaltsbuch & Planer Paket 2027 (DE Standard & KOMPLETT)**: [Standard Payhip](https://payhip.com/b/JQ1iO) · [KOMPLETT Payhip](https://payhip.com/b/oiFt6)
+- **💼 2027 US Small Business Bookkeeping & Schedule C ($5.99)**: [Gumroad](https://quantong4.gumroad.com/l/ppszmt) · [Etsy](https://www.etsy.com/listing/4643613264/)
