@@ -100,6 +100,7 @@ Copyright © QuanTong Master Inc (Laabe Studio). All rights reserved for brand a
 ## 2027 New Year Reset & Specialty Tools (Wave-17 — Free Offline Calculators + Direct Kits)
 
 - **🎁 FREE 2027 Financial & Tax Reset Starter Kit ($0 / Pay What You Want)**: [Download on Ko-fi](https://ko-fi.com/s/0835b20fd5) — 1-Page Printable US Letter Checklist PDF + Starter Excel Sheet
+- **💍 2027 Wedding Budget & Cost-Per-Guest Calculator**: [Launch Free Tool](https://himanny607-boop.github.io/laabe-studio-site/tools/wedding-budget-calculator-2027/) → Full Suite `GMN-TOP6-WEDDING` ($4.99): [Payhip](https://payhip.com/b/kGLxf) · [Gumroad](https://quantong4.gumroad.com/l/cdvgfg) · [Etsy](https://www.etsy.com/listing/4643614154/)
 - **❄️ 2027 Debt Snowball vs. Avalanche Payoff Calculator**: [Launch Free Tool](https://himanny607-boop.github.io/laabe-studio-site/tools/debt-snowball-payoff-calculator-2027/) → Full Planner ($3.99): [Payhip](https://payhip.com/b/N70JI) · [Gumroad](https://quantong4.gumroad.com/l/cfeyax) | Life Reset ($3.99): [Payhip](https://payhip.com/b/FMvzS) · [Gumroad](https://quantong4.gumroad.com/l/qabnqh)
 - **🇺🇸 2027 US 1099, Schedule E & Small Business Tax 3-in-1 ($11.99, Save 33%)**: [Ko-fi](https://ko-fi.com/s/34c0278f35) · [Payhip](https://payhip.com/b/8bo9E)
 - **📦 5-Platform Reseller Fee & 1099-K Calculator**: [Launch Free Tool](https://himanny607-boop.github.io/laabe-studio-site/tools/reseller-5platform-profit-1099k-2027/) → Full Kit `GEM-US-03` ($6.99): [Payhip](https://payhip.com/b/W4uYj)

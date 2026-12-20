@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Free 2027 Wedding Budget &amp; Guest Cost-Per-Head Calculator (Offline) | Laabe Studio</title>
+  <meta name="description" content="Free 100% offline 2027 Wedding Budget & Guest Cost-Per-Head Calculator. Split your target wedding budget across 12 vendor categories, track actual vs. planned spend, include a 10% buffer, and export CSV with zero login." />
+  <link rel="canonical" href="https://himanny607-boop.github.io/laabe-studio-site/tools/wedding-budget-calculator-2027/" />
+  <style>
+    :root {
+      --bg: #0f1019;
+      --panel: #171928;
+      --panel-2: #1f2236;
+      --border: #323654;
+      --text: #f8fafc;
+      --muted: #a8b1cc;
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.16);
+      --gold: #f59e0b;
+      --green: #22c55e;
+      --sky: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #2a1426 0%, var(--bg) 52%);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 26px 18px 64px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      font-size: 13px; color: var(--muted); margin-bottom: 18px;
+    }
+    .topbar a { color: #fda4af; text-decoration: none; font-weight: 600; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .badge {
+      padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: var(--rose-soft); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.4);
+    }
+    .badge.green { background: rgba(34, 197, 94, 0.14); color: #86efac; border-color: rgba(34, 197, 94, 0.38); }
+    h1 { margin: 0 0 8px; font-size: clamp(26px, 4vw, 38px); line-height: 1.18; }
+    .subtitle { margin: 0 0 22px; color: var(--muted); font-size: 15.5px; max-width: 820px; }
+
+    .top-inputs {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 20px;
+    }
+    label.field { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+    input[type="number"], select {
+      width: 100%; background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 9px; padding: 9px 11px; font-size: 15px; outline: none;
+    }
+    input[type="number"]:focus, select:focus { border-color: var(--rose); }
+
+    .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .kpi {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+    }
+    .kpi .k-lbl { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi .k-val { font-size: 24px; font-weight: 800; margin-top: 4px; }
+    .kpi .k-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .kpi.ok { border-color: rgba(34, 197, 94, 0.5); }
+    .kpi.ok .k-val { color: #86efac; }
+    .kpi.over { border-color: rgba(244, 63, 94, 0.7); background: rgba(244, 63, 94, 0.08); }
+    .kpi.over .k-val { color: #fda4af; }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 20px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.25);
+    }
+    .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .card-head h2 { margin: 0; font-size: 18px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { text-align: left; font-size: 12px; color: var(--muted); text-transform: uppercase; padding: 9px 8px; border-bottom: 1px solid var(--border); }
+    td { padding: 8px; border-bottom: 1px solid rgba(50, 54, 84, 0.55); vertical-align: middle; }
+    .bar-bg { width: 100%; height: 8px; background: #262a42; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #f43f5e, #f59e0b); border-radius: 999px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: 10px; border: 1px solid transparent; padding: 9px 14px; font-size: 13px;
+      font-weight: 700; cursor: pointer; text-decoration: none; transition: transform .12s ease;
+    }
+    .btn:hover { transform: translateY(-1px); opacity: 0.95; }
+    .btn-rose { background: var(--rose); color: #fff; }
+    .btn-green { background: var(--green); color: #052e16; }
+    .btn-pink { background: #ff90e8; color: #111827; }
+    .btn-gold { background: var(--gold); color: #1c1002; }
+    .btn-ghost { background: transparent; border-color: var(--border); color: var(--text); }
+
+    .cta-section {
+      margin-top: 24px; background: linear-gradient(135deg, #271324 0%, #151b33 100%);
+      border: 1px solid #4d2c4a; border-radius: 18px; padding: 22px;
+    }
+    .cta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); gap: 14px; margin-top: 14px; }
+    .cta-card {
+      background: rgba(15, 16, 25, 0.78); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+    }
+    .cta-card h3 { margin: 0; font-size: 16px; }
+    .cta-card p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+    .price-tag { font-size: 13px; font-weight: 800; color: #86efac; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .footer-nav {
+      margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px;
+    }
+    .footer-nav a {
+      color: #cbd5e1; text-decoration: none; background: var(--panel); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div><strong>Laabe Studio</strong> · 2027 Engagement &amp; Wedding Planning Suite</div>
+      <div>
+        <a href="../../index.html">← All 21 Free Tools</a> ·
+        <a href="../budget-2027-calculator/">2027 Monthly Budget</a> ·
+        <a href="../debt-snowball-payoff-calculator-2027/">2027 Debt Snowball</a>
+      </div>
+    </div>
+
+    <div class="badge-row">
+      <span class="badge">💍 2027 ENGAGEMENT SEASON EDITION</span>
+      <span class="badge green">100% Offline • Zero Login • Instant CSV Export</span>
+    </div>
+    <h1>2027 Wedding Budget &amp; Guest Cost-Per-Head Calculator</h1>
+    <p class="subtitle">Just got engaged for Christmas or New Year? Set your target 2027 wedding budget and guest count below to instantly allocate all 12 major vendor categories, see your <strong>true cost per guest</strong>, track quoted vs. planned spend, and export your budget sheet as CSV.</p>
+
+    <div class="top-inputs">
+      <label class="field">
+        Total Wedding Budget
+        <input type="number" id="totalBudget" min="1000" step="500" value="25000" />
+      </label>
+      <label class="field">
+        Estimated Guest Count
+        <input type="number" id="guestCount" min="2" step="5" value="100" />
+      </label>
+      <label class="field">
+        Currency Display
+        <select id="currency">
+          <option value="$">USD / CAD / AUD ($)</option>
+          <option value="£">GBP (£)</option>
+          <option value="€">EUR (€)</option>
+        </select>
+      </label>
+      <label class="field">
+        Preset Wedding Style
+        <select id="preset">
+          <option value="classic">Classic Balanced (10% Contingency)</option>
+          <option value="micro">Intimate / Micro-Wedding (Food &amp; Photo Focus)</option>
+          <option value="diy">Smart DIY / Budget Saver</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi" id="kpiBudgetCard">
+        <div class="k-lbl">Planned Allocation</div>
+        <div class="k-val" id="kpiPlanned">$25,000</div>
+        <div class="k-sub" id="kpiPctSub">100% of target budget</div>
+      </div>
+      <div class="kpi">
+        <div class="k-lbl">True Cost Per Guest</div>
+        <div class="k-val" id="kpiPerGuest">$250</div>
+        <div class="k-sub" id="kpiCateringGuest">Venue &amp; Catering: $113 / guest</div>
+      </div>
+      <div class="kpi ok" id="kpiActualCard">
+        <div class="k-lbl">Actual Quotes Logged</div>
+        <div class="k-val" id="kpiActual">$0</div>
+        <div class="k-sub" id="kpiRemaining">Remaining headroom: $25,000</div>
+      </div>
+      <div class="kpi">
+        <div class="k-lbl">Recommended Monthly Saving (12 Mo)</div>
+        <div class="k-val" id="kpiMonthly">$2,083</div>
+        <div class="k-sub">To stay 100% debt-free by wedding day</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>12-Category 2027 Wedding Budget Breakdown</h2>
+        <div class="btn-row">
+          <button type="button" class="btn btn-ghost" id="btnReset">Reset Preset</button>
+          <button type="button" class="btn btn-green" id="btnCsv">Export Budget CSV</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th style="min-width:190px;">Vendor Category</th>
+              <th style="width:90px;">Target %</th>
+              <th style="min-width:115px;">Planned Budget</th>
+              <th style="min-width:130px;">Your Quote / Actual</th>
+              <th style="min-width:110px;">Variance</th>
+              <th style="min-width:120px;">Share</th>
+            </tr>
+          </thead>
+          <tbody id="catBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="cta-section">
+      <div class="badge-row">
+        <span class="badge green">Excel + Google Sheets • Share Live With Your Partner</span>
+        <span class="badge">One-Time Purchase • Zero Monthly App Fee</span>
+      </div>
+      <h2 style="margin:0 0 6px; font-size:22px;">Ready For Your Complete 2027 Wedding Command Center?</h2>
+      <p style="margin:0; color:var(--muted); font-size:14px;">Upgrade from this quick estimator to our full multi-tab Excel &amp; Google Sheets spreadsheet — complete with Guest List &amp; RSVP meal counts, 3-quote Vendor Comparison, Deposit Due-Date Alerts, and 12-Month Checklist:</p>
+
+      <div class="cta-grid">
+        <div class="cta-card">
+          <div>
+            <div class="price-tag">$4.99 · SKU: GMN-TOP6-WEDDING</div>
+            <h3>2027 Ultimate Wedding Planner: Budget &amp; Guest RSVP Suite</h3>
+            <p>Master budget vs. actuals, guest RSVP &amp; dietary tracker, vendor comparison matrix, and 12-month timeline.</p>
+          </div>
+          <div class="btn-row">
+            <a class="btn btn-green" href="https://payhip.com/b/kGLxf" target="_blank" rel="noopener">Payhip ($4.99)</a>
+            <a class="btn btn-pink" href="https://quantong4.gumroad.com/l/cdvgfg" target="_blank" rel="noopener">Gumroad ($4.99)</a>
+            <a class="btn btn-rose" href="https://www.etsy.com/listing/4643614154/" target="_blank" rel="noopener">Etsy ($4.99)</a>
+          </div>
+        </div>
+
+        <div class="cta-card">
+          <div>
+            <div class="price-tag">$14.99 (Save 56%) · SKU: GMN-BUNDLE-US-01</div>
+            <h3>2027 US Complete Finance, Tax &amp; Life Reset 6-in-1 Bundle</h3>
+            <p>Includes the Ultimate Wedding Planner PLUS 2027 Household Budget, Debt Snowball, Life Reset, US 1099 Tax &amp; Bookkeeping.</p>
+          </div>
+          <div class="btn-row">
+            <a class="btn btn-gold" href="https://ko-fi.com/s/8d0172acbd" target="_blank" rel="noopener">Ko-fi ($14.99)</a>
+            <a class="btn btn-green" href="https://payhip.com/b/JbpAs" target="_blank" rel="noopener">Payhip ($14.99)</a>
+            <a class="btn btn-pink" href="https://quantong4.gumroad.com/l/gfsstx" target="_blank" rel="noopener">Gumroad ($14.99)</a>
+          </div>
+        </div>
+
+        <div class="cta-card">
+          <div>
+            <div class="price-tag">$0 / Pay What You Want · SKU: GMN-FREE-2027-RESET</div>
+            <h3>Free 2027 Financial &amp; Tax Reset 1-Page Printable + Starter Sheet</h3>
+            <p>Grab our free printable 2027 financial checklist &amp; starter budget sheet to plan your wedding year debt-free.</p>
+          </div>
+          <div class="btn-row">
+            <a class="btn btn-green" href="https://ko-fi.com/s/0835b20fd5" target="_blank" rel="noopener">Free Download (Ko-fi)</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-nav">
+      <a href="../../index.html">🏠 All 21 Free Tools</a>
+      <a href="../christmas-card-interactive-preview-2026/">🎄 Interactive Christmas Card Preview</a>
+      <a href="../debt-snowball-payoff-calculator-2027/">❄️ 2027 Debt Snowball Calc</a>
+      <a href="../budget-2027-calculator/">💵 2027 Monthly Budget</a>
+      <a href="../us-1099-tax-mileage-calculator/">🇺🇸 US 1099 Tax 2027</a>
+      <a href="../emergency-life-binder-scorecard-2027/">🛡️ Family Emergency Scorecard</a>
+    </div>
+  </div>
+
+  <script>
+    const PRESETS = {
+      classic: [
+        ["Venue, Catering & Bar", 45],
+        ["Photography & Videography", 12],
+        ["Attire, Hair & Makeup", 8],
+        ["Flowers & Decor", 8],
+        ["Music, DJ & Entertainment", 6],
+        ["Wedding Planner / Coordinator", 4],
+        ["Invitations & Stationery", 2],
+        ["Cake & Desserts", 2],
+        ["Officiant & Marriage License", 1.5],
+        ["Transportation & Favors", 1.5],
+        ["Emergency Contingency Buffer", 10]
+      ],
+      micro: [
+        ["Venue, Fine Dining & Bar", 48],
+        ["Photography & Videography", 18],
+        ["Attire, Hair & Makeup", 9],
+        ["Flowers & Intimate Tablescape", 8],
+        ["Live Acoustic Music", 4],
+        ["Invitations & Signage", 2],
+        ["Artisan Cake & Desserts", 2],
+        ["Officiant & License", 2],
+        ["Emergency Contingency Buffer", 7]
+      ],
+      diy: [
+        ["Venue, Catering & Bar", 42],
+        ["Photography (Core Coverage)", 14],
+        ["Attire & DIY Styling", 7],
+        ["DIY Flowers & Minimal Decor", 6],
+        ["Playlist / DJ Gear", 4],
+        ["Digital Invites & Stationery", 1],
+        ["Cake & Dessert Bar", 2],
+        ["Officiant & License", 2],
+        ["Honeymoon / Post-Wedding Fund", 12],
+        ["Emergency Contingency Buffer", 10]
+      ]
+    };
+
+    let rows = [];
+    function loadPreset(key) {
+      rows = (PRESETS[key] || PRESETS.classic).map(([name, pct]) => ({ name, pct, actual: 0 }));
+    }
+
+    function fmt(n) {
+      const sym = document.getElementById("currency").value;
+      return sym + Math.round(Number(n || 0)).toLocaleString("en-US");
+    }
+
+    function render() {
+      const budget = Math.max(0, Number(document.getElementById("totalBudget").value) || 0);
+      const guests = Math.max(1, Number(document.getElementById("guestCount").value) || 1);
+      const tb = document.getElementById("catBody");
+      tb.innerHTML = "";
+
+      let sumPct = 0, sumActual = 0;
+      rows.forEach((r, i) => {
+        sumPct += Number(r.pct) || 0;
+        sumActual += Number(r.actual) || 0;
+        const planned = budget * ((Number(r.pct) || 0) / 100);
+        const variance = r.actual > 0 ? planned - r.actual : 0;
+        const varColor = r.actual === 0 ? "#94a3b8" : (variance >= 0 ? "#86efac" : "#fda4af");
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${r.name}</strong></td>
+          <td><input type="number" min="0" max="100" step="0.5" value="${r.pct}" data-i="${i}" data-k="pct" style="padding:6px 8px;font-size:13.5px;" /></td>
+          <td><strong>${fmt(planned)}</strong></td>
+          <td><input type="number" min="0" step="50" value="${r.actual || ""}" placeholder="0" data-i="${i}" data-k="actual" style="padding:6px 8px;font-size:13.5px;" /></td>
+          <td style="color:${varColor};font-weight:700;">${r.actual > 0 ? (variance >= 0 ? "+" : "-") + fmt(Math.abs(variance)) : "—"}</td>
+          <td><div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, Number(r.pct)||0)}%"></div></div></td>
+        `;
+        tb.appendChild(tr);
+      });
+
+      const plannedTotal = budget * (sumPct / 100);
+      document.getElementById("kpiPlanned").textContent = fmt(plannedTotal);
+      document.getElementById("kpiPctSub").textContent = `${sumPct.toFixed(1)}% allocated (target 100%)`;
+      const bCard = document.getElementById("kpiBudgetCard");
+      bCard.className = "kpi " + (sumPct > 100.1 ? "over" : "ok");
+
+      document.getElementById("kpiPerGuest").textContent = fmt(plannedTotal / guests);
+      const venuePlanned = budget * ((rows[0]?.pct || 45) / 100);
+      document.getElementById("kpiCateringGuest").textContent = `Venue & Catering: ${fmt(venuePlanned / guests)} / guest`;
+
+      document.getElementById("kpiActual").textContent = fmt(sumActual);
+      const rem = budget - sumActual;
+      document.getElementById("kpiRemaining").textContent = rem >= 0 ? `Remaining headroom: ${fmt(rem)}` : `Over budget by ${fmt(Math.abs(rem))}!`;
+      document.getElementById("kpiActualCard").className = "kpi " + (rem < 0 ? "over" : "ok");
+
+      document.getElementById("kpiMonthly").textContent = fmt(budget / 12);
+    }
+
+    document.getElementById("catBody").addEventListener("input", e => {
+      const i = e.target.dataset.i, k = e.target.dataset.k;
+      if (i === undefined || !k) return;
+      rows[i][k] = Number(e.target.value) || 0;
+      render();
+    });
+    ["totalBudget", "guestCount", "currency"].forEach(id => document.getElementById(id).addEventListener("input", render));
+    document.getElementById("preset").addEventListener("change", e => { loadPreset(e.target.value); render(); });
+    document.getElementById("btnReset").addEventListener("click", () => { loadPreset(document.getElementById("preset").value); render(); });
+    document.getElementById("btnCsv").addEventListener("click", () => {
+      const budget = Math.max(0, Number(document.getElementById("totalBudget").value) || 0);
+      const lines = [["Category", "Target_Percent", "Planned_Budget", "Actual_Quote", "Variance"]];
+      rows.forEach(r => {
+        const pl = (budget * r.pct / 100).toFixed(2);
+        const vr = r.actual > 0 ? (pl - r.actual).toFixed(2) : "0.00";
+        lines.push([`"${r.name}"`, r.pct, pl, Number(r.actual||0).toFixed(2), vr]);
+      });
+      const blob = new Blob([lines.map(x => x.join(",")).join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "Laabe_2027_Wedding_Budget_Plan.csv";
+      a.click();
+    });
+
+    loadPreset("classic");
+    render();
+  </script>
+</body>
+</html>
