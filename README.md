@@ -128,3 +128,4 @@ Copyright © QuanTong Master Inc (Laabe Studio). All rights reserved for brand a
 - **👶 2027 Trump Account (Sec. 530A) vs. 529 Plan Calculator**: [Launch Free Tool](https://himanny607-boop.github.io/laabe-studio-site/tools/us-trump-account-vs-529-2027/) → 60-Page Guide `CLD-US-01` ($7.99): [Ko-fi](https://ko-fi.com/s/873d8912ab)
 - **🇩🇪 Kleinunternehmer 2027 Praxisleitfaden (59 Seiten, `CLD-DE-01` $6.99)**: [Ko-fi](https://ko-fi.com/s/3c8689e650) · [Kobo/Tolino/D2D](https://books2read.com/u/2XL8X1)
 - **🇫🇷 Micro-entrepreneur 2027 : le guide pratique (66 pages, `CLD-FR-01` $6.99)**: [Ko-fi](https://ko-fi.com/s/dc8f1e3332) · [Kobo/Apple/D2D](https://books2read.com/u/EWAZW0)
+- **🇫🇷 Simulateur DAC7 France 2027 (Vinted & Leboncoin — 30 ventes / 2 000 €)**: [Lancer l'outil gratuit](https://himanny607-boop.github.io/laabe-studio-site/tools/fr-vinted-leboncoin-dac7-2027/) → Guide 43 pages `CLD-FR-02` ($5.99): [Ko-fi](https://ko-fi.com/s/c7ae10f735)
