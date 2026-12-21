@@ -29,6 +29,7 @@ Official static website and full **412 Free Offline Tools (103×4 Matrix · 1,30
 
 
 ### 💎 2027 High-Value Master Bundles (Save 33%–82% · One-Time Purchase)
+- 💼 **2027 US Complete Personal & Side-Hustle Finance OS — 5-in-1 Bundle (`$14.99`, Save 53% off `$31.95` — 31 Tabs · 1,050+ Formulas · 22 PDF Pages)**: [Ko-fi Instant Checkout →](https://ko-fi.com/s/6b76eddbea)
 - 💼 **2027 US 1099 Schedule C + Rental Schedule E + Small Business P&L 3-in-1 Bundle (`$11.99`, Save 33%)**: [Ko-fi Instant Checkout →](https://ko-fi.com/s/34c0278f35)
 - 🔥 **2027 US Complete Finance, Tax & Life Reset 6-in-1 Mega-Bundle (`$14.99`, Save 56%)**: [Ko-fi ($14.99)](https://ko-fi.com/s/8d0172acbd) · [Payhip ($14.99)](https://payhip.com/b/JbpAs)
 - 🌍 **2027 Global 10-Country Solo Business Tax Master Vault (`$19.99`, Save 73% — US/UK/CA/AU/DE/FR/ES/IT/NL/JP)**: [Ko-fi ($19.99)](https://ko-fi.com/s/111708a0af) · [Payhip ($19.99)](https://payhip.com/b/TOYjq)
@@ -146,3 +147,6 @@ Copyright © QuanTong Master Inc (Laabe Studio). All rights reserved for brand a
 - **🇩🇪 Baufinanzierung & Kaufnebenkosten-Rechner 2027 (16 Bundesländer)**: [Kostenlos berechnen](https://himanny607-boop.github.io/laabe-studio-site/tools/de-baufinanzierung-kaufnebenkosten-2027/) → 5-Tab €Excel + DIN-A4 PDF `GMN-W29-DE-BAUFINANZ` ($7.49): [Ko-fi](https://ko-fi.com/s/02663d1c08)
 - **🇩🇪 Abo-Detox & Fixkosten-Sparrechner 2027 (€ / § 309 BGB)**: [Kostenlos berechnen](https://himanny607-boop.github.io/laabe-studio-site/tools/de-abo-fixkosten-rechner-2027/) → 5-Tab €Excel + DIN-A4 PDF `GMN-W29-DE-ABOAUDIT` ($6.49): [Ko-fi](https://ko-fi.com/s/63294d2b0e)
 - **🇫🇷 Audit Abonnements SEPA & Économies 2027 (Loi Chatel/Hamon)**: [Simuler gratuitement](https://himanny607-boop.github.io/laabe-studio-site/tools/fr-audit-abonnements-sepa-2027/) → Tableau 5 onglets € + PDF A4 `GMN-W29-FR-ABOAUDIT` ($6.49): [Ko-fi](https://ko-fi.com/s/04300d6b3b)
+- **🇪🇸 Auditoría de Suscripciones SEPA & Ahorro 2027 (€)**: [Calcular gratis](https://himanny607-boop.github.io/laabe-studio-site/tools/es-auditoria-suscripciones-2027/) → Excel 5 pestañas € + PDF DIN-A4 `GMN-W30-ES-ABOAUDIT` ($6.49): [Ko-fi](https://ko-fi.com/s/3f8da96c94)
+- **🇯🇵 2027 固定費・サブスク断捨離＆新NISA10年複利シミュレーター (¥)**: [無料で試算](https://himanny607-boop.github.io/laabe-studio-site/tools/jp-koteihi-subsc-check-2027/) → Excel 5シート ¥ + A4 4頁PDF `GMN-W30-JP-SUBAUDIT` ($6.49): [Ko-fi](https://ko-fi.com/s/fb8b9a6d57)
+- **🇺🇸 2027 Complete Personal & Side-Hustle Finance OS 5-in-1 Bundle (`GMN-W30-US-5IN1-BUNDLE`, $14.99 — Save 53%)**: [Ko-fi Instant Download](https://ko-fi.com/s/6b76eddbea)
