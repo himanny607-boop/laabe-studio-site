@@ -29,6 +29,7 @@ Official static website and full **412 Free Offline Tools (103×4 Matrix · 1,30
 
 
 ### 💎 2027 High-Value Master Bundles (Save 33%–82% · One-Time Purchase)
+- 🌐 **2027 Global 9-Country Bills & Subscription Audit Master Vault — US/UK/CA/AU/DE/FR/ES/IT/JP (`$19.99`, Save 66% — 46 Tabs · 1,100+ Formulas · 38 PDF Pages)**: [Ko-fi Instant Checkout →](https://ko-fi.com/s/c8299234a5)
 - 🇪🇺 **2027 EU 4-Language SEPA Subscription Audit Master Pack — DE + FR + ES + IT (`$14.99`, Save 42% — 20 Tabs · 454 Formulas · 18 DIN-A4 PDF Pages)**: [Ko-fi Instant Checkout →](https://ko-fi.com/s/7ad53829ad)
 - 💼 **2027 US Complete Personal & Side-Hustle Finance OS — 5-in-1 Bundle (`$14.99`, Save 53% off `$31.95` — 31 Tabs · 1,050+ Formulas · 22 PDF Pages)**: [Ko-fi Instant Checkout →](https://ko-fi.com/s/6b76eddbea)
 - 💼 **2027 US 1099 Schedule C + Rental Schedule E + Small Business P&L 3-in-1 Bundle (`$11.99`, Save 33%)**: [Ko-fi Instant Checkout →](https://ko-fi.com/s/34c0278f35)
@@ -154,3 +155,6 @@ Copyright © QuanTong Master Inc (Laabe Studio). All rights reserved for brand a
 - **🇮🇹 Audit Abbonamenti SEPA & Calcolatore Risparmio 2027 (€)**: [Calcola gratis](https://himanny607-boop.github.io/laabe-studio-site/tools/it-audit-abbonamenti-sepa-2027/) → Excel 5 schede € (151 formule) + PDF DIN-A4 `GMN-W31-IT-ABOAUDIT` ($6.49): [Ko-fi](https://ko-fi.com/s/901a1e8bcd)
 - **🇬🇧 2027 UK Direct Debit & Subscription Audit + ISA Calculator (£)**: [Launch Free Tool](https://himanny607-boop.github.io/laabe-studio-site/tools/uk-direct-debit-subscription-audit-2027/) → 5-Tab £ Excel (151 formulas) + A4 Ofcom Playbook `GMN-W31-UK-SUBAUDIT` ($6.49): [Ko-fi](https://ko-fi.com/s/6965214b3b)
 - **🇪🇺 2027 EU 4-Language SEPA Subscription Audit Master Pack — DE/FR/ES/IT (`GMN-W31-EU-4LANG-BUNDLE`, $14.99 — Save 42%)**: [Ko-fi Instant Download](https://ko-fi.com/s/7ad53829ad)
+- **🇨🇦 2027 Canada Subscription, Telecom & TFSA Calculator (CAD $)**: [Launch Free Tool](https://himanny607-boop.github.io/laabe-studio-site/tools/ca-subscription-bill-audit-tfsa-2027/) → 5-Tab CAD Excel (151 formulas) + 4p Letter CRTC Playbook `GMN-W32-CA-SUBAUDIT` ($6.49): [Ko-fi](https://ko-fi.com/s/ca3abfa27d)
+- **🇦🇺 2027 Australia Subscription, NBN & Super/Offset Calculator (AUD $)**: [Launch Free Tool](https://himanny607-boop.github.io/laabe-studio-site/tools/au-subscription-bill-audit-super-2027/) → 5-Tab AUD Excel (151 formulas) + 4p A4 NBN Playbook `GMN-W32-AU-SUBAUDIT` ($6.49): [Ko-fi](https://ko-fi.com/s/0dfd4c4227)
+- **🌐 2027 Global 9-Country Bills & Subscription Audit Master Vault (`GMN-W32-GLOBAL-9COUNTRY-VAULT`, $19.99 — Save 66%)**: [Ko-fi Instant Download](https://ko-fi.com/s/c8299234a5)
