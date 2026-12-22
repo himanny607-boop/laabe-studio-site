@@ -29,6 +29,7 @@ Official static website and full **412 Free Offline Tools (103×4 Matrix · 1,30
 
 
 ### 💎 2027 High-Value Master Bundles (Save 33%–82% · One-Time Purchase)
+- 🧾 **2027 US Tax Season, 1099 & Side-Hustle 4-in-1 Command Bundle (`$14.99`, Save 44% — 23 Tabs · 450+ Formulas · 18 PDF Pages)**: [Ko-fi Instant Checkout →](https://ko-fi.com/s/e7ffd9a5ce)
 - 🌐 **2027 Global 9-Country Bills & Subscription Audit Master Vault — US/UK/CA/AU/DE/FR/ES/IT/JP (`$19.99`, Save 66% — 46 Tabs · 1,100+ Formulas · 38 PDF Pages)**: [Ko-fi Instant Checkout →](https://ko-fi.com/s/c8299234a5)
 - 🇪🇺 **2027 EU 4-Language SEPA Subscription Audit Master Pack — DE + FR + ES + IT (`$14.99`, Save 42% — 20 Tabs · 454 Formulas · 18 DIN-A4 PDF Pages)**: [Ko-fi Instant Checkout →](https://ko-fi.com/s/7ad53829ad)
 - 💼 **2027 US Complete Personal & Side-Hustle Finance OS — 5-in-1 Bundle (`$14.99`, Save 53% off `$31.95` — 31 Tabs · 1,050+ Formulas · 22 PDF Pages)**: [Ko-fi Instant Checkout →](https://ko-fi.com/s/6b76eddbea)
@@ -158,3 +159,6 @@ Copyright © QuanTong Master Inc (Laabe Studio). All rights reserved for brand a
 - **🇨🇦 2027 Canada Subscription, Telecom & TFSA Calculator (CAD $)**: [Launch Free Tool](https://himanny607-boop.github.io/laabe-studio-site/tools/ca-subscription-bill-audit-tfsa-2027/) → 5-Tab CAD Excel (151 formulas) + 4p Letter CRTC Playbook `GMN-W32-CA-SUBAUDIT` ($6.49): [Ko-fi](https://ko-fi.com/s/ca3abfa27d)
 - **🇦🇺 2027 Australia Subscription, NBN & Super/Offset Calculator (AUD $)**: [Launch Free Tool](https://himanny607-boop.github.io/laabe-studio-site/tools/au-subscription-bill-audit-super-2027/) → 5-Tab AUD Excel (151 formulas) + 4p A4 NBN Playbook `GMN-W32-AU-SUBAUDIT` ($6.49): [Ko-fi](https://ko-fi.com/s/0dfd4c4227)
 - **🌐 2027 Global 9-Country Bills & Subscription Audit Master Vault (`GMN-W32-GLOBAL-9COUNTRY-VAULT`, $19.99 — Save 66%)**: [Ko-fi Instant Download](https://ko-fi.com/s/c8299234a5)
+- **🍎 2027 US Teacher 10-to-12 Month Summer Paycheck Bridge Calculator**: [Launch Free Tool](https://himanny607-boop.github.io/laabe-studio-site/tools/us-teacher-summer-pay-budget-2027/) → 5-Tab OS `GMN-W33-TPT-TEACHER-FINANCE` ($6.99): [Ko-fi](https://ko-fi.com/s/13b903b9c9) · [TpT](https://www.teacherspayteachers.com/Product/2027-Teacher-10-to-12-Month-Summer-Paycheck-Bridge-Classroom-Budget-300-Tax-18910679)
+- **🎓 2027 AP® 12-Subject FRQ Rubric & 10-Day Countdown Mega-Pack (`GMN-W33-TPT-AP-FRQ-MEGA`, $9.99)**: [TpT](https://www.teacherspayteachers.com/Product/2027-AP-Exam-10-Day-Countdown-FRQ-Rubric-Playbook-Score-to-5-Gradebook-12-Cou-18910645) · [Ko-fi](https://ko-fi.com/s/e4d53f4800)
+- **🧾 2027 US Tax Season, 1099 & Side-Hustle 4-in-1 Command Bundle (`GMN-W33-US-TAX-SEASON-BUNDLE`, $14.99 — Save 44%)**: [Ko-fi Instant Download](https://ko-fi.com/s/e7ffd9a5ce)
