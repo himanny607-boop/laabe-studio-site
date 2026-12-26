@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>2027 Special Education IEP Goal Mastery &amp; Progress Note Calculator (100% Offline FERPA-Safe) — Laabe Studio</title>
-<meta name="description" content="Free 100% offline, FERPA-safe IEP goal mastery percentage calculator and instant SMART progress note generator for Special Education teachers, SLPs, and 504 coordinators.">
+<title>2027 Special Education IEP Goal Mastery &amp; Draft Progress Summary Calculator (100% Offline Local Utility) — Laabe Studio</title>
+<meta name="description" content="Free 100% offline, client-side IEP goal mastery percentage calculator supporting both any-N-of-4 and N-consecutive-probe rules, with draft progress summaries for educator review.">
 <style>
   :root{--bg:#0b1120;--card:#111c33;--line:#263859;--ink:#f8fafc;--muted:#94a3b8;--accent:#38bdf8;--green:#34d399;--gold:#f59e0b;--rose:#fb7185}
   *{box-sizing:border-box}
@@ -29,6 +29,8 @@
   .kpi.good strong{color:var(--green)}
   .kpi.warn strong{color:var(--rose)}
   .kpi.gold strong{color:#fde68a}
+  .kpi.neutral strong{color:#cbd5e1}
+  .copy-btn:disabled{opacity:.45;cursor:not-allowed}
   .note-box{background:#0f172a;border:1px solid #334155;border-radius:10px;padding:12px 14px;font-size:13.5px;color:#e2e8f0;margin-top:10px}
   .copy-btn{margin-top:10px;background:#0284c7;color:#fff;border:0;padding:9px 14px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer}
   .copy-btn:hover{background:#0369a1}
@@ -41,9 +43,9 @@
 </head>
 <body>
 <div class="wrap">
-  <span class="badge">📋 SPECIAL EDUCATION · 100% OFFLINE FERPA-SAFE · ZERO DATA SENT</span>
-  <h1>2027 IEP Goal Mastery &amp; Progress Report Statement Calculator</h1>
-  <p class="lead">Calculate exact IEP trial accuracy, check consecutive-probe mastery status (e.g., 80% across 3 of 4 consecutive trials), and generate a ready-to-paste quarterly progress note locally in your browser—zero student PII ever leaves your device.</p>
+  <span class="badge">📋 SPECIAL EDUCATION · 100% OFFLINE LOCAL UTILITY · NO SERVER UPLOAD</span>
+  <h1>2027 IEP Goal Mastery &amp; Draft Progress Summary Calculator</h1>
+  <p class="lead">Calculate exact 4-probe trial accuracy, explicitly distinguish between <strong>any N of 4 probes</strong> and <strong>N consecutive probes</strong> mastery rules, and draft a data summary locally in your browser for independent educator review.</p>
 
   <div class="grid">
     <div class="card">
@@ -58,8 +60,14 @@
           <option value="on-task behavior &amp; self-regulation">Behavior / Self-Regulation</option>
         </select>
       </div>
-      <div class="row"><label for="targetPct">✅ Mastery Accuracy Target (%)</label><input id="targetPct" type="number" min="50" max="100" step="5" value="80"></div>
-      <div class="row"><label for="reqTrials">🔁 Required Trials Met (out of 4)</label><input id="reqTrials" type="number" min="1" max="4" step="1" value="3"></div>
+      <div class="row"><label for="targetPct">✅ Mastery Accuracy Target (%)</label><input id="targetPct" type="number" min="1" max="100" step="5" value="80"></div>
+      <div class="row"><label for="reqTrials">🔁 Required Probes Met (1–4)</label><input id="reqTrials" type="number" min="1" max="4" step="1" value="3"></div>
+      <div class="row"><label for="masteryRule">📏 Mastery Rule Type</label>
+        <select id="masteryRule">
+          <option value="any">Any N of 4 Probes (Non-consecutive)</option>
+          <option value="consecutive">N Consecutive Probes in a Row</option>
+        </select>
+      </div>
       <div class="row"><label for="promptLvl">🤝 Current Prompting Level</label>
         <select id="promptLvl">
           <option value="independently">Independent (No Prompts)</option>
@@ -77,14 +85,14 @@
       </div>
     </div>
 
-    <div class="card">
-      <h2>2. Instant Mastery &amp; Progress Summary</h2>
-      <div class="kpi gold"><small>4-Probe Mean Accuracy</small><strong id="kAvg">82.5%</strong></div>
-      <div class="kpi good" id="kStatusBox"><small>Mastery Criteria Status</small><strong id="kStatus">MASTERED (3 of 4 Met)</strong></div>
-      <div class="kpi good"><small>Trend Slope (Probe 1 &rarr; Probe 4)</small><strong id="kTrend">+15.0 pts (Upward)</strong></div>
-      <div style="margin-top:12px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em">Copy-Ready IEP Progress Note</div>
+    <div class="card" aria-live="polite">
+      <h2>2. Instant 4-Probe Data &amp; Rule Evaluation</h2>
+      <div class="kpi gold" id="kAvgBox"><small>4-Probe Mean Accuracy</small><strong id="kAvg">82.5%</strong></div>
+      <div class="kpi good" id="kStatusBox"><small>Selected Rule Evaluation (Verify with IEP)</small><strong id="kStatus">CRITERIA MET (Any 3 of 4)</strong></div>
+      <div class="kpi good" id="kTrendBox"><small>Trend Slope (Probe 1 &rarr; Probe 4)</small><strong id="kTrend">+15.0 pts (Upward)</strong></div>
+      <div style="margin-top:12px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em">Draft Progress Data Summary (Requires Educator Verification)</div>
       <div class="note-box" id="noteOut"></div>
-      <button class="copy-btn" id="copyBtn" type="button">Copy Progress Statement</button>
+      <button class="copy-btn" id="copyBtn" type="button">Copy Draft Data Summary</button>
     </div>
   </div>
 
@@ -101,40 +109,117 @@
     </div>
   </div>
 
-  <p class="disc">100% client-side educational utility — zero server storage, zero student PII transmitted. Free PDF Downloads on TpT: <a href="https://www.teacherspayteachers.com/Product/FREE-2027-Special-Education-IEP-Goal-Mastery-4-Probe-Data-Sheet-Note-Guide-18913441" target="_blank" rel="noopener">FREE 4-Probe IEP Data Sheet PDF</a> &middot; <a href="https://www.teacherspayteachers.com/Product/FREE-2027-Return-from-Winter-Break-Classroom-Behavior-ABC-Log-Parent-Scripts-18913453" target="_blank" rel="noopener">FREE Behavior ABC &amp; Parent Scripts PDF</a> &middot; <a href="../us-teacher-summer-pay-budget-2027/">Teacher Summer Pay Calculator</a> &middot; <a href="../../">&larr; All Free Tools</a></p>
+  <p class="disc">100% client-side browser utility — inputs stay on your device and are not sent to our servers. Running offline does not by itself establish FERPA compliance (see U.S. Dept. of Education Student Privacy guidance); educators and districts remain responsible for local student-privacy policies, avoiding real student PII where restricted, and independently verifying all IEP data and progress statements. Free PDF Downloads on TpT: <a href="https://www.teacherspayteachers.com/Product/FREE-2027-Special-Education-IEP-Goal-Mastery-4-Probe-Data-Sheet-Note-Guide-18913441" target="_blank" rel="noopener">FREE 4-Probe IEP Data Sheet PDF</a> &middot; <a href="https://www.teacherspayteachers.com/Product/FREE-2027-Return-from-Winter-Break-Classroom-Behavior-ABC-Log-Parent-Scripts-18913453" target="_blank" rel="noopener">FREE Behavior ABC &amp; Parent Scripts PDF</a> &middot; <a href="../us-teacher-summer-pay-budget-2027/">Teacher Summer Pay Calculator</a> &middot; <a href="../../">&larr; All Free Tools</a></p>
 </div>
 <script>
-function calc(){
-  const stu=(document.getElementById('studentCode').value||'Student').trim();
-  const skill=document.getElementById('skillArea').value;
-  const target=Math.min(100,Math.max(1,parseFloat(document.getElementById('targetPct').value)||80));
-  const req=Math.min(4,Math.max(1,parseInt(document.getElementById('reqTrials').value,10)||3));
-  const prompt=document.getElementById('promptLvl').value;
-  const vals=['t1','t2','t3','t4'].map(id=>Math.min(100,Math.max(0,parseFloat(document.getElementById(id).value)||0)));
-  const avg=vals.reduce((a,b)=>a+b,0)/vals.length;
-  const met=vals.filter(v=>v>=target).length;
-  const delta=vals[3]-vals[0];
-  const mastered=met>=req;
-  const statusBox=document.getElementById('kStatusBox');
-  statusBox.className='kpi '+(mastered?'good':(met>=req-1?'gold':'warn'));
-  document.getElementById('kAvg').textContent=avg.toFixed(1)+'%';
-  document.getElementById('kStatus').textContent=(mastered?'MASTERED':(avg>=target-10?'PROGRESSING':'NEEDS SUPPORT'))+' ('+met+' of 4 Met)';
-  document.getElementById('kTrend').textContent=(delta>=0?'+':'')+delta.toFixed(1)+' pts ('+(delta>2?'Upward':delta<-2?'Declining':'Steady')+')';
-  const progPhrase=mastered?'has met the IEP mastery criterion':(avg>=target-10?'is making steady progress toward the IEP goal':'requires continued targeted intervention to reach mastery');
-  document.getElementById('noteOut').textContent=
-    `${stu} demonstrated an average of ${avg.toFixed(1)}% accuracy in ${skill} ${prompt} across 4 recent probes (${vals.map(v=>v+'%').join(', ')}), meeting the ${target}% benchmark on ${met} of 4 trials. Based on current data, ${stu} ${progPhrase}.`;
+function getMaxConsecutive(vals, target) {
+  let maxRun = 0, run = 0;
+  for (const v of vals) {
+    if (v >= target) {
+      run += 1;
+      if (run > maxRun) maxRun = run;
+    } else {
+      run = 0;
+    }
+  }
+  return maxRun;
 }
-['studentCode','skillArea','targetPct','reqTrials','promptLvl','t1','t2','t3','t4'].forEach(id=>{
-  const el=document.getElementById(id);
-  el.addEventListener('input',calc);
-  el.addEventListener('change',calc);
+
+function calc() {
+  const stu = (document.getElementById('studentCode').value || 'Student').trim();
+  const skill = document.getElementById('skillArea').value;
+  const rule = document.getElementById('masteryRule').value;
+  const prompt = document.getElementById('promptLvl').value;
+
+  const rawTarget = document.getElementById('targetPct').value.trim();
+  const rawReq = document.getElementById('reqTrials').value.trim();
+  const target = Number(rawTarget);
+  const req = Number(rawReq);
+  const criteriaValid = rawTarget !== '' && rawReq !== '' && Number.isFinite(target) && target >= 1 && target <= 100 && Number.isInteger(req) && req >= 1 && req <= 4;
+
+  const probeIds = ['t1', 't2', 't3', 't4'];
+  const probes = probeIds.map((id, idx) => {
+    const raw = document.getElementById(id).value.trim();
+    if (raw === '') return { label: `Probe ${idx + 1}`, missing: true, invalid: false, val: null };
+    const num = Number(raw);
+    if (!Number.isFinite(num) || num < 0 || num > 100) {
+      return { label: `Probe ${idx + 1}`, missing: false, invalid: true, val: null };
+    }
+    return { label: `Probe ${idx + 1}`, missing: false, invalid: false, val: num };
+  });
+
+  const entered = probes.filter(p => !p.missing && !p.invalid);
+  const missingLabels = probes.filter(p => p.missing).map(p => p.label);
+  const invalidLabels = probes.filter(p => p.invalid).map(p => p.label);
+  const statusBox = document.getElementById('kStatusBox');
+  const avgBox = document.getElementById('kAvgBox');
+  const trendBox = document.getElementById('kTrendBox');
+  const copyBtn = document.getElementById('copyBtn');
+
+  if (!criteriaValid || missingLabels.length > 0 || invalidLabels.length > 0) {
+    avgBox.className = 'kpi neutral';
+    statusBox.className = 'kpi neutral';
+    trendBox.className = 'kpi neutral';
+    document.getElementById('kAvg').textContent = `Incomplete (${entered.length}/4 probes)`;
+    document.getElementById('kStatus').textContent = !criteriaValid
+      ? 'INVALID CRITERIA (Check Target % & Required Probes 1–4)'
+      : invalidLabels.length > 0
+        ? `INVALID INPUT (${invalidLabels.join(', ')})`
+        : `INCOMPLETE DATA (${entered.length} of 4 Probes Entered)`;
+    document.getElementById('kTrend').textContent = '— (Requires all 4 probes)';
+
+    const parts = [];
+    if (!criteriaValid) parts.push('Enter a valid Mastery Accuracy Target (1–100%) and Required Probes (1–4).');
+    if (missingLabels.length > 0) parts.push(`Missing observations: ${missingLabels.join(', ')}. Missing probes are never treated as 0%.`);
+    if (invalidLabels.length > 0) parts.push(`Out-of-range or invalid scores: ${invalidLabels.join(', ')} (must be 0–100%).`);
+    parts.push('All 4 observations must be entered before evaluating this 4-probe window or drafting a progress summary.');
+    document.getElementById('noteOut').textContent = parts.join(' ');
+    copyBtn.disabled = true;
+    return;
+  }
+
+  const vals = probes.map(p => p.val);
+  const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+  const metAny = vals.filter(v => v >= target).length;
+  const maxConsec = getMaxConsecutive(vals, target);
+  const delta = vals[3] - vals[0];
+
+  const ruleMet = rule === 'consecutive' ? (maxConsec >= req) : (metAny >= req);
+  const ruleLabel = rule === 'consecutive'
+    ? `${req} consecutive probes`
+    : `any ${req} of 4 probes`;
+
+  avgBox.className = 'kpi gold';
+  statusBox.className = 'kpi ' + (ruleMet ? 'good' : (metAny >= Math.max(1, req - 1) ? 'gold' : 'warn'));
+  trendBox.className = 'kpi ' + (delta > 2 ? 'good' : delta < -2 ? 'warn' : 'gold');
+
+  document.getElementById('kAvg').textContent = avg.toFixed(1) + '%';
+  document.getElementById('kStatus').textContent = rule === 'consecutive'
+    ? `${ruleMet ? 'CRITERIA MET' : 'NOT MET'}: ${req} Consecutive (max run: ${maxConsec}/4; total met: ${metAny}/4)`
+    : `${ruleMet ? 'CRITERIA MET' : 'NOT MET'}: Any ${req} of 4 (${metAny}/4 met; max consecutive: ${maxConsec}/4)`;
+  document.getElementById('kTrend').textContent = (delta >= 0 ? '+' : '') + delta.toFixed(1) + ' pts (' + (delta > 2 ? 'Upward' : delta < -2 ? 'Declining' : 'Steady') + ')';
+
+  const ruleDetail = rule === 'consecutive'
+    ? `Rule evaluated: ${req} consecutive probes at ≥${target}% (longest consecutive run: ${maxConsec} of 4; total probes ≥${target}%: ${metAny} of 4; status: ${ruleMet ? 'meets selected rule' : 'does not meet consecutive rule'}).`
+    : `Rule evaluated: any ${req} of 4 probes at ≥${target}% (total probes ≥${target}%: ${metAny} of 4; longest consecutive run: ${maxConsec} of 4; status: ${ruleMet ? 'meets selected rule' : 'does not meet selected rule'}).`;
+
+  document.getElementById('noteOut').textContent =
+    `[Draft Data Summary — Educator Verification Required] ${stu} recorded a 4-probe mean of ${avg.toFixed(1)}% accuracy in ${skill} ${prompt} across 4 completed observations (${vals.map(v => v + '%').join(', ')}). ${ruleDetail} Verify against the student's written IEP goal criteria and clinical/classroom judgment before entering into official records.`;
+  copyBtn.disabled = false;
+}
+
+['studentCode','skillArea','targetPct','reqTrials','masteryRule','promptLvl','t1','t2','t3','t4'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('input', calc);
+  el.addEventListener('change', calc);
 });
-document.getElementById('copyBtn').addEventListener('click',()=>{
-  const txt=document.getElementById('noteOut').textContent;
-  navigator.clipboard?.writeText(txt).then(()=>{
-    const b=document.getElementById('copyBtn');
-    b.textContent='Copied to Clipboard!';
-    setTimeout(()=>b.textContent='Copy Progress Statement',1800);
+document.getElementById('copyBtn').addEventListener('click', () => {
+  const b = document.getElementById('copyBtn');
+  if (b.disabled) return;
+  const txt = document.getElementById('noteOut').textContent;
+  navigator.clipboard?.writeText(txt).then(() => {
+    b.textContent = 'Copied Draft Summary!';
+    setTimeout(() => b.textContent = 'Copy Draft Data Summary', 1800);
   });
 });
 calc();
@@ -149,8 +234,8 @@ calc();
     <a href="../us-homebuyer-mortgage-piti-2027/" style="color:#0f172a;text-decoration:none;background:#f8fafc;border:1px solid #cbd5e1;padding:5px 10px;border-radius:999px;">Mortgage PITI</a>
     <a href="../us-freelance-rate-invoice-tax-2027/" style="color:#0f172a;text-decoration:none;background:#f8fafc;border:1px solid #cbd5e1;padding:5px 10px;border-radius:999px;">Freelance 1099 Tax</a>
     <a href="../us-grocery-meal-budget-2027/" style="color:#0f172a;text-decoration:none;background:#f8fafc;border:1px solid #cbd5e1;padding:5px 10px;border-radius:999px;">Grocery Budget</a>
-    <a href="../us-iep-goal-mastery-data-calculator-2027/" style="color:#0f172a;text-decoration:none;background:#f8fafc;border:1px solid #cbd5e1;padding:5px 10px;border-radius:999px;">IEP Mastery (FERPA)</a>
-    <a href="../us-reading-fluency-wpm-calculator-2027/" style="color:#0f172a;text-decoration:none;background:#f8fafc;border:1px solid #cbd5e1;padding:5px 10px;border-radius:999px;">Reading WPM (FERPA)</a>
+    <a href="../us-iep-goal-mastery-data-calculator-2027/" style="color:#0f172a;text-decoration:none;background:#f8fafc;border:1px solid #cbd5e1;padding:5px 10px;border-radius:999px;">IEP Mastery (Offline)</a>
+    <a href="../us-reading-fluency-wpm-calculator-2027/" style="color:#0f172a;text-decoration:none;background:#f8fafc;border:1px solid #cbd5e1;padding:5px 10px;border-radius:999px;">Reading WPM (Offline)</a>
     <a href="https://laabestudio.etsy.com" target="_blank" rel="noopener" style="color:#92400e;font-weight:700;text-decoration:none;background:#fef3c7;border:1px solid #fcd34d;padding:5px 10px;border-radius:999px;">Shop 25% OFF 2027 Etsy Spreadsheets →</a>
   </div>
 </section>

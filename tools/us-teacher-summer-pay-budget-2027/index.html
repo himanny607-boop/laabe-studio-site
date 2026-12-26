@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>2027 US Teacher 10-Month to 12-Month Summer Paycheck Bridge &amp; $300 Tax Calculator — Laabe Studio</title>
-<meta name="description" content="Free offline US teacher summer paycheck bridge calculator. Compute your exact Sep-Jun monthly HYSA transfer to cover July & August bills + track the $300 IRS Educator Expense deduction.">
+<title>2027 US Teacher 10-Month to 12-Month Summer Paycheck Bridge &amp; $350 IRS Educator Expense Calculator — Laabe Studio</title>
+<meta name="description" content="Free offline US teacher summer paycheck bridge calculator. Compute your exact Sep-Jun monthly HYSA transfer to cover July & August bills + track the 2027 $350 IRS Educator Expense deduction (Rev. Proc. 2026-35).">
 <style>
   :root{--bg:#0b1120;--card:#111c33;--line:#263859;--ink:#f8fafc;--muted:#94a3b8;--gold:#f59e0b;--green:#34d399;--rose:#fb7185}
   *{box-sizing:border-box}
@@ -46,22 +46,22 @@
       <div class="row"><label for="bills">🏠 Core Monthly Living Expenses (All 12 Mos)</label><input id="bills" type="number" min="0" step="50" value="3650"></div>
       <div class="row"><label for="unpaid">☀️ Unpaid Summer Months (typically 2.0)</label><input id="unpaid" type="number" min="0.5" max="4" step="0.5" value="2"></div>
       <div class="row"><label for="extra">🎒 Extra Summer / Back-to-School Buffer ($)</label><input id="extra" type="number" min="0" step="50" value="800"></div>
-      <div class="row"><label for="edSpend">✏️ Classroom Supplies Logged YTD (IRS $300 Cap)</label><input id="edSpend" type="number" min="0" step="10" value="185"></div>
+      <div class="row"><label for="edSpend">✏️ Qualified Unreimbursed Classroom Supplies YTD (2027 IRS $350 Cap)</label><input id="edSpend" type="number" min="0" step="10" value="185"></div>
     </div>
 
-    <div class="card">
+    <div class="card" aria-live="polite">
       <h2>2. Your Exact 2027 Summer Bridge Plan</h2>
       <div class="kpi gold"><small>Auto-Transfer Every School Month (Sep–Jun)</small><strong id="kTransfer">$810 / mo</strong></div>
       <div class="kpi good"><small>Total Summer Bridge Ready by June 30</small><strong id="kTotal">$8,100</strong></div>
       <div class="kpi good"><small>True Spendable Cash Each School Month</small><strong id="kSpendable">$3,790 / mo</strong></div>
-      <div class="kpi warn"><small>Remaining IRS $300 Educator Deduction Room</small><strong id="kCap">$115 left</strong></div>
+      <div class="kpi warn"><small>Remaining 2027 IRS $350 Educator Deduction Room</small><strong id="kCap">$165 left</strong></div>
     </div>
   </div>
 
   <div class="cta">
     <div style="flex:1 1 380px">
       <strong style="font-size:16px;display:block;margin-bottom:4px">Get the Full 5-Tab Teacher Summer Pay, Classroom &amp; Tax OS ($6.99)</strong>
-      <span style="font-size:13px;color:#cbd5e1">145 automated formulas: 10-to-12 month summer bridge, 40-slot IRS $300 classroom receipt log, subscription audit, 403(b)/Roth 10-yr compound + 4-page Educator Playbook PDF.</span>
+      <span style="font-size:13px;color:#cbd5e1">145 automated formulas: 10-to-12 month summer bridge, 40-slot IRS classroom expense receipt log, subscription audit, 403(b)/Roth 10-yr compound + 4-page Educator Playbook PDF.</span>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <a id="buyLink" href="https://ko-fi.com/s/13b903b9c9" target="_blank" rel="noopener">Get Teacher Finance OS ($6.99 · Ko-fi) &rarr;</a>
@@ -71,24 +71,36 @@
     </div>
   </div>
 
-  <p class="disc">Educational budgeting estimate only &mdash; not formal CPA or financial advice. Free Printable on TpT: <a href="https://www.teacherspayteachers.com/Product/FREE-2027-Teacher-300-IRS-Educator-Tax-Receipt-Log-Summer-Pay-Worksheet-18914054" target="_blank" rel="noopener">FREE $300 Tax Receipt Log &amp; Summer Pay PDF</a> &middot; <a href="../ap-score-calculator-sub-plans-2027/">AP&reg; Score Calculator</a> &middot; <a href="../../">&larr; All Free Tools</a></p>
+  <p class="disc">Educational budgeting estimate only &mdash; not formal CPA or financial advice. Per IRS Rev. Proc. 2026-35 (Sec. 3.13), the 2027 Educator Expense deduction limit is $350 per eligible educator for qualified, unreimbursed classroom expenses (see IRS Topic 458 for eligibility and unreimbursed rules; verify current IRS instructions before filing). Free Printable on TpT: <a href="https://www.teacherspayteachers.com/Product/FREE-2027-Teacher-300-IRS-Educator-Tax-Receipt-Log-Summer-Pay-Worksheet-18914054" target="_blank" rel="noopener">FREE Educator Tax Receipt Log &amp; Summer Pay PDF</a> &middot; <a href="../ap-score-calculator-sub-plans-2027/">AP&reg; Score Calculator</a> &middot; <a href="../../">&larr; All Free Tools</a></p>
 </div>
 <script>
-const fmt=n=>'$'+Math.round(n).toLocaleString('en-US');
+const EDUCATOR_CAP_2027 = 350;
+const fmt = n => {
+  const rounded = Math.round(n * 100) / 100;
+  return '$' + (Number.isInteger(rounded)
+    ? rounded.toLocaleString('en-US')
+    : rounded.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+};
+function numVal(id, fallback = 0) {
+  const raw = document.getElementById(id).value.trim();
+  if (raw === '') return fallback;
+  const parsed = parseFloat(raw);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+}
 function calc(){
-  const net=parseFloat(document.getElementById('netPay').value)||0;
-  const bills=parseFloat(document.getElementById('bills').value)||0;
-  const unpaid=parseFloat(document.getElementById('unpaid').value)||2;
-  const extra=parseFloat(document.getElementById('extra').value)||0;
-  const ed=parseFloat(document.getElementById('edSpend').value)||0;
-  const total=bills*unpaid+extra;
-  const transfer=total/10;
-  const spendable=net-transfer;
-  const remCap=Math.max(0,300-ed);
-  document.getElementById('kTransfer').textContent=fmt(transfer)+' / mo';
-  document.getElementById('kTotal').textContent=fmt(total);
-  document.getElementById('kSpendable').textContent=fmt(spendable)+' / mo';
-  document.getElementById('kCap').textContent=remCap>0?(fmt(remCap)+' left'):'$300 cap reached!';
+  const net = numVal('netPay', 0);
+  const bills = numVal('bills', 0);
+  const unpaid = numVal('unpaid', 2);
+  const extra = numVal('extra', 0);
+  const ed = numVal('edSpend', 0);
+  const total = bills * unpaid + extra;
+  const transfer = total / 10;
+  const spendable = net - transfer;
+  const remCap = Math.max(0, EDUCATOR_CAP_2027 - ed);
+  document.getElementById('kTransfer').textContent = fmt(transfer) + ' / mo';
+  document.getElementById('kTotal').textContent = fmt(total);
+  document.getElementById('kSpendable').textContent = fmt(spendable) + ' / mo';
+  document.getElementById('kCap').textContent = remCap > 0 ? (fmt(remCap) + ' left') : '$350 cap reached!';
 }
 ['netPay','bills','unpaid','extra','edSpend'].forEach(id=>document.getElementById(id).addEventListener('input',calc));
 calc();
@@ -103,8 +115,8 @@ calc();
     <a href="../us-homebuyer-mortgage-piti-2027/" style="color:#0f172a;text-decoration:none;background:#f8fafc;border:1px solid #cbd5e1;padding:5px 10px;border-radius:999px;">Mortgage PITI</a>
     <a href="../us-freelance-rate-invoice-tax-2027/" style="color:#0f172a;text-decoration:none;background:#f8fafc;border:1px solid #cbd5e1;padding:5px 10px;border-radius:999px;">Freelance 1099 Tax</a>
     <a href="../us-grocery-meal-budget-2027/" style="color:#0f172a;text-decoration:none;background:#f8fafc;border:1px solid #cbd5e1;padding:5px 10px;border-radius:999px;">Grocery Budget</a>
-    <a href="../us-iep-goal-mastery-data-calculator-2027/" style="color:#0f172a;text-decoration:none;background:#f8fafc;border:1px solid #cbd5e1;padding:5px 10px;border-radius:999px;">IEP Mastery (FERPA)</a>
-    <a href="../us-reading-fluency-wpm-calculator-2027/" style="color:#0f172a;text-decoration:none;background:#f8fafc;border:1px solid #cbd5e1;padding:5px 10px;border-radius:999px;">Reading WPM (FERPA)</a>
+    <a href="../us-iep-goal-mastery-data-calculator-2027/" style="color:#0f172a;text-decoration:none;background:#f8fafc;border:1px solid #cbd5e1;padding:5px 10px;border-radius:999px;">IEP Mastery (Offline)</a>
+    <a href="../us-reading-fluency-wpm-calculator-2027/" style="color:#0f172a;text-decoration:none;background:#f8fafc;border:1px solid #cbd5e1;padding:5px 10px;border-radius:999px;">Reading WPM (Offline)</a>
     <a href="https://laabestudio.etsy.com" target="_blank" rel="noopener" style="color:#92400e;font-weight:700;text-decoration:none;background:#fef3c7;border:1px solid #fcd34d;padding:5px 10px;border-radius:999px;">Shop 25% OFF 2027 Etsy Spreadsheets →</a>
   </div>
 </section>
